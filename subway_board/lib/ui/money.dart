@@ -1,13 +1,10 @@
 // Money tab: the month at the top (what's left, per day), then the sections
 // in the order set under Settings → Money tab. Plus the transaction editor and
 // the budget / category sheets.
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
-import '../core/ledger.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
@@ -236,14 +233,12 @@ class MoneyHero extends StatelessWidget {
       );
     }
 
-    final until = c.current ? null : c.to;
-    final bal = until == null ? c.bal : balances(m, until: until);
-    final net = netWorth(m, bal, until: until);
-    final start = balances(m, until: c.month);
-    final change = net - netWorth(m, start, until: c.month);
+    final nw = c.nw;
+    final net = nw.net;
+    final change = nw.change;
     final live = m.liveAccounts;
-    final assets = live.fold(0, (a, x) => a + math.max(0, bal[x.id] ?? 0));
-    final debts = live.fold(0, (a, x) => a + math.min(0, bal[x.id] ?? 0));
+    final assets = nw.assets;
+    final debts = nw.debts;
     final hasBudget = st.budget > 0;
     final over = hasBudget && st.left < 0;
     final hidden = !today && app.s.settings.hideNet;

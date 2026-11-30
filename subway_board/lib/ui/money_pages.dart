@@ -296,16 +296,15 @@ class _AccountsList extends StatelessWidget {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
-    final bal = app.balancesNow();
-    final net = netWorth(m, bal);
-    final assets = m.liveAccounts.fold(0, (a, x) => a + math.max(0, bal[x.id] ?? 0));
-    final debts = m.liveAccounts.fold(0, (a, x) => a + math.min(0, bal[x.id] ?? 0));
+    final now = nowMs();
+    final nw = netWorthSummary(m, month0: monthStart(now), now: now);
+    final bal = nw.bal;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SheetHead('Accounts'),
       Row(children: [
-        Expanded(child: _BigStat('NET WORTH', app.cash(net), pal.ink)),
-        Expanded(child: _BigStat('ASSETS', app.cash(assets), pal.green)),
-        Expanded(child: _BigStat('DEBTS', app.cash(-debts), debts < 0 ? pal.red : pal.label)),
+        Expanded(child: _BigStat('NET WORTH', app.cash(nw.net), pal.ink)),
+        Expanded(child: _BigStat('ASSETS', app.cash(nw.assets), pal.green)),
+        Expanded(child: _BigStat('DEBTS', app.cash(-nw.debts), nw.debts < 0 ? pal.red : pal.label)),
       ]),
       const SizedBox(height: 10),
       if (m.accounts.isEmpty)
@@ -433,7 +432,8 @@ class _AccountSheetState extends State<_AccountSheet> {
     final existing = widget.a != null;
     final bal = existing ? (app.balancesNow()[a.id] ?? 0) : 0;
     final recent = existing ? (m.txns.where((t) => t.acct == a.id || t.to == a.id).toList()..sort((x, y) => y.at.compareTo(x.at))) : <Txn>[];
-    final monthChange = existing ? acctChange(m, a.id, monthStart(nowMs()), nowMs() + 1) : 0;
+    final now = nowMs();
+    final monthChange = existing ? acctChange(m, a.id, monthStart(now), asOfDayEnd(now)) : 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SheetHead(existing ? a.name : 'New account'),
       if (existing) ...[

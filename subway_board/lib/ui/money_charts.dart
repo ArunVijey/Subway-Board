@@ -404,7 +404,8 @@ int _nwRange = 0;
 class NetWorthCard extends StatefulWidget {
   final Money m;
   final String Function(int v, {bool sign, bool compact}) money;
-  const NetWorthCard({super.key, required this.m, required this.money});
+  final bool showTotal;
+  const NetWorthCard({super.key, required this.m, required this.money, this.showTotal = true});
   @override
   State<NetWorthCard> createState() => _NetWorthCardState();
 }
@@ -450,8 +451,10 @@ class _NetWorthCardState extends State<NetWorthCard> {
     final label = i == null ? _kRanges[_nwRange].$3 : _dayLabel(s[i].$1);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(widget.money(whole(shown)), style: cond(44, FontWeight.w800, height: 1, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-      const SizedBox(height: 6),
+      if (widget.showTotal || i != null) ...[
+        Text(widget.money(whole(shown)), style: cond(44, FontWeight.w800, height: 1, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        const SizedBox(height: 6),
+      ],
       Text.rich(
         TextSpan(children: [
           TextSpan(

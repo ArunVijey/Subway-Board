@@ -53,6 +53,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         _intro.forward(from: 0);
       }
     }
+    final pal = Pal.of(context);
     final week = app.todayView == 'week';
     final d0 = dms(app.sel);
     final c = MoneyCtx(app, month: monthStart(nowMs()));
@@ -61,18 +62,36 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     var k = 0;
     Widget enter(Widget w) => Entrance(intro: _intro, index: k++, child: w);
 
-    // The graph folds away with the numbers (the arrow by NET WORTH up top).
-    if (c.m.accounts.isNotEmpty && !app.s.settings.foldTodayNet) {
-      items.add(enter(GroupHead('NET WORTH', first: true, trailing: HeadAction('ACCOUNTS', () => openAccountsList(context)))));
-      items.add(enter(Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 6), child: NetWorthCard(m: c.m, money: c.cash))));
-    }
-    for (final w in week ? _week(context, app, d0) : _day(context, app, d0, first: items.isEmpty)) {
+    // Lead Today with the day itself (departures, to-dos, money), then net worth once below.
+    for (final w in week ? _week(context, app, d0) : _day(context, app, d0, first: true)) {
       items.add(enter(w));
+    }
+    if (c.m.accounts.isNotEmpty) {
+      if (app.s.settings.foldTodayNet) {
+        final over = c.st.budget > 0 && c.st.left < 0;
+        items.add(enter(Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+          child: Row(children: [
+            const TodayNetFold(),
+            const Spacer(),
+            Text('SPENT ${app.cash(c.st.spent ~/ 100 * 100)}', style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk)),
+          ]),
+        )));
+      } else {
+        items.add(enter(GroupHead(
+          'NET WORTH',
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            const TodayNetFold(compact: true),
+            const SizedBox(width: 4),
+            HeadAction('ACCOUNTS', () => openAccountsList(context)),
+          ]),
+        )));
+        items.add(enter(Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 6), child: NetWorthCard(m: c.m, money: c.cash))));
+      }
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _Head(week: week),
-      MoneyHero(c: c, today: true),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: LayoutBuilder(builder: (_, box) {
@@ -221,7 +240,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         DayHeader(
           day: d,
           count: evs.length,
-          first: i == 0 && m.accounts.isEmpty,
+          first: i == 0,
           summary: summary,
           onTap: () {
             app.setSel(day);

@@ -1727,7 +1727,7 @@ class AppState extends ChangeNotifier {
 
   // ---------- accounts ----------
 
-  Map<String, int> balancesNow() => balances(s.money);
+  Map<String, int> balancesNow() => balances(s.money, until: asOfDayEnd(nowMs()));
 
   void saveAccount(Account a) {
     final sn = snap();

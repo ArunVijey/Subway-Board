@@ -32,8 +32,9 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text('NET WORTH'), findsWidgets);
+    expect(find.text('NET WORTH'), findsOneWidget);
     expect(find.text('DEPARTURES'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('DEPARTURES')).dy, lessThan(tester.getTopLeft(find.text('NET WORTH')).dy));
     expect(find.text('Lab meeting'), findsOneWidget);
     expect(find.text('TO DO'), findsOneWidget);
     expect(find.text('Pay rent'), findsOneWidget);

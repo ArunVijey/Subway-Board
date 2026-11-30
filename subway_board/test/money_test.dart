@@ -275,4 +275,27 @@ void main() {
     expect(m.txns.single.income, isTrue);
     expect(m.sections.map((s) => s.id), kMoneySections.keys);
   });
+
+  test('netWorthSummary, netWorthDaily, and acctChange agree with later-today transactions', () {
+    final m = Money(currency: '₹');
+    m.accounts.addAll([
+      Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000),
+      Account(id: 'card', name: 'Card', type: 'credit', color: '#f87171', opening: -20000),
+    ]);
+    final m0 = monthStart(now);
+    final morning = DateTime(2026, 11, 21, 9).millisecondsSinceEpoch;
+    final evening = DateTime(2026, 11, 21, 21).millisecondsSinceEpoch;
+    m.txns.addAll([
+      Txn(id: 'early', title: 'Salary', cat: 'inc-salary', at: DateTime(2026, 11, 2, 10).millisecondsSinceEpoch, amount: 50000, income: true, acct: 'bank'),
+      Txn(id: 'tonight', title: 'Dinner', cat: 'food', at: evening, amount: 15000, acct: 'card'),
+    ]);
+    final nw = netWorthSummary(m, month0: m0, now: morning);
+    final daily = netWorthDaily(m, addDays(sod(morning), -5), morning);
+    final acChange = acctChange(m, 'bank', m0, nw.until) + acctChange(m, 'card', m0, nw.until);
+    expect(nw.net, 100000 - 20000 + 50000 - 15000);
+    expect(daily.last.$2, nw.net);
+    expect(acChange, nw.change);
+    expect(nw.assets, 150000);
+    expect(nw.debts, -35000);
+  });
 }

@@ -26,15 +26,17 @@ class MoneyCtx {
   final int month, now;
   final bool current;
   final MonthStats st;
-  final Map<String, int> bal;
+  final NetWorthSummary nw;
+  Map<String, int> get bal => nw.bal;
+
   /// [month] defaults to the month the Money tab is showing.
-  MoneyCtx(this.app, {int? month})
+  factory MoneyCtx(AppState app, {int? month}) => MoneyCtx._(app, month ?? app.moneyMonth, nowMs());
+
+  MoneyCtx._(this.app, this.month, this.now)
       : m = app.s.money,
-        month = month ?? app.moneyMonth,
-        now = nowMs(),
-        current = monthStart(nowMs()) == (month ?? app.moneyMonth),
-        st = app.stats(month ?? app.moneyMonth),
-        bal = app.balancesNow();
+        current = monthStart(now) == month,
+        st = app.stats(month),
+        nw = netWorthSummary(app.s.money, month0: month, now: now);
 
   String cash(int v, {bool sign = false, bool compact = false}) => app.cash(v, sign: sign, compact: compact);
   int get to => monthEnd(month);
@@ -400,9 +402,8 @@ class _AccountCardsState extends State<_AccountCards> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
-    final net = netWorth(c.m, c.bal);
-    final from = c.month, to = c.current ? c.now + 1 : c.to;
-    final count = widget.accounts.length + 1;
+    final from = c.month, to = c.nw.until;
+    final count = widget.accounts.length;
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
     return Column(children: [
       SizedBox(
@@ -415,23 +416,7 @@ class _AccountCardsState extends State<_AccountCards> {
           onPageChanged: (_) => tick(),
           itemBuilder: (context, i) {
             final left = i == 0 ? 20.0 : 6.0, right = i == count - 1 ? 20.0 : 6.0;
-            if (i == 0) {
-              final change = widget.accounts.fold(0, (a, x) => a + acctChange(c.m, x.id, from, to));
-              return Padding(
-                padding: EdgeInsets.fromLTRB(left, 4, right, 8),
-                child: _Card(
-                  color: kYellow,
-                  label: 'NET WORTH',
-                  title: c.app.netCash(net),
-                  sub: '${widget.accounts.length} account${widget.accounts.length == 1 ? '' : 's'}',
-                  change: change,
-                  money: c.cash,
-                  onTap: () => openAccountsList(context),
-                  hero: true,
-                ),
-              );
-            }
-            final a = widget.accounts[i - 1];
+            final a = widget.accounts[i];
             return Padding(
               padding: EdgeInsets.fromLTRB(left, 4, right, 8),
               child: _Card(
@@ -480,13 +465,10 @@ class _Card extends StatelessWidget {
   final int change;
   final String Function(int, {bool sign, bool compact}) money;
   final VoidCallback onTap;
-  final bool hero;
-  const _Card({required this.color, required this.label, required this.title, required this.sub, required this.change, required this.money, required this.onTap, this.hero = false});
+  const _Card({required this.color, required this.label, required this.title, required this.sub, required this.change, required this.money, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final fg = hero ? pal.onAccent : pal.text;
-    final dim = hero ? pal.liveSub : pal.sub;
     return Semantics(
       button: true,
       label: '$label $sub $title',
@@ -497,20 +479,20 @@ class _Card extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           decoration: BoxDecoration(
-            color: hero ? kYellow : pal.rowNext,
+            color: pal.rowNext,
             borderRadius: BorderRadius.circular(16),
-            border: hero ? null : Border.all(color: color, width: 2),
+            border: Border.all(color: color, width: 2),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(12, FontWeight.w800, ls: .1, color: dim)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(12, FontWeight.w800, ls: .1, color: pal.sub)),
             const Spacer(),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, style: _num(34, fg).copyWith(height: 1))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, style: _num(34, pal.text).copyWith(height: 1))),
             const SizedBox(height: 4),
             Row(children: [
-              Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: dim))),
+              Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: pal.sub))),
               if (change != 0)
                 Text('${money(change, sign: true, compact: true)} THIS MO',
-                    style: cond(12, FontWeight.w800, ls: .04, color: hero ? pal.liveSub : (change > 0 ? pal.green : pal.red))),
+                    style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red)),
             ]),
           ]),
         ),
@@ -821,7 +803,7 @@ List<Widget> _networth(BuildContext context, MoneyCtx c, bool first) {
   if (c.m.accounts.isEmpty) return const [];
   return [
     GroupHead('NET WORTH', first: first, trailing: HeadAction('ACCOUNTS', () => openAccountsList(context))),
-    _pad(c.app.s.settings.hideNet ? const HiddenNetCard() : NetWorthCard(m: c.m, money: c.cash), top: 0, bottom: 14),
+    _pad(c.app.s.settings.hideNet ? const HiddenNetCard() : NetWorthCard(m: c.m, money: c.cash, showTotal: false), top: 0, bottom: 14),
   ];
 }
 

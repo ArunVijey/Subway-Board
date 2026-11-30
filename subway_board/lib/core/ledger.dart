@@ -61,14 +61,62 @@ int netWorth(Money m, Map<String, int> bal, {int? until}) {
   return n;
 }
 
+/// Exclusive upper bound for "as of today": end of [now]'s local day
+/// (so a transaction stamped 1 PM today still counts at 9 AM today).
+int asOfDayEnd(int now) => addDays(sod(now), 1);
+
+/// Exclusive upper bound for [month0] relative to [now]:
+/// end of today for the current (or future) month, else end of [month0].
+int monthAsOf(int month0, int now) => month0 >= monthStart(now) ? asOfDayEnd(now) : monthEnd(month0);
+
+/// Canonical snapshot of net worth and month-over-month change, used across
+/// MoneyHero, Today, Account Cards, and Accounts sheet so every screen agrees.
+class NetWorthSummary {
+  final int net, startNet, change, assets, debts, accountCount, until;
+  final Map<String, int> bal;
+  const NetWorthSummary({
+    required this.net,
+    required this.startNet,
+    required this.change,
+    required this.assets,
+    required this.debts,
+    required this.accountCount,
+    required this.until,
+    required this.bal,
+  });
+}
+
+/// Computes net worth, assets, debts, and change since [month0] using one
+/// canonical [monthAsOf] boundary.
+NetWorthSummary netWorthSummary(Money m, {required int month0, required int now}) {
+  final until = monthAsOf(month0, now);
+  final bal = balances(m, until: until);
+  final net = netWorth(m, bal, until: until);
+  final start = balances(m, until: month0);
+  final startNet = netWorth(m, start, until: month0);
+  final live = m.liveAccounts;
+  final assets = live.fold(0, (a, x) => a + math.max(0, bal[x.id] ?? 0));
+  final debts = live.fold(0, (a, x) => a + math.min(0, bal[x.id] ?? 0));
+  return NetWorthSummary(
+    net: net,
+    startNet: startNet,
+    change: net - startNet,
+    assets: assets,
+    debts: debts,
+    accountCount: live.length,
+    until: until,
+    bal: bal,
+  );
+}
+
 /// Net worth at the end of each of the last [months] months (oldest first).
-/// The current month's point is today's figure.
+/// The current month's point uses [asOfDayEnd].
 List<(int, int)> netWorthSeries(Money m, int months, int now) {
   final out = <(int, int)>[];
   final cur = monthStart(now);
   for (var i = months - 1; i >= 0; i--) {
     final m0 = addMonths(cur, -i);
-    final until = i == 0 ? now + 1 : monthEnd(m0);
+    final until = i == 0 ? asOfDayEnd(now) : monthEnd(m0);
     out.add((m0, netWorth(m, balances(m, until: until), until: until)));
   }
   return out;
@@ -98,11 +146,12 @@ int netDelta(Txn t, Money m, Set<String> liveIds) {
   return d;
 }
 
-/// Net worth at the end of every day from [from] (a local midnight) to today, oldest first.
+/// Net worth at the end of every day from [from] (a local midnight) through today, oldest first.
 List<(int, int)> netWorthDaily(Money m, int from, int now) {
   final liveIds = {for (final a in m.liveAccounts) a.id};
   var v = netWorth(m, balances(m, until: from), until: from);
-  final txs = m.txns.where((t) => t.at >= from && t.at <= now).toList()..sort((a, b) => a.at.compareTo(b.at));
+  final limit = asOfDayEnd(now);
+  final txs = m.txns.where((t) => t.at >= from && t.at < limit).toList()..sort((a, b) => a.at.compareTo(b.at));
   final out = <(int, int)>[];
   var i = 0;
   final last = sod(now);
