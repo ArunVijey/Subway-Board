@@ -35,6 +35,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     if (_epoch != app.boardEpoch) {
       _epoch = app.boardEpoch;
       if (MediaQuery.disableAnimationsOf(context)) {
@@ -66,7 +67,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
     Widget enter(Widget w) => Entrance(intro: _intro, index: k++, child: w);
     for (final (label, list, red) in groups) {
       if (list.isEmpty) continue;
-      items.add(enter(GroupHead(label, count: list.length, color: red ? kRed : null, first: items.isEmpty)));
+      items.add(enter(GroupHead(label, count: list.length, color: red ? pal.red : null, first: items.isEmpty)));
       for (final t in list) {
         items.add(enter(TaskRow(key: ValueKey('${t.id}|${t.due}'), task: t, swipe: true, showDue: label != 'TODAY' && label != 'TOMORROW')));
       }
@@ -108,10 +109,10 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: byPrio ? Colors.white : const Color(0xFF1C1C20), shape: BoxShape.circle),
-                child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? const Color(0xFFF87171) : const Color(0xFFE4E4E7)),
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
+                child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? pal.red : pal.chipOffText),
               ),
             ),
           ),
@@ -157,26 +158,31 @@ class FilterPill extends StatelessWidget {
   final VoidCallback? onTap;
   const FilterPill({super.key, required this.label, required this.on, this.onTap});
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: on,
-        label: label,
-        excludeSemantics: true,
-        child: Pressable(
-          onTap: onTap,
-          child: AnimatedContainer(
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+          decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(22)),
+          child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-            decoration: BoxDecoration(color: on ? Colors.white : const Color(0xFF1C1C20), borderRadius: BorderRadius.circular(20)),
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 260),
-              style: cond(15, FontWeight.w800, ls: .04, color: on ? Colors.black : const Color(0xFFE4E4E7)),
-              child: Text(label),
-            ),
+            style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+            child: Text(label),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Section label on the panel: "TODAY · 3".
@@ -252,7 +258,7 @@ class _CompletedHead extends StatelessWidget {
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                    child: Text('CLEAR', style: cond(14, FontWeight.w800, ls: .08, color: kRed)),
+                    child: Text('CLEAR', style: cond(14, FontWeight.w800, ls: .08, color: pal.red)),
                   ),
                 ),
               ),
@@ -333,17 +339,24 @@ class _Empty extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // One task.
 
-/// Line colors as ink: very light ones (the yellow line) are deepened on the cream board so rings stay visible.
-Color inkFor(Color c, Pal pal) => pal.light && c.computeLuminance() > .5 ? Color.lerp(c, Colors.black, .28)! : c;
+/// Line colors as ink: in light mode, darken until >= 4.5:1 against the cream board.
+Color inkFor(Color c, Pal pal) {
+  if (!pal.light) return c;
+  var h = HSLColor.fromColor(c);
+  var out = c;
+  while (contrastRatio(out, pal.board) < 4.5 && h.lightness > .08) {
+    h = h.withLightness((h.lightness - .03).clamp(0.0, 1.0));
+    out = h.toColor();
+  }
+  return out;
+}
 
 /// "Today · Fri, Nov 20" / "Mon, Nov 23" for the editor.
 String dueLong(String due, int now) {
   final d = dms(due);
-  final s = '${weekdayShort(d)}, ${monthDay(d)}';
+  final s = dayHeading(d, year: DateTime.fromMillisecondsSinceEpoch(d).year != DateTime.fromMillisecondsSinceEpoch(now).year);
   final short = dueLabel(due, now);
-  final y = DateTime.fromMillisecondsSinceEpoch(d).year;
-  final full = y == DateTime.fromMillisecondsSinceEpoch(now).year ? s : '$s, $y';
-  return short == 'Today' || short == 'Tomorrow' || short == 'Yesterday' ? '$short · $full' : full;
+  return short == 'Today' || short == 'Tomorrow' || short == 'Yesterday' ? '$short · $s' : s;
 }
 
 /// Round checkbox in the line's color. Fills and ticks when done.
@@ -356,7 +369,7 @@ class TaskCheck extends StatelessWidget {
   const TaskCheck({super.key, required this.done, required this.color, this.size = 26, this.onTap, this.label = 'Done'});
   @override
   Widget build(BuildContext context) {
-    final onC = color.computeLuminance() > .45 ? Colors.black : Colors.white;
+    final onC = onColor(color);
     return Semantics(
       checked: done,
       button: true,
@@ -443,7 +456,7 @@ class _TaskRowState extends State<TaskRow> {
       final due = widget.showDue || overdue ? dueLabel(t.due, now) : '';
       final time = t.time != null ? minLabel(t.time!, use24h: app.use24h) : '';
       final when = [due, time].where((x) => x.isNotEmpty).join(' ');
-      if (when.isNotEmpty) add(when, c: overdue ? kRed : null);
+      if (when.isNotEmpty) add(when, c: overdue ? pal.red : null);
     }
     add(line.name);
     if (!t.done && app.s.events.any((e) => e.task == t.id)) add('On board');
@@ -505,7 +518,7 @@ class _TaskRowState extends State<TaskRow> {
                   duration: Motion.bouncyDur,
                   switchInCurve: Motion.bouncy,
                   transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                  child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), size: 22, color: t.star ? kYellow : pal.sub.withValues(alpha: .55)),
+                  child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), size: 22, color: t.star ? pal.accentInk : pal.sub),
                 ),
               ),
             ),
@@ -524,8 +537,8 @@ class _TaskRowState extends State<TaskRow> {
     if (!widget.swipe || t.done) return row;
     return Dismissible(
       key: ValueKey('swipe-${t.id}|${t.due}'),
-      background: _SwipeBg(left: true, label: 'DONE', color: kGreen),
-      secondaryBackground: _SwipeBg(left: false, label: 'TOMORROW', color: const Color(0xFF1D6CF2)),
+      background: const _SwipeBg(left: true, label: 'DONE', color: kGreen),
+      secondaryBackground: _SwipeBg(left: false, label: 'TOMORROW', color: pal.blue),
       dismissThresholds: const {DismissDirection.startToEnd: .3, DismissDirection.endToStart: .3},
       confirmDismiss: (dir) async {
         HapticFeedback.mediumImpact();
@@ -715,7 +728,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                     child: Text(text,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: inter(15, FontWeight.w500, color: fill == null ? pal.ink : (fill.computeLuminance() > .4 ? Colors.black : Colors.white))),
+                        style: inter(15, FontWeight.w500, color: fill == null ? pal.ink : onColor(fill))),
                   ),
                 ]),
               ),
@@ -817,7 +830,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                 padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
                 decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.notifications_active_rounded, size: 15, color: kYellow),
+                  Icon(Icons.notifications_active_rounded, size: 15, color: pal.accentInk),
                   const SizedBox(width: 6),
                   Text(
                     '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(kTaskDayBase, use24h: app.use24h)}' : ''}',
@@ -865,7 +878,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             const SizedBox(width: 8),
             Text(line.name, style: inter(16, FontWeight.w600, color: pal.ink)),
             const SizedBox(width: 8),
-            const SvgIcon('chev', size: 14, color: kDim),
+            SvgIcon('chev', size: 14, color: pal.sub),
           ]),
         ),
       ),

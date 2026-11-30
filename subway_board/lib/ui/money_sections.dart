@@ -92,8 +92,8 @@ class HeadAction extends StatelessWidget {
         child: Pressable(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-            child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).light ? const Color(0xFF111111) : kYellow)),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
           ),
         ),
       );
@@ -194,7 +194,7 @@ List<Widget> _review(BuildContext context, MoneyCtx c, bool first) {
   final q = reviewQueue(c.m);
   if (q.isEmpty) return const [];
   return [
-    GroupHead('TO REVIEW', count: q.length, first: first, color: Pal.of(context).light ? kAccentInk : kYellow, trailing: HeadAction('ALL GOOD', c.app.markAllReviewed)),
+    GroupHead('TO REVIEW', count: q.length, first: first, color: Pal.of(context).accentInk, trailing: HeadAction('ALL GOOD', c.app.markAllReviewed)),
     for (final t in q.take(4)) TxnRow(key: ValueKey('rv-${t.id}'), txn: t, showDate: true),
     if (q.length > 4) _SeeAll('SEE ALL ${q.length}', () => openTxnList(context, review: true)),
   ];
@@ -214,7 +214,7 @@ class _SeeAll extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 20),
         decoration: BoxDecoration(color: pal.row, border: Border(bottom: BorderSide(color: pal.rule))),
         child: Row(children: [
-          Text(label, style: cond(15, FontWeight.w800, ls: .08, color: pal.light ? pal.text : kYellow)),
+          Text(label, style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
           const Spacer(),
           Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
         ]),
@@ -291,12 +291,12 @@ class CatRow extends StatelessWidget {
       sub: sub.isEmpty ? null : sub,
       trailing: Text.rich(
         TextSpan(children: [
-          TextSpan(text: app.cash(spent), style: TextStyle(color: over ? kRed : pal.text)),
+          TextSpan(text: app.cash(spent), style: TextStyle(color: over ? pal.red : pal.text)),
           if (limit > 0) TextSpan(text: ' / ${app.cash(limit)}', style: TextStyle(color: pal.sub)),
         ]),
         style: _num(18, pal.text),
       ),
-      below: MoneyBar(frac: limit > 0 ? spent / limit : (top <= 0 ? 0 : spent / top), color: over ? kRed : col, height: 5),
+      below: MoneyBar(frac: limit > 0 ? spent / limit : (top <= 0 ? 0 : spent / top), color: over ? pal.red : col, height: 5),
     );
   }
 }
@@ -318,15 +318,16 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     final diff = cum[at] - even;
     status = diff.abs() < c.st.budget * .02 ? 'ON PACE' : (diff > 0 ? '${c.cash(diff, compact: true)} AHEAD OF PACE' : '${c.cash(-diff, compact: true)} UNDER PACE');
   }
+  final pal = Pal.of(context);
   return [
-    GroupHead('SPENDING PACE', first: first, trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? const Color(0xFFFF8A00) : null)),
+    GroupHead('SPENDING PACE', first: first, trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? pal.amber : null)),
     _pad(PaceChart(cum: cum, lastCum: last, budget: c.st.budget, today: i, money: (v) => c.cash(v, compact: true))),
     _pad(
       Row(children: [
-        _Key(color: kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
+        _Key(color: pal.light ? kAccentDeep : kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
         const SizedBox(width: 16),
-        _Key(color: Pal.of(context).sub.withValues(alpha: .5), label: monthLong(addMonths(c.month, -1)).substring(0, 3).toUpperCase()),
-        if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: Pal.of(context).sub, label: 'EVEN PACE', dashed: true)],
+        _Key(color: pal.sub.withValues(alpha: .5), label: monthLong(addMonths(c.month, -1)).substring(0, 3).toUpperCase()),
+        if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],
       ]),
       top: 0,
       bottom: 6,
@@ -478,8 +479,8 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final fg = hero ? Colors.black : pal.text;
-    final dim = hero ? Colors.black.withValues(alpha: .6) : pal.sub;
+    final fg = hero ? pal.onAccent : pal.text;
+    final dim = hero ? pal.liveSub : pal.sub;
     return Semantics(
       button: true,
       label: '$label $sub $title',
@@ -503,7 +504,7 @@ class _Card extends StatelessWidget {
               Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: dim))),
               if (change != 0)
                 Text('${money(change, sign: true, compact: true)} THIS MO',
-                    style: cond(12, FontWeight.w800, ls: .04, color: hero ? Colors.black.withValues(alpha: .7) : (change > 0 ? kIncomeGreen : kRed))),
+                    style: cond(12, FontWeight.w800, ls: .04, color: hero ? pal.liveSub : (change > 0 ? pal.green : pal.red))),
             ]),
           ]),
         ),
@@ -561,14 +562,14 @@ class PlanRow extends StatelessWidget {
       sub: sub,
       trailing: Text.rich(
         TextSpan(children: [
-          TextSpan(text: c.cash(spent), style: TextStyle(color: over ? kRed : pal.text)),
+          TextSpan(text: c.cash(spent), style: TextStyle(color: over ? pal.red : pal.text)),
           if (p.amount > 0) TextSpan(text: ' / ${c.cash(p.amount)}', style: TextStyle(color: pal.sub)),
         ]),
         style: _num(18, pal.text),
       ),
       below: MoneyBar(
         frac: p.amount > 0 ? spent / p.amount : 0,
-        color: over ? kRed : hexColor(p.color),
+        color: over ? pal.red : hexColor(p.color),
         height: 5,
         mark: state == 'live' && to != 0 ? (c.now - from) / (to - from) : null,
       ),
@@ -618,12 +619,12 @@ class GoalRow extends StatelessWidget {
       sub: sub.isEmpty ? null : sub,
       trailing: Text.rich(
         TextSpan(children: [
-          TextSpan(text: c.cash(saved), style: TextStyle(color: done ? kIncomeGreen : pal.text)),
+          TextSpan(text: c.cash(saved), style: TextStyle(color: done ? pal.green : pal.text)),
           if (g.target > 0) TextSpan(text: ' / ${c.cash(g.target)}', style: TextStyle(color: pal.sub)),
         ]),
         style: _num(18, pal.text),
       ),
-      below: g.target > 0 ? MoneyBar(frac: saved / g.target, color: done ? kIncomeGreen : hexColor(g.color), height: 5) : null,
+      below: g.target > 0 ? MoneyBar(frac: saved / g.target, color: done ? pal.green : hexColor(g.color), height: 5) : null,
     );
   }
 }
@@ -632,6 +633,7 @@ class GoalRow extends StatelessWidget {
 // Loans
 
 List<Widget> _loans(BuildContext context, MoneyCtx c, bool first) {
+  final pal = Pal.of(context);
   final open = c.m.goals.where((g) => g.isLoan && !g.archived).toList();
   final owed = open.where((g) => g.kind == 'lent').fold(0, (a, g) => a + goalAmount(c.m, g));
   final owe = open.where((g) => g.kind == 'borrowed').fold(0, (a, g) => a + goalAmount(c.m, g));
@@ -642,8 +644,8 @@ List<Widget> _loans(BuildContext context, MoneyCtx c, bool first) {
   }
   out.add(_pad(
     Row(children: [
-      Expanded(child: _Stat(label: 'YOU’RE OWED', value: c.cash(owed), color: owed > 0 ? kIncomeGreen : null)),
-      Expanded(child: _Stat(label: 'YOU OWE', value: c.cash(owe), color: owe > 0 ? kRed : null)),
+      Expanded(child: _Stat(label: 'YOU’RE OWED', value: c.cash(owed), color: owed > 0 ? pal.green : null)),
+      Expanded(child: _Stat(label: 'YOU OWE', value: c.cash(owe), color: owe > 0 ? pal.red : null)),
     ]),
     top: 0,
   ));
@@ -697,7 +699,7 @@ class LoanRow extends StatelessWidget {
       lead: EmojiBadge(g.emoji, g.color, size: 36),
       title: g.name,
       sub: sub,
-      trailing: Text(left <= 0 ? 'SETTLED' : c.cash(left), style: _num(left <= 0 ? 15 : 20, left <= 0 ? kIncomeGreen : (lent ? kIncomeGreen : pal.text))),
+      trailing: Text(left <= 0 ? 'SETTLED' : c.cash(left), style: _num(left <= 0 ? 15 : 20, left <= 0 ? pal.green : (lent ? pal.green : pal.text))),
       below: total > 0 ? MoneyBar(frac: paid / total, color: hexColor(g.color), height: 5) : null,
     );
   }
@@ -707,22 +709,23 @@ class LoanRow extends StatelessWidget {
 // Income vs spending
 
 List<Widget> _cashflow(BuildContext context, MoneyCtx c, bool first) {
+  final pal = Pal.of(context);
   final months = cashflow(c.m, c.month, 6);
   if (months.every((x) => x.income == 0 && x.spent == 0)) return const [];
   final net = months.last.net;
   return [
-    GroupHead('INCOME VS SPENDING', first: first, trailing: HeadSum('${monthLong(c.month).substring(0, 3).toUpperCase()} ${c.cash(net, sign: true, compact: true)}', color: net >= 0 ? kIncomeGreen : kRed)),
+    GroupHead('INCOME VS SPENDING', first: first, trailing: HeadSum('${monthLong(c.month).substring(0, 3).toUpperCase()} ${c.cash(net, sign: true, compact: true)}', color: net >= 0 ? pal.green : pal.red)),
     _pad(FlowChart(months: months, selected: c.month, money: (v) => c.cash(v, sign: true, compact: true), onTap: (m0) {
       tick();
       c.app.setMoneyMonth(m0);
     })),
     _pad(
       Row(children: [
-        const _Key(color: kIncomeGreen, label: 'IN'),
+        _Key(color: pal.green, label: 'IN'),
         const SizedBox(width: 16),
-        _Key(color: Pal.of(context).text.withValues(alpha: .82), label: 'OUT'),
+        _Key(color: pal.text.withValues(alpha: .82), label: 'OUT'),
         const Spacer(),
-        Text('TAP A MONTH TO OPEN IT', style: cond(12, FontWeight.w800, ls: .08, color: Pal.of(context).placeholder)),
+        Text('TAP A MONTH TO OPEN IT', style: cond(12, FontWeight.w800, ls: .08, color: pal.placeholder)),
       ]),
       top: 0,
       bottom: 6,
@@ -884,7 +887,7 @@ class DayLine extends StatelessWidget {
         Semantics(
           label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
           excludeSemantics: true,
-          child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? kIncomeGreen : pal.sub)),
+          child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? pal.green : pal.sub)),
         ),
       ]),
     );

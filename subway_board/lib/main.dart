@@ -15,12 +15,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Orientation, notifications and the saved data load side by side.
   final orient = SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: kBlack,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
   final alerts = Alerts();
   final ready = alerts.init();
   final app = AppState(alerts, GoogleAuth());
@@ -69,11 +63,15 @@ class QuickAddApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
+    final pal = palFor(theme, context);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: appTheme(),
+      theme: appTheme(pal),
       color: Colors.transparent,
-      builder: (context, child) => PalScope(pal: palFor(theme, context), child: child!),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyleFor(pal),
+        child: PalScope(pal: pal, child: child!),
+      ),
       home: _QuickHost(mode),
     );
   }
@@ -106,15 +104,31 @@ class _QuickHostState extends State<_QuickHost> {
   }
 }
 
-ThemeData appTheme() => ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: kBlack,
-        fontFamily: 'Inter',
-        colorScheme: ColorScheme.dark(primary: kYellow, onPrimary: Colors.black, surface: const Color(0xFF141416)),
-        textSelectionTheme: TextSelectionThemeData(cursorColor: kYellow, selectionColor: kYellow.withValues(alpha: .35), selectionHandleColor: kYellow),
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: Colors.white10,
-      );
+SystemUiOverlayStyle overlayStyleFor(Pal pal) => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: pal.bg,
+      systemNavigationBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
+    );
+
+ThemeData appTheme(Pal pal) {
+  final scheme = pal.light
+      ? ColorScheme.light(primary: pal.onBg, onPrimary: pal.onFg, surface: pal.panel, onSurface: pal.ink)
+      : ColorScheme.dark(primary: kYellow, onPrimary: Colors.black, surface: pal.panel, onSurface: pal.ink);
+  return ThemeData(
+    brightness: pal.light ? Brightness.light : Brightness.dark,
+    scaffoldBackgroundColor: pal.bg,
+    fontFamily: 'Inter',
+    colorScheme: scheme,
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: pal.accentInk,
+      selectionColor: kYellow.withValues(alpha: .35),
+      selectionHandleColor: pal.accentInk,
+    ),
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: pal.text.withValues(alpha: .08),
+  );
+}
 
 Pal palFor(String theme, BuildContext context) {
   final light = theme == 'light' || (theme == 'system' && MediaQuery.platformBrightnessOf(context) == Brightness.light);
@@ -127,11 +141,15 @@ class SubwayApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
+    final pal = palFor(theme, context);
     return MaterialApp(
       title: 'Subway Board',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(),
-      builder: (context, child) => PalScope(pal: palFor(theme, context), child: child!),
+      theme: appTheme(pal),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyleFor(pal),
+        child: PalScope(pal: pal, child: child!),
+      ),
       home: const AppRoot(),
     );
   }

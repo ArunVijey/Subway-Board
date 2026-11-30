@@ -96,7 +96,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
         // ---------- preview: the board's own pieces ----------
         Container(
           decoration: BoxDecoration(
-            color: pal.light ? const Color(0xFFF6F3EC) : const Color(0xFF0B0B0D),
+            color: pal.board,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: pal.panelRule),
           ),
@@ -163,7 +163,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
                       ),
-                      child: Text('₹180 ✕', style: inter(13, FontWeight.w700, color: pal.light ? const Color(0xFF111111) : Colors.white)),
+                      child: Text('₹180 ✕', style: inter(13, FontWeight.w700, color: pal.ink)),
                     ),
                     const Spacer(),
                     Container(

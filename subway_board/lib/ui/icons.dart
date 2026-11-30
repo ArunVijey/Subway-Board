@@ -5,6 +5,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
+
 /// One icon: its shapes, and how they're painted (24-unit coordinates).
 class _Icon {
   final List<_Shape> shapes;
@@ -80,11 +82,14 @@ Path _pathOf(String name) => _paths.putIfAbsent(name, () {
 class SvgIcon extends StatelessWidget {
   final String name;
   final double size;
-  final Color color;
-  const SvgIcon(this.name, {super.key, this.size = 22, this.color = const Color(0xFFFFFFFF)});
+  final Color? color;
+  const SvgIcon(this.name, {super.key, this.size = 22, this.color});
 
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _IconPainter(name, color)));
+  Widget build(BuildContext context) {
+    final c = color ?? Pal.of(context).text;
+    return SizedBox(width: size, height: size, child: CustomPaint(painter: _IconPainter(name, c)));
+  }
 }
 
 class _IconPainter extends CustomPainter {

@@ -153,7 +153,7 @@ class _SearchPageState extends State<SearchPage> {
     ];
 
     return Scaffold(
-      backgroundColor: kBlack,
+      backgroundColor: pal.bg,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -168,15 +168,15 @@ class _SearchPageState extends State<SearchPage> {
                       controller: _q,
                       autofocus: true,
                       textInputAction: TextInputAction.search,
-                      style: inter(18, FontWeight.w500, color: Colors.white),
+                      style: inter(18, FontWeight.w500, color: pal.ink),
                       cursorColor: kYellow,
                       decoration: InputDecoration(
                         hintText: 'Search events, tasks, money…',
-                        hintStyle: inter(18, FontWeight.w500, color: const Color(0xFF71717A)),
-                        prefixIcon: const Icon(Icons.search, color: Color(0xFFA1A1AA)),
-                        suffixIcon: _q.text.isEmpty ? null : IconButton(onPressed: _q.clear, icon: const Icon(Icons.close, color: Color(0xFFA1A1AA))),
+                        hintStyle: inter(18, FontWeight.w500, color: pal.placeholder),
+                        prefixIcon: Icon(Icons.search, color: pal.sub),
+                        suffixIcon: _q.text.isEmpty ? null : IconButton(onPressed: _q.clear, icon: Icon(Icons.close, color: pal.sub)),
                         filled: true,
-                        fillColor: const Color(0xFF141416),
+                        fillColor: pal.panel,
                         isDense: true,
                         contentPadding: const EdgeInsets.all(14),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -184,7 +184,7 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  CircleBtn(label: 'Close', onTap: () => Navigator.pop(context), child: const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white))),
+                  const CloseCircleBtn(),
                 ]),
               ),
               Expanded(

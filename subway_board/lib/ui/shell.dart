@@ -63,13 +63,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     };
     final reduce = mq.disableAnimations || app.instantTab;
 
+    final pal = Pal.of(context);
     return PopScope(
       canPop: app.tab == 'today',
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) app.switchTab('today');
       },
       child: Scaffold(
-        backgroundColor: kBlack,
+        backgroundColor: pal.bg,
         bottomNavigationBar: keyboard ? null : const _Tabs(),
         body: Stack(children: [
           Center(
@@ -113,6 +114,7 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     final st = app.s.settings;
     final sample = app.s.events.any((e) => e.sample);
     final syncError = st.mode != 'none' && st.lastSyncError.isNotEmpty;
@@ -127,8 +129,8 @@ class _TopBar extends StatelessWidget {
                 ? 'LINE ${app.lineOf(app.activeCat!).label} · ${app.lineOf(app.activeCat!).name.toUpperCase()}'
                 : 'SUBWAY BOARD';
     return Container(
-      padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white, width: 2))),
+      padding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.text, width: 2))),
       child: Row(children: [
         Expanded(
           child: GestureDetector(
@@ -138,13 +140,17 @@ class _TopBar extends StatelessWidget {
                       await app.connectGoogle();
                       app.showToast('Reconnected');
                     } catch (e) {
-                      app.showToast('$e');
+                      debugPrint('reconnect failed: $e');
+                      app.showToast('Could not reconnect to Google');
                     }
                   }
                 : syncError
                 ? () => openSettings(context)
                 : null),
-            child: Text(left, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(15, FontWeight.w800, ls: .08, color: Colors.white)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(left, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(15, FontWeight.w800, ls: .08, color: pal.text)),
+            ),
           ),
         ),
         Semantics(
@@ -154,22 +160,31 @@ class _TopBar extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: tapped(() => openSearch(context)),
-            child: const Padding(padding: EdgeInsets.fromLTRB(14, 0, 14, 0), child: Icon(Icons.search, size: 22, color: Colors.white)),
+            child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.search, size: 22, color: pal.text))),
           ),
         ),
         if (sample)
-          GestureDetector(
-            onTap: tapped(() async {
-              final ok = await ask<bool>(context, 'Clear the sample day?', 'Removes the example events so you start with your own.',
-                  const [AskBtn('Clear samples', true)]);
-              if (ok == true) app.clearSamples();
-            }),
-            child: Text('✕', style: cond(20, FontWeight.w800, color: Colors.white)),
+          Semantics(
+            button: true,
+            label: 'Clear sample day',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: tapped(() async {
+                final ok = await ask<bool>(context, 'Clear the sample day?', 'Removes the example events so you start with your own.',
+                    const [AskBtn('Clear samples', true)]);
+                if (ok == true) app.clearSamples();
+              }),
+              child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close_rounded, size: 20, color: pal.text))),
+            ),
           )
         else
-          RollingText(fmtT(nowMs(), use24h: app.use24h).toUpperCase(),
-              style: cond(12, FontWeight.w800, ls: .06, color: Colors.white).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              animate: !MediaQuery.disableAnimationsOf(context)),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: RollingText(fmtT(nowMs(), use24h: app.use24h).toUpperCase(),
+                style: cond(12, FontWeight.w800, ls: .06, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                animate: !MediaQuery.disableAnimationsOf(context)),
+          ),
       ]),
     );
   }
@@ -182,6 +197,7 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final idx = _slots.indexOf(app.tab);
     final today = todayStr();
@@ -202,7 +218,7 @@ class _Tabs extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
               child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: on ? kYellow : kTabIdle),
+                tween: ColorTween(end: on ? pal.accentInk : pal.tabIdle),
                 duration: const Duration(milliseconds: 250),
                 builder: (_, color, _) => Column(mainAxisSize: MainAxisSize.min, children: [
                   Stack(clipBehavior: Clip.none, children: [
@@ -224,14 +240,14 @@ class _Tabs extends StatelessWidget {
                           height: 18,
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(9), border: Border.all(color: kBlack, width: 2)),
-                          child: Text(badge > 99 ? '99+' : '$badge', style: cond(11, FontWeight.w800, color: Colors.black, height: 1)),
+                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(9), border: Border.all(color: pal.bg, width: 2)),
+                          child: Text(badge > 99 ? '99+' : '$badge', style: cond(11, FontWeight.w800, color: pal.onAccent, height: 1)),
                         ),
                       ),
                     ),
                   ]),
                   const SizedBox(height: 5),
-                  Text(label, style: cond(14, FontWeight.w800, ls: .08, color: color)),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(14, FontWeight.w800, ls: .08, color: color)),
                 ]),
               ),
             ),
@@ -258,7 +274,7 @@ class _Tabs extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4))],
               ),
-              child: const Center(child: SvgIcon('plus', size: 28, color: Colors.black)),
+              child: Center(child: SvgIcon('plus', size: 28, color: pal.onAccent)),
             ),
           ),
         ),
@@ -266,7 +282,7 @@ class _Tabs extends StatelessWidget {
     );
 
     return Container(
-      decoration: const BoxDecoration(color: kBlack, border: Border(top: BorderSide(color: Color(0xFF1C1C20)))),
+      decoration: BoxDecoration(color: pal.bg, border: Border(top: BorderSide(color: pal.tabBarBorder))),
       padding: EdgeInsets.fromLTRB(0, 8, 0, 8 + bottom),
       child: Center(
         heightFactor: 1,
@@ -317,6 +333,7 @@ class _ToastState extends State<_Toast> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     final t = app.toast;
     if (t != null) _last = t;
     final shown = _last;
@@ -340,22 +357,30 @@ class _ToastState extends State<_Toast> {
                   ? const SizedBox.shrink()
                   : Container(
                       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .9),
-                      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 15),
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 15),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: pal.toastBg,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 30, offset: Offset(0, 10))],
+                        boxShadow: [BoxShadow(color: pal.shadow, blurRadius: 30, offset: const Offset(0, 10))],
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(child: Text(shown.text, style: inter(14, FontWeight.w700, color: Colors.black))),
+                        Flexible(child: Text(shown.text, style: inter(14, FontWeight.w700, color: pal.toastFg))),
                         if (shown.action != null) ...[
                           const SizedBox(width: 12),
                           GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: tapped(app.runToastAction),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-                              decoration: BoxDecoration(color: const Color(0xFF111111), borderRadius: BorderRadius.circular(8)),
-                              child: Text(shown.action!.label, style: inter(12, FontWeight.w900, color: kYellow)),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                  decoration: BoxDecoration(color: pal.toastActionBg, borderRadius: BorderRadius.circular(8)),
+                                  child: Text(shown.action!.label, style: inter(12, FontWeight.w900, color: kYellow)),
+                                ),
+                              ),
                             ),
                           ),
                         ],

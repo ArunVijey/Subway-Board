@@ -55,8 +55,32 @@ String weekdayLong(int ms) => _wd[_local(ms).weekday - 1];
 String weekdayShort(int ms) => _wd[_local(ms).weekday - 1].substring(0, 3);
 String monthShort(int ms) => _mo[_local(ms).month - 1].substring(0, 3);
 
-/// "Oct 20"
+/// "Nov 30"
 String monthDay(int ms) => '${monthShort(ms)} ${_local(ms).day}';
+
+/// Consistent short date: "Nov 30" or "Nov 30, 2026".
+String shortDate(int ms, {bool year = false}) {
+  final y = _local(ms).year;
+  return year ? '${monthDay(ms)}, $y' : monthDay(ms);
+}
+
+/// Consistent day heading: "Mon, Nov 30" or "Monday, Nov 30" (optionally with year).
+String dayHeading(int ms, {bool long = false, bool year = false}) {
+  final wd = long ? weekdayLong(ms) : weekdayShort(ms);
+  return '$wd, ${shortDate(ms, year: year)}';
+}
+
+/// Consistent month title: "November 2026".
+String monthYearLabel(int ms) => '${monthLongName(ms)} ${_local(ms).year}';
+
+String monthLongName(int ms) => _mo[_local(ms).month - 1];
+
+/// Days from [from] to [to] as "Nov 18 – 24" / "Nov 28 – Dec 3".
+String rangeLabel(int from, int to) {
+  final a = _local(from), b = _local(to);
+  if (a.year == b.year && a.month == b.month) return a.day == b.day ? monthDay(from) : '${monthDay(from)} – ${b.day}';
+  return '${monthDay(from)} – ${monthDay(to)}';
+}
 
 /// Time of day in the phone's preferred format.
 String fmtT(int ms, {bool use24h = false}) {
@@ -69,10 +93,16 @@ String fmtT(int ms, {bool use24h = false}) {
 final _rnd = Random();
 String uid() => nowMs().toRadixString(36) + _rnd.nextInt(1 << 30).toRadixString(36).padLeft(6, '0').substring(0, 5);
 
-/// Black or white text for a #rrggbb background (same threshold as the web app).
-bool darkTextOn(String hex) {
-  final n = int.parse(hex.substring(1), radix: 16);
-  return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 165;
+double _lin(int channel) {
+  final v = channel / 255.0;
+  return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
 }
+
+/// WCAG relative luminance for a 0xRRGGBB color integer.
+double rgbLuminance(int rgb) => 0.2126 * _lin((rgb >> 16) & 255) + 0.7152 * _lin((rgb >> 8) & 255) + 0.0722 * _lin(rgb & 255);
+
+/// Black or white text for a #rrggbb background (WCAG midpoint luminance 0.1791
+/// guarantees >= 4.58:1 contrast for every color).
+bool darkTextOn(String hex) => rgbLuminance(int.parse(hex.substring(1), radix: 16)) > 0.1791;
 
 String clip(String s, int max) => s.length > max ? s.substring(0, max) : s;

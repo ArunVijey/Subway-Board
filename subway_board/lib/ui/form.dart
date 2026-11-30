@@ -187,8 +187,8 @@ class _EventFormState extends State<EventForm> {
         Container(
           width: 20,
           height: 20,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: done ? kYellow : null, border: Border.all(color: kYellow, width: 2)),
-          child: done ? const Center(child: SvgIcon('check', size: 12, color: Colors.black)) : null,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: done ? kYellow : null, border: Border.all(color: pal.accentInk, width: 2)),
+          child: done ? Center(child: SvgIcon('check', size: 12, color: pal.onAccent)) : null,
         ),
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: inter(13.5, FontWeight.w600, height: 1.35, color: pal.ink))),
@@ -263,17 +263,15 @@ class _EventFormState extends State<EventForm> {
           ),
         );
 
-    final dateLabel = '${weekdayShort(date.millisecondsSinceEpoch)}, ${monthDay(date.millisecondsSinceEpoch)} ${date.year}';
+    final dateLabel = dayHeading(date.millisecondsSinceEpoch, year: true);
     final timeMs = DateTime(2000, 1, 1, time.hour, time.minute).millisecondsSinceEpoch;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PageHead(
         title: v == null ? 'Add Event' : (ro ? 'Synced Event' : 'Edit Event'),
-        trailing: CircleBtn(
-          label: v == null ? 'Reset' : 'Close',
-          onTap: () => v == null ? app.openForm(null) : app.switchTab('board'),
-          child: v == null ? const SvgIcon('reset', size: 22) : const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white)),
-        ),
+        trailing: v == null
+            ? CircleBtn(label: 'Reset', onTap: () => app.openForm(null), child: const SvgIcon('reset', size: 22))
+            : CloseCircleBtn(onTap: () => app.switchTab('board')),
       ),
       Expanded(
         child: Container(
@@ -354,7 +352,7 @@ class _EventFormState extends State<EventForm> {
                   const SizedBox(width: 8),
                   Text(line.name, style: inter(16, FontWeight.w600, color: pal.ink)),
                   const SizedBox(width: 8),
-                  const SvgIcon('chev', size: 14, color: kDim),
+                  SvgIcon('chev', size: 14, color: pal.sub),
                 ]),
               ),
             ),
@@ -418,8 +416,8 @@ class _EventFormState extends State<EventForm> {
               Container(
                 margin: const EdgeInsets.only(top: 14),
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                decoration: BoxDecoration(color: pal.light ? const Color(0xFFF3E7B8) : const Color(0xFF2A2108), borderRadius: BorderRadius.circular(10)),
-                child: Text(note, style: inter(13, FontWeight.w500, height: 1.4, color: pal.light ? const Color(0xFF713F12) : const Color(0xFFFCD34D))),
+                decoration: BoxDecoration(color: pal.infoBg, borderRadius: BorderRadius.circular(10)),
+                child: Text(note, style: inter(13, FontWeight.w500, height: 1.4, color: pal.infoFg)),
               ),
             Padding(
               padding: const EdgeInsets.only(top: 20),
@@ -432,7 +430,7 @@ class _EventFormState extends State<EventForm> {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     alignment: Alignment.center,
-                    child: Text(v == null ? 'ADD TO BOARD' : 'SAVE CHANGES', style: cond(15, FontWeight.w800, ls: .06, color: Colors.black)),
+                    child: Text(v == null ? 'ADD TO BOARD' : 'SAVE CHANGES', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
                   ),
                 ),
               ),
@@ -441,7 +439,7 @@ class _EventFormState extends State<EventForm> {
               TextButton(
                 onPressed: tapped(_delete),
                 style: TextButton.styleFrom(padding: const EdgeInsets.all(14)),
-                child: Text(ro ? 'Hide from board' : 'Delete event', style: inter(15, FontWeight.w700, color: kRed)),
+                child: Text(ro ? 'Hide from board' : 'Delete event', style: inter(15, FontWeight.w700, color: pal.red)),
               ),
           ]),
         ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import 'haptics.dart';
+import 'theme.dart';
 
 /// A spring as a [Curve], so implicit animations can use it. [span] is how
 /// long the spring takes to settle; give the animation that duration.
@@ -214,80 +215,128 @@ class _RollCharState extends State<_RollChar> with SingleTickerProviderStateMixi
       );
 }
 
+enum SegmentedTone { neutral, accent, positive }
+
 /// Pill segmented control with a spring-driven thumb (UISegmentedControl feel).
+/// Sizes to its text and expands touch targets to at least 48dp vertically.
 class Segmented<T> extends StatelessWidget {
   final List<(T, String)> options;
   final T value;
   final ValueChanged<T> onChanged;
-  final Color track, thumb, on, off;
-  final TextStyle style;
-  final double segWidth, height;
+  final SegmentedTone tone;
+  final bool expand;
+  final double minHeight;
+
   const Segmented({
     super.key,
     required this.options,
     required this.value,
     required this.onChanged,
-    required this.track,
-    required this.thumb,
-    required this.on,
-    required this.off,
-    required this.style,
-    this.segWidth = 62,
-    this.height = 34,
+    this.tone = SegmentedTone.neutral,
+    this.expand = false,
+    this.minHeight = 36,
   });
 
   @override
   Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = cond(14, FontWeight.w800, ls: .06);
+    final (thumb, onFg) = switch (tone) {
+      SegmentedTone.accent => (kYellow, pal.onAccent),
+      SegmentedTone.positive => (pal.green, onColor(pal.green)),
+      SegmentedTone.neutral => (pal.onBg, pal.onFg),
+    };
+    final offFg = pal.label;
     final i = math.max(0, options.indexWhere((o) => o.$1 == value));
-    final n = options.length;
-    return Container(
-      width: segWidth * n + 6,
-      height: height,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(height / 2)),
-      child: Stack(children: [
-        AnimatedAlign(
-          duration: Motion.snappyDur,
-          curve: Motion.snappy,
-          alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
-          child: Container(
-            width: segWidth,
-            height: height - 6,
-            decoration: BoxDecoration(
-              color: thumb,
-              borderRadius: BorderRadius.circular((height - 6) / 2),
-              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
-            ),
-          ),
-        ),
-        Row(children: [
-          for (final (v, label) in options)
-            Semantics(
-              button: true,
-              selected: v == value,
-              label: label,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (v == value) return;
-                  tick();
-                  onChanged(v);
-                },
-                child: SizedBox(
-                  width: segWidth,
-                  height: height - 6,
-                  child: Center(
-                    child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
-                      style: style.copyWith(color: v == value ? on : off),
-                      child: Text(label),
-                    ),
-                  ),
+    final n = math.max(1, options.length);
+
+    var maxTextW = 0.0;
+    var textH = 0.0;
+    for (final (_, label) in options) {
+      final tp = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (tp.width > maxTextW) maxTextW = tp.width;
+      if (tp.height > textH) textH = tp.height;
+    }
+
+    final visualH = math.max(minHeight, textH + 14);
+    final touchH = math.max(48.0, visualH);
+
+    return LayoutBuilder(builder: (context, box) {
+      final segPad = 18.0;
+      final desiredW = (maxTextW + segPad) * n + 6;
+      final maxW = box.hasBoundedWidth ? box.maxWidth : desiredW;
+      final totalW = expand ? maxW : math.min(maxW, desiredW);
+      final segW = math.max(0.0, (totalW - 6) / n);
+
+      return SizedBox(
+        width: totalW,
+        height: touchH,
+        child: Stack(alignment: Alignment.center, children: [
+          Container(
+            width: totalW,
+            height: visualH,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
+            child: AnimatedAlign(
+              duration: Motion.snappyDur,
+              curve: Motion.snappy,
+              alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
+              child: Container(
+                width: segW,
+                height: visualH - 6,
+                decoration: BoxDecoration(
+                  color: thumb,
+                  borderRadius: BorderRadius.circular((visualH - 6) / 2),
+                  boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .28), blurRadius: 6, offset: const Offset(0, 2))],
                 ),
               ),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Row(children: [
+              for (final (v, label) in options)
+                SizedBox(
+                  width: segW,
+                  height: touchH,
+                  child: Semantics(
+                    button: true,
+                    selected: v == value,
+                    label: label,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (v == value) return;
+                        tick();
+                        onChanged(v);
+                      },
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 220),
+                              style: style.copyWith(color: v == value ? onFg : offFg),
+                              child: Text(label, maxLines: 1),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
         ]),
-      ]),
-    );
+      );
+    });
   }
 }

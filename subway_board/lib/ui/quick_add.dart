@@ -22,7 +22,6 @@ import 'haptics.dart';
 import 'lines.dart' show SheetField;
 import 'motion.dart';
 import 'money.dart';
-import 'money_charts.dart' show kIncomeGreen;
 import 'pickers.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -518,8 +517,8 @@ class _QuickSheetState extends State<_QuickSheet> {
     final prio = _prioOf(q);
     final rep = _repOf(q);
     final kind = _kindOf(q);
-    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
-    final onFg = pal.light ? Colors.white : Colors.black;
+    final onBg = pal.onBg;
+    final onFg = pal.onFg;
 
     // Chips for what was read (or set), each with an ✕.
     final dur = mode == QMode.spend ? null : (_dur ?? q.dur);
@@ -533,7 +532,7 @@ class _QuickSheetState extends State<_QuickSheet> {
       chips.add((QKind.line, line.name, LineBadge(line, size: 18, fontSize: 9)));
     }
     if (prio > 0 && mode == QMode.task) chips.add((QKind.prio, 'P$prio', PrioFlag(prio)));
-    if (_starOf(q) && mode == QMode.task) chips.add((QKind.star, 'Starred', SvgIcon('star-on', size: 15, color: kYellow)));
+    if (_starOf(q) && mode == QMode.task) chips.add((QKind.star, 'Starred', SvgIcon('star-on', size: 15, color: pal.accentInk)));
 
     final hint = switch (mode) {
       QMode.task => 'Submit HW fri 5pm',
@@ -663,27 +662,24 @@ class _QuickSheetState extends State<_QuickSheet> {
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Row(children: [
-            Segmented<String>(
-              options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
-              value: k,
-              onChanged: ghost ? (_) {} : _setKind,
-              track: pal.field,
-              thumb: inc ? kIncomeGreen : onBg,
-              on: inc ? Colors.black : onFg,
-              off: pal.label,
-              style: cond(13.5, FontWeight.w800, ls: .08),
-              segWidth: _canMove ? 84 : 96,
-              height: 34,
+            Flexible(
+              child: Segmented<String>(
+                options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
+                value: k,
+                onChanged: ghost ? (_) {} : _setKind,
+                tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+              ),
             ),
-            const Spacer(),
-            if (k != 'transfer')
+            if (k != 'transfer') ...[
+              const SizedBox(width: 8),
               Pressable(
                 onTap: ghost ? null : () => _pickCat(q),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-                  child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.light ? kAccentInk : kYellow)),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                  child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
                 ),
               ),
+            ],
           ]),
         ),
       ];
@@ -734,7 +730,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             child: Row(children: [
               Opacity(
                 opacity: w == null ? 0 : 1,
-                child: Icon(unsure ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: unsure ? kYellow : pal.label),
+                child: Icon(unsure ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: unsure ? pal.accentInk : pal.label),
               ),
               const SizedBox(width: 5),
               Expanded(child: Text(w ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
@@ -805,7 +801,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q)),
         if (mode == QMode.task) ...[
           tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q)),
-          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? kYellow : pal.ink), () {
+          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.accentInk : pal.ink), () {
             tick();
             setState(() => _star = !_starOf(q));
           }),
@@ -888,28 +884,38 @@ class _QuickSheetState extends State<_QuickSheet> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Segmented<QMode>(
-          options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
-          value: mode,
-          onChanged: _setMode,
-          track: pal.field,
-          thumb: kYellow,
-          on: Colors.black,
-          off: pal.label,
-          style: cond(15, FontWeight.w800, ls: .08),
-          segWidth: 78,
-          height: 38,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Segmented<QMode>(
+              options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
+              value: mode,
+              onChanged: _setMode,
+              tone: SegmentedTone.accent,
+            ),
+          ),
         ),
-        const Spacer(),
-        Pressable(
-          scale: .85,
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
-            child: Text('✕', style: TextStyle(fontSize: 14, color: pal.ink)),
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: 'Close',
+          excludeSemantics: true,
+          child: Pressable(
+            scale: .85,
+            onTap: () => Navigator.pop(context),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
+                  child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+                ),
+              ),
+            ),
           ),
         ),
       ]),
@@ -1039,7 +1045,7 @@ class _QuickSheetState extends State<_QuickSheet> {
               padding: const EdgeInsets.only(top: 12, bottom: 2),
               child: Text(
                 q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
-                style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? (pal.light ? kAccentInk : kYellow) : pal.label),
+                style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
               ),
             ),
           ),
@@ -1146,8 +1152,6 @@ class _TimePresets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
-    final onFg = pal.light ? Colors.white : Colors.black;
     return SizedBox(
       height: 36,
       child: ListView.separated(
@@ -1172,10 +1176,10 @@ class _TimePresets extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: Motion.snappyDur,
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                  decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (i == 0) ...[SvgIcon('clock', size: 14, color: on ? onFg : pal.label), const SizedBox(width: 5)],
-                    Text(_short(t), style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+                    if (i == 0) ...[SvgIcon('clock', size: 14, color: on ? pal.onFg : pal.label), const SizedBox(width: 5)],
+                    Text(_short(t), style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
                   ]),
                 ),
               ),
@@ -1196,6 +1200,7 @@ class _MiniChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final c = color;
+    final fg = c == null ? pal.ink : onColor(c);
     return Pressable(
       scale: .92,
       onTap: onTap,
@@ -1203,9 +1208,9 @@ class _MiniChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: c ?? pal.field, borderRadius: BorderRadius.circular(16)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(text, style: inter(13, FontWeight.w700, color: c == null ? pal.ink : (c.computeLuminance() > .4 ? Colors.black : Colors.white))),
+          Text(text, style: inter(13, FontWeight.w700, color: fg)),
           const SizedBox(width: 3),
-          Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : (c.computeLuminance() > .4 ? Colors.black54 : Colors.white70)),
+          Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
         ]),
       ),
     );
@@ -1222,7 +1227,7 @@ class _AlsoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final fg = on ? Colors.black : pal.ink;
+    final fg = on ? pal.onAccent : pal.ink;
     return Semantics(
       button: true,
       toggled: on,

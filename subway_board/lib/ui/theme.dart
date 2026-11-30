@@ -1,6 +1,7 @@
 // Colors and type, taken from the web app's CSS. Dark is the current web
-// look; light keeps the black header but uses the cream board with a beige
-// "next" row.
+// look; light uses warm paper surfaces with the cream board and beige "next" row.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 const kBlack = Color(0xFF000000);
@@ -17,8 +18,8 @@ Color kYellow = kDefaultAccent;
 /// The bright end of the live row's breathing glow.
 Color kYellowHi = const Color(0xFFFFDC3D);
 
-/// The accent as text or a thin mark on the cream (light) board.
-Color kAccentInk = const Color(0xFF8A6D00);
+/// The accent as text or a thin mark on the cream (light) board (>= 4.6:1).
+Color kAccentInk = const Color(0xFF7D6200);
 
 /// A deeper accent for filled marks on the cream board.
 Color kAccentDeep = const Color(0xFFE0A800);
@@ -42,7 +43,7 @@ Color setAccent(Color? c) {
   if (c == null || c.toARGB32() == kDefaultAccent.toARGB32()) {
     kYellow = kDefaultAccent;
     kYellowHi = const Color(0xFFFFDC3D);
-    kAccentInk = const Color(0xFF8A6D00);
+    kAccentInk = const Color(0xFF7D6200);
     kAccentDeep = const Color(0xFFE0A800);
     return kYellow;
   }
@@ -51,7 +52,7 @@ Color setAccent(Color? c) {
   kYellow = base;
   // Same steps the yellow takes: a lighter glow, a dark ink, a deeper fill.
   kYellowHi = h.withLightness((h.lightness + .11).clamp(0.0, .93)).withSaturation((h.saturation + .05).clamp(0.0, 1.0)).toColor();
-  // Dark enough to read on the cream board (4.5:1 or better), whatever the hue.
+  // Dark enough to read on the cream board (4.6:1 or better), whatever the hue.
   const cream = 0.8975; // luminance of #F6F3EC
   var ink = h.withLightness(.30);
   while ((cream + .05) / (ink.toColor().computeLuminance() + .05) < 4.6 && ink.lightness > .05) {
@@ -79,24 +80,48 @@ void rebuildAll() {
 }
 
 String accentHex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+/// WCAG contrast ratio between two opaque colors.
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// Black or white text that achieves maximum contrast on [bg] (>= 4.58:1).
+Color onColor(Color bg) => bg.computeLuminance() > 0.1791 ? Colors.black : Colors.white;
+
+/// Semantic fallback constants (prefer [Pal.of(context)] inside UI).
 const kDim = Color(0xFFA1A1AA);
-const kTabIdle = Color(0xFF71717A);
+const kTabIdle = Color(0xFF91919B);
 const kRed = Color(0xFFF87171);
-const kGreen = Color(0xFF16A34A);
+const kGreen = Color(0xFF157438);
 
 class Pal {
   final bool light;
-  // board
-  final Color board, row, rowNext, rule, text, sub, progTrack;
+  // scaffold / chrome / board
+  final Color bg, board, row, rowNext, rule, text, sub, progTrack;
   final Color? _nextNum;
 
-  /// The next departure's countdown: the accent on the dark board.
+  /// The next departure's countdown: the accent on the dark board, ink on light.
   Color get nextNum => _nextNum ?? kYellow;
-  // form / settings / sheets
-  final Color panel, ink, panelRule, field, label, rowLabel, placeholder, btn;
+
+  /// Accent readable as text/icon against [bg], [board] and [panel].
+  Color get accentInk => light ? kAccentInk : kYellow;
+
+  /// Text/icon on top of [kYellow] (guaranteed >= 7:1 by [readableAccent]).
+  Color get onAccent => Colors.black;
+
+  // form / settings / sheets / controls
+  final Color panel, ink, panelRule, field, track, chipOffText, label, rowLabel, placeholder, btn;
+  final Color btnCircle, btnCircleBorder, onBg, onFg, segThumbNeutral, switchOff, tabIdle, tabBarBorder;
+  // status & semantic accents
+  final Color red, redBtn, green, gainGreen, lossRed, amber, blue, prioBlue;
+  final Color infoBg, infoFg, toastBg, toastFg, toastActionBg, scrim, shadow;
+  final Color liveSub, liveProgTrack, liveProgFill;
 
   const Pal._({
     required this.light,
+    required this.bg,
     required this.board,
     required this.row,
     required this.rowNext,
@@ -109,51 +134,137 @@ class Pal {
     required this.ink,
     required this.panelRule,
     required this.field,
+    required this.track,
+    required this.chipOffText,
     required this.label,
     required this.rowLabel,
     required this.placeholder,
     required this.btn,
+    required this.btnCircle,
+    required this.btnCircleBorder,
+    required this.onBg,
+    required this.onFg,
+    required this.segThumbNeutral,
+    required this.switchOff,
+    required this.tabIdle,
+    required this.tabBarBorder,
+    required this.red,
+    required this.redBtn,
+    required this.green,
+    required this.gainGreen,
+    required this.lossRed,
+    required this.amber,
+    required this.blue,
+    required this.prioBlue,
+    required this.infoBg,
+    required this.infoFg,
+    required this.toastBg,
+    required this.toastFg,
+    required this.toastActionBg,
+    required this.scrim,
+    required this.shadow,
+    required this.liveSub,
+    required this.liveProgTrack,
+    required this.liveProgFill,
     // ignore: prefer_initializing_formals
   }) : _nextNum = nextNum;
 
   static const dark = Pal._(
     light: false,
+    bg: Color(0xFF000000),
     board: Color(0xFF0B0B0D),
     row: Color(0xFF0B0B0D),
     rowNext: Color(0xFF18181C),
     rule: Color(0xFF232328),
     text: Colors.white,
-    sub: kDim,
+    sub: Color(0xFFA1A1AA),
     nextNum: null,
     progTrack: Color(0x1FFFFFFF),
     panel: Color(0xFF141416),
     ink: Colors.white,
     panelRule: Color(0xFF26262B),
     field: Color(0xFF232328),
-    label: kDim,
+    track: Color(0xFF1C1C20),
+    chipOffText: Color(0xFFE4E4E7),
+    label: Color(0xFFA1A1AA),
     rowLabel: Color(0xFFD4D4D8),
-    placeholder: Color(0xFF52525B),
+    placeholder: Color(0xFF91919B),
     btn: Color(0xFF26262B),
+    btnCircle: Color(0xFF141416),
+    btnCircleBorder: Color(0xFF3A3A40),
+    onBg: Colors.white,
+    onFg: Colors.black,
+    segThumbNeutral: Color(0xFF52525B),
+    switchOff: Color(0xFF3F3F46),
+    tabIdle: Color(0xFF91919B),
+    tabBarBorder: Color(0xFF1C1C20),
+    red: Color(0xFFF87171),
+    redBtn: Color(0xFFDC2626),
+    green: Color(0xFF22C55E),
+    gainGreen: Color(0xFF30D158),
+    lossRed: Color(0xFFFF453A),
+    amber: Color(0xFFFF9F1A),
+    blue: Color(0xFF1D6CF2),
+    prioBlue: Color(0xFF60A5FA),
+    infoBg: Color(0xFF2A2108),
+    infoFg: Color(0xFFFCD34D),
+    toastBg: Colors.white,
+    toastFg: Colors.black,
+    toastActionBg: Color(0xFF111111),
+    scrim: Color(0xB3000000),
+    shadow: Color(0x66000000),
+    liveSub: Color(0xFF1C1917),
+    liveProgTrack: Color(0x21000000),
+    liveProgFill: Color(0xFF111111),
   );
 
   static const lightPal = Pal._(
     light: true,
+    bg: Color(0xFFFAF8F4),
     board: Color(0xFFF6F3EC),
     row: Color(0xFFF6F3EC),
     rowNext: Color(0xFFEBE3CF),
-    rule: Color(0xFFE2DDD1),
+    rule: Color(0xFFDFD9CC),
     text: Color(0xFF111111),
     sub: Color(0xFF57534E),
     nextNum: Color(0xFF111111),
     progTrack: Color(0x14000000),
     panel: Color(0xFFF6F3EC),
     ink: Color(0xFF111111),
-    panelRule: Color(0xFFE2DDD1),
+    panelRule: Color(0xFFDFD9CC),
     field: Color(0xFFE9E4D8),
+    track: Color(0xFFE9E4D8),
+    chipOffText: Color(0xFF292524),
     label: Color(0xFF57534E),
     rowLabel: Color(0xFF292524),
-    placeholder: Color(0xFFA8A29E),
+    placeholder: Color(0xFF635D56),
     btn: Color(0xFFE2DDD1),
+    btnCircle: Color(0xFFEFEBE0),
+    btnCircleBorder: Color(0xFFC9C2B3),
+    onBg: Color(0xFF111111),
+    onFg: Colors.white,
+    segThumbNeutral: Colors.white,
+    switchOff: Color(0xFFC5BFB2),
+    tabIdle: Color(0xFF57534E),
+    tabBarBorder: Color(0xFFDFD9CC),
+    red: Color(0xFFB91C1C),
+    redBtn: Color(0xFFDC2626),
+    green: Color(0xFF157438),
+    gainGreen: Color(0xFF157438),
+    lossRed: Color(0xFFB91C1C),
+    amber: Color(0xFFB45309),
+    blue: Color(0xFF1D6CF2),
+    prioBlue: Color(0xFF1D4ED8),
+    infoBg: Color(0xFFF3E7B8),
+    infoFg: Color(0xFF713F12),
+    toastBg: Color(0xFF111111),
+    toastFg: Colors.white,
+    toastActionBg: Color(0xFF27272A),
+    scrim: Color(0x73000000),
+    shadow: Color(0x24000000),
+    liveSub: Color(0xFF1C1917),
+    liveProgTrack: Color(0x21000000),
+    liveProgFill: Color(0xFF111111),
   );
 
   static Pal of(BuildContext context) => PalScope.of(context);

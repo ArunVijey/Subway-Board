@@ -14,7 +14,6 @@ import '../core/util.dart';
 import 'board.dart';
 import 'haptics.dart';
 import 'lines.dart';
-import 'money_charts.dart';
 import 'money_pages.dart';
 import 'money_sections.dart';
 import 'motion.dart';
@@ -132,88 +131,46 @@ class _MonthHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
+    final pal = Pal.of(context);
     final year = DateTime.fromMillisecondsSinceEpoch(month).year;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 20, 0, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: 'Pick a month',
-              child: Pressable(
-                scale: .98,
-                onTap: () async {
-                  final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
-                  final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);
-                  final opts = [for (var i = -back; i <= 1; i++) addMonths(monthStart(nowMs()), i)].reversed.toList();
-                  final x = await pickOption<int>(context, 'Month', [
-                    for (final o in opts) (o, '${monthLong(o)} ${DateTime.fromMillisecondsSinceEpoch(o).year}'),
-                  ], month);
-                  if (x != null) app.setMoneyMonth(x);
-                },
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
-                  child: FittedBox(
-                    key: ValueKey(month),
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(
-                        style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: Colors.white),
-                        children: [
-                          TextSpan(text: monthLong(month).toUpperCase()),
-                          TextSpan(
-                            text: ' $year',
-                            style: const TextStyle(color: Color(0xFF52525B)),
-                          ),
-                          const WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 8),
-                              child: Opacity(opacity: .8, child: SvgIcon('chev', size: 22)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+    return PageHead(
+      title: monthLong(month),
+      titleMuted: '$year',
+      titleKey: ValueKey(month),
+      titleLabel: 'Pick a month',
+      onTitleTap: () async {
+        final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
+        final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);
+        final opts = [for (var i = -back; i <= 1; i++) addMonths(monthStart(nowMs()), i)].reversed.toList();
+        final x = await pickOption<int>(context, 'Month', [
+          for (final o in opts) (o, monthYearLabel(o)),
+        ], month);
+        if (x != null) app.setMoneyMonth(x);
+      },
+      action: AnimatedSwitcher(
+        duration: Motion.bouncyDur,
+        reverseDuration: const Duration(milliseconds: 180),
+        switchInCurve: Motion.bouncy,
+        transitionBuilder: (c, a) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
+        ),
+        child: current
+            ? const SizedBox.shrink(key: ValueKey('now'))
+            : Pressable(
+                key: const ValueKey('back'),
+                onTap: () => app.setMoneyMonth(nowMs()),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+                  child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
                 ),
               ),
-            ),
-          ),
-          Row(
-            children: [
-              AnimatedSwitcher(
-                duration: Motion.bouncyDur,
-                reverseDuration: const Duration(milliseconds: 180),
-                switchInCurve: Motion.bouncy,
-                transitionBuilder: (c, a) => FadeTransition(
-                  opacity: a,
-                  child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
-                ),
-                child: current
-                    ? const SizedBox.shrink(key: ValueKey('now'))
-                    : Pressable(
-                        key: const ValueKey('back'),
-                        onTap: () => app.setMoneyMonth(nowMs()),
-                        child: Container(
-                          height: 40,
-                          margin: const EdgeInsets.only(right: 10),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                          child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: Colors.black)),
-                        ),
-                      ),
-              ),
-              const GearButton(),
-            ],
-          ),
-        ],
       ),
+      trailing: const GearButton(),
     );
   }
 }
@@ -229,11 +186,12 @@ class MoneyHero extends StatelessWidget {
   const MoneyHero({super.key, required this.c, this.today = false});
   @override
   Widget build(BuildContext context) {
+    final pal = Pal.of(context);
     final app = c.app;
     final m = c.m;
     final st = c.st;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final small = cond(15, FontWeight.w800, ls: .06, color: kDim);
+    final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
     final num = const [FontFeature.tabularFigures()];
 
     // No accounts yet: spending is the headline, with a way to add one.
@@ -254,7 +212,7 @@ class MoneyHero extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: RollingText(
                       app.cash(st.spent),
-                      style: cond(54, FontWeight.w800, ls: -.01, height: .95, color: Colors.white).copyWith(fontFeatures: num),
+                      style: cond(54, FontWeight.w800, ls: -.01, height: .95, color: pal.text).copyWith(fontFeatures: num),
                       animate: !reduce,
                     ),
                   ),
@@ -266,9 +224,11 @@ class MoneyHero extends StatelessWidget {
             Pressable(
               onTap: () => openAccountSheet(context, null),
               child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
                 decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                child: Text('ADD ACCOUNT', style: cond(15, FontWeight.w800, ls: .06, color: Colors.black)),
+                child: Text('ADD ACCOUNT', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
               ),
             ),
           ],
@@ -296,7 +256,7 @@ class MoneyHero extends StatelessWidget {
           const TodayNetFold(),
           const Spacer(),
           ExcludeSemantics(child: Text('SPENT ', style: small)),
-          RollingText(app.cash(st.spent ~/ 100 * 100), style: cond(15, FontWeight.w800, ls: .06, color: over ? kRed : kYellow).copyWith(fontFeatures: num), animate: !reduce),
+          RollingText(app.cash(st.spent ~/ 100 * 100), style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk).copyWith(fontFeatures: num), animate: !reduce),
         ]),
       );
     }
@@ -341,7 +301,7 @@ class MoneyHero extends StatelessWidget {
                                 FontWeight.w800,
                                 ls: -.01,
                                 height: .95,
-                                color: net < 0 && !hidden ? kRed : Colors.white,
+                                color: net < 0 && !hidden ? pal.red : pal.text,
                               ).copyWith(fontFeatures: num),
                               animate: !reduce,
                             ),
@@ -359,7 +319,7 @@ class MoneyHero extends StatelessWidget {
                         const SizedBox(height: 4),
                         RollingText(
                           app.cash(st.spent ~/ 100 * 100),
-                          style: cond(30, FontWeight.w800, color: over ? kRed : kYellow).copyWith(fontFeatures: num),
+                          style: cond(30, FontWeight.w800, color: over ? pal.red : pal.accentInk).copyWith(fontFeatures: num),
                           animate: !reduce,
                         ),
                       ],
@@ -380,7 +340,7 @@ class MoneyHero extends StatelessWidget {
                             else
                               TextSpan(
                                 text: change == 0 ? 'NO CHANGE' : app.cash(change, sign: true, compact: true),
-                                style: TextStyle(color: change > 0 ? kIncomeGreen : (change < 0 ? kRed : kDim)),
+                                style: TextStyle(color: change > 0 ? pal.green : (change < 0 ? pal.red : pal.sub)),
                               ),
                             TextSpan(text: c.current ? ' THIS MONTH' : ' IN ${monthShort(c.month).toUpperCase()}'),
                             if (debts < 0) TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
@@ -392,11 +352,12 @@ class MoneyHero extends StatelessWidget {
                         style: small,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       hasBudget
                           ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
                           : (st.income > 0 ? 'IN ${app.cash(st.income, compact: true)}' : ''),
-                      style: small.copyWith(color: over ? kRed : kDim),
+                      style: small.copyWith(color: over ? pal.red : pal.sub),
                     ),
                   ],
                 ),
@@ -417,7 +378,8 @@ class TodayNetFold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final open = !context.watch<AppState>().s.settings.foldTodayNet;
-    final small = cond(15, FontWeight.w800, ls: .06, color: kDim);
+    final pal = Pal.of(context);
+    final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
     return Semantics(
       button: true,
       expanded: open,
@@ -431,14 +393,14 @@ class TodayNetFold extends StatelessWidget {
         },
         // A bigger tap target than the arrow, without moving the label.
         child: Padding(
-          padding: EdgeInsets.fromLTRB(compact ? 8 : 0, 6, 8, 6),
+          padding: EdgeInsets.fromLTRB(compact ? 8 : 0, 8, 8, 8),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (!compact) ...[Text('NET WORTH', style: small), const SizedBox(width: 8)],
             AnimatedRotation(
               turns: open ? .5 : 0,
               duration: Motion.snappyDur,
               curve: Motion.snappy,
-              child: const SvgIcon('chev', size: 14, color: kDim),
+              child: SvgIcon('chev', size: 14, color: pal.sub),
             ),
           ]),
         ),
@@ -450,33 +412,36 @@ class TodayNetFold extends StatelessWidget {
 /// The eye by NET WORTH: hides the amount (dots) or shows it again.
 class NetEye extends StatelessWidget {
   final bool hidden;
-  final Color color;
-  const NetEye({super.key, required this.hidden, this.color = kDim});
+  final Color? color;
+  const NetEye({super.key, required this.hidden, this.color});
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: hidden ? 'Show net worth' : 'Hide net worth',
-    excludeSemantics: true,
-    child: Pressable(
-      scale: .8,
-      onTap: () {
-        tick();
-        context.read<AppState>().toggleHideNet();
-      },
-      // A bigger tap target than the icon, without moving the label.
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-        child: AnimatedSwitcher(
-          duration: Motion.snappyDur,
-          transitionBuilder: (c, a) => FadeTransition(
-            opacity: a,
-            child: ScaleTransition(scale: a.drive(Tween(begin: .7, end: 1)), child: c),
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      label: hidden ? 'Show net worth' : 'Hide net worth',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .8,
+        onTap: () {
+          tick();
+          context.read<AppState>().toggleHideNet();
+        },
+        // A bigger tap target than the icon, without moving the label.
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: AnimatedSwitcher(
+            duration: Motion.snappyDur,
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: a.drive(Tween(begin: .7, end: 1)), child: c),
+            ),
+            child: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, key: ValueKey(hidden), size: 17, color: color ?? pal.sub),
           ),
-          child: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, key: ValueKey(hidden), size: 17, color: color),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Emoji in a soft circle of the category color.
@@ -549,7 +514,7 @@ class TxnRow extends StatelessWidget {
     // Moves show which way the money went for the account: back in gets a +.
     final back = t.type == 'unsave' || t.type == 'borrowed' || (t.type == 'repay' && goal?.kind != 'borrowed');
     final amountText = t.type == 'adjust' || plus || back ? app.cash(t.amount, sign: true) : app.cash(t.amount);
-    final amountColor = plus ? kIncomeGreen : (neutral ? pal.sub : pal.text);
+    final amountColor = plus ? pal.green : (neutral ? pal.sub : pal.text);
 
     return Semantics(
       button: true,
@@ -579,7 +544,7 @@ class TxnRow extends StatelessWidget {
                             width: 8,
                             height: 8,
                             margin: const EdgeInsets.only(right: 7),
-                            decoration: BoxDecoration(color: pal.light ? kAccentDeep : kYellow, shape: BoxShape.circle),
+                            decoration: BoxDecoration(color: pal.accentInk, shape: BoxShape.circle),
                           ),
                         Flexible(
                           child: Text(
@@ -886,12 +851,7 @@ class _TxnSheetState extends State<_TxnSheet> {
               options: [('spend', 'SPEND'), ('income', 'INCOME'), if (canTransfer) ('transfer', 'TRANSFER')],
               value: t.type == 'refund' ? 'spend' : t.type,
               onChanged: _setType,
-              track: pal.field,
-              thumb: pal.light ? const Color(0xFF111111) : Colors.white,
-              on: pal.light ? Colors.white : Colors.black,
-              off: pal.label,
-              style: cond(14, FontWeight.w800, ls: .08),
-              segWidth: canTransfer ? 92 : 104,
+              tone: t.type == 'income' ? SegmentedTone.positive : SegmentedTone.neutral,
             ),
           ),
         const SizedBox(height: 14),
@@ -904,7 +864,7 @@ class _TxnSheetState extends State<_TxnSheet> {
                 onTap: () => setState(() => _neg = !_neg),
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: Text(_neg ? '−' : '+', style: cond(44, FontWeight.w800, color: _neg ? kRed : kIncomeGreen)),
+                  child: Text(_neg ? '−' : '+', style: cond(44, FontWeight.w800, color: _neg ? pal.red : pal.green)),
                 ),
               ),
             Text(m.currency.trim(), style: cond(44, FontWeight.w800, color: pal.label)),
@@ -914,7 +874,7 @@ class _TxnSheetState extends State<_TxnSheet> {
                 controller: _amount,
                 autofocus: isNew && t.amount == 0,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: cond(52, FontWeight.w800, color: green ? kIncomeGreen : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                style: cond(52, FontWeight.w800, color: green ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                 cursorColor: kYellow,
                 decoration: InputDecoration(
                   hintText: '0',
@@ -935,8 +895,8 @@ class _TxnSheetState extends State<_TxnSheet> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
-                      decoration: BoxDecoration(color: t.type == 'refund' ? kIncomeGreen : pal.field, borderRadius: BorderRadius.circular(16)),
-                      child: Text('REFUND', style: cond(13, FontWeight.w800, ls: .08, color: t.type == 'refund' ? Colors.black : pal.label)),
+                      decoration: BoxDecoration(color: t.type == 'refund' ? pal.green : pal.field, borderRadius: BorderRadius.circular(16)),
+                      child: Text('REFUND', style: cond(13, FontWeight.w800, ls: .08, color: t.type == 'refund' ? onColor(pal.green) : pal.label)),
                     ),
                   ),
                 ),
@@ -1293,12 +1253,6 @@ class _CatSheetState extends State<_CatSheet> {
               options: const [(false, 'SPENDING'), (true, 'INCOME')],
               value: c.income,
               onChanged: (v) => setState(() => c.income = v),
-              track: pal.field,
-              thumb: pal.light ? const Color(0xFF111111) : Colors.white,
-              on: pal.light ? Colors.white : Colors.black,
-              off: pal.label,
-              style: cond(14, FontWeight.w800, ls: .08),
-              segWidth: 104,
             ),
           ),
         Row(
@@ -1340,7 +1294,7 @@ class _CatSheetState extends State<_CatSheet> {
                   decoration: BoxDecoration(
                     color: hexColor(x),
                     shape: BoxShape.circle,
-                    border: Border.all(color: x == c.color ? (pal.light ? Colors.black : Colors.white) : Colors.transparent, width: 3),
+                    border: Border.all(color: x == c.color ? pal.text : Colors.transparent, width: 3),
                   ),
                 ),
               ),

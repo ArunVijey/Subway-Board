@@ -262,10 +262,10 @@ class _SettingsPageState extends State<SettingsPage> {
         status = 'Syncing…';
       } else if (st.lastSyncError.isNotEmpty) {
         status = '⚠ ${st.lastSyncError}';
-        statusColor = kRed;
+        statusColor = pal.red;
       } else if (st.lastSync > 0) {
         status = '✓ Synced ${fmtT(st.lastSync, use24h: app.use24h)} · ${st.lastSyncMsg}';
-        statusColor = const Color(0xFF4ADE80);
+        statusColor = pal.green;
       }
     }
     if (mode == 'api') {
@@ -284,16 +284,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final hidden = app.hiddenCount;
 
     return Scaffold(
-      backgroundColor: kBlack,
+      backgroundColor: pal.bg,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Padding(
             padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              PageHead(
+              const PageHead(
                 title: 'Settings',
-                trailing: CircleBtn(label: 'Close', onTap: () => Navigator.pop(context), child: const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white))),
+                trailing: CloseCircleBtn(),
               ),
               Expanded(
                 child: Container(
@@ -469,7 +469,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Row(children: [
                                 Icon(c.enabled || c.id == st.defaultCalId ? Icons.check_box : Icons.check_box_outline_blank,
-                                    size: 22, color: c.id == st.defaultCalId ? pal.placeholder : kYellow),
+                                    size: 22, color: c.id == st.defaultCalId ? pal.placeholder : pal.accentInk),
                                 const SizedBox(width: 10),
                                 Expanded(child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink))),
                               ]),
@@ -494,7 +494,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             padding: const EdgeInsets.all(18),
                             alignment: Alignment.center,
                             child: Text(mode == 'none' ? 'SAVE' : (app.syncing ? 'SYNCING…' : 'SAVE & SYNC'),
-                                style: cond(15, FontWeight.w800, ls: .06, color: Colors.black)),
+                                style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
                           ),
                         ),
                       ),
@@ -531,7 +531,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   'Last backed up ${dueLabel(dstr(st.lastBackup), nowMs()).toLowerCase()} at ${fmtT(st.lastBackup, use24h: app.use24h)}${st.backupName.isNotEmpty ? ' to ${st.backupName}' : ''}.',
                                 'Overwrites the same file once a day. In the file picker, open the menu and pick Google Drive to keep it off this phone. The last 7 days are also kept on the phone.',
                               ].join(' '),
-                        style: inter(12, FontWeight.w500, height: 1.45, color: app.backupError.isNotEmpty ? kRed : pal.label),
+                        style: inter(12, FontWeight.w500, height: 1.45, color: app.backupError.isNotEmpty ? pal.red : pal.label),
                       ),
                     ),
                     sec('Data'),
@@ -617,7 +617,7 @@ class _GoogleImportSheetState extends State<_GoogleImportSheet> {
         child: Text('Keep this address private: anyone with it can read the calendar. It is used once and not stored.',
             style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
       ),
-      if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: inter(13, FontWeight.w600, color: kRed))),
+      if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: inter(13, FontWeight.w600, color: pal.red))),
       SheetBtn(_busy ? 'Importing…' : 'Import', kind: BtnKind.yellow, onTap: _busy ? null : _go),
     ]);
   }

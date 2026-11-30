@@ -111,7 +111,7 @@ class _Colors extends StatelessWidget {
               decoration: BoxDecoration(
                 color: hexColor(x),
                 shape: BoxShape.circle,
-                border: Border.all(color: x == value ? (pal.light ? Colors.black : Colors.white) : Colors.transparent, width: 3),
+                border: Border.all(color: x == value ? pal.text : Colors.transparent, width: 3),
               ),
             ),
           ),
@@ -214,7 +214,7 @@ class _MiniTxn extends StatelessWidget {
             ]),
           ),
           Text(t.type == 'adjust' ? app.cash(t.amount, sign: true) : '${plus ? '+' : ''}${app.cash(t.amount)}',
-              style: cond(19, FontWeight.w800, color: plus ? kIncomeGreen : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              style: cond(19, FontWeight.w800, color: plus ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       ),
     );
@@ -299,8 +299,8 @@ class _AccountsList extends StatelessWidget {
       const SheetHead('Accounts'),
       Row(children: [
         Expanded(child: _BigStat('NET WORTH', app.cash(net), pal.ink)),
-        Expanded(child: _BigStat('ASSETS', app.cash(assets), kIncomeGreen)),
-        Expanded(child: _BigStat('DEBTS', app.cash(-debts), debts < 0 ? kRed : pal.label)),
+        Expanded(child: _BigStat('ASSETS', app.cash(assets), pal.green)),
+        Expanded(child: _BigStat('DEBTS', app.cash(-debts), debts < 0 ? pal.red : pal.label)),
       ]),
       const SizedBox(height: 10),
       if (m.accounts.isEmpty)
@@ -342,7 +342,7 @@ class _AccountsList extends StatelessWidget {
                           Text([kAcctTypes[a.type]!, if (m.defaultAcct == a.id) 'default', if (a.archived) 'hidden'].join(' · '), style: inter(12, FontWeight.w600, color: pal.label)),
                         ]),
                       ),
-                      Text(app.cash(b), style: cond(20, FontWeight.w800, color: b < 0 ? kRed : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                      Text(app.cash(b), style: cond(20, FontWeight.w800, color: b < 0 ? pal.red : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                     ]),
                   ),
                 ),
@@ -433,11 +433,11 @@ class _AccountSheetState extends State<_AccountSheet> {
       SheetHead(existing ? a.name : 'New account'),
       if (existing) ...[
         Text(a.debt && bal < 0 ? 'OWED' : 'BALANCE', style: cond(13, FontWeight.w800, ls: .1, color: pal.label)),
-        Text(app.cash(a.debt && bal < 0 ? -bal : bal), style: cond(48, FontWeight.w800, height: 1, color: bal < 0 && !a.debt ? kRed : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(app.cash(a.debt && bal < 0 ? -bal : bal), style: cond(48, FontWeight.w800, height: 1, color: bal < 0 && !a.debt ? pal.red : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         if (monthChange != 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('${app.cash(monthChange, sign: true)} this month', style: inter(13, FontWeight.w600, color: monthChange > 0 ? kIncomeGreen : kRed)),
+            child: Text('${app.cash(monthChange, sign: true)} this month', style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red)),
           ),
         Row(children: [
           Expanded(
@@ -478,7 +478,7 @@ class _AccountSheetState extends State<_AccountSheet> {
           if (recent.length > 6)
             Pressable(
               onTap: () => openTxnList(context, acct: a.id),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('SEE ALL ${recent.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.light ? pal.ink : kYellow))),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('SEE ALL ${recent.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk))),
             ),
         ],
         _label(pal, 'DETAILS'),
@@ -492,8 +492,8 @@ class _AccountSheetState extends State<_AccountSheet> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              decoration: BoxDecoration(color: a.type == e.key ? (pal.light ? const Color(0xFF111111) : Colors.white) : pal.field, borderRadius: BorderRadius.circular(20)),
-              child: Text('${kAcctEmoji[e.key]}  ${e.value}', style: inter(14, FontWeight.w700, color: a.type == e.key ? (pal.light ? Colors.white : Colors.black) : pal.ink)),
+              decoration: BoxDecoration(color: a.type == e.key ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(20)),
+              child: Text('${kAcctEmoji[e.key]}  ${e.value}', style: inter(14, FontWeight.w700, color: a.type == e.key ? pal.onFg : pal.ink)),
             ),
           ),
       ]),
@@ -693,17 +693,11 @@ class _LoanSheetState extends State<_LoanSheet> {
               g.kind = v;
               if (_emoji.text == '🤝' || _emoji.text == '🏦') _emoji.text = v == 'lent' ? '🤝' : '🏦';
             }),
-            track: pal.field,
-            thumb: pal.light ? const Color(0xFF111111) : Colors.white,
-            on: pal.light ? Colors.white : Colors.black,
-            off: pal.label,
-            style: cond(14, FontWeight.w800, ls: .08),
-            segWidth: 120,
           ),
         ),
       if (existing) ...[
         Text(left <= 0 ? 'SETTLED' : (_lent ? '${g.name.toUpperCase()} OWES YOU' : 'YOU OWE'), style: cond(13, FontWeight.w800, ls: .1, color: pal.label)),
-        Text(app.cash(math.max(0, left)), style: cond(48, FontWeight.w800, height: 1, color: left <= 0 ? kIncomeGreen : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(app.cash(math.max(0, left)), style: cond(48, FontWeight.w800, height: 1, color: left <= 0 ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         if (total > 0) ...[
           Padding(padding: const EdgeInsets.only(top: 10), child: MoneyBar(frac: (total - left) / total, color: hexColor(g.color), height: 8)),
           Padding(padding: const EdgeInsets.only(top: 6), child: Text('${app.cash(math.max(0, total - left))} of ${app.cash(total)} back', style: inter(13, FontWeight.w600, color: pal.label))),
@@ -839,7 +833,7 @@ class _PlanSheetState extends State<_PlanSheet> {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
               decoration: BoxDecoration(color: chosen.contains(id) ? hexColor(color) : pal.field, borderRadius: BorderRadius.circular(20)),
-              child: Text(label, style: inter(14, FontWeight.w700, color: chosen.contains(id) ? (darkTextOn(color) ? Colors.black : Colors.white) : pal.ink)),
+              child: Text(label, style: inter(14, FontWeight.w700, color: chosen.contains(id) ? onColor(hexColor(color)) : pal.ink)),
             ),
           ),
       ]);
@@ -854,17 +848,17 @@ class _PlanSheetState extends State<_PlanSheet> {
     final txns = existing ? planTxns(m, p, now) : <Txn>[];
     final (from, to) = planWindow(p, now);
     final daysLeft = to == 0 ? 0 : ((to - sod(now)) / kDay).round();
-    String date(int ms) => ms == 0 ? 'Open' : '${monthDay(ms)}${DateTime.fromMillisecondsSinceEpoch(ms).year != DateTime.now().year ? ', ${DateTime.fromMillisecondsSinceEpoch(ms).year}' : ''}';
+    String date(int ms) => ms == 0 ? 'Open' : shortDate(ms, year: DateTime.fromMillisecondsSinceEpoch(ms).year != DateTime.now().year);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SheetHead(existing ? p.name : 'New budget'),
       if (existing) ...[
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(app.cash(spent), style: cond(48, FontWeight.w800, height: 1, color: spent > p.amount ? kRed : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+          Text(app.cash(spent), style: cond(48, FontWeight.w800, height: 1, color: spent > p.amount ? pal.red : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
           Padding(padding: const EdgeInsets.only(left: 8, bottom: 4), child: Text('of ${app.cash(p.amount)}', style: cond(22, FontWeight.w700, color: pal.label))),
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: MoneyBar(frac: p.amount > 0 ? spent / p.amount : 0, color: spent > p.amount ? kRed : hexColor(p.color), height: 8, mark: to != 0 && now >= from && now < to ? (now - from) / (to - from) : null),
+          child: MoneyBar(frac: p.amount > 0 ? spent / p.amount : 0, color: spent > p.amount ? pal.red : hexColor(p.color), height: 8, mark: to != 0 && now >= from && now < to ? (now - from) / (to - from) : null),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -888,7 +882,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           if (txns.length > 8)
             Pressable(
               onTap: () => openTxnList(context, plan: p.id),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('SEE ALL ${txns.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.light ? pal.ink : kYellow))),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('SEE ALL ${txns.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk))),
             ),
         ],
         _label(pal, 'DETAILS'),
@@ -917,12 +911,6 @@ class _PlanSheetState extends State<_PlanSheet> {
           options: const [('added', 'ONLY ONES I ADD'), ('all', 'ALL MATCHING')],
           value: p.mode,
           onChanged: (v) => setState(() => p.mode = v),
-          track: pal.field,
-          thumb: pal.light ? const Color(0xFF111111) : Colors.white,
-          on: pal.light ? Colors.white : Colors.black,
-          off: pal.label,
-          style: cond(13, FontWeight.w800, ls: .06),
-          segWidth: 140,
         ),
       ),
       Padding(
@@ -1079,12 +1067,12 @@ class _TxnListPageState extends State<TxnListPage> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               padding: EdgeInsets.fromLTRB(14, 9, onClear != null ? 10 : 14, 9),
-              decoration: BoxDecoration(color: on ? Colors.white : const Color(0xFF1C1C20), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(label, style: cond(15, FontWeight.w800, ls: .04, color: on ? Colors.black : const Color(0xFFE4E4E7))),
+                Text(label, style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText)),
                 if (onClear != null) ...[
                   const SizedBox(width: 6),
-                  GestureDetector(onTap: onClear, child: Icon(Icons.close, size: 16, color: on ? Colors.black : const Color(0xFFE4E4E7))),
+                  GestureDetector(onTap: onClear, child: Icon(Icons.close, size: 16, color: on ? pal.onFg : pal.chipOffText)),
                 ],
               ]),
             ),
@@ -1094,7 +1082,7 @@ class _TxnListPageState extends State<TxnListPage> {
     final title = plan != null ? plan.name : (widget.review ? 'To review' : 'Transactions');
 
     return Scaffold(
-      backgroundColor: kBlack,
+      backgroundColor: pal.bg,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -1104,19 +1092,19 @@ class _TxnListPageState extends State<TxnListPage> {
               PageHead(
                 title: title,
                 sub: '${list.length} · OUT ${app.cash(out)}${inc > 0 ? ' · IN ${app.cash(inc)}' : ''}',
-                trailing: CircleBtn(label: 'Close', onTap: () => Navigator.pop(context), child: const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white))),
+                trailing: const CloseCircleBtn(),
               ),
               TextField(
                 controller: _q,
-                style: inter(16, FontWeight.w500, color: Colors.white),
+                style: inter(16, FontWeight.w500, color: pal.ink),
                 cursorColor: kYellow,
                 decoration: InputDecoration(
                   hintText: 'Search title, note, tag, amount…',
-                  hintStyle: inter(16, FontWeight.w500, color: const Color(0xFF71717A)),
-                  prefixIcon: const Icon(Icons.search, color: Color(0xFF71717A)),
-                  suffixIcon: q.isEmpty ? null : IconButton(onPressed: _q.clear, icon: const Icon(Icons.close, color: Color(0xFF71717A))),
+                  hintStyle: inter(16, FontWeight.w500, color: pal.placeholder),
+                  prefixIcon: Icon(Icons.search, color: pal.sub),
+                  suffixIcon: q.isEmpty ? null : IconButton(onPressed: _q.clear, icon: Icon(Icons.close, color: pal.sub)),
                   filled: true,
-                  fillColor: const Color(0xFF141416),
+                  fillColor: pal.panel,
                   isDense: true,
                   contentPadding: const EdgeInsets.all(12),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -1210,7 +1198,7 @@ class SectionsPage extends StatelessWidget {
     final list = app.s.money.sections;
     final on = list.where((s) => s.on).length;
     return Scaffold(
-      backgroundColor: kBlack,
+      backgroundColor: pal.bg,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -1220,7 +1208,7 @@ class SectionsPage extends StatelessWidget {
               PageHead(
                 title: 'Money tab',
                 sub: '$on OF ${list.length} SECTIONS SHOWN',
-                trailing: CircleBtn(label: 'Close', onTap: () => Navigator.pop(context), child: const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white))),
+                trailing: const CloseCircleBtn(),
               ),
               Expanded(
                 child: Container(
@@ -1248,7 +1236,7 @@ class SectionsPage extends StatelessWidget {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(12),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .5 * t), blurRadius: 24, offset: const Offset(0, 8))],
+                                boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .9 * t), blurRadius: 24, offset: const Offset(0, 8))],
                               ),
                               child: child,
                             ),
@@ -1422,7 +1410,7 @@ class _CsvSheetState extends State<_CsvSheet> {
       _fr(pal, 'Mark as reviewed', PillSwitch(value: _reviewed, onChanged: (v) => setState(() => _reviewed = v)), hint: 'Off: they wait in To Review'),
       const SizedBox(height: 14),
       if (r == null)
-        Text('Pick at least a date column and an amount (or money in / out) column.', style: inter(14, FontWeight.w600, height: 1.45, color: kRed))
+        Text('Pick at least a date column and an amount (or money in / out) column.', style: inter(14, FontWeight.w600, height: 1.45, color: pal.red))
       else ...[
         Text(
           [

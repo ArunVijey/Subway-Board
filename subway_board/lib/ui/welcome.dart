@@ -92,7 +92,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
     Widget enter(int i, Widget child) => Entrance(intro: _intro, index: i, child: child);
 
     return Scaffold(
-      backgroundColor: kBlack,
+      backgroundColor: pal.bg,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -101,10 +101,10 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white, width: 2))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.text, width: 2))),
                 child: Row(children: [
-                  Expanded(child: Text('SUBWAY BOARD', style: cond(15, FontWeight.w800, ls: .08, color: Colors.white))),
-                  Text(fmtT(nowMs(), use24h: app.use24h).toUpperCase(), style: cond(12, FontWeight.w800, ls: .06, color: Colors.white)),
+                  Expanded(child: Text('SUBWAY BOARD', style: cond(15, FontWeight.w800, ls: .08, color: pal.text))),
+                  Text(fmtT(nowMs(), use24h: app.use24h).toUpperCase(), style: cond(12, FontWeight.w800, ls: .06, color: pal.text)),
                 ]),
               ),
               Padding(
@@ -112,17 +112,17 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text('YOUR DAY,\nON THE BOARD.', style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: Colors.white)),
+                  child: Text('YOUR DAY,\nON THE BOARD.', style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: pal.text)),
                 ),
               ),
               Text('Events become departures with live countdowns. Tasks and spending ride along: one board for your day.',
-                  style: inter(15, FontWeight.w500, height: 1.45, color: kDim)),
+                  style: inter(15, FontWeight.w500, height: 1.45, color: pal.sub)),
               const SizedBox(height: 20),
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('DEPARTURES', style: cond(15, FontWeight.w800, ls: .08, color: kDim)),
-                  Text('TIME', style: cond(15, FontWeight.w800, ls: .08, color: kDim)),
+                  Text('DEPARTURES', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+                  Text('TIME', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
                 ]),
               ),
               // A live preview of the board, edge to edge like the real one.
@@ -170,7 +170,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                     height: 54,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(27)),
-                    child: Text('GET STARTED', style: cond(17, FontWeight.w800, ls: .08, color: Colors.black)),
+                    child: Text('GET STARTED', style: cond(17, FontWeight.w800, ls: .08, color: pal.onAccent)),
                   ),
                 ),
               ),
@@ -178,7 +178,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
               Text(
                 'Everything stays on this phone. Back it up any time in Settings.',
                 textAlign: TextAlign.center,
-                style: inter(12, FontWeight.w500, height: 1.45, color: const Color(0xFF71717A)),
+                style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder),
               ),
             ]),
           ),

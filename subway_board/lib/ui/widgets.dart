@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/model.dart';
 import '../core/util.dart';
 import 'haptics.dart';
+import 'icons.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -33,37 +34,43 @@ class LineBadge extends StatelessWidget {
   }
 }
 
-/// iOS-style 50×30 switch, yellow when on.
+/// iOS-style 50×30 switch, yellow when on (48dp vertical hit area).
 class PillSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
   const PillSwitch({super.key, required this.value, this.onChanged});
   @override
   Widget build(BuildContext context) {
+    final pal = Pal.of(context);
     return Semantics(
       toggled: value,
+      enabled: onChanged != null,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: tapped(onChanged == null ? null : () => onChanged!(!value)),
-        child: Opacity(
-          opacity: onChanged == null ? .5 : 1,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            width: 50,
-            height: 30,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: value ? kYellow : const Color(0xFF3F3F46), borderRadius: BorderRadius.circular(15)),
-            child: AnimatedAlign(
-              duration: Motion.bouncyDur,
-              curve: Motion.bouncy,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1))],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Opacity(
+            opacity: onChanged == null ? .4 : 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              width: 50,
+              height: 30,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: value ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
+              child: AnimatedAlign(
+                duration: Motion.bouncyDur,
+                curve: Motion.bouncy,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: pal.shadow, blurRadius: 3, offset: const Offset(0, 1))],
+                  ),
                 ),
               ),
             ),
@@ -74,32 +81,155 @@ class PillSwitch extends StatelessWidget {
   }
 }
 
-/// 46px round button (settings gear, form reset/close).
+/// Round button with >= 48×48dp tap target (settings gear, form reset/close).
 class CircleBtn extends StatelessWidget {
   final Widget child;
   final VoidCallback onTap;
   final String label;
   const CircleBtn({super.key, required this.child, required this.onTap, required this.label});
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        child: Pressable(
-          scale: .9,
-          onTap: onTap,
-          child: Container(
-            width: 46,
-            height: 46,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF141416),
-              border: Border.all(color: const Color(0xFF3A3A40), width: 1.5),
-            ),
-            child: child,
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .9,
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: pal.btnCircle,
+            border: Border.all(color: pal.btnCircleBorder, width: 1.5),
           ),
+          child: child,
         ),
+      ),
+    );
+  }
+}
+
+/// Shared close button used by PageHead on sub-pages.
+class CloseCircleBtn extends StatelessWidget {
+  final VoidCallback? onTap;
+  const CloseCircleBtn({super.key, this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return CircleBtn(
+      label: 'Close',
+      onTap: onTap ?? () => Navigator.pop(context),
+      child: Icon(Icons.close_rounded, size: 20, color: pal.text),
+    );
+  }
+}
+
+/// Shared page title block across Today, Board, Tasks, Money and sub-pages.
+class PageHead extends StatelessWidget {
+  final String title;
+  final String? titleMuted;
+  final bool twoLine;
+  final VoidCallback? onTitleTap;
+  final String? titleLabel;
+  final Key? titleKey;
+  final String? sub;
+  final Widget? action;
+  final Widget trailing;
+  const PageHead({
+    super.key,
+    required this.title,
+    this.titleMuted,
+    this.twoLine = false,
+    this.onTitleTap,
+    this.titleLabel,
+    this.titleKey,
+    this.sub,
+    this.action,
+    required this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final baseStyle = cond(48, FontWeight.w800, ls: -.01, height: .95, color: pal.text);
+    final muted = titleMuted;
+    final rich = Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          TextSpan(text: title.toUpperCase()),
+          if (muted != null && twoLine) ...[
+            if (onTitleTap != null)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SvgIcon('chev', size: 22, color: pal.sub),
+                ),
+              ),
+            TextSpan(text: '\n${muted.toUpperCase()}'),
+          ] else ...[
+            if (muted != null) TextSpan(text: ' ${muted.toUpperCase()}', style: TextStyle(color: pal.sub)),
+            if (onTitleTap != null)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SvgIcon('chev', size: 22, color: pal.sub),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+
+    Widget heading = FittedBox(
+      key: titleKey,
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: rich,
+    );
+    if (titleKey != null) {
+      heading = AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
+        child: heading,
       );
+    }
+    if (onTitleTap != null) {
+      heading = Semantics(
+        button: true,
+        label: titleLabel ?? title,
+        excludeSemantics: true,
+        child: Pressable(scale: .98, onTap: onTitleTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Align(alignment: Alignment.centerLeft, child: heading))),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            heading,
+            if (sub != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: pal.sub)),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          ?action,
+          trailing,
+        ]),
+      ]),
+    );
+  }
 }
 
 /// Opens a bottom sheet with the web app's look.
@@ -109,7 +239,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xB3000000),
+    barrierColor: pal.scrim,
     sheetAnimationStyle: AnimationStyle(
       duration: Motion.smoothDur,
       reverseDuration: const Duration(milliseconds: 280),
@@ -132,7 +262,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
-/// Sheet title row: big condensed title + ✕.
+/// Sheet title row: big condensed title + ✕ (>= 48dp touch target).
 class SheetHead extends StatelessWidget {
   final String title;
   const SheetHead(this.title, {super.key});
@@ -143,15 +273,26 @@ class SheetHead extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(children: [
         Expanded(child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink))),
-        Pressable(
-          scale: .85,
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
-            child: Text('✕', style: TextStyle(fontSize: 14, color: pal.ink)),
+        Semantics(
+          button: true,
+          label: 'Close',
+          excludeSemantics: true,
+          child: Pressable(
+            scale: .85,
+            onTap: () => Navigator.pop(context),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
+                  child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+                ),
+              ),
+            ),
           ),
         ),
       ]),
@@ -171,8 +312,8 @@ class SheetBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final (bg, fg) = switch (kind) {
-      BtnKind.yellow => (kYellow, Colors.black),
-      BtnKind.red => (const Color(0xFFDC2626), Colors.white),
+      BtnKind.yellow => (kYellow, pal.onAccent),
+      BtnKind.red => (pal.redBtn, Colors.white),
       BtnKind.plain => (pal.btn, pal.ink),
     };
     return Padding(
@@ -184,6 +325,7 @@ class SheetBtn extends StatelessWidget {
           opacity: onTap == null ? .5 : 1,
           child: Container(
             width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.all(14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
@@ -236,7 +378,7 @@ Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> o
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
             child: Row(children: [
               Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.ink))),
-              if (v == current) Icon(Icons.check, color: kYellow, size: 20),
+              if (v == current) Icon(Icons.check, color: pal.accentInk, size: 20),
             ]),
           ),
         ),
@@ -267,7 +409,7 @@ Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) {
 
 ThemeData pickerTheme(Pal pal) {
   final scheme = pal.light
-      ? ColorScheme.light(primary: const Color(0xFF111111), onPrimary: kYellow, surface: const Color(0xFFF6F3EC), onSurface: const Color(0xFF111111))
-      : ColorScheme.dark(primary: kYellow, onPrimary: Colors.black, surface: const Color(0xFF141416), onSurface: Colors.white);
+      ? ColorScheme.light(primary: pal.onBg, onPrimary: kYellow, surface: pal.panel, onSurface: pal.ink)
+      : ColorScheme.dark(primary: kYellow, onPrimary: pal.onAccent, surface: pal.panel, onSurface: pal.ink);
   return ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
 }

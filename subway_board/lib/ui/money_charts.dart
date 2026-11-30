@@ -12,8 +12,6 @@ import 'haptics.dart';
 import 'motion.dart';
 import 'theme.dart';
 
-const kIncomeGreen = Color(0xFF22C55E);
-
 /// Runs [builder] with a 0→1 value that animates in once.
 class DrawIn extends StatelessWidget {
   final Widget Function(double t) builder;
@@ -132,7 +130,7 @@ class _PacePainter extends CustomPainter {
       ..close();
     final last = c.cum[upto - 1];
     final ahead = c.budget > 0 && last > c.budget * (upto / n);
-    final ink = ahead ? const Color(0xFFFF8A00) : kYellow;
+    final ink = ahead ? pal.amber : (pal.light ? kAccentDeep : kYellow);
     canvas.drawPath(
         area,
         Paint()
@@ -197,7 +195,7 @@ class FlowChart extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Expanded(child: _Bar(frac: t * m.income / peak, color: kIncomeGreen)),
+                          Expanded(child: _Bar(frac: t * m.income / peak, color: pal.green)),
                           const SizedBox(width: 3),
                           Expanded(child: _Bar(frac: t * m.spent / peak, color: m.month0 == selected ? kYellow : pal.text.withValues(alpha: .82))),
                         ]),
@@ -205,8 +203,8 @@ class FlowChart extends StatelessWidget {
                     ),
                     const SizedBox(height: 7),
                     Text(monthLong(m.month0).substring(0, 3).toUpperCase(),
-                        style: cond(12, FontWeight.w800, ls: .08, color: m.month0 == selected ? (pal.light ? pal.text : kYellow) : pal.sub)),
-                    Text(m.net == 0 ? '—' : money(m.net), maxLines: 1, style: cond(11, FontWeight.w700, color: m.net >= 0 ? kIncomeGreen : kRed)),
+                        style: cond(12, FontWeight.w800, ls: .08, color: m.month0 == selected ? pal.accentInk : pal.sub)),
+                    Text(m.net == 0 ? '—' : money(m.net), maxLines: 1, style: cond(11, FontWeight.w700, color: m.net >= 0 ? pal.green : pal.red)),
                   ]),
                 ),
               ),
@@ -326,7 +324,7 @@ class MoonGrid extends StatelessWidget {
               child: CustomPaint(painter: _MoonPainter(f * t, pal, future: future, today: isToday)),
             ),
             const SizedBox(height: 2),
-            Text('${i + 1}', style: cond(11, FontWeight.w700, color: isToday ? (pal.light ? pal.text : kYellow) : (future ? pal.placeholder : pal.sub))),
+            Text('${i + 1}', style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub))),
           ]),
         ),
       ),
@@ -357,7 +355,7 @@ class _MoonPainter extends CustomPainter {
     }
     final lit = f.clamp(0.0, 1.0);
     if (lit > 0.001) {
-      final ink = pal.light ? kAccentDeep : kYellow;
+      final ink = pal.light ? kAccentInk : kYellow;
       if (lit >= .999) {
         canvas.drawCircle(c, r, Paint()..color = ink);
       } else {
@@ -402,9 +400,6 @@ const _kRanges = [('1M', 1, 'Past Month'), ('3M', 3, 'Past 3 Months'), ('6M', 6,
 /// The range picked last, kept while the app is open.
 int _nwRange = 0;
 
-const kLossRed = Color(0xFFFF453A);
-const kGainGreen = Color(0xFF30D158);
-
 class NetWorthCard extends StatefulWidget {
   final Money m;
   final String Function(int v, {bool sign, bool compact}) money;
@@ -445,7 +440,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
     final s = _series(now);
     final first = s.first.$2, last = s.last.$2;
     final up = last >= first;
-    final ink = up ? kGainGreen : kLossRed;
+    final ink = up ? pal.gainGreen : pal.lossRed;
     final i = _scrub?.clamp(0, s.length - 1);
     final shown = i == null ? last : s[i].$2;
     final change = shown - first;
@@ -460,7 +455,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
         TextSpan(children: [
           TextSpan(
             text: '${widget.money(whole(change), sign: true)}${pct == null ? '' : ' (${change >= 0 ? '+' : '−'}${pct.abs() >= 100 ? pct.abs().ceil() : pct.abs().toStringAsFixed(1)}%)'}',
-            style: TextStyle(color: change >= 0 ? kGainGreen : kLossRed),
+            style: TextStyle(color: change >= 0 ? pal.gainGreen : pal.lossRed),
           ),
           TextSpan(text: '  $label', style: TextStyle(color: pal.sub)),
         ]),
@@ -493,31 +488,20 @@ class _NetWorthCardState extends State<NetWorthCard> {
         ),
       ),
       const SizedBox(height: 16),
-      LayoutBuilder(
-        builder: (context, box) => Segmented<int>(
-          options: [for (var k = 0; k < _kRanges.length; k++) (k, _kRanges[k].$1)],
-          value: _nwRange,
-          onChanged: (k) => setState(() {
-            _nwRange = k;
-            _scrub = null;
-          }),
-          track: pal.field,
-          thumb: pal.light ? Colors.white : const Color(0xFF52525B),
-          on: pal.text,
-          off: pal.sub,
-          style: inter(15, FontWeight.w700),
-          segWidth: (box.maxWidth - 6) / _kRanges.length,
-          height: 44,
-        ),
+      Segmented<int>(
+        options: [for (var k = 0; k < _kRanges.length; k++) (k, _kRanges[k].$1)],
+        value: _nwRange,
+        onChanged: (k) => setState(() {
+          _nwRange = k;
+          _scrub = null;
+        }),
+        expand: true,
       ),
     ]);
   }
 }
 
-String _dayLabel(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${weekdayShort(ms)}, ${d.day} ${monthShort(ms)}${d.year != DateTime.now().year ? ' ${d.year}' : ''}';
-}
+String _dayLabel(int ms) => dayHeading(ms, year: DateTime.fromMillisecondsSinceEpoch(ms).year != DateTime.now().year);
 
 class _NetPainter extends CustomPainter {
   static const axisW = 64.0;
@@ -610,7 +594,7 @@ class _NetPainter extends CustomPainter {
     for (var k = 0; k < 4; k++) {
       final i = ((n - 1) * k / 3).round();
       final d = DateTime.fromMillisecondsSinceEpoch(s[i].$1);
-      final text = months == 0 || months >= 12 ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}" : '${d.day} ${monthShort(s[i].$1)}';
+      final text = months == 0 || months >= 12 ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}" : monthDay(s[i].$1);
       final lab = _label(text, small);
       lab.paint(canvas, Offset((x(i) - lab.width / 2).clamp(0.0, w - lab.width), size.height - lab.height));
     }
@@ -687,17 +671,10 @@ class MoneyBar extends StatelessWidget {
           if (mark != null)
             Align(
               alignment: Alignment(-1 + 2 * mark!.clamp(0.0, 1.0), 0),
-              child: Container(width: 2, color: (pal.light ? Colors.black : Colors.white).withValues(alpha: .7)),
+              child: Container(width: 2, color: pal.text.withValues(alpha: .7)),
             ),
         ]),
       ),
     );
   }
-}
-
-/// Days from [from] to [to] as "Nov 18 – 24" / "Nov 28 – Dec 3".
-String rangeLabel(int from, int to) {
-  final a = DateTime.fromMillisecondsSinceEpoch(from), b = DateTime.fromMillisecondsSinceEpoch(to);
-  if (a.year == b.year && a.month == b.month) return a.day == b.day ? monthDay(from) : '${monthDay(from)} – ${b.day}';
-  return '${monthDay(from)} – ${monthDay(to)}';
 }

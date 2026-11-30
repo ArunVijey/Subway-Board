@@ -84,11 +84,6 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
             options: const [('day', 'DAY'), ('week', 'WEEK')],
             value: app.todayView,
             onChanged: app.setTodayView,
-            track: const Color(0xFF1C1C20),
-            thumb: Colors.white,
-            on: Colors.black,
-            off: kDim,
-            style: cond(14, FontWeight.w800, ls: .08),
           ),
         ]),
       ),
@@ -255,75 +250,48 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     final d = dms(app.sel);
     final isToday = app.sel == todayStr();
     final String main, rest;
     if (week) {
       final end = addDays(d, 6);
       main = isToday ? 'THIS WEEK' : 'WEEK';
-      rest = monthShort(d) == monthShort(end) ? '${monthDay(d)} – ${DateTime.fromMillisecondsSinceEpoch(end).day}' : '${monthDay(d)} – ${monthDay(end)}';
+      rest = rangeLabel(d, end);
     } else {
       main = isToday ? 'TODAY' : weekdayShort(d);
-      rest = monthDay(d);
+      rest = shortDate(d);
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 20, 0, 14),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: 'Pick a date',
-            child: Pressable(
-              scale: .98,
-              onTap: () async {
-                final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
-                if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
-              },
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
-                child: FittedBox(
-                  key: ValueKey('$week|${app.sel}'),
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(TextSpan(style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: Colors.white), children: [
-                    TextSpan(text: main.toUpperCase()),
-                    TextSpan(text: ' ${rest.toUpperCase()}', style: const TextStyle(color: Color(0xFF52525B))),
-                    const WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(padding: EdgeInsets.only(left: 8), child: Opacity(opacity: .8, child: SvgIcon('chev', size: 22))),
-                    ),
-                  ])),
+    return PageHead(
+      title: main,
+      titleMuted: rest,
+      titleKey: ValueKey('$week|${app.sel}'),
+      titleLabel: 'Pick a date',
+      onTitleTap: () async {
+        final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
+        if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
+      },
+      action: AnimatedSwitcher(
+        duration: Motion.bouncyDur,
+        reverseDuration: const Duration(milliseconds: 180),
+        switchInCurve: Motion.bouncy,
+        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c)),
+        child: isToday
+            ? const SizedBox.shrink(key: ValueKey('now'))
+            : Pressable(
+                key: const ValueKey('back'),
+                onTap: () => app.setSel(todayStr()),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+                  child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
                 ),
               ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Row(children: [
-          AnimatedSwitcher(
-            duration: Motion.bouncyDur,
-            reverseDuration: const Duration(milliseconds: 180),
-            switchInCurve: Motion.bouncy,
-            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c)),
-            child: isToday
-                ? const SizedBox.shrink(key: ValueKey('now'))
-                : Pressable(
-                    key: const ValueKey('back'),
-                    onTap: () => app.setSel(todayStr()),
-                    child: Container(
-                      height: 40,
-                      margin: const EdgeInsets.only(right: 10),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                      child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: Colors.black)),
-                    ),
-                  ),
-          ),
-          const GearButton(),
-        ]),
-      ]),
+      ),
+      trailing: const GearButton(),
     );
   }
 }
@@ -375,25 +343,34 @@ class _Step extends StatelessWidget {
   final VoidCallback onTap;
   const _Step({required this.left, required this.label, required this.onTap});
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .85,
-          onTap: () {
-            tick();
-            onTap();
-          },
-          child: Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF2A2A30), width: 1.4)),
-            child: Transform.rotate(angle: left ? math.pi / 2 : -math.pi / 2, child: const SvgIcon('chev', size: 16)),
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .85,
+        onTap: () {
+          tick();
+          onTap();
+        },
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.btnCircleBorder, width: 1.4)),
+              child: Transform.rotate(angle: left ? math.pi / 2 : -math.pi / 2, child: SvgIcon('chev', size: 16, color: pal.text)),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Money logged, in the week agenda: an outlined card like AgendaTask.
@@ -429,7 +406,7 @@ class _AgendaTxn extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text('${plus ? '+' : ''}${app.cash(t.amount)}',
-                style: cond(20, FontWeight.w800, color: plus ? kIncomeGreen : pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                style: cond(20, FontWeight.w800, color: plus ? pal.green : pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
           ]),
         ),
       ),

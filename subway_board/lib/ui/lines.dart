@@ -24,8 +24,9 @@ void openLinesPage(BuildContext context) {
         pal: pal,
         child: Builder(builder: (context) {
           final pad = MediaQuery.paddingOf(context);
+          final p = Pal.of(context);
           return Scaffold(
-            backgroundColor: kBlack,
+            backgroundColor: p.bg,
             body: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
@@ -52,15 +53,14 @@ class LinesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final pal = Pal.of(context);
     final d0 = dms(app.sel), isToday = app.sel == todayStr();
     final occ = occurrences(app.s, d0, addDays(d0, 1));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PageHead(
         title: 'Lines',
-        sub: '${weekdayShort(d0)}, ${monthDay(d0)}'.toUpperCase(),
-        trailing: asPage
-            ? CircleBtn(label: 'Close', onTap: () => Navigator.pop(context), child: const Text('✕', style: TextStyle(fontSize: 16, color: Colors.white)))
-            : const GearButton(),
+        sub: dayHeading(d0).toUpperCase(),
+        trailing: asPage ? const CloseCircleBtn() : const GearButton(),
       ),
       Expanded(
         // Long-press a row (or drag its handle) to reorder; the top line is the default.
@@ -77,14 +77,14 @@ class LinesView extends StatelessWidget {
               return Transform.scale(
                 scale: 1 + .03 * t,
                 child: Material(
-                  color: Color.lerp(kBlack, const Color(0xFF18181C), t),
+                  color: Color.lerp(pal.bg, pal.rowNext, t),
                   elevation: 0,
                   borderRadius: BorderRadius.circular(12),
                   shadowColor: Colors.transparent,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .6 * t), blurRadius: 24, offset: const Offset(0, 8))],
+                      boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .9 * t), blurRadius: 24, offset: const Offset(0, 8))],
                     ),
                     child: child,
                   ),
@@ -105,15 +105,15 @@ class LinesView extends StatelessWidget {
                 }),
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF26262B)))),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.rule))),
                   child: Row(children: [
                     ReorderableDragStartListener(
                       index: i,
                       child: Semantics(
                         label: 'Drag to reorder ${l.name}',
-                        child: const Padding(
-                          padding: EdgeInsets.fromLTRB(0, 8, 10, 8),
-                          child: Icon(Icons.drag_indicator, size: 22, color: Color(0xFF52525B)),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                          child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
                         ),
                       ),
                     ),
@@ -122,30 +122,33 @@ class LinesView extends StatelessWidget {
                     Expanded(
                       child: Row(children: [
                         Flexible(
-                          child: Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(26, FontWeight.w700, color: Colors.white)),
+                          child: Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(26, FontWeight.w700, color: pal.text)),
                         ),
                         if (i == 0) ...[
                           const SizedBox(width: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
                             decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                            child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: Colors.black)),
+                            child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
                           ),
                         ],
                       ]),
                     ),
                     const SizedBox(width: 14),
                     Text('${occ.where((e) => e.cat == l.id).length} ${isToday ? 'today' : 'that day'}',
-                        style: inter(13, FontWeight.w600, color: kDim)),
+                        style: inter(13, FontWeight.w600, color: pal.sub)),
                     const SizedBox(width: 6),
                     Semantics(
                       button: true,
                       label: 'Edit line ${l.name}',
+                      excludeSemantics: true,
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: tapped(() => openLineSheet(context, l.id)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                          child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: kDim)),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Center(child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub))),
                         ),
                       ),
                     ),
@@ -158,7 +161,7 @@ class LinesView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text('Hold and drag to reorder. The top line is the default for new events.',
-                  style: inter(12, FontWeight.w500, height: 1.45, color: const Color(0xFF71717A))),
+                  style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder)),
             ),
             if (app.s.lines.length < kLetters.length)
               Padding(
@@ -167,10 +170,10 @@ class LinesView extends StatelessWidget {
                   onPressed: tapped(() => openLineSheet(context, null)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.all(16),
-                    side: const BorderSide(color: Colors.white, width: 1.5),
+                    side: BorderSide(color: pal.text, width: 1.5),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text('ADD LINE', style: cond(14, FontWeight.w800, ls: .08, color: Colors.white)),
+                  child: Text('ADD LINE', style: cond(14, FontWeight.w800, ls: .08, color: pal.text)),
                 ),
               ),
           ]),
@@ -178,31 +181,6 @@ class LinesView extends StatelessWidget {
       ),
     ]);
   }
-}
-
-/// Page title block shared by Lines, Add/Edit and Settings.
-class PageHead extends StatelessWidget {
-  final String title;
-  final String? sub;
-  final Widget trailing;
-  const PageHead({super.key, required this.title, this.sub, required this.trailing});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 20, 0, 18),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title.toUpperCase(), style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: Colors.white)),
-              if (sub != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: kDim)),
-                ),
-            ]),
-          ),
-          trailing,
-        ]),
-      );
 }
 
 void openLineSheet(BuildContext context, String? id) {

@@ -70,7 +70,7 @@ class CatTile extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4)),
-                      child: Text(tag!, style: cond(10, FontWeight.w800, ls: .08, color: Colors.black)),
+                      child: Text(tag!, style: cond(10, FontWeight.w800, ls: .08, color: pal.onAccent)),
                     ),
                   ),
               ]),
@@ -305,8 +305,6 @@ class AcctChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final list = [for (final a in m.accounts) if (!a.archived || a.id == selected) a];
-    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
-    final onFg = pal.light ? Colors.white : Colors.black;
     return SizedBox(
       height: 38,
       child: ListView(
@@ -330,10 +328,10 @@ class AcctChips extends StatelessWidget {
                   curve: Motion.snappy,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: a.id == selected ? onBg : pal.field, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: a.id == selected ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(12)),
                   child: Text(
                     '${kAcctEmoji[a.type] ?? '•'}  ${a.name}',
-                    style: inter(13.5, FontWeight.w700, color: a.id == selected ? onFg : pal.ink),
+                    style: inter(13.5, FontWeight.w700, color: a.id == selected ? pal.onFg : pal.ink),
                   ),
                 ),
               ),
@@ -363,8 +361,6 @@ Future<String?> pickAccount(BuildContext context, Money m, String current, {Stri
 // ---------------------------------------------------------------------------
 // Priority
 
-const kPrioColors = {1: Color(0xFFF87171), 2: Color(0xFFFF9F1A), 3: Color(0xFF60A5FA)};
-
 /// A small flag for a task row (nothing for no priority).
 class PrioFlag extends StatelessWidget {
   final int prio;
@@ -373,7 +369,9 @@ class PrioFlag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (prio < 1 || prio > 3) return const SizedBox.shrink();
-    return Semantics(label: 'Priority $prio', child: Icon(Icons.flag_rounded, size: size, color: kPrioColors[prio]));
+    final pal = Pal.of(context);
+    final c = switch (prio) { 1 => pal.red, 2 => pal.amber, _ => pal.prioBlue };
+    return Semantics(label: 'Priority $prio', child: Icon(Icons.flag_rounded, size: size, color: c));
   }
 }
 
@@ -387,7 +385,7 @@ class PrioPicker extends StatelessWidget {
     final pal = Pal.of(context);
     Widget b(int p, String label) {
       final on = value == p;
-      final col = p == 0 ? (pal.light ? const Color(0xFF111111) : Colors.white) : kPrioColors[p]!;
+      final col = switch (p) { 0 => pal.onBg, 1 => pal.red, 2 => pal.amber, _ => pal.prioBlue };
       return Padding(
         padding: const EdgeInsets.only(left: 5),
         child: Semantics(
@@ -404,10 +402,10 @@ class PrioPicker extends StatelessWidget {
             child: AnimatedContainer(
               duration: Motion.snappyDur,
               width: 38,
-              height: 32,
+              height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(9)),
-              child: Text(label, style: cond(15, FontWeight.w800, color: on ? (p == 0 && pal.light ? Colors.white : Colors.black) : pal.label)),
+              child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label)),
             ),
           ),
         ),
@@ -449,8 +447,6 @@ class DatePresets extends StatelessWidget {
     final now = nowMs();
     final list = presets(now);
     final custom = value != null && value!.isNotEmpty && !list.any((p) => p.$2 == value);
-    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
-    final onFg = pal.light ? Colors.white : Colors.black;
     Widget chip(String label, bool on, VoidCallback tap, {Widget? lead}) => Pressable(
           scale: .92,
           onTap: () {
@@ -460,16 +456,16 @@ class DatePresets extends StatelessWidget {
           child: AnimatedContainer(
             duration: Motion.snappyDur,
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-            decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (lead != null) ...[lead, const SizedBox(width: 5)],
-              Text(label, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+              Text(label, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
             ]),
           ),
         );
     final chips = [
       for (final (label, day) in list) chip(label, value == day, () => onPick(day)),
-      chip(custom ? dueLabel(value!, now) : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? onFg : pal.label)),
+      chip(custom ? dueLabel(value!, now) : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label)),
     ];
     if (oneLine) {
       return SizedBox(
@@ -525,10 +521,10 @@ class _RemindSheetState extends State<_RemindSheet> {
             padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
             child: Row(children: [
-              Icon(on.contains(r) ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 20, color: on.contains(r) ? kYellow : pal.label),
+              Icon(on.contains(r) ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 20, color: on.contains(r) ? pal.accentInk : pal.label),
               const SizedBox(width: 12),
               Expanded(child: Text(remindLabel(r, timed: widget.timed), style: inter(16, FontWeight.w500, color: pal.ink))),
-              if (on.contains(r)) Icon(Icons.check, color: kYellow, size: 20),
+              if (on.contains(r)) Icon(Icons.check, color: pal.accentInk, size: 20),
             ]),
           ),
         ),
@@ -593,8 +589,6 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
-    final onFg = pal.light ? Colors.white : Colors.black;
     Widget pill(String label, bool on, VoidCallback tap) => Pressable(
           scale: .92,
           onTap: () {
@@ -604,8 +598,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           child: AnimatedContainer(
             duration: Motion.snappyDur,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-            child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? onFg : pal.ink)),
+            decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+            child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
           ),
         );
     Widget head(String t) => Padding(
@@ -618,7 +612,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             tick();
             setState(f);
           },
-          child: Container(width: 40, height: 38, alignment: Alignment.center, child: Icon(i, size: 18, color: pal.ink)),
+          child: Container(width: 48, height: 48, alignment: Alignment.center, child: Icon(i, size: 18, color: pal.ink)),
         );
     Widget stepper(int v, String suffix, ValueChanged<int> set, {int min = 1, int max = 365}) => Container(
           decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
@@ -652,12 +646,6 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                 options: const [('d', 'DAYS'), ('w', 'WEEKS'), ('m', 'MONTHS'), ('y', 'YEARS')],
                 value: unit,
                 onChanged: (v) => setState(() => unit = v),
-                track: pal.field,
-                thumb: onBg,
-                on: onFg,
-                off: pal.label,
-                style: cond(14, FontWeight.w800, ls: .06),
-                segWidth: 66,
               ),
             ]),
             if (unit == 'w') ...[
@@ -677,11 +665,11 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                       },
                       child: AnimatedContainer(
                         duration: Motion.snappyDur,
-                        width: 38,
-                        height: 38,
+                        width: 40,
+                        height: 40,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(shape: BoxShape.circle, color: days.contains(d) ? kYellow : pal.field),
-                        child: Text('MTWTFSS'[d - 1], style: cond(15, FontWeight.w800, color: days.contains(d) ? Colors.black : pal.label)),
+                        child: Text('MTWTFSS'[d - 1], style: cond(15, FontWeight.w800, color: days.contains(d) ? pal.onAccent : pal.label)),
                       ),
                     ),
                   ),
@@ -696,12 +684,6 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                 options: const [(false, 'DUE DATE'), (true, 'WHEN I FINISH')],
                 value: fromDone,
                 onChanged: (v) => setState(() => fromDone = v),
-                track: pal.field,
-                thumb: onBg,
-                on: onFg,
-                off: pal.label,
-                style: cond(14, FontWeight.w800, ls: .06),
-                segWidth: 116,
               ),
             ),
             head('ENDS'),
@@ -719,7 +701,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
                   child: Row(children: [
-                    Icon(ends == k ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: ends == k ? kYellow : pal.label),
+                    Icon(ends == k ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: ends == k ? pal.accentInk : pal.label),
                     const SizedBox(width: 10),
                     Expanded(child: Text(l, style: inter(15, FontWeight.w500, color: pal.ink))),
                     if (k == 'until' && ends == 'until')
