@@ -67,8 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('What you picked for “lunch”'), findsOneWidget);
     expect(find.text('LOG ₹180 · DINING · CASH'), findsOneWidget);
-    await tester.tap(find.text('LOG ₹180 · DINING · CASH'));
-    await tester.pumpAndSettle();
+    await tapIt(tester, find.text('LOG ₹180 · DINING · CASH'));
     final x = app.s.money.txns.firstWhere((t) => t.amount == 18000);
     expect((x.cat, x.acct), ('dining', 'cash'));
     await done(tester, app);
@@ -106,8 +105,7 @@ void main() {
     await tester.tap(find.text('Fun').last);
     await tester.pumpAndSettle();
     expect(find.text('Your pick'), findsOneWidget);
-    await tester.tap(find.textContaining('LOG ₹180'));
-    await tester.pumpAndSettle();
+    await tapIt(tester, find.textContaining('LOG ₹180'));
     expect(app.s.money.txns.firstWhere((t) => t.amount == 18000).cat, 'fun');
     await done(tester, app);
   });
@@ -182,8 +180,7 @@ void main() {
     expect(find.text('New'), findsNothing); // can't make categories from there
     await tester.tap(find.text('Shopping').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('LOG ₹220'));
-    await tester.pumpAndSettle();
+    await tapIt(tester, find.textContaining('LOG ₹220'));
     expect(app.s.money.txns.length, before);
     expect(sent.single['type'], 'txn');
     final x = txnFromJson(sent.single['txn'], app.s.money)!;

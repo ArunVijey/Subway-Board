@@ -84,39 +84,51 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PageHead(title: 'Tasks', sub: sub, trailing: const GearButton()),
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(children: [
-          Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
-          const SizedBox(width: 10),
-          FilterPill(
-            label: '★ STARRED',
-            on: app.starOnly,
-            onTap: app.toggleStarOnly,
-          ),
-          const SizedBox(width: 8),
-          // Sort: by due day (off) or priority first (on).
-          Semantics(
-            button: true,
-            toggled: byPrio,
-            label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
-            excludeSemantics: true,
-            child: Pressable(
-              scale: .88,
-              onTap: () {
-                tick();
-                app.taskSort = byPrio ? 'due' : 'prio';
-                app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
-                child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? pal.red : pal.chipOffText),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: LayoutBuilder(builder: (context, box) {
+          final chips = LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+          final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+            FilterPill(label: '★ STARRED', on: app.starOnly, onTap: app.toggleStarOnly),
+            const SizedBox(width: 8),
+            // Sort: by due day (off) or priority first (on).
+            Semantics(
+              button: true,
+              toggled: byPrio,
+              label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: .88,
+                onTap: () {
+                  tick();
+                  app.taskSort = byPrio ? 'due' : 'prio';
+                  app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
+                  child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? pal.red : pal.chipOffText),
+                ),
               ),
             ),
-          ),
-        ]),
+          ]);
+          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+          final chipsNeed = app.s.lines.length * 48.0 + 4;
+          final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
+          if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
+            return Row(children: [
+              Expanded(child: chips),
+              const SizedBox(width: 10),
+              controls,
+            ]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            chips,
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerRight, child: controls),
+          ]);
+        }),
       ),
       Expanded(
         child: EdgePanel(
@@ -167,17 +179,22 @@ class FilterPill extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 44),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-          decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(22)),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 260),
-            style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
-            child: Text(label),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+              decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(22)),
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 260),
+                style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+                child: Text(label),
+              ),
+            ),
           ),
         ),
       ),
@@ -200,13 +217,16 @@ class GroupHead extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, first ? 16 : 26, 20, 8),
       child: Row(children: [
-        Text(label, style: cond(15, FontWeight.w800, ls: .08, color: c)),
-        if (count != null) ...[
-          const SizedBox(width: 8),
-          Text('$count', style: cond(15, FontWeight.w800, ls: .08, color: c.withValues(alpha: .6))),
-        ],
-        const Spacer(),
-        ?trailing,
+        Expanded(
+          child: Row(children: [
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(15, FontWeight.w800, ls: .08, color: c))),
+            if (count != null) ...[
+              const SizedBox(width: 8),
+              Text('$count', style: cond(15, FontWeight.w800, ls: .08, color: c.withValues(alpha: .6))),
+            ],
+          ]),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ]),
     );
   }
@@ -378,24 +398,28 @@ class TaskCheck extends StatelessWidget {
       child: Pressable(
         scale: .8,
         onTap: onTap,
-        // A bigger tap target than the circle.
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done ? color : Colors.transparent,
-              border: Border.all(color: color, width: size > 22 ? 2.4 : 2),
-            ),
-            child: AnimatedScale(
-              duration: Motion.bouncyDur,
-              curve: Motion.bouncy,
-              scale: done ? 1 : 0,
-              child: Center(child: SvgIcon('check', size: size * .62, color: onC)),
+        // Minimum 48x48dp tap target around the circle.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? color : Colors.transparent,
+                border: Border.all(color: color, width: size > 22 ? 2.4 : 2),
+              ),
+              child: AnimatedScale(
+                duration: Motion.bouncyDur,
+                curve: Motion.bouncy,
+                scale: done ? 1 : 0,
+                child: Center(child: SvgIcon('check', size: size * .62, color: onC)),
+              ),
             ),
           ),
         ),
@@ -512,13 +536,16 @@ class _TaskRowState extends State<TaskRow> {
                 tick();
                 app.toggleStar(t.id);
               },
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: AnimatedSwitcher(
-                  duration: Motion.bouncyDur,
-                  switchInCurve: Motion.bouncy,
-                  transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                  child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), size: 22, color: t.star ? pal.accentInk : pal.sub),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: Motion.bouncyDur,
+                    switchInCurve: Motion.bouncy,
+                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                    child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), size: 22, color: t.star ? pal.accentInk : pal.sub),
+                  ),
                 ),
               ),
             ),
@@ -720,8 +747,9 @@ class _TaskSheetState extends State<_TaskSheet> {
             child: Pressable(
               onTap: onTap,
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                decoration: BoxDecoration(color: fill ?? pal.field, borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                decoration: BoxDecoration(color: fill ?? pal.field, borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (lead != null) ...[lead, const SizedBox(width: 7)],
                   Flexible(
@@ -735,10 +763,15 @@ class _TaskSheetState extends State<_TaskSheet> {
             ),
           ),
           if (onClear != null)
-            Pressable(
-              scale: .8,
-              onTap: onClear,
-              child: Padding(padding: const EdgeInsets.fromLTRB(8, 8, 0, 8), child: Icon(Icons.close, size: 18, color: pal.label)),
+            Semantics(
+              button: true,
+              label: 'Clear',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: .8,
+                onTap: onClear,
+                child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 18, color: pal.label))),
+              ),
             ),
         ]);
     Widget head(String text) => Padding(
@@ -944,10 +977,15 @@ class _TaskSheetState extends State<_TaskSheet> {
               decoration: const InputDecoration(border: InputBorder.none, isDense: true),
             ),
           ),
-          Pressable(
-            scale: .8,
-            onTap: () => setState(() => t.subs.remove(s)),
-            child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.close, size: 18, color: pal.label)),
+          Semantics(
+            button: true,
+            label: 'Remove step',
+            excludeSemantics: true,
+            child: Pressable(
+              scale: .8,
+              onTap: () => setState(() => t.subs.remove(s)),
+              child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 18, color: pal.label))),
+            ),
           ),
         ]),
       Row(children: [

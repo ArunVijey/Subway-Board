@@ -75,17 +75,28 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       MoneyHero(c: c, today: true),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Row(children: [
-          _Step(left: true, label: week ? 'Previous week' : 'Previous day', onTap: () => app.shiftDay(week ? -7 : -1)),
-          const SizedBox(width: 8),
-          _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
-          const Spacer(),
-          Segmented<String>(
+        child: LayoutBuilder(builder: (_, box) {
+          final arrows = Row(mainAxisSize: MainAxisSize.min, children: [
+            _Step(left: true, label: week ? 'Previous week' : 'Previous day', onTap: () => app.shiftDay(week ? -7 : -1)),
+            const SizedBox(width: 8),
+            _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
+          ]);
+          final seg = Segmented<String>(
             options: const [('day', 'DAY'), ('week', 'WEEK')],
             value: app.todayView,
             onChanged: app.setTodayView,
-          ),
-        ]),
+          );
+          if (box.maxWidth < 260) {
+            return Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [arrows, seg],
+            );
+          }
+          return Row(children: [arrows, const Spacer(), Flexible(child: seg)]);
+        }),
       ),
       Expanded(
         // Swipe sideways for the next / previous day (or week), like the board.

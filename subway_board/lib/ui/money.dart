@@ -161,11 +161,11 @@ class _MonthHead extends StatelessWidget {
                 key: const ValueKey('back'),
                 onTap: () => app.setMoneyMonth(nowMs()),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 40),
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   margin: const EdgeInsets.only(right: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(24)),
                   child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
                 ),
               ),
@@ -285,7 +285,16 @@ class MoneyHero extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ExcludeSemantics(child: Text(c.current ? 'NET WORTH' : 'NET WORTH · ${monthShort(c.month).toUpperCase()} END', style: small)),
+                            Flexible(
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  c.current ? 'NET WORTH' : 'NET WORTH · ${monthShort(c.month).toUpperCase()} END',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: small,
+                                ),
+                              ),
+                            ),
                             if (today) const TodayNetFold(compact: true) else NetEye(hidden: hidden),
                           ],
                         ),
@@ -329,10 +338,15 @@ class MoneyHero extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               ExcludeSemantics(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text.rich(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text.rich(
                         TextSpan(
                           children: [
                             if (hidden)
@@ -347,19 +361,19 @@ class MoneyHero extends StatelessWidget {
                             if (debts == 0 && assets > 0) TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
                           ],
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      hasBudget
-                          ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
-                          : (st.income > 0 ? 'IN ${app.cash(st.income, compact: true)}' : ''),
-                      style: small.copyWith(color: over ? pal.red : pal.sub),
-                    ),
-                  ],
+                      if (hasBudget || st.income > 0)
+                        Text(
+                          hasBudget
+                              ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
+                              : 'IN ${app.cash(st.income, compact: true)}',
+                          style: small.copyWith(color: over ? pal.red : pal.sub),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

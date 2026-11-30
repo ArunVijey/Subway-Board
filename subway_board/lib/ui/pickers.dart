@@ -163,8 +163,9 @@ class CatStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelH = MediaQuery.textScalerOf(context).scale(11.5) * 1.4;
     return SizedBox(
-      height: 86,
+      height: (68 + labelH).ceilToDouble(),
       child: ListView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -305,8 +306,9 @@ class AcctChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final list = [for (final a in m.accounts) if (!a.archived || a.id == selected) a];
+    final h = (MediaQuery.textScalerOf(context).scale(14) + 34).clamp(48.0, 84.0);
     return SizedBox(
-      height: 38,
+      height: h,
       child: ListView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -326,7 +328,8 @@ class AcctChips extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.snappyDur,
                   curve: Motion.snappy,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: a.id == selected ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(12)),
                   child: Text(
@@ -401,10 +404,10 @@ class PrioPicker extends StatelessWidget {
             },
             child: AnimatedContainer(
               duration: Motion.snappyDur,
-              width: 38,
-              height: 36,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(9)),
+              decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(10)),
               child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label)),
             ),
           ),
@@ -412,7 +415,7 @@ class PrioPicker extends StatelessWidget {
       );
     }
 
-    return Row(mainAxisSize: MainAxisSize.min, children: [b(1, 'P1'), b(2, 'P2'), b(3, 'P3'), b(0, '—')]);
+    return Wrap(spacing: 2, runSpacing: 6, alignment: WrapAlignment.end, children: [b(1, 'P1'), b(2, 'P2'), b(3, 'P3'), b(0, '—')]);
   }
 }
 
@@ -455,7 +458,8 @@ class DatePresets extends StatelessWidget {
           },
           child: AnimatedContainer(
             duration: Motion.snappyDur,
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (lead != null) ...[lead, const SizedBox(width: 5)],
@@ -468,8 +472,9 @@ class DatePresets extends StatelessWidget {
       chip(custom ? dueLabel(value!, now) : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label)),
     ];
     if (oneLine) {
+      final h = (MediaQuery.textScalerOf(context).scale(13) + 34).clamp(48.0, 84.0);
       return SizedBox(
-        height: 36,
+        height: h,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
@@ -597,7 +602,9 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           },
           child: AnimatedContainer(
             duration: Motion.snappyDur,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            alignment: Alignment.center,
             decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
             child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
           ),
@@ -650,26 +657,33 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             ]),
             if (unit == 'w') ...[
               head('ON (OPTIONAL)'),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Row(children: [
                 for (var d = 1; d <= 7; d++)
-                  Semantics(
-                    button: true,
-                    selected: days.contains(d),
-                    label: const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1],
-                    excludeSemantics: true,
-                    child: Pressable(
-                      scale: .88,
-                      onTap: () {
-                        tick();
-                        setState(() => days.contains(d) ? days.remove(d) : days.add(d));
-                      },
-                      child: AnimatedContainer(
-                        duration: Motion.snappyDur,
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: days.contains(d) ? kYellow : pal.field),
-                        child: Text('MTWTFSS'[d - 1], style: cond(15, FontWeight.w800, color: days.contains(d) ? pal.onAccent : pal.label)),
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: days.contains(d),
+                      label: const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1],
+                      excludeSemantics: true,
+                      child: Pressable(
+                        scale: .88,
+                        onTap: () {
+                          tick();
+                          setState(() => days.contains(d) ? days.remove(d) : days.add(d));
+                        },
+                        child: SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: Motion.snappyDur,
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: days.contains(d) ? kYellow : pal.field),
+                              child: Text('MTWTFSS'[d - 1], style: cond(15, FontWeight.w800, color: days.contains(d) ? pal.onAccent : pal.label)),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

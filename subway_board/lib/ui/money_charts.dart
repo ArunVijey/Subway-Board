@@ -176,8 +176,9 @@ class FlowChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final peak = months.fold(1, (a, m) => math.max(a, math.max(m.income, m.spent))).toDouble();
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
     return SizedBox(
-      height: 176,
+      height: 176 + (scale - 1) * 28,
       child: DrawIn(
         token: '${months.length}-${months.lastOrNull?.month0}-$peak',
         builder: (t) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -316,7 +317,7 @@ class MoonGrid extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap == null || future ? null : () => onTap!(i),
         child: SizedBox(
-          height: 46,
+          height: math.max(48.0, 32 + MediaQuery.textScalerOf(context).scale(12) * 1.4),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             SizedBox(
               width: 28,

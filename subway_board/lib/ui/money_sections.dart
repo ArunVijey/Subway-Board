@@ -91,9 +91,14 @@ class HeadAction extends StatelessWidget {
         excludeSemantics: true,
         child: Pressable(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-            child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
+              ),
+            ),
           ),
         ),
       );
@@ -398,9 +403,10 @@ class _AccountCardsState extends State<_AccountCards> {
     final net = netWorth(c.m, c.bal);
     final from = c.month, to = c.current ? c.now + 1 : c.to;
     final count = widget.accounts.length + 1;
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
     return Column(children: [
       SizedBox(
-        height: 138,
+        height: 138 + (scale - 1) * 44,
         child: PageView.builder(
           key: const PageStorageKey('account-cards'),
           controller: _ctl,
@@ -430,7 +436,7 @@ class _AccountCardsState extends State<_AccountCards> {
               padding: EdgeInsets.fromLTRB(left, 4, right, 8),
               child: _Card(
                 color: hexColor(a.color),
-                label: '${kAcctEmoji[a.type]}  ${kAcctTypes[a.type]!.toUpperCase()}${c.m.defaultAcct == a.id ? ' · DEFAULT' : ''}',
+                label: '${kAcctEmoji[a.type] ?? '•'}  ${(kAcctTypes[a.type] ?? a.type).toUpperCase()}${c.m.defaultAcct == a.id ? ' · DEFAULT' : ''}',
                 title: c.cash(c.bal[a.id] ?? 0),
                 sub: a.name,
                 change: acctChange(c.m, a.id, from, to),
@@ -772,8 +778,10 @@ class _ShareRow extends StatelessWidget {
           Text(cat.emoji, style: const TextStyle(fontSize: 15)),
           const SizedBox(width: 8),
           Expanded(child: Text(cat.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w600, color: pal.text))),
-          SizedBox(width: 44, child: Text('$pct%', textAlign: TextAlign.right, style: cond(16, FontWeight.w800, color: pal.sub))),
-          SizedBox(width: 96, child: Text(c.cash(amount), textAlign: TextAlign.right, style: _num(18, pal.text))),
+          const SizedBox(width: 8),
+          Text('$pct%', textAlign: TextAlign.right, style: cond(16, FontWeight.w800, color: pal.sub)),
+          const SizedBox(width: 12),
+          Text(c.cash(amount), textAlign: TextAlign.right, style: _num(18, pal.text)),
         ]),
       ),
     );

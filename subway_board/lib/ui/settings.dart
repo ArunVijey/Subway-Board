@@ -230,27 +230,39 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Text(t.toUpperCase(), style: cond(15, FontWeight.w800, ls: .08, color: pal.label)),
         );
     Widget fr(String label, Widget control) => Container(
-          padding: const EdgeInsets.symmetric(vertical: 15),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
-          child: Row(children: [Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel))), control]),
+          child: Row(children: [
+            Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel))),
+            const SizedBox(width: 10),
+            Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: control)),
+          ]),
         );
-    Widget chip(String text, VoidCallback onTap) => GestureDetector(
-          onTap: tapped(onTap),
-          child: Container(
-            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .55),
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
-            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: pal.ink)),
+    Widget chip(String text, VoidCallback onTap) => Semantics(
+          button: true,
+          label: text,
+          excludeSemantics: true,
+          child: Pressable(
+            scale: .96,
+            onTap: onTap,
+            child: Container(
+              constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width * .55),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
+              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: pal.ink)),
+            ),
           ),
         );
     Widget go(String label, VoidCallback onTap) => InkWell(
           onTap: tapped(onTap),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 15),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
             child: Row(children: [
               Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel))),
-              Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
+              Icon(Icons.chevron_right_rounded, size: 24, color: pal.placeholder),
             ]),
           ),
         );

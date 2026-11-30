@@ -74,9 +74,10 @@ class _Chip extends StatelessWidget {
       Pressable(
         onTap: onTap,
         child: Container(
-          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .5),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-          decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
+          constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width * .5),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
           child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: pal.ink)),
         ),
       ),
@@ -84,7 +85,11 @@ class _Chip extends StatelessWidget {
         Semantics(
           button: true,
           label: 'Clear',
-          child: Pressable(onTap: onClear, child: Padding(padding: const EdgeInsets.only(left: 6), child: Text('✕', style: TextStyle(fontSize: 14, color: pal.label)))),
+          excludeSemantics: true,
+          child: Pressable(
+            onTap: onClear,
+            child: SizedBox(width: 48, height: 48, child: Center(child: Text('✕', style: TextStyle(fontSize: 14, color: pal.label)))),
+          ),
         ),
     ]);
   }

@@ -603,13 +603,18 @@ class _QuickSheetState extends State<_QuickSheet> {
             onTap: onTap,
             child: AnimatedContainer(
               duration: Motion.snappyDur,
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 icon,
                 const SizedBox(width: 6),
-                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink))),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+                  ),
+                ),
               ]),
             ),
           ),
@@ -671,12 +676,22 @@ class _QuickSheetState extends State<_QuickSheet> {
               ),
             ),
             if (k != 'transfer') ...[
-              const SizedBox(width: 8),
-              Pressable(
-                onTap: ghost ? null : () => _pickCat(q),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-                  child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
+              const SizedBox(width: 4),
+              Semantics(
+                button: true,
+                label: 'All categories',
+                excludeSemantics: true,
+                child: Pressable(
+                  onTap: ghost ? null : () => _pickCat(q),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -733,7 +748,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 child: Icon(unsure ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: unsure ? pal.accentInk : pal.label),
               ),
               const SizedBox(width: 5),
-              Expanded(child: Text(w ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
+              Expanded(child: Text(w ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
             ]),
           ),
           if (hasAccts) ...[
@@ -945,7 +960,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: SizedBox(
-            height: 32,
+            height: MediaQuery.textScalerOf(context).scale(16) + 32,
             child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
               for (final s in suggestions)
                 Padding(
@@ -953,15 +968,19 @@ class _QuickSheetState extends State<_QuickSheet> {
                   child: Pressable(
                     scale: .92,
                     onTap: () => _useTitle(q, s),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: pal.label.withValues(alpha: .45))),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.history_rounded, size: 15, color: pal.label),
-                        const SizedBox(width: 5),
-                        Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
-                      ]),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: pal.label.withValues(alpha: .45))),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.history_rounded, size: 15, color: pal.label),
+                            const SizedBox(width: 5),
+                            Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1019,14 +1038,19 @@ class _QuickSheetState extends State<_QuickSheet> {
                     ),
                   ),
                 ),
-                Pressable(
-                  scale: .8,
-                  onTap: () => setState(() {
-                    final x = _steps.removeAt(i);
-                    x.$1.dispose();
-                    x.$2.dispose();
-                  }),
-                  child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close, size: 17, color: pal.label)),
+                Semantics(
+                  button: true,
+                  label: 'Remove step',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    scale: .8,
+                    onTap: () => setState(() {
+                      final x = _steps.removeAt(i);
+                      x.$1.dispose();
+                      x.$2.dispose();
+                    }),
+                    child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 17, color: pal.label))),
+                  ),
                 ),
               ]),
           ]),
@@ -1041,11 +1065,16 @@ class _QuickSheetState extends State<_QuickSheet> {
         Center(
           child: Pressable(
             onTap: q.amount != null ? () => _submit(again: true) : null,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 2),
-              child: Text(
-                q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
-                style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Text(
+                    q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
+                    style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1239,11 +1268,11 @@ class _AlsoChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: reduce ? Duration.zero : Motion.snappyDur,
           curve: Motion.snappy,
-          height: 36,
-          padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
           decoration: BoxDecoration(
             color: on ? kYellow : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: on ? kYellow : pal.label.withValues(alpha: .55), width: 1.4),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1280,10 +1309,11 @@ class _ParsedChip extends StatelessWidget {
         scale: .9,
         onTap: onClear,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
           decoration: BoxDecoration(
             color: kYellow.withValues(alpha: pal.light ? .35 : .16),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: kYellow.withValues(alpha: .7), width: 1.2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [

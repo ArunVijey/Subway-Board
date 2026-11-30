@@ -10,6 +10,7 @@ import '../core/model.dart';
 import '../core/util.dart';
 import 'lines.dart';
 import 'haptics.dart';
+import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -233,19 +234,26 @@ class _EventFormState extends State<EventForm> {
     final rowLabel = inter(16, FontWeight.w500, color: pal.rowLabel);
 
     Widget fr(String label, Widget control) => Container(
-          padding: const EdgeInsets.symmetric(vertical: 15),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
-          child: Row(children: [Expanded(child: Text(label, style: rowLabel)), control]),
+          child: Row(children: [
+            Expanded(child: Text(label, style: rowLabel)),
+            const SizedBox(width: 10),
+            Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: control)),
+          ]),
         );
 
-    Widget chip(String text, VoidCallback? onTap) => GestureDetector(
-          onTap: tapped(onTap),
+    Widget chip(String text, VoidCallback? onTap) => Pressable(
+          scale: .96,
+          onTap: onTap,
           child: Opacity(
             opacity: onTap == null ? .5 : 1,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-              decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
-              child: Text(text, style: inter(15, FontWeight.w500, color: pal.ink)),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
+              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: pal.ink)),
             ),
           ),
         );
@@ -253,12 +261,13 @@ class _EventFormState extends State<EventForm> {
     Widget expander(String label, bool open, VoidCallback onTap) => InkWell(
           onTap: tapped(onTap),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 15),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
             child: Row(children: [
               Text(open ? '⊖' : '⊕', style: inter(15, FontWeight.w500, color: pal.label)),
               const SizedBox(width: 8),
-              Text(label, style: inter(15, FontWeight.w500, color: pal.label)),
+              Expanded(child: Text(label, style: inter(15, FontWeight.w500, color: pal.label))),
             ]),
           ),
         );

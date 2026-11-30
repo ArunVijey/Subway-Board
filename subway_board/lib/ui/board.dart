@@ -71,79 +71,100 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const _Head(),
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(children: [
-          Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
-          AnimatedSize(
-            duration: Motion.snappyDur,
-            curve: Motion.snappy,
-            child: week
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: _AllDayBtn(count: allDayCount, on: showAllDay, onTap: allDayCount == 0 ? null : app.toggleAllDay),
-                  ),
-          ),
-        ]),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: LayoutBuilder(builder: (context, box) {
+          final allDayBtn = week ? null : _AllDayBtn(count: allDayCount, on: showAllDay, onTap: allDayCount == 0 ? null : app.toggleAllDay);
+          if (allDayBtn == null) return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+          final chipsNeed = app.s.lines.length * 48.0 + 8;
+          final btnNeed = 112.0 * textScale.clamp(1.0, 1.8);
+          if (chipsNeed + 10 + btnNeed <= box.maxWidth) {
+            return Row(children: [
+              Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
+              const SizedBox(width: 10),
+              allDayBtn,
+            ]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerRight, child: allDayBtn),
+          ]);
+        }),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
-        child: Row(children: [
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-              child: doneCount == 0
-                  ? FittedBox(
-                      key: ValueKey(label),
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(label, style: labelStyle),
-                    )
-                  : Align(
-                      key: ValueKey('$label-done'),
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        button: true,
-                        expanded: app.showDone,
-                        label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished departures',
-                        excludeSemantics: true,
-                        child: Pressable(
-                          scale: .96,
-                          onTap: () {
-                            tick();
-                            app.toggleDone();
-                          },
-                          child: Padding(
-                            // A bigger tap target than the text, without moving it.
-                            padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text(label, style: labelStyle),
-                                const SizedBox(width: 6),
-                                AnimatedRotation(
-                                  turns: app.showDone ? .5 : 0,
-                                  duration: Motion.snappyDur,
-                                  curve: Motion.snappy,
-                                  child: SvgIcon('chev', size: 14, color: pal.sub),
-                                ),
-                              ]),
+        child: LayoutBuilder(builder: (context, box) {
+          final heading = AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+            child: doneCount == 0
+                ? Align(
+                    key: ValueKey(label),
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, style: labelStyle)),
+                  )
+                : Align(
+                    key: ValueKey('$label-done'),
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      button: true,
+                      expanded: app.showDone,
+                      label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished departures',
+                      excludeSemantics: true,
+                      child: Pressable(
+                        scale: .96,
+                        onTap: () {
+                          tick();
+                          app.toggleDone();
+                        },
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 1,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text(label, style: labelStyle),
+                                  const SizedBox(width: 6),
+                                  AnimatedRotation(
+                                    turns: app.showDone ? .5 : 0,
+                                    duration: Motion.snappyDur,
+                                    curve: Motion.snappy,
+                                    child: SvgIcon('chev', size: 14, color: pal.sub),
+                                  ),
+                                ]),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Segmented<String>(
+                  ),
+          );
+          final seg = Segmented<String>(
             options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
             value: app.boardView,
             onChanged: app.setBoardView,
-          ),
-        ]),
+          );
+          final scale = MediaQuery.textScalerOf(context).scale(1.0);
+          if (box.maxWidth <= 380 && scale > 1.25) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              heading,
+              const SizedBox(height: 6),
+              Align(alignment: Alignment.centerRight, child: seg),
+            ]);
+          }
+          return Row(children: [
+            Expanded(child: heading),
+            const SizedBox(width: 8),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg)),
+          ]);
+        }),
       ),
       Expanded(
         // The board runs edge to edge, past the page's 18px side padding.
@@ -437,34 +458,41 @@ class LineChips extends StatelessWidget {
     final pal = Pal.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
       child: Row(children: [
         for (final l in lines)
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
+          Tooltip(
+            message: '${l.label} · ${l.name}',
             child: Semantics(
               button: true,
               selected: active == l.id,
               label: 'Line ${l.label}, ${l.name}',
+              excludeSemantics: true,
               child: Pressable(
                 scale: .88,
                 onTap: () => onTap(l.id),
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 260),
-                  opacity: active == null || active == l.id ? 1 : .3,
-                  child: AnimatedScale(
-                    duration: Motion.bouncyDur,
-                    curve: Motion.bouncy,
-                    scale: active == l.id ? 1.12 : 1,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: pal.bg,
-                        border: Border.all(color: active == l.id ? pal.text : Colors.transparent, width: 2),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 260),
+                      opacity: active == null || active == l.id ? 1 : .3,
+                      child: AnimatedScale(
+                        duration: Motion.bouncyDur,
+                        curve: Motion.bouncy,
+                        scale: active == l.id ? 1.12 : 1,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: pal.bg,
+                            border: Border.all(color: active == l.id ? pal.text : Colors.transparent, width: 2),
+                          ),
+                          child: LineBadge(l, size: 34, fontSize: 15),
+                        ),
                       ),
-                      child: LineBadge(l, size: 34, fontSize: 15),
                     ),
                   ),
                 ),
@@ -484,20 +512,33 @@ class _AllDayBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return Pressable(
-      onTap: onTap,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: onTap == null ? .35 : 1,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-          decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 260),
-            style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
-            child: Text('◆ $count ALL-DAY'),
+    return Semantics(
+      button: true,
+      selected: on,
+      enabled: onTap != null,
+      label: '$count all-day events',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: onTap == null ? .35 : 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 260),
+                  style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+                  child: Text('◆ $count ALL-DAY'),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -721,13 +762,25 @@ class _JoinChip extends StatelessWidget {
   final String link;
   const _JoinChip({required this.link});
   @override
-  Widget build(BuildContext context) => Pressable(
-        scale: .9,
-        onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
-          decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
-          child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Join meeting',
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .9,
+          onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
+                decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
+                child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
+              ),
+            ),
+          ),
         ),
       );
 }
