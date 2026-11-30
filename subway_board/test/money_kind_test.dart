@@ -173,6 +173,19 @@ void main() {
     await done(tester, app);
   });
 
+  testWidgets('the account word is saved as the account, not in the title', (tester) async {
+    final app = fresh();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.spend);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Lunch 180 from cash');
+    await tester.pumpAndSettle();
+    await tapIt(tester, find.textContaining('LOG ₹180'));
+    final x = app.s.money.txns.single;
+    expect((x.title, x.acct), ('Lunch', 'cash'));
+    await done(tester, app);
+  });
+
   testWidgets('no TRANSFER with only one account', (tester) async {
     final app = fresh();
     app.s.money.accounts.removeLast();

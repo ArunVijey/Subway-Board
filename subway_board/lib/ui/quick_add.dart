@@ -214,6 +214,21 @@ class _QuickSheetState extends State<_QuickSheet> {
     return (from: from, to: to);
   }
 
+  /// [title] without the account it named ("Uber cash" → "Uber"): the
+  /// account is saved on its own. Left as is if nothing else would remain.
+  String _bareTitle(String title) {
+    var out = title;
+    for (final a in app.s.money.liveAccounts) {
+      final name = a.name.toLowerCase().trim();
+      final first = name.split(RegExp(r'\s+')).first;
+      for (final w in {name, if (first.length >= 3) first}) {
+        out = out.replaceAll(RegExp('(\\s+(from|via|on|in|by))?\\s*\\b${RegExp.escape(w)}\\b', caseSensitive: false), ' ');
+      }
+    }
+    out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return out.isEmpty ? title : out;
+  }
+
   /// Accounts named in the text, in order, each marked if it came right
   /// after "to" ("sbi to cash"). Matches the full name or its first word
   /// (3+ letters), as a whole word.
@@ -396,7 +411,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           final mv = _moveOf();
           txn = Txn(id: uid(), title: title, cat: app.s.money.fallbackCat, at: at, amount: amt, type: 'transfer', acct: mv.from, to: mv.to, note: _note.text.trim());
         } else {
-          txn = Txn(id: uid(), title: title, cat: _mcatOf(q), at: at, amount: amt, income: _incomeOf(q), acct: _acctOf(q), note: _note.text.trim());
+          txn = Txn(id: uid(), title: _bareTitle(title), cat: _mcatOf(q), at: at, amount: amt, income: _incomeOf(q), acct: _acctOf(q), note: _note.text.trim());
         }
         if (!again) {
           Navigator.pop(context);

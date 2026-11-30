@@ -589,8 +589,9 @@ class _RenderCrossfade extends RenderBox
 /// Opens a bottom sheet with the web app's look.
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   final pal = Pal.of(context);
-  // The sheet's own MediaQuery drops the top inset; take it from the page.
-  final topSafe = MediaQuery.viewPaddingOf(context).top;
+  // The status bar's height from the window itself: the page's MediaQuery
+  // (inside a Scaffold) and the sheet's own both have it removed.
+  final topSafe = MediaQueryData.fromView(View.of(context)).viewPadding.top;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
