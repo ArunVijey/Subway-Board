@@ -235,17 +235,31 @@ mixin _StoreEvents on _AppStateBase {
     if (v) alerts.chime(boarding: false);
   }
 
+  bool systemNotifyEnabled = true;
+  bool get notifyOn => s.settings.notify && systemNotifyEnabled;
+
+  @override
+  Future<void> refreshNotify() async {
+    final ok = await alerts.enabled();
+    if (ok != systemNotifyEnabled) {
+      systemNotifyEnabled = ok;
+      notifyListeners();
+    }
+  }
+
   Future<bool> setNotify(bool v) async {
     if (v && !await alerts.requestPermission()) {
       s.settings.notify = false;
+      systemNotifyEnabled = false;
       save();
       notifyListeners();
       return false;
     }
+    if (v) systemNotifyEnabled = await alerts.enabled();
     s.settings.notify = v;
     save();
     notifyListeners();
-    return true;
+    return !v || systemNotifyEnabled;
   }
 
   void setRemindDefault(int v) {

@@ -189,6 +189,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     _tz = FlutterTimezone.getLocalTimezone().then((t) => localTz = t.identifier, onError: (_) => localTz).then((_) {});
     _startClock();
     unawaited(_startSync());
+    unawaited(refreshNotify());
     _scheduleAlerts();
     _maybeAutoBackup();
     WidgetBridge.push(() => s);
@@ -451,6 +452,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     _foreground = true;
     _startClock();
     _onTick();
+    unawaited(refreshNotify());
     _scheduleAlerts();
     _maybeAutoBackup();
     WidgetBridge.push(() => s);
@@ -468,6 +470,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   void _schedulePush();
   void _checkAlerts();
   void _scheduleAlerts();
+  Future<void> refreshNotify();
   void applySync(String mode, List<String> urls, String clientId, {bool removeOld = false});
   Task? taskById(String id);
   List<Event> linkedEvents(String taskId);
