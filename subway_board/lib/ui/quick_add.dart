@@ -990,7 +990,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           }),
           tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
         ] else ...[
-          tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null, onClear: () => _drop(QKind.dur)),
+          tool(dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null, onClear: () => _drop(QKind.dur)),
           tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
         ],
         tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q), on: _line != null || q.has(QKind.line), onClear: () => _drop(QKind.line)),

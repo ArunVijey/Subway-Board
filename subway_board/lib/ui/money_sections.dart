@@ -42,6 +42,9 @@ class MoneyCtx {
 
   String cash(int v, {bool sign = false, bool compact = false}) => app.cash(v, sign: sign, compact: compact);
   int get todayIndex => current ? ((sod(now) - from) / kDay).round() : -1;
+
+  /// "MONTH", or "CYCLE" when the budget month doesn't start on the 1st.
+  String get period => startDay > 1 ? 'CYCLE' : 'MONTH';
 }
 
 typedef SectionBuilder = List<Widget> Function(BuildContext context, MoneyCtx c, bool first);
@@ -405,6 +408,8 @@ class _AccountCardsState extends State<_AccountCards> {
     final c = widget.c;
     final from = c.from, to = c.nw.until;
     final count = widget.accounts.length;
+    // Balances add up to net worth, so they hide with it.
+    final hidden = c.app.s.settings.hideNet;
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
     return Column(children: [
       SizedBox(
@@ -423,9 +428,10 @@ class _AccountCardsState extends State<_AccountCards> {
               child: _Card(
                 color: hexColor(a.color),
                 label: '${kAcctEmoji[a.type] ?? '•'}  ${(kAcctTypes[a.type] ?? a.type).toUpperCase()}${c.m.defaultAcct == a.id ? ' · DEFAULT' : ''}',
-                title: c.cash(c.bal[a.id] ?? 0),
+                title: hidden ? c.app.maskedCash : c.cash(c.bal[a.id] ?? 0),
                 sub: a.name,
-                change: acctChange(c.m, a.id, from, to),
+                change: hidden ? 0 : acctChange(c.m, a.id, from, to),
+                period: c.current ? 'THIS ${c.period}' : 'IN ${monthShort(c.month).toUpperCase()}',
                 money: c.cash,
                 onTap: () => openAccountSheet(context, a),
               ),
@@ -462,11 +468,11 @@ class _AccountCardsState extends State<_AccountCards> {
 
 class _Card extends StatelessWidget {
   final Color color;
-  final String label, title, sub;
+  final String label, title, sub, period;
   final int change;
   final String Function(int, {bool sign, bool compact}) money;
   final VoidCallback onTap;
-  const _Card({required this.color, required this.label, required this.title, required this.sub, required this.change, required this.money, required this.onTap});
+  const _Card({required this.color, required this.label, required this.title, required this.sub, required this.change, required this.period, required this.money, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -498,7 +504,7 @@ class _Card extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Text('${money(change, sign: true, compact: true)} THIS MONTH',
+                    child: Text('${money(change, sign: true, compact: true)} $period',
                         maxLines: 1, style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red)),
                   ),
                 ),

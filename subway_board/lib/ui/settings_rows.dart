@@ -320,7 +320,7 @@ class SettingsValueRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: box.maxWidth * .48),
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * .55),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

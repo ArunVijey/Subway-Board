@@ -288,7 +288,7 @@ class MoneyHero extends StatelessWidget {
       button: true,
       label: hidden
           ? (maskToday ? 'Amounts hidden. Tap to reveal.' : 'Net worth hidden. Spent ${app.cash(st.spent)}.')
-          : 'Net worth ${app.cash(net)}, ${app.cash(change, sign: true)} this month. Spent ${app.cash(st.spent)}.',
+          : 'Net worth ${app.cash(net)}, ${app.cash(change, sign: true)} this ${c.period.toLowerCase()}. Spent ${app.cash(st.spent)}.',
       // Its texts are summed up in the label; only the eye inside stays a button of its own.
       child: Pressable(
         scale: .99,
@@ -388,7 +388,7 @@ class MoneyHero extends StatelessWidget {
                                 text: change == 0 ? 'NO CHANGE' : app.cash(change, sign: true, compact: true),
                                 style: TextStyle(color: change > 0 ? pal.green : (change < 0 ? pal.red : pal.sub)),
                               ),
-                            TextSpan(text: c.current ? ' THIS MONTH' : ' IN ${monthShort(c.month).toUpperCase()}'),
+                            TextSpan(text: c.current ? ' THIS ${c.period}' : ' IN ${monthShort(c.month).toUpperCase()}'),
                             if (debts < 0) TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
                             if (debts == 0 && assets > 0) TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
                           ],

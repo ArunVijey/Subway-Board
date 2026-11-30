@@ -481,7 +481,7 @@ void main() {
       expect(find.text('PREFERENCES'), findsOneWidget);
       expect(find.text('Default spend account'), findsOneWidget);
       expect(find.text('Budget month starts'), findsOneWidget);
-      expect(find.text('Hide amounts by default'), findsOneWidget);
+      expect(find.text('Hide net worth by default'), findsOneWidget);
 
       app.dispose();
       await tester.pumpWidget(const SizedBox());

@@ -295,26 +295,73 @@ class _CatPickerState extends State<_CatPicker> {
 // ---------------------------------------------------------------------------
 // Accounts
 
-/// A sideways row of account chips; the selected one is filled.
-class AcctChips extends StatelessWidget {
+/// A sideways row of account chips; the selected one is filled, and scrolled
+/// into view when it changes (a default account can sit past the edge).
+class AcctChips extends StatefulWidget {
   final Money m;
   final String selected;
   final ValueChanged<String> onPick;
   const AcctChips({super.key, required this.m, required this.selected, required this.onPick});
 
   @override
+  State<AcctChips> createState() => _AcctChipsState();
+}
+
+class _AcctChipsState extends State<AcctChips> {
+  final _scroll = ScrollController();
+  final _keys = <String, GlobalKey>{};
+  String? _shown;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls only this row (not the sheet around it) so the selected chip shows.
+  void _reveal() {
+    final chip = _keys[widget.selected]?.currentContext?.findRenderObject() as RenderBox?;
+    final row = context.findRenderObject() as RenderBox?;
+    if (chip == null || row == null || !_scroll.hasClients || !chip.attached) return;
+    final x = chip.localToGlobal(Offset.zero, ancestor: row).dx;
+    final w = row.size.width, cw = chip.size.width;
+    double? to;
+    if (x < 0) {
+      to = _scroll.offset + x;
+    } else if (x + cw > w) {
+      to = _scroll.offset + x + cw - w + 8;
+    }
+    if (to == null) return;
+    to = to.clamp(0.0, _scroll.position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(to);
+    } else {
+      _scroll.animateTo(to, duration: Motion.snappyDur, curve: Motion.smooth);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    final m = widget.m, selected = widget.selected, onPick = widget.onPick;
+    if (_shown != selected) {
+      _shown = selected;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reveal();
+      });
+    }
     final list = [for (final a in m.accounts) if (!a.archived || a.id == selected) a];
     final h = (MediaQuery.textScalerOf(context).scale(14) + 34).clamp(48.0, 84.0);
     return SizedBox(
       height: h,
       child: ListView(
+        controller: _scroll,
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         children: [
           for (final a in list) ...[
             Semantics(
+              key: _keys.putIfAbsent(a.id, GlobalKey.new),
               button: true,
               selected: a.id == selected,
               label: a.name,

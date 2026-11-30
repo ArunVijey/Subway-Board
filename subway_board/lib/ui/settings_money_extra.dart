@@ -75,8 +75,8 @@ class MoneyExtraSettings extends StatelessWidget {
           },
         ),
         SettingsSwitchRow(
-          label: 'Hide amounts by default',
-          subtitle: 'Mask net worth & Today amounts on start',
+          label: 'Hide net worth by default',
+          subtitle: 'Net worth & account balances stay masked until you tap',
           value: app.hideAmountsByDefault,
           onChanged: app.setHideAmountsByDefault,
         ),

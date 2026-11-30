@@ -445,7 +445,7 @@ class _AccountSheetState extends State<_AccountSheet> {
         if (monthChange != 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('${app.cash(monthChange, sign: true)} this month', style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red)),
+            child: Text('${app.cash(monthChange, sign: true)} this ${startDay > 1 ? 'cycle' : 'month'}', style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red)),
           ),
         Row(children: [
           Expanded(
