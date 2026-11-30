@@ -459,6 +459,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     if (t != _lastToday) {
       if (sel == _lastToday) sel = t;
       _lastToday = t;
+      showDone = false; // a new day starts with the finished departures folded away
     }
     _checkAlerts();
     notifyListeners();

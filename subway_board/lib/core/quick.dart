@@ -40,10 +40,15 @@ class Quick {
 const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const _wdays = {'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6, 'sun': 7};
 
+/// Month names as people write them: "mar", "march", "sept". Not any word that
+/// starts like one ("marathon", "novels", "decorate").
+const _monthRe = r'(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?';
+
 const _billWords = r'pay|paid|bill|rent|emi|recharge|fee|fees|subscription|due|renew';
 
-/// A plain number at the very end of the text.
-final _tailAmount = RegExp(r'\s(\d[\d,]*(?:\.\d{1,2})?\s*[kK]?)\s*$');
+/// A plain number at the very end of the text. No "k": without a currency
+/// mark "Morning run 5k" is a distance, not ₹5,000.
+final _tailAmount = RegExp(r'\s(\d[\d,]*(?:\.\d{1,2})?)\s*$');
 
 /// Words that make the number after them a count or a label, not money.
 final _countWords = RegExp(
@@ -74,12 +79,15 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
   String day(DateTime d) => dstr(d.millisecondsSinceEpoch);
   final today = DateTime.fromMillisecondsSinceEpoch(t0);
 
-  // A calendar date that's already gone means next year for plans, this year for spends.
+  // A calendar date that's already gone means next year for plans. For spends a
+  // date well ahead means last year; a few days ahead is a slip, kept as typed.
+  final soon = DateTime(today.year, today.month, today.day + 7);
   String fixYear(int month, int dayN) {
     var d = DateTime(today.year, month, dayN);
     if (d.month != month) return '';
     if (!past && d.isBefore(today)) d = DateTime(today.year + 1, month, dayN);
-    if (past && d.isAfter(today)) d = DateTime(today.year - 1, month, dayN);
+    if (past && d.isAfter(soon)) d = DateTime(today.year - 1, month, dayN);
+    if (d.month != month) return ''; // Feb 29 in a year without one
     return day(d);
   }
 
@@ -122,22 +130,28 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
       final n = int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1);
       return day(DateTime(today.year, today.month, today.day + n));
     }),
-    (RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*(?=\s)', caseSensitive: false),
+    (RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+' '$_monthRe' r'(?=\s)', caseSensitive: false),
         (m) => _orNull(fixYear(_months.indexOf(m[2]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[1]!)))),
-    (RegExp(r'\s(?:on\s+|by\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)', caseSensitive: false),
+    (RegExp(r'\s(?:on\s+|by\s+)?' '$_monthRe' r'\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)', caseSensitive: false),
         (m) => _orNull(fixYear(_months.indexOf(m[1]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[2]!)))),
     (RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})/(\d{1,2})(?=\s)'), (m) {
       final dd = int.parse(m[1]!), mm = int.parse(m[2]!);
       return mm >= 1 && mm <= 12 ? _orNull(fixYear(mm, dd)) : null;
     }),
-    // "1st", "15th": that day of this month (or next, for plans).
+    // "1st", "15th": the next such day (the last one, for spends). A month
+    // without it is skipped: "31st" in November is Dec 31, never Dec 1.
     (RegExp(r'\s(?:on\s+(?:the\s+)?|by\s+(?:the\s+)?)?(\d{1,2})(st|nd|rd|th)(?=\s)', caseSensitive: false), (m) {
       final n = int.parse(m[1]!);
       if (n < 1 || n > 31) return null;
-      var d = DateTime(today.year, today.month, n);
-      if (!past && d.isBefore(today)) d = DateTime(today.year, today.month + 1, n);
-      if (past && d.isAfter(today)) d = DateTime(today.year, today.month - 1, n);
-      return day(d);
+      for (var i = 0; i < 12; i++) {
+        final k = past ? -i : i;
+        final d = DateTime(today.year, today.month + k, n);
+        if (d.day != n) continue; // that month is too short
+        if (!past && d.isBefore(today)) continue;
+        if (past && d.isAfter(soon)) continue;
+        return day(d);
+      }
+      return null;
     }),
     (RegExp(r'\s(?:on\s+|by\s+)?(next\s+|this\s+|last\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=\s)', caseSensitive: false), (m) {
       final wd = _wdays[m[2]!.toLowerCase().substring(0, 3)]!;

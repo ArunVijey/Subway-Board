@@ -126,6 +126,28 @@ mixin _StoreMoney on _AppStateBase {
     final sn = snap();
     final m = s.money;
     final i = m.cats.indexWhere((x) => x.id == c.id);
+    final old = i < 0 ? null : m.cats[i];
+    final cur = cycleMonth(nowMs(), startDay: budgetStartDay);
+    // Rollover carries from the month it was turned on, not from months before.
+    if (!c.rollover) {
+      c.rollFrom = '';
+    } else if (old == null || !old.rollover) {
+      c.rollFrom = monthKey(cur);
+    }
+    // A new limit applies from this budget month on. The first time a limit
+    // changes, earlier months keep the one they had, so history doesn't move.
+    if (old != null && !c.income && old.budget != c.budget) {
+      final curKey = monthKey(cur);
+      final earlier = m.limits.keys.any((k) => k.compareTo(curKey) < 0 && m.limits[k]!.containsKey(c.id));
+      if (!earlier) {
+        final first = historyStart(m);
+        final prev = addMonths(cur, -1);
+        final firstM = first == null ? prev : cycleMonth(first, startDay: budgetStartDay);
+        final from = firstM < prev ? firstM : prev;
+        (m.limits[monthKey(from)] ??= {})[c.id] = m.limitIn(old, prev);
+      }
+      (m.limits[curKey] ??= {})[c.id] = c.budget;
+    }
     if (i < 0) {
       // New spending categories go before "Other"; income ones at the end.
       final o = m.cats.indexWhere((x) => x.id == 'other');
@@ -137,8 +159,6 @@ mixin _StoreMoney on _AppStateBase {
     } else {
       m.cats[i] = c;
     }
-    // With saved monthly limits (from an import), the new limit applies from this month on.
-    if (m.limits.isNotEmpty && !c.income) (m.limits[monthKey(cycleMonth(nowMs(), startDay: budgetStartDay))] ??= {})[c.id] = c.budget;
     commit(sn, i < 0 ? 'Category added' : 'Category saved');
   }
 

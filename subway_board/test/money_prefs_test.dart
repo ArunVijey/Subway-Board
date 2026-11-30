@@ -24,6 +24,7 @@ import 'package:subwayboard/ui/theme.dart';
 import 'package:subwayboard/ui/today.dart';
 
 void main() {
+  setUp(clearQuickDraft);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final realNow = nowMs;

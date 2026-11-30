@@ -312,7 +312,10 @@ mixin _StoreSync on _AppStateBase {
     }
   }
 
+  /// Replaces all data with a backup, after keeping a copy of the data as it
+  /// was on the phone (Settings → Backup → Phone copies), so a wrong restore can be undone.
   void restoreBackup(Map<String, dynamic> st) {
+    unawaited(BackupFile.writeBeforeRestore(backupJson()));
     final prevLock = s.settings.extra['appLock'] == true;
     s = normalize(st['lines'] is List ? st : fromV2(st));
     if (prevLock) {
@@ -335,7 +338,7 @@ mixin _StoreSync on _AppStateBase {
     activeCat = null;
     save();
     switchTab('board');
-    showToast('Backup restored');
+    showToast('Backup restored · the old data is kept in Phone copies');
   }
 
 

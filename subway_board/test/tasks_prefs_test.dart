@@ -43,6 +43,7 @@ class _FakeAlerts extends Alerts {
 }
 
 void main() {
+  setUp(clearQuickDraft);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Sat 21 Nov 2026, 11:00 local.

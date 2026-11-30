@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/tasks.dart';
+import '../services/backup.dart';
 import '../core/util.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
@@ -44,6 +45,37 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
   Future<void> _restore() async {
     final text = await _pickText();
     if (text == null || !mounted) return;
+    await _restoreText(text);
+  }
+
+  String _when(int ms) => '${dueLabel(dstr(ms), nowMs())}, ${fmtT(ms, use24h: app.use24h)}';
+
+  /// Lists the copies kept on the phone (the system picker can't open their folder).
+  Future<void> _restoreLocal() async {
+    final list = await BackupFile.listLocal();
+    if (!mounted) return;
+    if (list.isEmpty) {
+      app.showToast('No phone copies yet · one is made each day');
+      return;
+    }
+    final pick = await pickOption<LocalBackup?>(
+      context,
+      'Phone copies',
+      [for (final b in list) (b, '${_when(b.at)}${b.beforeRestore ? ' · before a restore' : ''}')],
+      null,
+    );
+    if (pick == null || !mounted) return;
+    String text;
+    try {
+      text = await pick.file.readAsString();
+    } catch (_) {
+      app.showToast('Could not read that copy');
+      return;
+    }
+    if (mounted) await _restoreText(text);
+  }
+
+  Future<void> _restoreText(String text) async {
     final b = app.readBackup(text);
     if (b == null) {
       app.showToast("That isn't a Subway Board backup");
@@ -54,7 +86,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     final ok = await ask<bool>(
       context,
       'Restore backup?',
-      'This replaces everything on this device with the backup${when is DateTime ? ' from ${monthDay(when.millisecondsSinceEpoch)} ${when.year}, ${fmtT(when.millisecondsSinceEpoch, use24h: app.use24h)}' : ''}.',
+      'This replaces everything on this device with the backup${when is DateTime ? ' from ${monthDay(when.millisecondsSinceEpoch)} ${when.year}, ${fmtT(when.millisecondsSinceEpoch, use24h: app.use24h)}' : ''}. A copy of what’s here now is kept in Phone copies.',
       const [AskBtn('Replace with backup', true, BtnKind.red)],
     );
     if (ok != true || !mounted) return;
@@ -72,7 +104,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
         : [
             if (st.lastBackup > 0)
               'Last auto-backup ${dueLabel(dstr(st.lastBackup), nowMs()).toLowerCase()} at ${fmtT(st.lastBackup, use24h: app.use24h)}${st.backupName.isNotEmpty ? ' to ${st.backupName}' : ''}.',
-            'Auto-backup overwrites one chosen file daily (for example in Google Drive). Local snapshots of the last 7 days are also kept on this device.',
+            'Auto-backup overwrites one chosen file daily (for example in Google Drive). The phone also keeps a copy from each of the last 7 days, restorable under Phone copies; uninstalling the app deletes them, so keep a backup file elsewhere too.',
           ].join(' ');
 
     return SettingsScaffold(
@@ -118,11 +150,18 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
               onTap: () => _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved'),
             ),
             SettingsActionRow(
-              label: 'Restore from backup',
+              label: 'Restore from backup file',
               destructive: true,
               chevron: true,
               onTap: _restore,
             ),
+            if (BackupFile.supported)
+              SettingsActionRow(
+                label: 'Restore from a phone copy',
+                destructive: true,
+                chevron: true,
+                onTap: _restoreLocal,
+              ),
           ],
         ),
         Padding(

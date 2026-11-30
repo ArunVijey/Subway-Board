@@ -140,9 +140,15 @@ PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required in
     },
     compactExtra: c.m.accounts.isEmpty
         ? null
-        : Text(
-            app.cash(c.st.spent ~/ 100 * 100, compact: true),
-            style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk),
+        : Semantics(
+            label: 'Spent ${app.cash(c.st.spent)}',
+            excludeSemantics: true,
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'SPENT ', style: cond(11.5, FontWeight.w800, ls: .08, color: pal.sub)),
+                TextSpan(text: app.cash(c.st.spent ~/ 100 * 100, compact: true), style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk)),
+              ]),
+            ),
           ),
     action: AnimatedSwitcher(
       duration: Motion.bouncyDur,

@@ -23,6 +23,10 @@ class MCat {
   /// Unspent (or overspent) money carries into the next month.
   bool rollover;
 
+  /// Budget month ('YYYY-MM') rollover was turned on in; carrying starts there.
+  /// '' = not known (older data): carrying starts with the money history.
+  String rollFrom;
+
   /// Spending here doesn't count against the monthly budget.
   bool excluded;
 
@@ -38,6 +42,7 @@ class MCat {
     this.kw = '',
     this.budget = 0,
     this.rollover = false,
+    this.rollFrom = '',
     this.excluded = false,
     this.income = false,
     this.archived = false,
@@ -45,7 +50,7 @@ class MCat {
 
   MCat copy() => MCat(
       id: id, name: name, emoji: emoji, color: color, kw: kw, budget: budget,
-      rollover: rollover, excluded: excluded, income: income, archived: archived);
+      rollover: rollover, rollFrom: rollFrom, excluded: excluded, income: income, archived: archived);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -55,6 +60,7 @@ class MCat {
         'kw': kw,
         'budget': budget,
         if (rollover) 'rollover': true,
+        if (rollover && rollFrom.isNotEmpty) 'rollFrom': rollFrom,
         if (excluded) 'excluded': true,
         if (income) 'income': true,
         if (archived) 'archived': true,
@@ -510,6 +516,7 @@ Money moneyFromJson(dynamic raw) {
             kw: _s(c['kw']),
             budget: (_n(c['budget'])?.round() ?? 0).clamp(0, 1 << 50),
             rollover: c['rollover'] == true,
+            rollFrom: c['rollFrom'] is String && RegExp(r'^\d{4}-\d{2}$').hasMatch(c['rollFrom']) ? c['rollFrom'] : '',
             excluded: c['excluded'] == true,
             income: c['income'] == true,
             archived: c['archived'] == true,
@@ -867,13 +874,20 @@ Map<String, int> spendByCat(Money m, int from, int to) {
 }
 
 /// A category's limit in [month0] plus what rolled over from earlier cycles
-/// (only for rollover categories; looks back at most a year).
+/// (only for rollover categories; looks back at most a year). Carrying starts
+/// at the later of the month rollover was turned on and the first month with
+/// any money history, so months that never happened don't count as unspent.
 int limitWithRollover(Money m, MCat c, int month0, {Map<int, Map<String, int>>? cache, int startDay = 1}) {
   final base = m.limitIn(c, month0);
   if (!c.rollover) return base;
+  final first = _firstTxn(m);
+  if (first == null) return base;
+  var start = monthKey(cycleMonth(first, startDay: startDay));
+  if (c.rollFrom.compareTo(start) > 0) start = c.rollFrom;
   var carry = 0;
   for (var i = 12; i >= 1; i--) {
     final mm = addMonths(month0, -i);
+    if (monthKey(mm).compareTo(start) < 0) continue;
     final lim = m.limitIn(c, mm);
     if (lim <= 0 && carry == 0) continue;
     final (from, to) = cycleRange(mm, startDay: startDay);
@@ -882,6 +896,14 @@ int limitWithRollover(Money m, MCat c, int month0, {Map<int, Map<String, int>>? 
     carry += lim - spent;
   }
   return math.max(0, base + carry);
+}
+
+int? _firstTxn(Money m) {
+  int? first;
+  for (final t in m.txns) {
+    if (first == null || t.at < first) first = t.at;
+  }
+  return first;
 }
 
 MonthStats monthStats(Money m, List<Task> tasks, int month0, int now, {int startDay = 1}) {

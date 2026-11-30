@@ -471,7 +471,7 @@ class PrioPicker extends StatelessWidget {
 // Due-day shortcuts
 
 /// Today · Tomorrow · the weekend · Next week (Monday) · Pick…
-class DatePresets extends StatelessWidget {
+class DatePresets extends StatefulWidget {
   final String? value;
   final ValueChanged<String> onPick;
   final VoidCallback onMore;
@@ -480,6 +480,9 @@ class DatePresets extends StatelessWidget {
   /// same height (the quick-add sheet keeps one height across its modes).
   final bool oneLine;
   const DatePresets({super.key, required this.value, required this.onPick, required this.onMore, this.oneLine = false});
+
+  @override
+  State<DatePresets> createState() => _DatePresetsState();
 
   static List<(String, String)> presets(int now, {int weekStart = DateTime.monday}) {
     final t0 = DateTime.fromMillisecondsSinceEpoch(sod(now));
@@ -493,11 +496,47 @@ class DatePresets extends StatelessWidget {
     return out;
   }
 
-  static int _weekStartOf(BuildContext context) {
-    try {
-      return context.watch<AppState>().weekStart;
-    } catch (_) {
-      return DateTime.monday;
+}
+
+int _weekStartOf(BuildContext context) {
+  try {
+    return context.watch<AppState>().weekStart;
+  } catch (_) {
+    return DateTime.monday;
+  }
+}
+
+class _DatePresetsState extends State<DatePresets> {
+  final _scroll = ScrollController();
+  final _onKey = GlobalKey();
+  String? _shown;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls the one-line row (not the sheet) so the picked day's chip shows:
+  /// a picked or typed date sits at the end, past the edge on narrow screens.
+  void _reveal() {
+    final chip = _onKey.currentContext?.findRenderObject() as RenderBox?;
+    final row = context.findRenderObject() as RenderBox?;
+    if (chip == null || row == null || !_scroll.hasClients || !chip.attached) return;
+    final x = chip.localToGlobal(Offset.zero, ancestor: row).dx;
+    final w = row.size.width, cw = chip.size.width;
+    double? to;
+    if (x < 0) {
+      to = _scroll.offset + x;
+    } else if (x + cw > w) {
+      to = _scroll.offset + x + cw - w;
+    }
+    if (to == null) return;
+    to = to.clamp(0.0, _scroll.position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(to);
+    } else {
+      _scroll.animateTo(to, duration: Motion.snappyDur, curve: Motion.smooth);
     }
   }
 
@@ -505,9 +544,17 @@ class DatePresets extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final now = nowMs();
-    final list = presets(now, weekStart: _weekStartOf(context));
-    final custom = value != null && value!.isNotEmpty && !list.any((p) => p.$2 == value);
+    final value = widget.value, onPick = widget.onPick, onMore = widget.onMore;
+    final list = DatePresets.presets(now, weekStart: _weekStartOf(context));
+    final custom = value != null && value.isNotEmpty && !list.any((p) => p.$2 == value);
+    if (widget.oneLine && _shown != value) {
+      _shown = value;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reveal();
+      });
+    }
     Widget chip(String label, bool on, VoidCallback tap, {Widget? lead}) => Pressable(
+          key: on ? _onKey : null,
           scale: .92,
           onTap: () {
             tick();
@@ -526,13 +573,15 @@ class DatePresets extends StatelessWidget {
         );
     final chips = [
       for (final (label, day) in list) chip(label, value == day, () => onPick(day)),
-      chip(custom ? dueLabel(value!, now) : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label)),
+      // Another year: "Mar 21 '27", short enough for the row.
+      chip(custom ? dueLabel(value, now).replaceFirstMapped(RegExp(r', \d\d(\d\d)$'), (m) => " '${m[1]}") : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label)),
     ];
-    if (oneLine) {
+    if (widget.oneLine) {
       final h = (MediaQuery.textScalerOf(context).scale(13) + 34).clamp(48.0, 84.0);
       return SizedBox(
         height: h,
         child: ListView.separated(
+          controller: _scroll,
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
           itemCount: chips.length,
@@ -717,7 +766,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             if (unit == 'w') ...[
               head('ON (OPTIONAL)'),
               Row(children: [
-                for (final d in weekOrder(DatePresets._weekStartOf(context)))
+                for (final d in weekOrder(_weekStartOf(context)))
                   Expanded(
                     child: Semantics(
                       button: true,

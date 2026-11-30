@@ -13,6 +13,7 @@ import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/widgets.dart';
 
 void main() {
+  setUp(clearQuickDraft);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   AppState fresh() {

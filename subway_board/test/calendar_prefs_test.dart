@@ -22,6 +22,7 @@ import 'package:subwayboard/ui/today.dart';
 import 'package:subwayboard/ui/widgets.dart';
 
 void main() {
+  setUp(clearQuickDraft);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Wed 25 Nov 2026, 10:00 local.

@@ -399,7 +399,7 @@ class _EndedFold extends StatelessWidget {
     return Semantics(
       button: true,
       expanded: open,
-      label: open ? 'Hide finished departures' : 'Show $count finished departures',
+      label: open ? 'Hide finished departures' : 'Show $count finished ${count == 1 ? 'departure' : 'departures'}',
       excludeSemantics: true,
       child: Pressable(
         scale: .94,

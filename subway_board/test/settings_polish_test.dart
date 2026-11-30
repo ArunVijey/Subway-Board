@@ -366,7 +366,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Auto-backup daily'), findsOneWidget);
     expect(find.text('Save backup file (.json)'), findsOneWidget);
-    expect(find.text('Restore from backup'), findsOneWidget);
+    expect(find.text('Restore from backup file'), findsOneWidget);
 
     // 1.5x font scale renders cleanly on hub and sub-pages.
     await tester.binding.setSurfaceSize(const Size(360, 800));

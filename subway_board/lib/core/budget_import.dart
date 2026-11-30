@@ -310,8 +310,9 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
     final name = r['name']?.toString().trim() ?? '';
     if (anchor == null || amt == 0 || name.isEmpty) continue;
     var due = dstr(anchor);
+    final day = DateTime.fromMillisecondsSinceEpoch(dms(due)).day;
     while (due.compareTo(today) < 0) {
-      due = nextDue(due, repeat);
+      due = nextDue(due, repeat, day: day);
     }
     bills.add(Task(
       id: id,
@@ -319,6 +320,7 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
       cat: lineId,
       due: due,
       repeat: repeat,
+      repDay: repDayFor(due, repeat, day),
       amount: amt,
       mcat: map[r['categoryId']?.toString()] ?? '',
       acct: acctMap[r['accountId']?.toString()] ?? '',

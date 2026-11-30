@@ -36,6 +36,10 @@ class Task {
   /// Repeats left after this one; null = no limit.
   int? repLeft;
 
+  /// Day of the month a monthly/yearly repeat keeps to when [due] had to be
+  /// pulled back to a shorter month's end (the 31st due Feb 28); null = [due]'s day.
+  int? repDay;
+
   /// 0 = none, 1 = highest … 3 = lowest.
   int prio;
 
@@ -75,6 +79,7 @@ class Task {
     this.repFromDone = false,
     this.repUntil = '',
     this.repLeft,
+    this.repDay,
     this.prio = 0,
     this.remind,
     this.remindTime,
@@ -88,7 +93,7 @@ class Task {
 
   Task copy() => Task(
         id: id, title: title, notes: notes, cat: cat, due: due, time: time, star: star, done: done,
-        doneAt: doneAt, created: created, repeat: repeat, repFromDone: repFromDone, repUntil: repUntil, repLeft: repLeft,
+        doneAt: doneAt, created: created, repeat: repeat, repFromDone: repFromDone, repUntil: repUntil, repLeft: repLeft, repDay: repDay,
         prio: prio, remind: remind == null ? null : List.of(remind!), remindTime: remindTime, amount: amount, mcat: mcat, acct: acct,
         subs: subs.map((s) => s.copy()).toList(), txn: txn,
       );
@@ -133,6 +138,7 @@ class Task {
         if (repFromDone) 'repFromDone': true,
         if (repUntil.isNotEmpty) 'repUntil': repUntil,
         'repLeft': ?repLeft,
+        'repDay': ?repDay,
         if (prio > 0) 'prio': prio,
         'remind': ?remind,
         'remindTime': ?remindTime,
@@ -260,6 +266,7 @@ Task? taskFromJson(dynamic raw, Set<String> lineIds, String fallbackCat) {
     repFromDone: raw['repFromDone'] == true,
     repUntil: raw['repUntil'] is String && _day.hasMatch(raw['repUntil']) ? raw['repUntil'] : '',
     repLeft: _n(raw['repLeft'])?.round().clamp(0, 9999),
+    repDay: switch (_n(raw['repDay'])?.round()) { final int d when d >= 29 && d <= 31 => d, _ => null },
     prio: (_n(raw['prio'])?.round() ?? 0).clamp(0, 3),
     remind: raw['remind'] is List ? [for (final r in raw['remind']) if (r is num && r >= 0 && r <= 60 * 1440) r.round()] : null,
     remindTime: rt != null && rt >= 0 && rt < 1440 ? rt : null,
@@ -275,8 +282,30 @@ Task? taskFromJson(dynamic raw, Set<String> lineIds, String fallbackCat) {
   );
 }
 
-/// The next due day of a repeating task, after [from] (YYYY-MM-DD).
-String nextDue(String from, String repeat) {
+/// The day of the month [t]'s repeat keeps to (see [Task.repDay]), or null without a date.
+int? anchorDay(Task t) {
+  if (t.due.isEmpty) return null;
+  final d = DateTime.fromMillisecondsSinceEpoch(dms(t.due));
+  final r = t.repDay;
+  return r != null && r > d.day && d.day == DateTime(d.year, d.month + 1, 0).day ? r : d.day;
+}
+
+/// Whether [repeat] counts in months (monthly, quarterly, yearly, every N months/years).
+bool repeatsByMonth(String repeat) =>
+    repeat == 'monthly' || repeat == 'quarterly' || repeat == 'yearly' || const {'m', 'y'}.contains(customRepeat(repeat)?.unit);
+
+/// [Task.repDay] for a task repeating [repeat], now due [due], that keeps to day [anchor] of the month.
+int? repDayFor(String due, String repeat, int? anchor) => anchor != null &&
+        due.isNotEmpty &&
+        repeatsByMonth(repeat) &&
+        anchor > DateTime.fromMillisecondsSinceEpoch(dms(due)).day
+    ? anchor
+    : null;
+
+/// The next due day of a repeating task, after [from] (YYYY-MM-DD). Month-based
+/// repeats land on day [day] of the month (default: [from]'s day), clamped to
+/// shorter months, so the 31st goes Jan 31 → Feb 28 → Mar 31.
+String nextDue(String from, String repeat, {int? day}) {
   final d = DateTime.fromMillisecondsSinceEpoch(dms(from));
   DateTime n;
   switch (repeat) {
@@ -292,11 +321,11 @@ String nextDue(String from, String repeat) {
     case 'biweekly':
       n = DateTime(d.year, d.month, d.day + 14);
     case 'monthly':
-      n = _addMonths(d, 1);
+      n = _addMonths(d, 1, day);
     case 'quarterly':
-      n = _addMonths(d, 3);
+      n = _addMonths(d, 3, day);
     case 'yearly':
-      n = _addMonths(d, 12);
+      n = _addMonths(d, 12, day);
     default:
       final c = customRepeat(repeat);
       if (c == null) return from;
@@ -304,9 +333,9 @@ String nextDue(String from, String repeat) {
         case 'd':
           n = DateTime(d.year, d.month, d.day + c.n);
         case 'm':
-          n = _addMonths(d, c.n);
+          n = _addMonths(d, c.n, day);
         case 'y':
-          n = _addMonths(d, 12 * c.n);
+          n = _addMonths(d, 12 * c.n, day);
         default:
           if (c.days.isEmpty) {
             n = DateTime(d.year, d.month, d.day + 7 * c.n);
@@ -325,10 +354,12 @@ String nextDue(String from, String repeat) {
   return dstr(n.millisecondsSinceEpoch);
 }
 
-/// Same day of month [m] months later, clamped to the month's last day (Jan 31 → Feb 28).
-DateTime _addMonths(DateTime d, int m) {
+/// Day [day] (default [d]'s) of the month [m] months later, clamped to the
+/// month's last day (Jan 31 → Feb 28).
+DateTime _addMonths(DateTime d, int m, [int? day]) {
+  final want = day ?? d.day;
   final last = DateTime(d.year, d.month + m + 1, 0).day;
-  return DateTime(d.year, d.month + m, d.day > last ? last : d.day);
+  return DateTime(d.year, d.month + m, want > last ? last : want);
 }
 
 int _prioRank(Task t) => t.prio == 0 ? 9 : t.prio;

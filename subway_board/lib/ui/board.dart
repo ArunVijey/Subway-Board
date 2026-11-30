@@ -58,11 +58,11 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         week ? 0 : occurrences(app.s, d0, addDays(d0, 1)).where((e) => e.allDay && (app.activeCat == null || e.cat == app.activeCat)).length;
     final showAllDay = !week && app.showAllDay && allDayCount > 0;
     final thisMonth = monthKey(d0) == monthKey(nowMs());
-    final thisWeek = weekStartOf(d0, app.weekStart) == weekStartOf(nowMs(), app.weekStart);
+    // The week's name is in the header already, so the week view's list is just departures.
     final label = month
         ? (thisMonth ? 'THIS MONTH' : 'MONTH')
         : week
-            ? (thisWeek ? 'THIS WEEK' : 'WEEK')
+            ? 'DEPARTURES'
             : showAllDay
                 ? 'ALL-DAY'
                 : 'DEPARTURES';
@@ -122,7 +122,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                       child: Semantics(
                         button: true,
                         expanded: app.showDone,
-                        label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished departures',
+                        label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
                         excludeSemantics: true,
                         child: Pressable(
                           scale: .96,
@@ -142,6 +142,9 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                                   alignment: Alignment.centerLeft,
                                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                                     Text(label, style: labelStyle),
+                                    const SizedBox(width: 10),
+                                    // Same words as Today's: "2 ENDED", "HIDE ENDED".
+                                    Text(app.showDone ? 'HIDE ENDED' : '$doneCount ENDED', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
                                     const SizedBox(width: 6),
                                     AnimatedRotation(
                                       turns: app.showDone ? .5 : 0,
@@ -396,14 +399,14 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     top = thisWeek ? 'THIS WEEK' : 'WEEK';
     bottom = rangeLabel(w0, end);
   } else {
-    top = weekdayLong(d);
+    // One line, like Today's header: "TODAY DEC 1", "WED DEC 2".
+    top = isToday ? 'TODAY' : weekdayShort(d);
     bottom = shortDate(d);
   }
 
   return PageHeadConfig(
     title: top,
     titleMuted: bottom,
-    twoLine: true,
     titleKey: ValueKey('${app.boardView}|${app.sel}'),
     titleLabel: 'Pick a date',
     onTitleTap: () async {

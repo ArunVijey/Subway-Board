@@ -17,6 +17,7 @@ import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/theme.dart';
 
 void main() {
+  setUp(clearQuickDraft);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Wednesday 18 Nov 2026: "fri" is Fri Nov 20 for Task/Event, Fri Nov 13 for Money.

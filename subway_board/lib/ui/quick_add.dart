@@ -29,6 +29,14 @@ import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// What was typed when the sheet was closed without adding it (back gesture,
+/// ✕, tap outside), put back the next time it opens.
+String _draft = '', _draftNote = '';
+
+/// Forgets the kept draft, so each test's sheet starts empty.
+@visibleForTesting
+void clearQuickDraft() => _draft = _draftNote = '';
+
 Future<void> openQuickAdd(BuildContext context, {QMode? mode}) {
   final app = context.read<AppState>();
   return showSheet<void>(context, (_) => ChangeNotifierProvider.value(value: app, child: _QuickSheet(mode ?? app.quickDefault, host: context)));
@@ -62,6 +70,9 @@ class _QuickSheetState extends State<_QuickSheet> {
   String? _modeDateNote;
   String _lastText = '';
 
+  /// Added (or handed on to the full form): nothing to keep as a draft.
+  bool _used = false;
+
   // Set by hand; these win over what the text says.
   String? _due, _line, _mcat, _acct;
   int? _time, _prio;
@@ -89,6 +100,14 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void initState() {
     super.initState();
+    if (_draft.isNotEmpty) {
+      _text.value = TextEditingValue(text: _draft, selection: TextSelection.collapsed(offset: _draft.length));
+      _lastText = _draft;
+    }
+    if (_draftNote.isNotEmpty) {
+      _note.text = _draftNote;
+      _showNote = true;
+    }
     _text.addListener(() => setState(() {
           if (_text.text != _lastText) {
             _lastText = _text.text;
@@ -109,6 +128,8 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   @override
   void dispose() {
+    _draft = _used ? '' : _text.text.trim().isEmpty ? '' : _text.text;
+    _draftNote = _used || _draft.isEmpty ? '' : _note.text;
     _text.dispose();
     _focus.dispose();
     _note.dispose();
@@ -396,12 +417,14 @@ class _QuickSheetState extends State<_QuickSheet> {
         final t = _buildTask(q);
         if (t == null) return;
         final cal = _calOn(q) && t.time != null;
+        _used = true;
         Navigator.pop(context);
         app.addLinked(task: t, event: cal ? app.eventFromTask(t, dur: _durOf(q)) : null);
       case QMode.event:
         if (title.isEmpty) return _nudge('Name the event first');
         final ev = _event(q, title);
         final t = _todoOn(q) ? _taskFor(ev, q) : null;
+        _used = true;
         Navigator.pop(context);
         app.addLinked(task: t, event: ev);
       case QMode.spend:
@@ -417,6 +440,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           txn = Txn(id: uid(), title: _bareTitle(title), cat: _mcatOf(q), at: at, amount: amt, income: _incomeOf(q), acct: _acctOf(q), note: _note.text.trim());
         }
         if (!again) {
+          _used = true;
           Navigator.pop(context);
           app.saveTxn(txn);
           return;
@@ -596,6 +620,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     final t = _buildTask(q, quiet: true)!;
     final cal = _calOn(q) && t.time != null;
     final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
+    _used = true;
     Navigator.pop(context);
     if (host.mounted) openTaskSheet(host, null, draft: t, onBoard: cal);
   }
@@ -942,6 +967,7 @@ class _QuickSheetState extends State<_QuickSheet> {
               : () {
                   final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
                   final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
+                  _used = true;
                   Navigator.pop(context);
                   if (host.mounted) {
                     openTxnSheet(host, null,
@@ -1009,6 +1035,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             if (mode == QMode.task) return _more(q);
             final ev = _event(q, q.title.trim());
             final t = _todoOn(q) ? _taskFor(ev, q) : null;
+            _used = true;
             Navigator.pop(context);
             app.openDraft(ev, task: t);
           }),

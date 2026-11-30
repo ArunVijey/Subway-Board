@@ -250,7 +250,27 @@ mixin _StoreTasks on _AppStateBase {
   void setTaskDone(String id, bool done) {
     final sn = snap();
     final msg = _markDone(id, done);
-    if (msg != null) commit(sn, msg);
+    if (msg != null) {
+      commit(sn, msg);
+      _pushIfDirty();
+    }
+  }
+
+  /// The open repeating task a done history copy [t] was split from (the copy
+  /// keeps the series' `created`), or null.
+  Task? _seriesOf(Task t) {
+    final c = s.tasks.where((x) => !identical(x, t) && !x.done && x.repeat.isNotEmpty && x.created == t.created).toList();
+    if (c.length <= 1) return c.firstOrNull;
+    return c.where((x) => x.title == t.title).firstOrNull;
+  }
+
+  /// One-off board events linked to a repeating task the board can't repeat
+  /// (fortnightly, quarterly, custom) move along with the task's due day.
+  void _oneOffsFollow(Task before, Task t) {
+    if (before.due == t.due) return;
+    for (final ev in linkedEvents(t.id)) {
+      if (ev.repeat == null) _eventFollows(ev, before, t);
+    }
   }
 
   /// Marks a task done (or not) without saving; [at] is when it was ticked
@@ -274,11 +294,13 @@ mixin _StoreTasks on _AppStateBase {
       }
       // A repeat that has run its course ends here, like a one-off.
       String? next;
+      // Monthly repeats keep their day of the month (the 31st stays the 31st after February).
+      final anchor = t.repFromDone ? null : anchorDay(t);
       if (t.repeat.isNotEmpty && (t.repLeft == null || t.repLeft! > 0)) {
-        next = nextDue(t.repFromDone || t.due.isEmpty ? dstr(now) : t.due, t.repeat);
+        next = nextDue(t.repFromDone || t.due.isEmpty ? dstr(now) : t.due, t.repeat, day: anchor);
         // Long overdue: skip to the next one from today, not one still in the past.
         while (next!.compareTo(dstr(now)) < 0) {
-          next = nextDue(next, t.repeat);
+          next = nextDue(next, t.repeat, day: anchor);
         }
         if (t.repUntil.isNotEmpty && next.compareTo(t.repUntil) > 0) next = null;
       }
@@ -293,8 +315,12 @@ mixin _StoreTasks on _AppStateBase {
           ..repLeft = null
           ..repFromDone = false
           ..txn = txnId);
-        t.due = next;
+        final before = t.copy();
+        t
+          ..due = next
+          ..repDay = repDayFor(next, t.repeat, anchor);
         if (t.repLeft != null) t.repLeft = t.repLeft! - 1;
+        _oneOffsFollow(before, t);
         for (final x in t.subs) {
           x.done = false;
         }
@@ -315,6 +341,28 @@ mixin _StoreTasks on _AppStateBase {
       }
     } else {
       if (t.txn != null) s.money.txns.removeWhere((x) => x.id == t.txn);
+      final series = t.repeat.isEmpty ? _seriesOf(t) : null;
+      if (series != null) {
+        // A repeating task's history copy: un-ticking it would leave a second open
+        // copy. The latest one steps the series back to its day; an older one
+        // just leaves the history.
+        s.tasks.remove(t);
+        final latest = t.due.isNotEmpty &&
+            !s.tasks.any((x) => x.done && x.repeat.isEmpty && x.created == t.created && x.doneAt > t.doneAt) &&
+            (series.due.isEmpty || t.due.compareTo(series.due) < 0);
+        if (latest) {
+          final before = series.copy();
+          series
+            ..due = t.due
+            ..repDay = t.repDay;
+          if (series.repLeft != null) series.repLeft = series.repLeft! + 1;
+          _oneOffsFollow(before, series);
+          msg = 'Not done · due ${dueLabel(series.due, now).toLowerCase()} again';
+        } else {
+          msg = 'Removed from history';
+        }
+        return msg;
+      }
       t
         ..done = false
         ..doneAt = 0
