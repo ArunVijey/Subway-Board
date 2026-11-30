@@ -19,17 +19,36 @@ void main() {
     final app = AppState(Alerts(), GoogleAuth());
     final now = nowMs(), d0 = sod(now), cat = app.s.lines.first.id;
     final m = app.s.money;
-    m.accounts.add(Account(id: 'acc', name: 'Bank', type: 'bank', color: '#1d6cf2', opening: 1000000, created: addDays(d0, -40)));
+    m.accounts.add(
+      Account(id: 'acc', name: 'Bank', type: 'bank', color: '#1d6cf2', opening: 1000000, created: addDays(d0, -40)),
+    );
     final food = m.spendCats.first;
-    app.s.events = [Event(id: 'e1', title: 'Lab meeting', cat: cat, start: addDays(d0, 1) + 15 * kHour, end: addDays(d0, 1) + 16 * kHour)];
+    app.s.events = [
+      Event(
+        id: 'e1',
+        title: 'Lab meeting',
+        cat: cat,
+        start: addDays(d0, 1) + 15 * kHour,
+        end: addDays(d0, 1) + 16 * kHour,
+      ),
+    ];
     app.s.tasks = [Task(id: 't1', title: 'Pay rent', cat: cat, due: dstr(addDays(d0, 1)), amount: 1500000)];
-    m.txns.add(Txn(id: 'x1', title: 'Lunch', cat: food.id, at: addDays(d0, 1) + 13 * kHour, amount: 18000, acct: 'acc'));
+    m.txns.add(
+      Txn(id: 'x1', title: 'Lunch', cat: food.id, at: addDays(d0, 1) + 13 * kHour, amount: 18000, acct: 'acc'),
+    );
     app.sel = dstr(addDays(d0, 1));
 
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()),
+          ),
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 2));
 
     expect(find.text('NET WORTH'), findsOneWidget);
@@ -58,13 +77,22 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 2400));
     final app = AppState(Alerts(), GoogleAuth());
     app.s.events = [];
-    app.s.money.accounts.add(Account(id: 'acc', name: 'Bank', color: '#1d6cf2', opening: 123456700, created: addDays(sod(nowMs()), -40)));
+    app.s.money.accounts.add(
+      Account(id: 'acc', name: 'Bank', color: '#1d6cf2', opening: 123456700, created: addDays(sod(nowMs()), -40)),
+    );
     // The Money tab's eye is on: the Today tab doesn't care.
     app.s.settings.hideNet = true;
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()),
+          ),
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('12,34,567'), findsWidgets);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing, reason: 'no eye on this tab');
@@ -97,10 +125,17 @@ void main() {
       Event(id: 'new', title: 'Evening run', cat: cat, start: now + kHour, end: now + 2 * kHour),
     ];
     app.sel = todayStr();
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()),
+          ),
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Morning lecture'), findsNothing);
     expect(find.text('Evening run'), findsOneWidget);

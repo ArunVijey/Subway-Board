@@ -93,10 +93,7 @@ extension AppLockPrefs on AppState {
     }
   }
 
-  Future<bool> _authenticateLock({
-    required String title,
-    required String reason,
-  }) async {
+  Future<bool> _authenticateLock({required String title, required String reason}) async {
     final st = _lock;
     if (st.authenticating) return false;
     st.authenticating = true;
@@ -152,10 +149,7 @@ extension AppLockPrefs on AppState {
       showToast('Screen lock was removed in phone settings');
       return true;
     }
-    final ok = await _authenticateLock(
-      title: 'Unlock Subway Board',
-      reason: 'Confirm your screen lock to continue',
-    );
+    final ok = await _authenticateLock(title: 'Unlock Subway Board', reason: 'Confirm your screen lock to continue');
     if (!ok) return false;
     st.pausedAtMs = null;
     _setLocked(false);

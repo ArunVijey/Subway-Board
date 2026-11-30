@@ -27,7 +27,15 @@ class CatTile extends StatelessWidget {
   final double size;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
-  const CatTile(this.c, {super.key, required this.selected, required this.onTap, this.onLongPress, this.tag, this.size = 50});
+  const CatTile(
+    this.c, {
+    super.key,
+    required this.selected,
+    required this.onTap,
+    this.onLongPress,
+    this.tag,
+    this.size = 50,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,43 +54,61 @@ class CatTile extends StatelessWidget {
           onTap: onTap,
           child: SizedBox(
             width: size + 14,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-                Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: AnimatedContainer(
-                    duration: reduce ? Duration.zero : Motion.snappyDur,
-                    curve: Motion.snappy,
-                    width: size,
-                    height: size,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? col : Color.alphaBlend(col.withValues(alpha: pal.light ? .28 : .24), pal.field),
-                      boxShadow: selected ? [BoxShadow(color: pal.panel, spreadRadius: 2.5), BoxShadow(color: col, spreadRadius: 4.5)] : null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: AnimatedContainer(
+                        duration: reduce ? Duration.zero : Motion.snappyDur,
+                        curve: Motion.snappy,
+                        width: size,
+                        height: size,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected
+                              ? col
+                              : Color.alphaBlend(col.withValues(alpha: pal.light ? .28 : .24), pal.field),
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(color: pal.panel, spreadRadius: 2.5),
+                                  BoxShadow(color: col, spreadRadius: 4.5),
+                                ]
+                              : null,
+                        ),
+                        child: Text(c.emoji, style: TextStyle(fontSize: size * .44)),
+                      ),
                     ),
-                    child: Text(c.emoji, style: TextStyle(fontSize: size * .44)),
+                    if (tag != null)
+                      Positioned(
+                        top: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4)),
+                          child: Text(tag!, style: cond(10, FontWeight.w800, ls: .08, color: pal.onAccent)),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  c.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: inter(
+                    11.5,
+                    selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? pal.ink : pal.rowLabel,
                   ),
                 ),
-                if (tag != null)
-                  Positioned(
-                    top: -6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4)),
-                      child: Text(tag!, style: cond(10, FontWeight.w800, ls: .08, color: pal.onAccent)),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 3),
-              Text(
-                c.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: inter(11.5, selected ? FontWeight.w800 : FontWeight.w600, color: selected ? pal.ink : pal.rowLabel),
-              ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -109,20 +135,26 @@ class _MoreTile extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           width: size + 14,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.all(3),
-              child: Container(
-                width: size,
-                height: size,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.label.withValues(alpha: .7), width: 1.5)),
-                child: Icon(icon, size: size * .42, color: pal.label),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(3),
+                child: Container(
+                  width: size,
+                  height: size,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: pal.label.withValues(alpha: .7), width: 1.5),
+                  ),
+                  child: Icon(icon, size: size * .42, color: pal.label),
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(label, maxLines: 1, style: inter(11.5, FontWeight.w600, color: pal.label)),
-          ]),
+              const SizedBox(height: 3),
+              Text(label, maxLines: 1, style: inter(11.5, FontWeight.w600, color: pal.label)),
+            ],
+          ),
         ),
       ),
     );
@@ -133,7 +165,10 @@ class _MoreTile extends StatelessWidget {
 /// as arranged in settings. The order stays put while you tap around; the
 /// pick only moves to the front when it would otherwise be off-screen.
 List<MCat> stripOrder(Money m, {required bool income, required String selected, List<String> recent = const []}) {
-  final live = [for (final c in m.cats) if (c.income == income && (!c.archived || c.id == selected)) c];
+  final live = [
+    for (final c in m.cats)
+      if (c.income == income && (!c.archived || c.id == selected)) c,
+  ];
   final byId = {for (final c in live) c.id: c};
   final out = <MCat>[];
   void add(String id) {
@@ -159,7 +194,14 @@ class CatStrip extends StatelessWidget {
   final String? tag;
   final ValueChanged<String> onPick;
   final VoidCallback onAll;
-  const CatStrip({super.key, required this.cats, required this.selected, required this.onPick, required this.onAll, this.tag});
+  const CatStrip({
+    super.key,
+    required this.cats,
+    required this.selected,
+    required this.onPick,
+    required this.onAll,
+    this.tag,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +214,13 @@ class CatStrip extends StatelessWidget {
         padding: const EdgeInsets.only(top: 7),
         children: [
           for (final c in cats) ...[
-            CatTile(c, key: ValueKey(c.id), selected: c.id == selected, tag: c.id == selected ? tag : null, onTap: () => onPick(c.id)),
+            CatTile(
+              c,
+              key: ValueKey(c.id),
+              selected: c.id == selected,
+              tag: c.id == selected ? tag : null,
+              onTap: () => onPick(c.id),
+            ),
             const SizedBox(width: 4),
           ],
           _MoreTile('All', Icons.grid_view_rounded, onTap: onAll),
@@ -184,9 +232,20 @@ class CatStrip extends StatelessWidget {
 
 /// The full category picker: search, recent, then everything in a grid.
 /// Hold a tile to edit it (keywords too); "+ New" makes one. Returns the id.
-Future<String?> pickMoneyCat(BuildContext context, {required bool income, required String current, List<String> recent = const []}) {
+Future<String?> pickMoneyCat(
+  BuildContext context, {
+  required bool income,
+  required String current,
+  List<String> recent = const [],
+}) {
   final app = context.read<AppState>();
-  return showSheet<String>(context, (_) => ChangeNotifierProvider.value(value: app, child: _CatPicker(income: income, current: current, recent: recent)));
+  return showSheet<String>(
+    context,
+    (_) => ChangeNotifierProvider.value(
+      value: app,
+      child: _CatPicker(income: income, current: current, recent: recent),
+    ),
+  );
 }
 
 class _CatPicker extends StatefulWidget {
@@ -213,11 +272,22 @@ class _CatPickerState extends State<_CatPicker> {
     super.dispose();
   }
 
-  Widget _grid(List<Widget> tiles) => LayoutBuilder(builder: (context, box) {
-        const cols = 4;
-        final w = box.maxWidth / cols;
-        return Wrap(runSpacing: 12, children: [for (final t in tiles) SizedBox(width: w, child: Center(child: t))]);
-      });
+  Widget _grid(List<Widget> tiles) => LayoutBuilder(
+    builder: (context, box) {
+      const cols = 4;
+      final w = box.maxWidth / cols;
+      return Wrap(
+        runSpacing: 12,
+        children: [
+          for (final t in tiles)
+            SizedBox(
+              width: w,
+              child: Center(child: t),
+            ),
+        ],
+      );
+    },
+  );
 
   Widget _label(String text) {
     final pal = Pal.of(context);
@@ -234,61 +304,74 @@ class _CatPickerState extends State<_CatPicker> {
     final m = app.s.money;
     final canEdit = app.relay == null;
     final q = _q.text.trim().toLowerCase();
-    final all = [for (final c in m.cats) if (c.income == widget.income && (!c.archived || c.id == widget.current)) c];
+    final all = [
+      for (final c in m.cats)
+        if (c.income == widget.income && (!c.archived || c.id == widget.current)) c,
+    ];
     bool hit(MCat c) => q.isEmpty || c.name.toLowerCase().contains(q) || c.kw.toLowerCase().contains(q);
     final shown = all.where(hit).toList();
     final recent = q.isNotEmpty ? <MCat>[] : [for (final id in widget.recent.take(4)) ...all.where((c) => c.id == id)];
 
     Widget tile(MCat c) => CatTile(
-          c,
-          selected: c.id == widget.current,
-          onTap: () {
-            tick();
-            Navigator.pop(context, c.id);
-          },
-          onLongPress: canEdit
-              ? () {
-                  buzz();
-                  openCatSheet(context, c);
-                }
-              : null,
-        );
+      c,
+      selected: c.id == widget.current,
+      onTap: () {
+        tick();
+        Navigator.pop(context, c.id);
+      },
+      onLongPress: canEdit
+          ? () {
+              buzz();
+              openCatSheet(context, c);
+            }
+          : null,
+    );
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetHead(widget.income ? 'Income category' : 'Category'),
-      TextField(
-        controller: _q,
-        textInputAction: TextInputAction.search,
-        style: inter(15, FontWeight.w500, color: pal.ink),
-        cursorColor: kYellow,
-        decoration: InputDecoration(
-          hintText: 'Search categories',
-          hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
-          prefixIcon: Icon(Icons.search, size: 20, color: pal.label),
-          isDense: true,
-          filled: true,
-          fillColor: pal.field,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHead(widget.income ? 'Income category' : 'Category'),
+        TextField(
+          controller: _q,
+          textInputAction: TextInputAction.search,
+          style: inter(15, FontWeight.w500, color: pal.ink),
+          cursorColor: kYellow,
+          decoration: InputDecoration(
+            hintText: 'Search categories',
+            hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+            prefixIcon: Icon(Icons.search, size: 20, color: pal.label),
+            isDense: true,
+            filled: true,
+            fillColor: pal.field,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          ),
         ),
-      ),
-      if (recent.isNotEmpty) ...[_label('RECENT'), _grid([for (final c in recent) tile(c)])],
-      _label(q.isNotEmpty ? 'MATCHES' : (canEdit ? 'ALL · HOLD ONE TO EDIT' : 'ALL')),
-      if (shown.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text('Nothing called “${_q.text.trim()}”.', style: inter(14, FontWeight.w500, color: pal.label)),
-        ),
-      _grid([
-        for (final c in shown) tile(c),
-        if (canEdit)
-          _MoreTile('New', Icons.add, onTap: () async {
-            final id = await openCatSheet(context, null, income: widget.income, name: _q.text.trim());
-            if (id != null && context.mounted) Navigator.pop(context, id);
-          }),
-      ]),
-      const SizedBox(height: 8),
-    ]);
+        if (recent.isNotEmpty) ...[
+          _label('RECENT'),
+          _grid([for (final c in recent) tile(c)]),
+        ],
+        _label(q.isNotEmpty ? 'MATCHES' : (canEdit ? 'ALL · HOLD ONE TO EDIT' : 'ALL')),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text('Nothing called “${_q.text.trim()}”.', style: inter(14, FontWeight.w500, color: pal.label)),
+          ),
+        _grid([
+          for (final c in shown) tile(c),
+          if (canEdit)
+            _MoreTile(
+              'New',
+              Icons.add,
+              onTap: () async {
+                final id = await openCatSheet(context, null, income: widget.income, name: _q.text.trim());
+                if (id != null && context.mounted) Navigator.pop(context, id);
+              },
+            ),
+        ]),
+        const SizedBox(height: 8),
+      ],
+    );
   }
 }
 
@@ -350,7 +433,10 @@ class _AcctChipsState extends State<AcctChips> {
         if (mounted) _reveal();
       });
     }
-    final list = [for (final a in m.accounts) if (!a.archived || a.id == selected) a];
+    final list = [
+      for (final a in m.accounts)
+        if (!a.archived || a.id == selected) a,
+    ];
     final h = (MediaQuery.textScalerOf(context).scale(14) + 34).clamp(48.0, 84.0);
     return SizedBox(
       height: h,
@@ -378,7 +464,10 @@ class _AcctChipsState extends State<AcctChips> {
                   constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: a.id == selected ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                    color: a.id == selected ? pal.onBg : pal.field,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Text(
                     '${kAcctEmoji[a.type] ?? '•'}  ${a.name}',
                     style: inter(13.5, FontWeight.w700, color: a.id == selected ? pal.onFg : pal.ink),
@@ -400,7 +489,13 @@ String acctText(Money m, String id, {String none = 'No account'}) {
 }
 
 /// Picks an account from a list ('' = none / the default, as [noneLabel] says).
-Future<String?> pickAccount(BuildContext context, Money m, String current, {String title = 'Account', String noneLabel = 'No account'}) {
+Future<String?> pickAccount(
+  BuildContext context,
+  Money m,
+  String current, {
+  String title = 'Account',
+  String noneLabel = 'No account',
+}) {
   return pickOption<String>(context, title, [
     for (final a in m.accounts)
       if (!a.archived || a.id == current) (a.id, acctText(m, a.id)),
@@ -420,8 +515,15 @@ class PrioFlag extends StatelessWidget {
   Widget build(BuildContext context) {
     if (prio < 1 || prio > 3) return const SizedBox.shrink();
     final pal = Pal.of(context);
-    final c = switch (prio) { 1 => pal.red, 2 => pal.amber, _ => pal.prioBlue };
-    return Semantics(label: 'Priority $prio', child: Icon(Icons.flag_rounded, size: size, color: c));
+    final c = switch (prio) {
+      1 => pal.red,
+      2 => pal.amber,
+      _ => pal.prioBlue,
+    };
+    return Semantics(
+      label: 'Priority $prio',
+      child: Icon(Icons.flag_rounded, size: size, color: c),
+    );
   }
 }
 
@@ -435,7 +537,12 @@ class PrioPicker extends StatelessWidget {
     final pal = Pal.of(context);
     Widget b(int p, String label) {
       final on = value == p;
-      final col = switch (p) { 0 => pal.onBg, 1 => pal.red, 2 => pal.amber, _ => pal.prioBlue };
+      final col = switch (p) {
+        0 => pal.onBg,
+        1 => pal.red,
+        2 => pal.amber,
+        _ => pal.prioBlue,
+      };
       return Padding(
         padding: const EdgeInsets.only(left: 5),
         child: Semantics(
@@ -456,14 +563,23 @@ class PrioPicker extends StatelessWidget {
               decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(10)),
               // Centred but sized to the label: a plain `alignment` would make
               // each button as wide as the Wrap's row.
-              child: Align(widthFactor: 1, heightFactor: 1, child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label))),
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label)),
+              ),
             ),
           ),
         ),
       );
     }
 
-    return Wrap(spacing: 2, runSpacing: 6, alignment: WrapAlignment.end, children: [b(1, 'P1'), b(2, 'P2'), b(3, 'P3'), b(0, '—')]);
+    return Wrap(
+      spacing: 2,
+      runSpacing: 6,
+      alignment: WrapAlignment.end,
+      children: [b(1, 'P1'), b(2, 'P2'), b(3, 'P3'), b(0, '—')],
+    );
   }
 }
 
@@ -495,7 +611,6 @@ class DatePresets extends StatefulWidget {
     if (toNext > 1) out.add(('Next week', d(toNext)));
     return out;
   }
-
 }
 
 int _weekStartOf(BuildContext context) {
@@ -554,27 +669,35 @@ class _DatePresetsState extends State<DatePresets> {
       });
     }
     Widget chip(String label, bool on, VoidCallback tap, {Widget? lead}) => Pressable(
-          key: on ? _onKey : null,
-          scale: .92,
-          onTap: () {
-            tick();
-            tap();
-          },
-          child: AnimatedContainer(
-            duration: Motion.snappyDur,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (lead != null) ...[lead, const SizedBox(width: 5)],
-              Text(label, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
-            ]),
-          ),
-        );
+      key: on ? _onKey : null,
+      scale: .92,
+      onTap: () {
+        tick();
+        tap();
+      },
+      child: AnimatedContainer(
+        duration: Motion.snappyDur,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (lead != null) ...[lead, const SizedBox(width: 5)],
+            Text(label, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+          ],
+        ),
+      ),
+    );
     final chips = [
       for (final (label, day) in list) chip(label, value == day, () => onPick(day)),
       // Another year: "Mar 21 '27", short enough for the row.
-      chip(custom ? dueLabel(value, now).replaceFirstMapped(RegExp(r', \d\d(\d\d)$'), (m) => " '${m[1]}") : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label)),
+      chip(
+        custom ? dueLabel(value, now).replaceFirstMapped(RegExp(r', \d\d(\d\d)$'), (m) => " '${m[1]}") : 'Pick…',
+        custom,
+        onMore,
+        lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? pal.onFg : pal.label),
+      ),
     ];
     if (widget.oneLine) {
       final h = (MediaQuery.textScalerOf(context).scale(13) + 34).clamp(48.0, 84.0);
@@ -600,7 +723,12 @@ class _DatePresetsState extends State<DatePresets> {
 /// Toggles which reminders a task has. Returns the new list (sorted, largest
 /// offset first), or null when dismissed.
 /// [dayTime]: when untimed reminders fire, as shown to the user (default 9:00).
-Future<List<int>?> pickReminders(BuildContext context, List<int> current, {required bool timed, String dayTime = '9:00'}) {
+Future<List<int>?> pickReminders(
+  BuildContext context,
+  List<int> current, {
+  required bool timed,
+  String dayTime = '9:00',
+}) {
   return showSheet<List<int>>(context, (_) => _RemindSheet(current: current, timed: timed, dayTime: dayTime));
 }
 
@@ -620,30 +748,53 @@ class _RemindSheetState extends State<_RemindSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final opts = {...(widget.timed ? kRemindTimed : kRemindDay), ...widget.current}.toList()..sort();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SheetHead('Remind me'),
-      if (!widget.timed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('No time set, so reminders come at ${widget.dayTime}.', style: inter(13, FontWeight.w500, color: pal.label)),
-        ),
-      for (final r in opts)
-        InkWell(
-          onTap: tapped(() => setState(() => on.contains(r) ? on.remove(r) : on.add(r))),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
-            child: Row(children: [
-              Icon(on.contains(r) ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 20, color: on.contains(r) ? pal.accentInk : pal.label),
-              const SizedBox(width: 12),
-              Expanded(child: Text(remindLabel(r, timed: widget.timed), style: inter(16, FontWeight.w500, color: pal.ink))),
-              if (on.contains(r)) Icon(Icons.check, color: pal.accentInk, size: 20),
-            ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SheetHead('Remind me'),
+        if (!widget.timed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              'No time set, so reminders come at ${widget.dayTime}.',
+              style: inter(13, FontWeight.w500, color: pal.label),
+            ),
           ),
+        for (final r in opts)
+          InkWell(
+            onTap: tapped(() => setState(() => on.contains(r) ? on.remove(r) : on.add(r))),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: pal.panelRule)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    on.contains(r) ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+                    size: 20,
+                    color: on.contains(r) ? pal.accentInk : pal.label,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      remindLabel(r, timed: widget.timed),
+                      style: inter(16, FontWeight.w500, color: pal.ink),
+                    ),
+                  ),
+                  if (on.contains(r)) Icon(Icons.check, color: pal.accentInk, size: 20),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 6),
+        SheetBtn(
+          on.isEmpty ? 'No reminders' : 'Done',
+          kind: BtnKind.yellow,
+          onTap: () => Navigator.pop(context, on.toList()..sort((a, b) => b.compareTo(a))),
         ),
-      const SizedBox(height: 6),
-      SheetBtn(on.isEmpty ? 'No reminders' : 'Done', kind: BtnKind.yellow, onTap: () => Navigator.pop(context, on.toList()..sort((a, b) => b.compareTo(a)))),
-    ]);
+      ],
+    );
   }
 }
 
@@ -655,21 +806,42 @@ typedef RepeatPick = ({String repeat, bool fromDone, String until, int? left});
 /// The repeat sheet: presets, or every N days/weeks/months/years (weeks on
 /// chosen weekdays), counted from the due day or from when it's done, with an
 /// optional end. [due] is the task's due day (for the summary).
-Future<RepeatPick?> pickRepeat(BuildContext context, {required String repeat, bool fromDone = false, String until = '', int? left, String due = ''}) {
-  return showSheet<RepeatPick>(context, (_) => _RepeatSheet(repeat: repeat, fromDone: fromDone, until: until, left: left, due: due));
+Future<RepeatPick?> pickRepeat(
+  BuildContext context, {
+  required String repeat,
+  bool fromDone = false,
+  String until = '',
+  int? left,
+  String due = '',
+}) {
+  return showSheet<RepeatPick>(
+    context,
+    (_) => _RepeatSheet(repeat: repeat, fromDone: fromDone, until: until, left: left, due: due),
+  );
 }
 
 class _RepeatSheet extends StatefulWidget {
   final String repeat, until, due;
   final bool fromDone;
   final int? left;
-  const _RepeatSheet({required this.repeat, required this.fromDone, required this.until, required this.left, required this.due});
+  const _RepeatSheet({
+    required this.repeat,
+    required this.fromDone,
+    required this.until,
+    required this.left,
+    required this.due,
+  });
   @override
   State<_RepeatSheet> createState() => _RepeatSheetState();
 }
 
 class _RepeatSheetState extends State<_RepeatSheet> {
-  late String preset = widget.repeat.isEmpty ? '' : (kTaskRepeats.contains(widget.repeat) && const ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'].contains(widget.repeat) ? widget.repeat : 'custom');
+  late String preset = widget.repeat.isEmpty
+      ? ''
+      : (kTaskRepeats.contains(widget.repeat) &&
+                const ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'].contains(widget.repeat)
+            ? widget.repeat
+            : 'custom');
   late int n = repeatParts(widget.repeat)?.n ?? 1;
   late String unit = repeatParts(widget.repeat)?.unit ?? 'w';
   late Set<int> days = {...?repeatParts(widget.repeat)?.days};
@@ -679,15 +851,24 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   late int count = (widget.left ?? 9) + 1;
 
   String get rule => switch (preset) {
-        '' => '',
-        'custom' => makeRepeat(n, unit, unit == 'w' ? days.toList() : const []),
-        _ => preset,
-      };
+    '' => '',
+    'custom' => makeRepeat(n, unit, unit == 'w' ? days.toList() : const []),
+    _ => preset,
+  };
 
   String _summary() {
     final r = rule;
     if (r.isEmpty) return 'Doesn’t repeat.';
-    final t = Task(id: '', title: '', cat: '', due: widget.due.isEmpty ? todayStr() : widget.due, repeat: r, repFromDone: fromDone, repUntil: ends == 'until' ? until : '', repLeft: ends == 'count' ? count - 1 : null);
+    final t = Task(
+      id: '',
+      title: '',
+      cat: '',
+      due: widget.due.isEmpty ? todayStr() : widget.due,
+      repeat: r,
+      repFromDone: fromDone,
+      repUntil: ends == 'until' ? until : '',
+      repLeft: ends == 'count' ? count - 1 : null,
+    );
     final next = fromDone ? null : nextDue(t.due, r);
     final s = repeatSentence(t).replaceAll(' · last one', '').replaceAll(RegExp(r' · \d+ more$'), '');
     final tail = ends == 'count' ? ' · $count times in all' : '';
@@ -703,161 +884,221 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     Widget pill(String label, bool on, VoidCallback tap) => Pressable(
-          scale: .92,
-          onTap: () {
-            tick();
-            setState(tap);
-          },
-          child: AnimatedContainer(
-            duration: Motion.snappyDur,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-            child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
-          ),
-        );
-    Widget head(String t) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(t, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-        );
-    Widget step(IconData i, VoidCallback f) => Pressable(
-          scale: .85,
-          onTap: () {
-            tick();
-            setState(f);
-          },
-          child: Container(width: 48, height: 48, alignment: Alignment.center, child: Icon(i, size: 18, color: pal.ink)),
-        );
-    Widget stepper(int v, String suffix, ValueChanged<int> set, {int min = 1, int max = 365}) => DecoratedBox(
-          decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            step(Icons.remove, () => set((v - 1).clamp(min, max))),
-            Container(
-              constraints: const BoxConstraints(minWidth: 44),
-              alignment: Alignment.center,
-              child: Text('$v$suffix', style: cond(20, FontWeight.w800, color: pal.ink)),
-            ),
-            step(Icons.add, () => set((v + 1).clamp(min, max))),
-          ]),
-        );
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SheetHead('Repeat'),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final (k, l) in const [('', 'Never'), ('daily', 'Daily'), ('weekdays', 'Weekdays'), ('weekly', 'Weekly'), ('monthly', 'Monthly'), ('yearly', 'Yearly'), ('custom', 'Custom')])
-          pill(l, preset == k, () => preset = k),
-      ]),
-      AnimatedSize(
+      scale: .92,
+      onTap: () {
+        tick();
+        setState(tap);
+      },
+      child: AnimatedContainer(
         duration: Motion.snappyDur,
-        curve: Motion.snappy,
-        alignment: Alignment.topCenter,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (preset == 'custom') ...[
-            head('EVERY'),
-            Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              stepper(n, '', (v) => n = v, max: 999),
-              Segmented<String>(
-                options: const [('d', 'DAYS'), ('w', 'WEEKS'), ('m', 'MONTHS'), ('y', 'YEARS')],
-                value: unit,
-                onChanged: (v) => setState(() => unit = v),
-              ),
-            ]),
-            if (unit == 'w') ...[
-              head('ON (OPTIONAL)'),
-              Row(children: [
-                for (final d in weekOrder(_weekStartOf(context)))
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: days.contains(d),
-                      label: weekdayName(d),
-                      excludeSemantics: true,
-                      child: Pressable(
-                        scale: .88,
-                        onTap: () {
-                          tick();
-                          setState(() => days.contains(d) ? days.remove(d) : days.add(d));
-                        },
-                        child: SizedBox(
-                          height: 48,
-                          child: Center(
-                            child: AnimatedContainer(
-                              duration: Motion.snappyDur,
-                              width: 40,
-                              height: 40,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(shape: BoxShape.circle, color: days.contains(d) ? kYellow : pal.field),
-                              child: Text('MTWTFSS'[d - 1], style: cond(15, FontWeight.w800, color: days.contains(d) ? pal.onAccent : pal.label)),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+        child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+      ),
+    );
+    Widget head(String t) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: Text(t, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+    );
+    Widget step(IconData i, VoidCallback f) => Pressable(
+      scale: .85,
+      onTap: () {
+        tick();
+        setState(f);
+      },
+      child: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        child: Icon(i, size: 18, color: pal.ink),
+      ),
+    );
+    Widget stepper(int v, String suffix, ValueChanged<int> set, {int min = 1, int max = 365}) => DecoratedBox(
+      decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          step(Icons.remove, () => set((v - 1).clamp(min, max))),
+          Container(
+            constraints: const BoxConstraints(minWidth: 44),
+            alignment: Alignment.center,
+            child: Text('$v$suffix', style: cond(20, FontWeight.w800, color: pal.ink)),
+          ),
+          step(Icons.add, () => set((v + 1).clamp(min, max))),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SheetHead('Repeat'),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (k, l) in const [
+              ('', 'Never'),
+              ('daily', 'Daily'),
+              ('weekdays', 'Weekdays'),
+              ('weekly', 'Weekly'),
+              ('monthly', 'Monthly'),
+              ('yearly', 'Yearly'),
+              ('custom', 'Custom'),
+            ])
+              pill(l, preset == k, () => preset = k),
+          ],
+        ),
+        AnimatedSize(
+          duration: Motion.snappyDur,
+          curve: Motion.snappy,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (preset == 'custom') ...[
+                head('EVERY'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    stepper(n, '', (v) => n = v, max: 999),
+                    Segmented<String>(
+                      options: const [('d', 'DAYS'), ('w', 'WEEKS'), ('m', 'MONTHS'), ('y', 'YEARS')],
+                      value: unit,
+                      onChanged: (v) => setState(() => unit = v),
+                    ),
+                  ],
+                ),
+                if (unit == 'w') ...[
+                  head('ON (OPTIONAL)'),
+                  Row(
+                    children: [
+                      for (final d in weekOrder(_weekStartOf(context)))
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: days.contains(d),
+                            label: weekdayName(d),
+                            excludeSemantics: true,
+                            child: Pressable(
+                              scale: .88,
+                              onTap: () {
+                                tick();
+                                setState(() => days.contains(d) ? days.remove(d) : days.add(d));
+                              },
+                              child: SizedBox(
+                                height: 48,
+                                child: Center(
+                                  child: AnimatedContainer(
+                                    duration: Motion.snappyDur,
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: days.contains(d) ? kYellow : pal.field,
+                                    ),
+                                    child: Text(
+                                      'MTWTFSS'[d - 1],
+                                      style: cond(
+                                        15,
+                                        FontWeight.w800,
+                                        color: days.contains(d) ? pal.onAccent : pal.label,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
+                    ],
+                  ),
+                ],
+              ],
+              if (preset.isNotEmpty) ...[
+                head('NEXT ONE COUNTS FROM'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Segmented<bool>(
+                    options: const [(false, 'DUE DATE'), (true, 'WHEN I FINISH')],
+                    value: fromDone,
+                    onChanged: (v) => setState(() => fromDone = v),
+                  ),
+                ),
+                head('ENDS'),
+                for (final (k, l) in const [('never', 'Never'), ('until', 'On a date'), ('count', 'After')])
+                  InkWell(
+                    onTap: tapped(() async {
+                      if (k == 'until' && until.isEmpty) {
+                        final d = await pickDate(context, DateTime.now().add(const Duration(days: 90)));
+                        if (d == null) return;
+                        until = dstr(d.millisecondsSinceEpoch);
+                      }
+                      setState(() => ends = k);
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        border: Border(bottom: BorderSide(color: pal.panelRule)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            ends == k ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                            size: 20,
+                            color: ends == k ? pal.accentInk : pal.label,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(l, style: inter(15, FontWeight.w500, color: pal.ink)),
+                          ),
+                          if (k == 'until' && ends == 'until')
+                            Pressable(
+                              onTap: () async {
+                                final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(dms(until)));
+                                if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
+                                child: Text(
+                                  dueLabel(until, nowMs()),
+                                  style: inter(14, FontWeight.w600, color: pal.ink),
+                                ),
+                              ),
+                            ),
+                          if (k == 'count' && ends == 'count') stepper(count, '×', (v) => count = v, min: 2, max: 999),
+                        ],
                       ),
                     ),
                   ),
-              ]),
+              ],
             ],
-          ],
-          if (preset.isNotEmpty) ...[
-            head('NEXT ONE COUNTS FROM'),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Segmented<bool>(
-                options: const [(false, 'DUE DATE'), (true, 'WHEN I FINISH')],
-                value: fromDone,
-                onChanged: (v) => setState(() => fromDone = v),
-              ),
-            ),
-            head('ENDS'),
-            for (final (k, l) in const [('never', 'Never'), ('until', 'On a date'), ('count', 'After')])
-              InkWell(
-                onTap: tapped(() async {
-                  if (k == 'until' && until.isEmpty) {
-                    final d = await pickDate(context, DateTime.now().add(const Duration(days: 90)));
-                    if (d == null) return;
-                    until = dstr(d.millisecondsSinceEpoch);
-                  }
-                  setState(() => ends = k);
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
-                  child: Row(children: [
-                    Icon(ends == k ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: ends == k ? pal.accentInk : pal.label),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(l, style: inter(15, FontWeight.w500, color: pal.ink))),
-                    if (k == 'until' && ends == 'until')
-                      Pressable(
-                        onTap: () async {
-                          final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(dms(until)));
-                          if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
-                          child: Text(dueLabel(until, nowMs()), style: inter(14, FontWeight.w600, color: pal.ink)),
-                        ),
-                      ),
-                    if (k == 'count' && ends == 'count') stepper(count, '×', (v) => count = v, min: 2, max: 999),
-                  ]),
-                ),
-              ),
-          ],
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text(_summary(), style: inter(13, FontWeight.w500, height: 1.4, color: pal.label)),
-      ),
-      SheetBtn('Done', kind: BtnKind.yellow, onTap: () {
-        final r = rule;
-        Navigator.pop<RepeatPick>(context, (
-          repeat: r,
-          fromDone: r.isNotEmpty && fromDone,
-          until: r.isNotEmpty && ends == 'until' ? until : '',
-          left: r.isNotEmpty && ends == 'count' ? count - 1 : null,
-        ));
-      }),
-    ]);
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(_summary(), style: inter(13, FontWeight.w500, height: 1.4, color: pal.label)),
+        ),
+        SheetBtn(
+          'Done',
+          kind: BtnKind.yellow,
+          onTap: () {
+            final r = rule;
+            Navigator.pop<RepeatPick>(context, (
+              repeat: r,
+              fromDone: r.isNotEmpty && fromDone,
+              until: r.isNotEmpty && ends == 'until' ? until : '',
+              left: r.isNotEmpty && ends == 'count' ? count - 1 : null,
+            ));
+          },
+        ),
+      ],
+    );
   }
 }

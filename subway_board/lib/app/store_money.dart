@@ -15,7 +15,8 @@ mixin _StoreMoney on _AppStateBase {
   }
 
   @override
-  String cash(int minor, {bool sign = false, bool compact = false}) => fmtMoney(minor, s.money.currency, sign: sign, compact: compact);
+  String cash(int minor, {bool sign = false, bool compact = false}) =>
+      fmtMoney(minor, s.money.currency, sign: sign, compact: compact);
 
   @override
   MonthStats stats([int? month]) {
@@ -39,17 +40,17 @@ mixin _StoreMoney on _AppStateBase {
 
   @override
   String _txnMsg(Txn t) => switch (t.type) {
-        'income' => 'Income logged · ${cash(t.amount)}',
-        'refund' => 'Refund logged · ${cash(t.amount)}',
-        'transfer' => 'Transfer logged · ${cash(t.amount)}',
-        'adjust' => 'Balance updated',
-        'save' => 'Added to goal · ${cash(t.amount)}',
-        'unsave' => 'Taken from goal · ${cash(t.amount)}',
-        'lent' => 'Lent · ${cash(t.amount)}',
-        'borrowed' => 'Borrowed · ${cash(t.amount)}',
-        'repay' => 'Repayment logged · ${cash(t.amount)}',
-        _ => 'Spend logged · ${cash(t.amount)}',
-      };
+    'income' => 'Income logged · ${cash(t.amount)}',
+    'refund' => 'Refund logged · ${cash(t.amount)}',
+    'transfer' => 'Transfer logged · ${cash(t.amount)}',
+    'adjust' => 'Balance updated',
+    'save' => 'Added to goal · ${cash(t.amount)}',
+    'unsave' => 'Taken from goal · ${cash(t.amount)}',
+    'lent' => 'Lent · ${cash(t.amount)}',
+    'borrowed' => 'Borrowed · ${cash(t.amount)}',
+    'repay' => 'Repayment logged · ${cash(t.amount)}',
+    _ => 'Spend logged · ${cash(t.amount)}',
+  };
 
   @override
   void saveTxn(Txn t) {
@@ -247,7 +248,9 @@ mixin _StoreMoney on _AppStateBase {
       return;
     }
     final adjCat = s.money.cats.where((c) => c.excluded && !c.income).firstOrNull?.id ?? s.money.fallbackCat;
-    saveTxn(Txn(id: uid(), title: 'Balance update', cat: adjCat, at: nowMs(), amount: diff, type: 'adjust', acct: acctId));
+    saveTxn(
+      Txn(id: uid(), title: 'Balance update', cat: adjCat, at: nowMs(), amount: diff, type: 'adjust', acct: acctId),
+    );
   }
 
   // ---------- goals and loans ----------
@@ -262,7 +265,10 @@ mixin _StoreMoney on _AppStateBase {
       m.goals[i] = g;
     }
     if (first != null) m.txns.add(first);
-    commit(sn, i >= 0 ? 'Saved' : (g.isLoan ? (g.kind == 'lent' ? 'Loan given added' : 'Loan taken added') : 'Goal added'));
+    commit(
+      sn,
+      i >= 0 ? 'Saved' : (g.isLoan ? (g.kind == 'lent' ? 'Loan given added' : 'Loan taken added') : 'Goal added'),
+    );
   }
 
   /// Deletes a goal or loan along with its own entries (money into/out of it).
@@ -415,11 +421,7 @@ mixin _StoreMoney on _AppStateBase {
     // come back under Categories → Hide.
     if (r.newCats.isNotEmpty) {
       final starters = defaultMCats().map((c) => c.id).toSet()..remove('other');
-      final used = {
-        for (final t in m.txns) t.cat,
-        for (final t in s.tasks) t.mcat,
-        for (final p in m.plans) ...p.cats,
-      };
+      final used = {for (final t in m.txns) t.cat, for (final t in s.tasks) t.mcat, for (final p in m.plans) ...p.cats};
       for (final c in m.cats) {
         if (starters.contains(c.id) && !used.contains(c.id) && c.budget == 0) c.archived = true;
       }
@@ -438,11 +440,12 @@ mixin _StoreMoney on _AppStateBase {
     moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     commit(sn, replaced > 0 ? 'Refreshed · ${r.txns.length} transactions' : 'Imported ${r.txns.length} transactions');
   }
+
   /// Bills not yet paid: overdue, or due by the end of the viewed cycle.
   List<Task> unpaidBills([int? month]) {
     final (_, to) = cycleRange(month ?? moneyMonth, startDay: budgetStartDay);
     final end = dstr(to - 1);
-    return s.tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()..sort(compareTasks);
+    return s.tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()
+      ..sort(compareTasks);
   }
-
 }

@@ -164,7 +164,14 @@ void main() {
       m.txns.addAll([
         Txn(id: '1', title: 'Lunch', cat: 'food', at: now - kHour, amount: 20000),
         Txn(id: '2', title: 'Metro', cat: 'travel', at: DateTime(2026, 11, 3).millisecondsSinceEpoch, amount: 980000),
-        Txn(id: '3', title: 'Salary', cat: 'other', at: DateTime(2026, 11).millisecondsSinceEpoch, amount: 5000000, income: true),
+        Txn(
+          id: '3',
+          title: 'Salary',
+          cat: 'other',
+          at: DateTime(2026, 11).millisecondsSinceEpoch,
+          amount: 5000000,
+          income: true,
+        ),
         Txn(id: '4', title: 'Old', cat: 'food', at: DateTime(2026, 10, 30).millisecondsSinceEpoch, amount: 99999),
       ]);
       final bill = Task(id: 'b', title: 'Wifi', cat: 'A', due: '2026-11-28', amount: 100000);
@@ -189,13 +196,29 @@ void main() {
 
   test('tasks and money survive save → load', () {
     final d = data();
-    d.tasks.add(Task(id: 't1', title: 'Pay rent', cat: 'D', due: '2026-12-01', time: 600, repeat: 'monthly', amount: 1500000, mcat: 'bills', star: true, subs: [SubTask(id: 's', title: 'Transfer', done: true)]));
+    d.tasks.add(
+      Task(
+        id: 't1',
+        title: 'Pay rent',
+        cat: 'D',
+        due: '2026-12-01',
+        time: 600,
+        repeat: 'monthly',
+        amount: 1500000,
+        mcat: 'bills',
+        star: true,
+        subs: [SubTask(id: 's', title: 'Transfer', done: true)],
+      ),
+    );
     d.money.budget = 4000000;
     d.money.txns.add(Txn(id: 'x', title: 'Lunch', cat: 'food', at: now, amount: 18000, note: 'with Sam'));
     final back = normalize(jsonDecode(jsonEncode(d.toJson())) as Map<String, dynamic>);
     expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
     final t = back.tasks.single;
-    expect([t.title, t.due, t.time, t.repeat, t.amount, t.star, t.subs.single.done], ['Pay rent', '2026-12-01', 600, 'monthly', 1500000, true, true]);
+    expect(
+      [t.title, t.due, t.time, t.repeat, t.amount, t.star, t.subs.single.done],
+      ['Pay rent', '2026-12-01', 600, 'monthly', 1500000, true, true],
+    );
   });
 
   test('an older backup without tasks or money still loads', () {
@@ -214,10 +237,44 @@ void main() {
           {'id': 'c2', 'name': 'Coffee', 'emoji': '☕', 'colorArgb': 0xFF00AA00, 'kind': 'EXPENSE'},
         ],
         'transactions': [
-          {'id': 'a', 'accountId': 'x', 'date': DateTime(2026, 11, 2).millisecondsSinceEpoch, 'amountCents': -25000, 'merchant': 'Dominos', 'categoryId': 'c1', 'type': 'EXPENSE', 'notes': ''},
-          {'id': 'b', 'accountId': 'x', 'date': 20400, 'amountCents': 9000, 'merchant': 'Blue Tokai', 'categoryId': 'c2', 'type': 'EXPENSE', 'notes': 'latte'},
-          {'id': 'c', 'accountId': 'x', 'date': DateTime(2026, 11).millisecondsSinceEpoch, 'amountCents': 5000000, 'merchant': 'Salary', 'type': 'INCOME', 'notes': ''},
-          {'id': 'd', 'accountId': 'x', 'date': DateTime(2026, 11).millisecondsSinceEpoch, 'amountCents': 100, 'merchant': 'Move', 'type': 'TRANSFER', 'notes': ''},
+          {
+            'id': 'a',
+            'accountId': 'x',
+            'date': DateTime(2026, 11, 2).millisecondsSinceEpoch,
+            'amountCents': -25000,
+            'merchant': 'Dominos',
+            'categoryId': 'c1',
+            'type': 'EXPENSE',
+            'notes': '',
+          },
+          {
+            'id': 'b',
+            'accountId': 'x',
+            'date': 20400,
+            'amountCents': 9000,
+            'merchant': 'Blue Tokai',
+            'categoryId': 'c2',
+            'type': 'EXPENSE',
+            'notes': 'latte',
+          },
+          {
+            'id': 'c',
+            'accountId': 'x',
+            'date': DateTime(2026, 11).millisecondsSinceEpoch,
+            'amountCents': 5000000,
+            'merchant': 'Salary',
+            'type': 'INCOME',
+            'notes': '',
+          },
+          {
+            'id': 'd',
+            'accountId': 'x',
+            'date': DateTime(2026, 11).millisecondsSinceEpoch,
+            'amountCents': 100,
+            'merchant': 'Move',
+            'type': 'TRANSFER',
+            'notes': '',
+          },
         ],
       },
     });

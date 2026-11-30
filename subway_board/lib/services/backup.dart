@@ -59,7 +59,9 @@ abstract final class BackupFile {
       for (final (d, before) in [(dir, false), (Directory('${dir.path}/before-restore'), true)]) {
         if (!d.existsSync()) continue;
         for (final f in d.listSync().whereType<File>()) {
-          if (f.path.endsWith('.json')) out.add(LocalBackup(f, f.lastModifiedSync().millisecondsSinceEpoch, beforeRestore: before));
+          if (f.path.endsWith('.json')) {
+            out.add(LocalBackup(f, f.lastModifiedSync().millisecondsSinceEpoch, beforeRestore: before));
+          }
         }
       }
       return out..sort((a, b) => b.at.compareTo(a.at));
@@ -76,7 +78,8 @@ abstract final class BackupFile {
       await dir.create(recursive: true);
       final stamp = DateTime.now().toIso8601String().replaceAll(RegExp(r'[^0-9T]'), '').substring(0, 15);
       await File('${dir.path}/subway-board-before-restore-$stamp.json').writeAsString(text, flush: true);
-      final old = dir.listSync().whereType<File>().where((x) => x.path.endsWith('.json')).toList()..sort((a, b) => b.path.compareTo(a.path));
+      final old = dir.listSync().whereType<File>().where((x) => x.path.endsWith('.json')).toList()
+        ..sort((a, b) => b.path.compareTo(a.path));
       for (final x in old.skip(keep)) {
         await x.delete();
       }
@@ -92,7 +95,8 @@ abstract final class BackupFile {
       await dir.create(recursive: true);
       final f = File('${dir.path}/subway-board-$day.json');
       await f.writeAsString(text, flush: true);
-      final old = dir.listSync().whereType<File>().where((x) => x.path.endsWith('.json')).toList()..sort((a, b) => b.path.compareTo(a.path));
+      final old = dir.listSync().whereType<File>().where((x) => x.path.endsWith('.json')).toList()
+        ..sort((a, b) => b.path.compareTo(a.path));
       for (final x in old.skip(keep)) {
         await x.delete();
       }

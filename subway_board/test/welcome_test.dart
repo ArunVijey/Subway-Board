@@ -9,7 +9,12 @@ void main() {
 
   test('saved data and backups from before the welcome count as welcomed', () {
     expect(normalize({}).settings.welcomed, isTrue);
-    expect(normalize({'settings': {'mode': 'api'}}).settings.welcomed, isTrue);
+    expect(
+      normalize({
+        'settings': {'mode': 'api'},
+      }).settings.welcomed,
+      isTrue,
+    );
   });
 
   test('the answer round-trips through save and backup', () {

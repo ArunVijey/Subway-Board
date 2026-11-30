@@ -24,7 +24,9 @@ mixin _StoreSync on _AppStateBase {
     if (r.statusCode == 404) throw const UserFacingError('link not found (check that it is the secret iCal address)');
     if (r.statusCode != 200) throw UserFacingError('error ${r.statusCode}');
     final text = utf8.decode(r.bodyBytes, allowMalformed: true);
-    if (!RegExp('BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) throw const UserFacingError("didn't return calendar data");
+    if (!RegExp('BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) {
+      throw const UserFacingError("didn't return calendar data");
+    }
     return text;
   }
 
@@ -165,7 +167,7 @@ mixin _StoreSync on _AppStateBase {
             primary: c['primary'] == true,
             writable: c['accessRole'] == 'owner' || c['accessRole'] == 'writer',
             enabled: prev[c['id']]?.enabled ?? c['primary'] == true,
-          )
+          ),
     ];
     final prim = st.calendars.where((c) => c.primary).firstOrNull;
     if (prim != null && (st.defaultCalId == 'primary' || !st.calendars.any((c) => c.id == st.defaultCalId))) {
@@ -190,7 +192,10 @@ mixin _StoreSync on _AppStateBase {
     final st = s.settings;
     final list = st.calendars.where((c) => c.enabled).toList();
     if (!list.any((c) => c.id == st.defaultCalId)) {
-      list.add(st.calendars.where((c) => c.id == st.defaultCalId).firstOrNull ?? GCal(id: st.defaultCalId, name: st.defaultCalId));
+      list.add(
+        st.calendars.where((c) => c.id == st.defaultCalId).firstOrNull ??
+            GCal(id: st.defaultCalId, name: st.defaultCalId),
+      );
     }
     return list;
   }
@@ -201,7 +206,12 @@ mixin _StoreSync on _AppStateBase {
       final cal = ev.calId ?? s.settings.defaultCalId;
       final body = toGoogle(ev, localTz);
       if (ev.gid != null) {
-        await google.api('${_calPath(cal)}/${Uri.encodeComponent(ev.gid!)}', method: 'PATCH', body: body, missingOk: true);
+        await google.api(
+          '${_calPath(cal)}/${Uri.encodeComponent(ev.gid!)}',
+          method: 'PATCH',
+          body: body,
+          missingOk: true,
+        );
       } else {
         final c = await google.api(_calPath(cal), method: 'POST', body: body);
         final gid = c!['id'] as String;
@@ -226,7 +236,11 @@ mixin _StoreSync on _AppStateBase {
     }
     for (final p in List.of(s.pendingDeletes)) {
       if (p is! Map) continue;
-      await google.api('${_calPath(p['cal'] as String)}/${Uri.encodeComponent(p['gid'] as String)}', method: 'DELETE', missingOk: true);
+      await google.api(
+        '${_calPath(p['cal'] as String)}/${Uri.encodeComponent(p['gid'] as String)}',
+        method: 'DELETE',
+        missingOk: true,
+      );
       s.pendingDeletes.remove(p);
       s.hidden.remove('g:${p['cal']}|${p['gid']}');
       save();
@@ -281,7 +295,13 @@ mixin _StoreSync on _AppStateBase {
 
   // ---------- import / export ----------
   MergeResult importIcs(String text) {
-    final r = merge(s, parseIcs(text).map((it) => it.withKey('file:${it.key}')).toList(), 'file', 'file', reconcile: false);
+    final r = merge(
+      s,
+      parseIcs(text).map((it) => it.withKey('file:${it.key}')).toList(),
+      'file',
+      'file',
+      reconcile: false,
+    );
     save();
     boardEpoch++;
     notifyListeners();
@@ -294,11 +314,11 @@ mixin _StoreSync on _AppStateBase {
   String exportIcsText() => exportIcs(s);
 
   String backupJson() => const JsonEncoder.withIndent('  ').convert({
-        'app': 'subway-board',
-        'version': 3,
-        'exportedAt': DateTime.now().toUtc().toIso8601String(),
-        'state': s.toJson(),
-      });
+    'app': 'subway-board',
+    'version': 3,
+    'exportedAt': DateTime.now().toUtc().toIso8601String(),
+    'state': s.toJson(),
+  });
 
   /// Parses a backup file. Returns the state map and its export date, or null if it isn't a backup.
   (Map<String, dynamic>, String?)? readBackup(String text) {
@@ -342,7 +362,6 @@ mixin _StoreSync on _AppStateBase {
     showToast('Backup restored · the old data is kept in Phone copies');
   }
 
-
   // ---------- automatic backup ----------
 
   bool backingUp = false;
@@ -378,7 +397,8 @@ mixin _StoreSync on _AppStateBase {
     final st = s.settings;
     final n = s.money.txns.length;
     if (auto && st.lastBackupTxns >= 20 && n < st.lastBackupTxns ~/ 2) {
-      backupError = 'Skipped: only $n transactions now vs ${st.lastBackupTxns} in the last backup. Back up by hand if that’s right.';
+      backupError =
+          'Skipped: only $n transactions now vs ${st.lastBackupTxns} in the last backup. Back up by hand if that’s right.';
       notifyListeners();
       return false;
     }
@@ -421,5 +441,4 @@ mixin _StoreSync on _AppStateBase {
       }
     });
   }
-
 }

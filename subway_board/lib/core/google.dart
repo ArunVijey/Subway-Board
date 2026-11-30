@@ -49,6 +49,7 @@ Map<String, dynamic> toGoogle(Event ev, String tzName) {
     'end': t(ev.end),
     // Notes pulled from Google may have lost HTML formatting; only send them when edited here.
     if (ev.gid == null || ev.dirtyNotes) 'description': ev.notes,
-    if (ev.repeat != null && kRepeat.containsKey(ev.repeat!.freq)) 'recurrence': ['RRULE:${ruleFor(ev, forExport: true)}'],
+    if (ev.repeat != null && kRepeat.containsKey(ev.repeat!.freq))
+      'recurrence': ['RRULE:${ruleFor(ev, forExport: true)}'],
   };
 }

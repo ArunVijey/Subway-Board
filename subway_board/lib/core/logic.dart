@@ -52,12 +52,14 @@ List<Event> occurrences(AppData s, int from, int to) {
         if (ex.contains(k)) continue;
         final e = ev.allDay ? addDays(st, (dur / kDay).round().clamp(1, 1 << 30)) : st + dur;
         if (st < to && e > from) {
-          out.add(ev.copy()
-            ..id = '${ev.id}::$k'
-            ..seriesId = ev.id
-            ..occKey = k
-            ..start = st
-            ..end = e);
+          out.add(
+            ev.copy()
+              ..id = '${ev.id}::$k'
+              ..seriesId = ev.id
+              ..occKey = k
+              ..start = st
+              ..end = e,
+          );
         }
       }
     } else if (ev.start < to && (ev.end > from || ev.start >= from)) {
@@ -87,17 +89,26 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {r
   for (final it in items) {
     seen.add(it.key);
     if (s.hidden.containsKey(it.key)) continue;
-    final i = byKey[it.key] ??
-        s.events.indexWhere((e) =>
-            e.key == null &&
-            (e.source == 'local' || e.source == 'legacy') &&
-            e.repeat == null &&
-            e.title == it.title &&
-            (e.start - it.start).abs() < kMin);
+    final i =
+        byKey[it.key] ??
+        s.events.indexWhere(
+          (e) =>
+              e.key == null &&
+              (e.source == 'local' || e.source == 'legacy') &&
+              e.repeat == null &&
+              e.title == it.title &&
+              (e.start - it.start).abs() < kMin,
+        );
     if (i >= 0) {
       final p = s.events[i];
       if (p.dirty) continue;
-      if (p.source != source || p.title != it.title || p.loc != it.loc || p.notes != it.notes || p.start != it.start || p.end != it.end || p.allDay != it.allDay) {
+      if (p.source != source ||
+          p.title != it.title ||
+          p.loc != it.loc ||
+          p.notes != it.notes ||
+          p.start != it.start ||
+          p.end != it.end ||
+          p.allDay != it.allDay) {
         u++;
       }
       s.events[i] = p.copy()
@@ -120,25 +131,27 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {r
       final hint = it.gid != null ? s.seriesProps[it.gid!.split('_').first] : null;
       final h = hint is Map ? hint : const <dynamic, dynamic>{};
       final hintCat = h['cat'] is String && s.lines.any((l) => l.id == h['cat']) ? h['cat'] as String : null;
-      s.events.add(Event(
-        id: uid(),
-        cat: hintCat ?? autoCat(s, it.title, it.loc),
-        catManual: h['catManual'] == true,
-        remind: h['remind'] is num ? (h['remind'] as num).round() : null,
-        task: h['task'] is String ? h['task'] as String : null,
-        gid: it.gid,
-        calId: it.calId,
-        key: it.key,
-        title: it.title,
-        loc: it.loc,
-        notes: it.notes,
-        link: it.link,
-        start: it.start,
-        end: it.end,
-        allDay: it.allDay,
-        source: source,
-        feed: feed,
-      ));
+      s.events.add(
+        Event(
+          id: uid(),
+          cat: hintCat ?? autoCat(s, it.title, it.loc),
+          catManual: h['catManual'] == true,
+          remind: h['remind'] is num ? (h['remind'] as num).round() : null,
+          task: h['task'] is String ? h['task'] as String : null,
+          gid: it.gid,
+          calId: it.calId,
+          key: it.key,
+          title: it.title,
+          loc: it.loc,
+          notes: it.notes,
+          link: it.link,
+          start: it.start,
+          end: it.end,
+          allDay: it.allDay,
+          source: source,
+          feed: feed,
+        ),
+      );
       byKey[it.key] = s.events.length - 1;
       a++;
     }
@@ -171,18 +184,14 @@ const kWeekStarts = <(int, String)>[
 ];
 
 String weekStartKey(int day) => switch (normalizeWeekStart(day)) {
-      DateTime.sunday => 'sun',
-      DateTime.saturday => 'sat',
-      _ => 'mon',
-    };
+  DateTime.sunday => 'sun',
+  DateTime.saturday => 'sat',
+  _ => 'mon',
+};
 
 int weekStartFromSettings(Settings st) => normalizeWeekStart(st.extra['weekStart']);
 
-const kTimeFormats = <(String, String)>[
-  ('system', 'System'),
-  ('12h', '12-hour'),
-  ('24h', '24-hour'),
-];
+const kTimeFormats = <(String, String)>[('system', 'System'), ('12h', '12-hour'), ('24h', '24-hour')];
 
 String timeFormatFromSettings(Settings st) {
   final v = st.extra['timeFormat'];
@@ -197,8 +206,9 @@ int defaultEventLengthFromSettings(Settings st) {
   return n != null && kDefaultEventLengths.contains(n) ? n : 30;
 }
 
-String eventLengthLabel(int minutes) =>
-    minutes < 60 ? '$minutes min' : (minutes % 60 != 0 ? '${minutes ~/ 60} hr ${minutes % 60} min' : '${minutes ~/ 60} hr');
+String eventLengthLabel(int minutes) => minutes < 60
+    ? '$minutes min'
+    : (minutes % 60 != 0 ? '${minutes ~/ 60} hr ${minutes % 60} min' : '${minutes ~/ 60} hr');
 
 String defaultEventLineFromData(AppData s) {
   final v = s.settings.extra['defaultEventLine'];

@@ -100,10 +100,12 @@ void main() {
     final app = fresh();
     final t = Task(id: 'a', title: 'Dentist', cat: app.s.lines.first.id, due: '2026-11-23', time: 10 * 60);
     app.addLinked(task: t, event: app.eventFromTask(t, dur: 45));
-    app.saveTask(t.copy()
-      ..title = 'Dentist (Dr Rao)'
-      ..due = '2026-11-25'
-      ..time = 16 * 60 + 30);
+    app.saveTask(
+      t.copy()
+        ..title = 'Dentist (Dr Rao)'
+        ..due = '2026-11-25'
+        ..time = 16 * 60 + 30,
+    );
     var ev = app.s.events.single;
     expect(ev.title, 'Dentist (Dr Rao)');
     expect(ev.start, DateTime(2026, 11, 25, 16, 30).millisecondsSinceEpoch);
@@ -117,7 +119,23 @@ void main() {
     // Now from the event form.
     app.openForm(ev);
     final s = DateTime(2026, 11, 27, 8).millisecondsSinceEpoch;
-    expect(app.saveEvent(FormValues(title: 'Dentist', cat: ev.cat, loc: '', notes: '', start: s, end: s + kHour, allDay: false, repeat: '', until: '', remind: null)), isNull);
+    expect(
+      app.saveEvent(
+        FormValues(
+          title: 'Dentist',
+          cat: ev.cat,
+          loc: '',
+          notes: '',
+          start: s,
+          end: s + kHour,
+          allDay: false,
+          repeat: '',
+          until: '',
+          remind: null,
+        ),
+      ),
+      isNull,
+    );
     final task = app.taskById('a')!;
     expect(task.title, 'Dentist');
     expect(task.due, '2026-11-27');
@@ -130,9 +148,11 @@ void main() {
     final app = fresh();
     final t = Task(id: 'a', title: 'Pick up parcel', cat: app.s.lines.first.id, due: '2026-11-22', time: 12 * 60);
     app.addLinked(task: t, event: app.eventFromTask(t));
-    app.saveTask(t.copy()
-      ..due = ''
-      ..time = null);
+    app.saveTask(
+      t.copy()
+        ..due = ''
+        ..time = null,
+    );
     expect(app.s.events, isEmpty);
     app.saveTask(app.taskById('a')!.copy()..due = '2026-11-24', onBoard: true);
     expect(app.s.events.single.task, 'a');

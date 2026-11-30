@@ -10,15 +10,9 @@ import 'widgets.dart';
 class TasksExtraSettings extends StatelessWidget {
   const TasksExtraSettings({super.key});
 
-  static const _clearOpts = [
-    (0, 'Never'),
-    (1, 'After 1 day'),
-    (7, 'After 7 days'),
-    (30, 'After 30 days'),
-  ];
+  static const _clearOpts = [(0, 'Never'), (1, 'After 1 day'), (7, 'After 7 days'), (30, 'After 30 days')];
 
-  static String _clearLabel(int days) =>
-      _clearOpts.firstWhere((o) => o.$1 == days, orElse: () => _clearOpts.first).$2;
+  static String _clearLabel(int days) => _clearOpts.firstWhere((o) => o.$1 == days, orElse: () => _clearOpts.first).$2;
 
   Future<void> _pickDefaultReminder(BuildContext context, AppState app) async {
     final cur = app.taskRemindTime;
@@ -27,15 +21,10 @@ class TasksExtraSettings extends StatelessWidget {
       if (picked != null) app.setTaskRemindTime(picked.hour * 60 + picked.minute);
       return;
     }
-    final choice = await pickOption<String>(
-      context,
-      'Default reminder',
-      [
-        ('pick', 'Change time (${minLabel(cur, use24h: app.use24h)})'),
-        ('off', 'Off'),
-      ],
-      'pick',
-    );
+    final choice = await pickOption<String>(context, 'Default reminder', [
+      ('pick', 'Change time (${minLabel(cur, use24h: app.use24h)})'),
+      ('off', 'Off'),
+    ], 'pick');
     if (!context.mounted || choice == null) return;
     if (choice == 'off') {
       app.setTaskRemindTime(null);

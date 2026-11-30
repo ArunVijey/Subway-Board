@@ -27,12 +27,15 @@ void main() {
     final app = AppState(Alerts(), GoogleAuth())
       ..s.events = [
         for (var i = 0; i < 12; i++)
-          Event(id: 'e$i', title: 'Departure $i', cat: 'A', start: now + (i + 1) * 30 * kMin, end: now + (i + 1) * 30 * kMin + 20 * kMin),
+          Event(
+            id: 'e$i',
+            title: 'Departure $i',
+            cat: 'A',
+            start: now + (i + 1) * 30 * kMin,
+            end: now + (i + 1) * 30 * kMin + 20 * kMin,
+          ),
       ]
-      ..s.tasks = [
-        for (var i = 0; i < 15; i++)
-          Task(id: 't$i', title: 'Task item $i', cat: 'A', due: todayStr()),
-      ];
+      ..s.tasks = [for (var i = 0; i < 15; i++) Task(id: 't$i', title: 'Task item $i', cat: 'A', due: todayStr())];
     final m = app.s.money;
     m.accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
     m.cats.add(MCat(id: 'dining', name: 'Dining', emoji: '🍔', color: '#ff8a00'));
@@ -81,7 +84,8 @@ void main() {
         expect(scroll, findsOneWidget);
 
         final scrollable = Scrollable.of(tester.element(find.byType(SliverResizingHeader)));
-        double headerH() => (tester.renderObject(find.byType(SliverResizingHeader)) as RenderSliver).geometry!.paintExtent;
+        double headerH() =>
+            (tester.renderObject(find.byType(SliverResizingHeader)) as RenderSliver).geometry!.paintExtent;
         final expandedH = headerH();
         final pageHeadRect = tester.getRect(find.byType(PageHead));
         expect(expandedH, closeTo(pageHeadRect.height, 2.0));

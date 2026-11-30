@@ -15,32 +15,42 @@ import 'widgets.dart';
 void openLinesPage(BuildContext context) {
   final app = context.read<AppState>();
   final pal = Pal.of(context);
-  Navigator.of(context).push(PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 520),
-    pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
-      value: app,
-      child: PalScope(
-        pal: pal,
-        child: Builder(builder: (context) {
-          final pad = MediaQuery.paddingOf(context);
-          final p = Pal.of(context);
-          return Scaffold(
-            backgroundColor: p.bg,
-            body: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Padding(padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom), child: const LinesView(asPage: true)),
-              ),
-            ),
-          );
-        }),
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 520),
+      pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
+        value: app,
+        child: PalScope(
+          pal: pal,
+          child: Builder(
+            builder: (context) {
+              final pad = MediaQuery.paddingOf(context);
+              final p = Pal.of(context);
+              return Scaffold(
+                backgroundColor: p.bg,
+                body: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom),
+                      child: const LinesView(asPage: true),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+      transitionsBuilder: (_, anim, _, child) => SlideTransition(
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: kEase, reverseCurve: Curves.easeInCubic)),
+        child: child,
       ),
     ),
-    transitionsBuilder: (_, anim, _, child) => SlideTransition(
-      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: kEase, reverseCurve: Curves.easeInCubic)),
-      child: child,
-    ),
-  ));
+  );
 }
 
 class LinesView extends StatelessWidget {
@@ -55,129 +65,158 @@ class LinesView extends StatelessWidget {
     final pal = Pal.of(context);
     final d0 = dms(app.sel), isToday = app.sel == todayStr();
     final occ = occurrences(app.s, d0, addDays(d0, 1));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PageHead(
-        title: 'Lines',
-        sub: dayHeading(d0).toUpperCase(),
-        trailing: asPage ? const CloseCircleBtn() : const GearButton(),
-      ),
-      Expanded(
-        // Long-press a row (or drag its handle) to reorder; the top line is the default.
-        child: ReorderableListView.builder(
-          padding: const EdgeInsets.only(bottom: 24),
-          buildDefaultDragHandles: false,
-          itemCount: app.s.lines.length,
-          onReorderStart: (_) => buzz(),
-          onReorderItem: app.moveLine,
-          proxyDecorator: (child, _, anim) => AnimatedBuilder(
-            animation: anim,
-            builder: (_, child) {
-              final t = Curves.easeOutCubic.transform(anim.value);
-              return Transform.scale(
-                scale: 1 + .03 * t,
-                child: Material(
-                  color: Color.lerp(pal.bg, pal.rowNext, t),
-                  borderRadius: BorderRadius.circular(12),
-                  shadowColor: Colors.transparent,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .9 * t), blurRadius: 24, offset: const Offset(0, 8))],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PageHead(
+          title: 'Lines',
+          sub: dayHeading(d0).toUpperCase(),
+          trailing: asPage ? const CloseCircleBtn() : const GearButton(),
+        ),
+        Expanded(
+          // Long-press a row (or drag its handle) to reorder; the top line is the default.
+          child: ReorderableListView.builder(
+            padding: const EdgeInsets.only(bottom: 24),
+            buildDefaultDragHandles: false,
+            itemCount: app.s.lines.length,
+            onReorderStart: (_) => buzz(),
+            onReorderItem: app.moveLine,
+            proxyDecorator: (child, _, anim) => AnimatedBuilder(
+              animation: anim,
+              builder: (_, child) {
+                final t = Curves.easeOutCubic.transform(anim.value);
+                return Transform.scale(
+                  scale: 1 + .03 * t,
+                  child: Material(
+                    color: Color.lerp(pal.bg, pal.rowNext, t),
+                    borderRadius: BorderRadius.circular(12),
+                    shadowColor: Colors.transparent,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: pal.shadow.withValues(alpha: .9 * t),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: child,
                     ),
-                    child: child,
+                  ),
+                );
+              },
+              child: child,
+            ),
+            itemBuilder: (context, i) {
+              final l = app.s.lines[i];
+              return ReorderableDelayedDragStartListener(
+                key: ValueKey(l.id),
+                index: i,
+                child: InkWell(
+                  onTap: tapped(() {
+                    if (asPage) Navigator.of(context).popUntil((r) => r.isFirst);
+                    app.showLine(l.id);
+                  }),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: pal.rule)),
+                    ),
+                    child: Row(
+                      children: [
+                        ReorderableDragStartListener(
+                          index: i,
+                          child: Semantics(
+                            label: 'Drag to reorder ${l.name}',
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                              child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
+                            ),
+                          ),
+                        ),
+                        LineBadge(l),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: cond(26, FontWeight.w700, color: pal.text),
+                                ),
+                              ),
+                              if (i == 0) ...[
+                                const SizedBox(width: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
+                                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                                  child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Text(
+                          '${occ.where((e) => e.cat == l.id).length} ${isToday ? 'today' : 'that day'}',
+                          style: inter(13, FontWeight.w600, color: pal.sub),
+                        ),
+                        const SizedBox(width: 6),
+                        Semantics(
+                          button: true,
+                          label: 'Edit line ${l.name}',
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: tapped(() => openLineSheet(context, l.id)),
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Center(
+                                child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
             },
-            child: child,
-          ),
-          itemBuilder: (context, i) {
-            final l = app.s.lines[i];
-            return ReorderableDelayedDragStartListener(
-              key: ValueKey(l.id),
-              index: i,
-              child: InkWell(
-                onTap: tapped(() {
-                  if (asPage) Navigator.of(context).popUntil((r) => r.isFirst);
-                  app.showLine(l.id);
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.rule))),
-                  child: Row(children: [
-                    ReorderableDragStartListener(
-                      index: i,
-                      child: Semantics(
-                        label: 'Drag to reorder ${l.name}',
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
-                          child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
-                        ),
-                      ),
-                    ),
-                    LineBadge(l),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Row(children: [
-                        Flexible(
-                          child: Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(26, FontWeight.w700, color: pal.text)),
-                        ),
-                        if (i == 0) ...[
-                          const SizedBox(width: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
-                            decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                            child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
-                          ),
-                        ],
-                      ]),
-                    ),
-                    const SizedBox(width: 14),
-                    Text('${occ.where((e) => e.cat == l.id).length} ${isToday ? 'today' : 'that day'}',
-                        style: inter(13, FontWeight.w600, color: pal.sub)),
-                    const SizedBox(width: 6),
-                    Semantics(
-                      button: true,
-                      label: 'Edit line ${l.name}',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: tapped(() => openLineSheet(context, l.id)),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Center(child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub))),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            );
-          },
-          footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text('Hold and drag to reorder. The top line is the default for new events.',
-                  style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder)),
-            ),
-            if (app.s.lines.length < kLetters.length)
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: OutlinedButton(
-                  onPressed: tapped(() => openLineSheet(context, null)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.all(16),
-                    side: BorderSide(color: pal.text, width: 1.5),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    'Hold and drag to reorder. The top line is the default for new events.',
+                    style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder),
                   ),
-                  child: Text('ADD LINE', style: cond(14, FontWeight.w800, ls: .08, color: pal.text)),
                 ),
-              ),
-          ]),
+                if (app.s.lines.length < kLetters.length)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: OutlinedButton(
+                      onPressed: tapped(() => openLineSheet(context, null)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.all(16),
+                        side: BorderSide(color: pal.text, width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text('ADD LINE', style: cond(14, FontWeight.w800, ls: .08, color: pal.text)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -199,7 +238,8 @@ class _LineSheetState extends State<_LineSheet> {
   late final _name = TextEditingController(text: line?.name ?? '');
   late final _kw = TextEditingController(text: line?.kw ?? '');
   late final _badge = TextEditingController(text: line?.label ?? app.nextLineId)..addListener(() => setState(() {}));
-  late String _color = line?.color ?? kPalette.firstWhere((c) => !app.s.lines.any((l) => l.color == c), orElse: () => kPalette.first);
+  late String _color =
+      line?.color ?? kPalette.firstWhere((c) => !app.s.lines.any((l) => l.color == c), orElse: () => kPalette.first);
 
   @override
   void dispose() {
@@ -213,8 +253,12 @@ class _LineSheetState extends State<_LineSheet> {
     final l = line!;
     final others = app.s.lines.where((x) => x.id != l.id).toList();
     final n = app.s.events.where((e) => e.cat == l.id).length;
-    final ok = await ask<bool>(context, 'Delete ${l.name}?', n > 0 ? 'Its $n event${n > 1 ? 's' : ''} will move to ${others.first.name}.' : '',
-        [const AskBtn('Delete line', true, BtnKind.red)]);
+    final ok = await ask<bool>(
+      context,
+      'Delete ${l.name}?',
+      n > 0 ? 'Its $n event${n > 1 ? 's' : ''} will move to ${others.first.name}.' : '',
+      [const AskBtn('Delete line', true, BtnKind.red)],
+    );
     if (ok != true || !mounted) return;
     Navigator.pop(context);
     app.deleteLine(l.id);
@@ -224,68 +268,91 @@ class _LineSheetState extends State<_LineSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     Widget label(String t) => Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 5),
-          child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetHead(line != null ? 'Edit line' : 'New line'),
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            label('Name'),
-            SheetField(controller: _name, maxLength: 24),
-          ]),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 76,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            label('Badge'),
-            SheetField(controller: _badge, maxLength: 2, caps: true, center: true),
-          ]),
-        ),
-        const SizedBox(width: 12),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: LineBadge(
-            Line(id: widget.id ?? app.nextLineId, name: '', color: _color, kw: '', label: _badge.text),
-          ),
-        ),
-      ]),
-      label('Color'),
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        for (final c in kPalette)
-          Semantics(
-            button: true,
-            selected: c == _color,
-            label: 'Color $c',
-            child: GestureDetector(
-              onTap: tapped(() => setState(() => _color = c)),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: hexColor(c),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c == _color ? (pal.light ? Colors.black : Colors.white) : Colors.transparent, width: 3),
-                ),
+      padding: const EdgeInsets.only(top: 12, bottom: 5),
+      child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHead(line != null ? 'Edit line' : 'New line'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  label('Name'),
+                  SheetField(controller: _name, maxLength: 24),
+                ],
               ),
             ),
-          ),
-      ]),
-      label('Keywords (sorts imported events onto this line)'),
-      SheetField(controller: _kw, hint: 'meeting, sync, standup'),
-      SheetBtn('Save line', kind: BtnKind.yellow, onTap: () {
-        final name = _name.text.trim();
-        if (name.isEmpty) {
-          app.showToast('Give the line a name');
-          return;
-        }
-        Navigator.pop(context);
-        app.saveLine(widget.id, name, _color, _kw.text.trim(), _badge.text);
-      }),
-      if (line != null && app.s.lines.length > 1) SheetBtn('Delete line', kind: BtnKind.red, onTap: _delete),
-    ]);
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 76,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  label('Badge'),
+                  SheetField(controller: _badge, maxLength: 2, caps: true, center: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: LineBadge(
+                Line(id: widget.id ?? app.nextLineId, name: '', color: _color, kw: '', label: _badge.text),
+              ),
+            ),
+          ],
+        ),
+        label('Color'),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final c in kPalette)
+              Semantics(
+                button: true,
+                selected: c == _color,
+                label: 'Color $c',
+                child: GestureDetector(
+                  onTap: tapped(() => setState(() => _color = c)),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: hexColor(c),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: c == _color ? (pal.light ? Colors.black : Colors.white) : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        label('Keywords (sorts imported events onto this line)'),
+        SheetField(controller: _kw, hint: 'meeting, sync, standup'),
+        SheetBtn(
+          'Save line',
+          kind: BtnKind.yellow,
+          onTap: () {
+            final name = _name.text.trim();
+            if (name.isEmpty) {
+              app.showToast('Give the line a name');
+              return;
+            }
+            Navigator.pop(context);
+            app.saveLine(widget.id, name, _color, _kw.text.trim(), _badge.text);
+          },
+        ),
+        if (line != null && app.s.lines.length > 1) SheetBtn('Delete line', kind: BtnKind.red, onTap: _delete),
+      ],
+    );
   }
 }
 
@@ -297,7 +364,16 @@ class SheetField extends StatelessWidget {
   final int maxLines;
   final TextInputType? keyboard;
   final bool caps, center;
-  const SheetField({super.key, required this.controller, this.hint, this.maxLength, this.maxLines = 1, this.keyboard, this.caps = false, this.center = false});
+  const SheetField({
+    super.key,
+    required this.controller,
+    this.hint,
+    this.maxLength,
+    this.maxLines = 1,
+    this.keyboard,
+    this.caps = false,
+    this.center = false,
+  });
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);

@@ -20,15 +20,26 @@ import 'widgets.dart';
 void openSearch(BuildContext context) {
   final app = context.read<AppState>();
   final pal = Pal.of(context);
-  Navigator.of(context).push(PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
-    pageBuilder: (_, _, _) => ChangeNotifierProvider.value(value: app, child: PalScope(pal: pal, child: const SearchPage())),
-    transitionsBuilder: (_, anim, _, child) => FadeTransition(
-      opacity: anim,
-      child: SlideTransition(position: Tween(begin: const Offset(0, .03), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: kEase)), child: child),
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 380),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
+        value: app,
+        child: PalScope(pal: pal, child: const SearchPage()),
+      ),
+      transitionsBuilder: (_, anim, _, child) => FadeTransition(
+        opacity: anim,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, .03),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: kEase)),
+          child: child,
+        ),
+      ),
     ),
-  ));
+  );
 }
 
 class SearchPage extends StatefulWidget {
@@ -92,48 +103,79 @@ class _SearchPageState extends State<SearchPage> {
         return fa ? a.at.compareTo(b.at) : b.at.compareTo(a.at);
       });
       for (final t in s.tasks) {
-        if (_has('${t.title} ${t.notes} ${t.subs.map((x) => x.title).join(' ')} ${s.lineOf(t.cat).name}', words)) tasks.add(t);
+        if (_has('${t.title} ${t.notes} ${t.subs.map((x) => x.title).join(' ')} ${s.lineOf(t.cat).name}', words)) {
+          tasks.add(t);
+        }
       }
       tasks.sort((a, b) => a.done != b.done ? (a.done ? 1 : -1) : compareTasks(a, b));
       for (final t in m.txns) {
-        final hay = '${t.title} ${t.note} ${t.tags.join(' ')} ${m.catOf(t.cat).name} ${m.acctOf(t.acct)?.name ?? ''} ${plainAmount(t.amount.abs())}';
+        final hay =
+            '${t.title} ${t.note} ${t.tags.join(' ')} ${m.catOf(t.cat).name} ${m.acctOf(t.acct)?.name ?? ''} ${plainAmount(t.amount.abs())}';
         if (_has(hay, words)) txns.add(t);
       }
       txns.sort((a, b) => b.at.compareTo(a.at));
       final bal = app.balancesNow();
       for (final a in m.accounts) {
-        if (_has(a.name, words)) things.add((kAcctEmoji[a.type]!, a.name, 'Account · ${app.cash(bal[a.id] ?? 0)}', () => openAccountSheet(context, a)));
+        if (_has(a.name, words)) {
+          things.add((
+            kAcctEmoji[a.type]!,
+            a.name,
+            'Account · ${app.cash(bal[a.id] ?? 0)}',
+            () => openAccountSheet(context, a),
+          ));
+        }
       }
       for (final g in m.goals) {
-        if (_has(g.name, words)) things.add((g.emoji, g.name, g.isLoan ? 'Loan' : 'Goal', () => g.isLoan ? openLoanSheet(context, g) : openGoalSheet(context, g)));
+        if (_has(g.name, words)) {
+          things.add((
+            g.emoji,
+            g.name,
+            g.isLoan ? 'Loan' : 'Goal',
+            () => g.isLoan ? openLoanSheet(context, g) : openGoalSheet(context, g),
+          ));
+        }
       }
       for (final p in m.plans) {
         if (_has(p.name, words)) things.add((p.emoji, p.name, 'Trip / event budget', () => openPlanSheet(context, p)));
       }
       for (final l in s.lines) {
         if (_has(l.name, words)) {
-          things.add(('🚇', 'Line ${l.label} · ${l.name}', 'Show on the board', () {
-            Navigator.pop(context);
-            app.showLine(l.id);
-          }));
+          things.add((
+            '🚇',
+            'Line ${l.label} · ${l.name}',
+            'Show on the board',
+            () {
+              Navigator.pop(context);
+              app.showLine(l.id);
+            },
+          ));
         }
       }
     }
     final total = events.length + tasks.length + txns.length + things.length;
 
     Widget head(String label, int n) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-          child: Text('$label · $n', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
-        );
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+      child: Text('$label · $n', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+    );
     Widget more(int n) => n <= 0
         ? const SizedBox.shrink()
-        : Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text('+ $n more · type more to narrow it down', style: inter(13, FontWeight.w600, color: pal.label)));
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Text('+ $n more · type more to narrow it down', style: inter(13, FontWeight.w600, color: pal.label)),
+          );
 
     final items = <Widget>[
       if (things.isNotEmpty) ...[
         head('MONEY & LINES', things.length),
         for (final (emoji, title, sub, open) in things)
-          PanelRow(lead: EmojiBadge(emoji, '#71717a', size: 36), title: title, sub: sub, onTap: open, semantics: '$title, $sub'),
+          PanelRow(
+            lead: EmojiBadge(emoji, '#71717a', size: 36),
+            title: title,
+            sub: sub,
+            onTap: open,
+            semantics: '$title, $sub',
+          ),
       ],
       if (events.isNotEmpty) ...[
         head('EVENTS', events.length),
@@ -159,51 +201,73 @@ class _SearchPageState extends State<SearchPage> {
           constraints: const BoxConstraints(maxWidth: 560),
           child: Padding(
             padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 14),
-                child: Row(children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _q,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      style: inter(18, FontWeight.w500, color: pal.ink),
-                      cursorColor: kYellow,
-                      decoration: InputDecoration(
-                        hintText: 'Search events, tasks, money…',
-                        hintStyle: inter(18, FontWeight.w500, color: pal.placeholder),
-                        prefixIcon: Icon(Icons.search, color: pal.sub),
-                        suffixIcon: _q.text.isEmpty ? null : IconButton(onPressed: _q.clear, icon: Icon(Icons.close, color: pal.sub)),
-                        filled: true,
-                        fillColor: pal.panel,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.all(14),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _q,
+                          autofocus: true,
+                          textInputAction: TextInputAction.search,
+                          style: inter(18, FontWeight.w500, color: pal.ink),
+                          cursorColor: kYellow,
+                          decoration: InputDecoration(
+                            hintText: 'Search events, tasks, money…',
+                            hintStyle: inter(18, FontWeight.w500, color: pal.placeholder),
+                            prefixIcon: Icon(Icons.search, color: pal.sub),
+                            suffixIcon: _q.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    onPressed: _q.clear,
+                                    icon: Icon(Icons.close, color: pal.sub),
+                                  ),
+                            filled: true,
+                            fillColor: pal.panel,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.all(14),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      const CloseCircleBtn(),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  const CloseCircleBtn(),
-                ]),
-              ),
-              Expanded(
-                child: EdgePanel(
-                  child: words.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text('Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
-                              style: inter(15, FontWeight.w500, height: 1.45, color: pal.sub)),
-                        )
-                      : total == 0
-                          ? Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text('Nothing matches “${_q.text.trim()}”.', style: inter(15, FontWeight.w500, color: pal.sub)),
-                            )
-                          : ListView(padding: EdgeInsets.only(bottom: 40 + pad.bottom), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: items),
                 ),
-              ),
-            ]),
+                Expanded(
+                  child: EdgePanel(
+                    child: words.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              'Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
+                              style: inter(15, FontWeight.w500, height: 1.45, color: pal.sub),
+                            ),
+                          )
+                        : total == 0
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              'Nothing matches “${_q.text.trim()}”.',
+                              style: inter(15, FontWeight.w500, color: pal.sub),
+                            ),
+                          )
+                        : ListView(
+                            padding: EdgeInsets.only(bottom: 40 + pad.bottom),
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            children: items,
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -219,7 +283,9 @@ class _EventHit extends StatelessWidget {
     final app = context.read<AppState>();
     final ev = hit.ev;
     final line = app.lineOf(ev.cat);
-    final when = ev.allDay ? dueLabel(dstr(hit.at), nowMs()) : '${dueLabel(dstr(hit.at), nowMs())}, ${fmtT(hit.at, use24h: app.use24h)}';
+    final when = ev.allDay
+        ? dueLabel(dstr(hit.at), nowMs())
+        : '${dueLabel(dstr(hit.at), nowMs())}, ${fmtT(hit.at, use24h: app.use24h)}';
     return PanelRow(
       onTap: () {
         Navigator.pop(context);

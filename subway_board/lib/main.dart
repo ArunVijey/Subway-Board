@@ -106,11 +106,11 @@ class _QuickHostState extends State<_QuickHost> {
 }
 
 SystemUiOverlayStyle overlayStyleFor(Pal pal) => SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
-      systemNavigationBarColor: pal.bg,
-      systemNavigationBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
-    );
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
+  systemNavigationBarColor: pal.bg,
+  systemNavigationBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
+);
 
 ThemeData appTheme(Pal pal) {
   final scheme = pal.light
@@ -149,7 +149,10 @@ class SubwayApp extends StatelessWidget {
       theme: appTheme(pal),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyleFor(pal),
-        child: PalScope(pal: pal, child: LockGate(child: child!)),
+        child: PalScope(
+          pal: pal,
+          child: LockGate(child: child!),
+        ),
       ),
       home: const AppRoot(),
     );

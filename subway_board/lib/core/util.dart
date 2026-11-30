@@ -49,7 +49,20 @@ String hm(int ms) {
 int mkey(int ms) => (ms / kMin).round();
 
 const _wd = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const _mo = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const _mo = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 String weekdayLong(int ms) => _wd[_local(ms).weekday - 1];
 String weekdayShort(int ms) => _wd[_local(ms).weekday - 1].substring(0, 3);
@@ -126,9 +139,7 @@ List<int> weekOrder([int startDay = DateTime.monday]) {
 }
 
 /// Single-letter weekday headers starting on [startDay].
-List<String> weekdayInitials([int startDay = DateTime.monday]) => [
-      for (final w in weekOrder(startDay)) _wd[w - 1][0],
-    ];
+List<String> weekdayInitials([int startDay = DateTime.monday]) => [for (final w in weekOrder(startDay)) _wd[w - 1][0]];
 
 /// Full English name for an ISO weekday (1 = Monday .. 7 = Sunday).
 String weekdayName(int isoWeekday) => _wd[(isoWeekday - 1).clamp(0, 6)];
@@ -150,7 +161,8 @@ double _lin(int channel) {
 }
 
 /// WCAG relative luminance for a 0xRRGGBB color integer.
-double rgbLuminance(int rgb) => 0.2126 * _lin((rgb >> 16) & 255) + 0.7152 * _lin((rgb >> 8) & 255) + 0.0722 * _lin(rgb & 255);
+double rgbLuminance(int rgb) =>
+    0.2126 * _lin((rgb >> 16) & 255) + 0.7152 * _lin((rgb >> 8) & 255) + 0.0722 * _lin(rgb & 255);
 
 /// Black or white text for a #rrggbb background (WCAG midpoint luminance 0.1791
 /// guarantees >= 4.58:1 contrast for every color).

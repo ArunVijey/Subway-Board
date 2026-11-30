@@ -22,47 +22,185 @@ void main() {
   setUp(() => nowMs = () => now);
 
   String backup() => jsonEncode({
-        'version': 2,
-        'accounts': [
-          {'id': 'bank', 'name': 'SBI', 'type': 'CHECKING', 'openingBalanceCents': 1000000, 'colorArgb': -13722021, 'sortOrder': 0},
-          {'id': 'card', 'name': 'Slice', 'type': 'CREDIT', 'openingBalanceCents': 0, 'colorArgb': -2739318, 'sortOrder': 1},
-        ],
-        'categories': [
-          {'id': 'food', 'name': 'Food', 'emoji': '🍽️', 'kind': 'EXPENSE', 'rollover': true},
-          {'id': 'fix', 'name': 'Balance Correction', 'emoji': '⚖️', 'kind': 'EXPENSE', 'excludedFromBudget': true},
-          {'id': 'chess', 'name': 'Chess', 'emoji': '♟️', 'kind': 'EXPENSE'},
-          {'id': 'inc-salary', 'name': 'Salary', 'emoji': '💼', 'kind': 'INCOME'},
-        ],
-        'transactions': [
-          {'id': 's1', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 3)), 'timeMinutes': 600, 'amountCents': -25000, 'merchant': 'Dominos', 'categoryId': 'food', 'type': 'REGULAR', 'reviewed': true, 'tags': 'friends, weekend'},
-          {'id': 's2', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 4)), 'amountCents': 4000, 'merchant': 'Refund', 'categoryId': 'food', 'type': 'REGULAR', 'reviewed': false},
-          {'id': 'i1', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11)), 'amountCents': 5000000, 'merchant': 'Stipend', 'type': 'INCOME', 'reviewed': true},
-          {'id': 't-out', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 10)), 'amountCents': -21000, 'merchant': 'Card bill', 'type': 'TRANSFER', 'transferPairId': 't-in', 'reviewed': true},
-          {'id': 't-in', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 10)), 'amountCents': 21000, 'merchant': 'Card bill', 'type': 'TRANSFER', 'transferPairId': 't-out', 'reviewed': true},
-          {'id': 'adj', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 12)), 'amountCents': -900, 'merchant': 'Balance update', 'categoryId': 'fix', 'type': 'ADJUSTMENT', 'reviewed': true},
-          {'id': 'old', 'accountId': 'card', 'date': epochDay(DateTime(2026, 10, 5)), 'amountCents': -100000, 'merchant': 'Groceries', 'categoryId': 'food', 'type': 'REGULAR', 'reviewed': true},
-          {'id': 'lend', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 2)), 'amountCents': -50000, 'merchant': 'Sam', 'type': 'LENT', 'goalId': 'g-sam', 'reviewed': true},
-          {'id': 'back', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 9)), 'amountCents': 20000, 'merchant': 'Sam', 'type': 'LENT', 'goalId': 'g-sam', 'reviewed': true},
-        ],
-        'budgets': [
-          {'categoryId': 'food', 'monthIndex': 2026 * 12 + 9, 'amountCents': 200000},
-          {'categoryId': 'food', 'monthIndex': 2026 * 12 + 10, 'amountCents': 150000},
-        ],
-        'recurrings': [
-          {'id': 'emi', 'name': 'Ather EMI', 'amountCents': 972600, 'cadence': 'MONTHLY', 'anchorDate': epochDay(DateTime(2026, 8, 5)), 'categoryId': 'food', 'accountId': 'bank', 'isActive': true},
-          {'id': 'yt', 'name': 'YouTube', 'amountCents': 5000, 'cadence': 'QUARTERLY', 'anchorDate': epochDay(DateTime(2026, 9)), 'isActive': true},
-        ],
-        'goals': [
-          {'id': 'g-sam', 'name': 'Sam', 'kind': 'LENT', 'targetCents': 0, 'startDate': epochDay(DateTime(2026, 11, 2)), 'offsetCents': 0, 'isArchived': false},
-          {'id': 'g-trip', 'name': 'Goa', 'kind': 'SAVE', 'targetCents': 3000000, 'startDate': epochDay(DateTime(2026, 9)), 'endDate': epochDay(DateTime(2027, 3)), 'offsetCents': 500000},
-        ],
-        'customBudgets': [
-          {'id': 'cb', 'name': 'Diwali', 'amountCents': 800000, 'period': 'CUSTOM', 'startDate': epochDay(DateTime(2026, 11)), 'endDate': epochDay(DateTime(2026, 11, 7)), 'mode': 'ALL', 'categoryIds': 'food', 'pinned': true},
-        ],
-        'nameRules': [
-          {'merchantKey': 'dominos', 'categoryId': 'food', 'type': 'REGULAR'},
-        ],
-      });
+    'version': 2,
+    'accounts': [
+      {
+        'id': 'bank',
+        'name': 'SBI',
+        'type': 'CHECKING',
+        'openingBalanceCents': 1000000,
+        'colorArgb': -13722021,
+        'sortOrder': 0,
+      },
+      {
+        'id': 'card',
+        'name': 'Slice',
+        'type': 'CREDIT',
+        'openingBalanceCents': 0,
+        'colorArgb': -2739318,
+        'sortOrder': 1,
+      },
+    ],
+    'categories': [
+      {'id': 'food', 'name': 'Food', 'emoji': '🍽️', 'kind': 'EXPENSE', 'rollover': true},
+      {'id': 'fix', 'name': 'Balance Correction', 'emoji': '⚖️', 'kind': 'EXPENSE', 'excludedFromBudget': true},
+      {'id': 'chess', 'name': 'Chess', 'emoji': '♟️', 'kind': 'EXPENSE'},
+      {'id': 'inc-salary', 'name': 'Salary', 'emoji': '💼', 'kind': 'INCOME'},
+    ],
+    'transactions': [
+      {
+        'id': 's1',
+        'accountId': 'card',
+        'date': epochDay(DateTime(2026, 11, 3)),
+        'timeMinutes': 600,
+        'amountCents': -25000,
+        'merchant': 'Dominos',
+        'categoryId': 'food',
+        'type': 'REGULAR',
+        'reviewed': true,
+        'tags': 'friends, weekend',
+      },
+      {
+        'id': 's2',
+        'accountId': 'card',
+        'date': epochDay(DateTime(2026, 11, 4)),
+        'amountCents': 4000,
+        'merchant': 'Refund',
+        'categoryId': 'food',
+        'type': 'REGULAR',
+        'reviewed': false,
+      },
+      {
+        'id': 'i1',
+        'accountId': 'bank',
+        'date': epochDay(DateTime(2026, 11)),
+        'amountCents': 5000000,
+        'merchant': 'Stipend',
+        'type': 'INCOME',
+        'reviewed': true,
+      },
+      {
+        'id': 't-out',
+        'accountId': 'bank',
+        'date': epochDay(DateTime(2026, 11, 10)),
+        'amountCents': -21000,
+        'merchant': 'Card bill',
+        'type': 'TRANSFER',
+        'transferPairId': 't-in',
+        'reviewed': true,
+      },
+      {
+        'id': 't-in',
+        'accountId': 'card',
+        'date': epochDay(DateTime(2026, 11, 10)),
+        'amountCents': 21000,
+        'merchant': 'Card bill',
+        'type': 'TRANSFER',
+        'transferPairId': 't-out',
+        'reviewed': true,
+      },
+      {
+        'id': 'adj',
+        'accountId': 'bank',
+        'date': epochDay(DateTime(2026, 11, 12)),
+        'amountCents': -900,
+        'merchant': 'Balance update',
+        'categoryId': 'fix',
+        'type': 'ADJUSTMENT',
+        'reviewed': true,
+      },
+      {
+        'id': 'old',
+        'accountId': 'card',
+        'date': epochDay(DateTime(2026, 10, 5)),
+        'amountCents': -100000,
+        'merchant': 'Groceries',
+        'categoryId': 'food',
+        'type': 'REGULAR',
+        'reviewed': true,
+      },
+      {
+        'id': 'lend',
+        'accountId': 'bank',
+        'date': epochDay(DateTime(2026, 11, 2)),
+        'amountCents': -50000,
+        'merchant': 'Sam',
+        'type': 'LENT',
+        'goalId': 'g-sam',
+        'reviewed': true,
+      },
+      {
+        'id': 'back',
+        'accountId': 'bank',
+        'date': epochDay(DateTime(2026, 11, 9)),
+        'amountCents': 20000,
+        'merchant': 'Sam',
+        'type': 'LENT',
+        'goalId': 'g-sam',
+        'reviewed': true,
+      },
+    ],
+    'budgets': [
+      {'categoryId': 'food', 'monthIndex': 2026 * 12 + 9, 'amountCents': 200000},
+      {'categoryId': 'food', 'monthIndex': 2026 * 12 + 10, 'amountCents': 150000},
+    ],
+    'recurrings': [
+      {
+        'id': 'emi',
+        'name': 'Ather EMI',
+        'amountCents': 972600,
+        'cadence': 'MONTHLY',
+        'anchorDate': epochDay(DateTime(2026, 8, 5)),
+        'categoryId': 'food',
+        'accountId': 'bank',
+        'isActive': true,
+      },
+      {
+        'id': 'yt',
+        'name': 'YouTube',
+        'amountCents': 5000,
+        'cadence': 'QUARTERLY',
+        'anchorDate': epochDay(DateTime(2026, 9)),
+        'isActive': true,
+      },
+    ],
+    'goals': [
+      {
+        'id': 'g-sam',
+        'name': 'Sam',
+        'kind': 'LENT',
+        'targetCents': 0,
+        'startDate': epochDay(DateTime(2026, 11, 2)),
+        'offsetCents': 0,
+        'isArchived': false,
+      },
+      {
+        'id': 'g-trip',
+        'name': 'Goa',
+        'kind': 'SAVE',
+        'targetCents': 3000000,
+        'startDate': epochDay(DateTime(2026, 9)),
+        'endDate': epochDay(DateTime(2027, 3)),
+        'offsetCents': 500000,
+      },
+    ],
+    'customBudgets': [
+      {
+        'id': 'cb',
+        'name': 'Diwali',
+        'amountCents': 800000,
+        'period': 'CUSTOM',
+        'startDate': epochDay(DateTime(2026, 11)),
+        'endDate': epochDay(DateTime(2026, 11, 7)),
+        'mode': 'ALL',
+        'categoryIds': 'food',
+        'pinned': true,
+      },
+    ],
+    'nameRules': [
+      {'merchantKey': 'dominos', 'categoryId': 'food', 'type': 'REGULAR'},
+    ],
+  });
 
   group('Budget app import', () {
     test('reads every kind of row', () {
@@ -170,7 +308,9 @@ void main() {
       m.cats.firstWhere((c) => c.id == 'travel').budget = 50000;
       m.limits['2026-10'] = {'food': 200000, 'fun': 150000};
       m.limits['2026-11'] = {'food': 300000};
-      final food = m.cats.firstWhere((c) => c.id == 'food'), fun = m.cats.firstWhere((c) => c.id == 'fun'), travel = m.cats.firstWhere((c) => c.id == 'travel');
+      final food = m.cats.firstWhere((c) => c.id == 'food'),
+          fun = m.cats.firstWhere((c) => c.id == 'fun'),
+          travel = m.cats.firstWhere((c) => c.id == 'travel');
       final nov = monthStart(now);
       expect(m.limitIn(food, nov), 300000);
       expect(m.limitIn(fun, nov), 150000); // set in October, still on
@@ -182,8 +322,12 @@ void main() {
 
     test('left today is worked out from the morning', () {
       final m = Money(currency: '₹', budget: 1000000);
-      m.txns.add(Txn(id: 'a', title: 'Earlier', cat: 'food', at: DateTime(2026, 11, 5).millisecondsSinceEpoch, amount: 100000));
-      m.txns.add(Txn(id: 'b', title: 'Lunch', cat: 'food', at: DateTime(2026, 11, 21, 13).millisecondsSinceEpoch, amount: 20000));
+      m.txns.add(
+        Txn(id: 'a', title: 'Earlier', cat: 'food', at: DateTime(2026, 11, 5).millisecondsSinceEpoch, amount: 100000),
+      );
+      m.txns.add(
+        Txn(id: 'b', title: 'Lunch', cat: 'food', at: DateTime(2026, 11, 21, 13).millisecondsSinceEpoch, amount: 20000),
+      );
       final st = monthStats(m, const [], monthStart(now), now);
       expect(st.daysLeft, 10);
       expect(st.todayAllowance, (1000000 - 100000) ~/ 10);
@@ -194,7 +338,14 @@ void main() {
   group('plans', () {
     test('one-off window and spends counted', () {
       final m = Money(currency: '₹');
-      final p = Plan(id: 'p', name: 'Goa', color: '#ff5a1f', amount: 1000000, start: DateTime(2026, 11, 18).millisecondsSinceEpoch, end: DateTime(2026, 11, 24).millisecondsSinceEpoch);
+      final p = Plan(
+        id: 'p',
+        name: 'Goa',
+        color: '#ff5a1f',
+        amount: 1000000,
+        start: DateTime(2026, 11, 18).millisecondsSinceEpoch,
+        end: DateTime(2026, 11, 24).millisecondsSinceEpoch,
+      );
       m.plans.add(p);
       m.txns.addAll([
         Txn(id: 'a', title: 'Shack', cat: 'food', at: now, amount: 30000, plan: 'p'),
@@ -212,9 +363,21 @@ void main() {
     });
 
     test('repeating windows roll forward', () {
-      final weekly = Plan(id: 'w', name: 'Week', color: '#000000', period: 'weekly', start: DateTime(2026, 11, 2).millisecondsSinceEpoch);
+      final weekly = Plan(
+        id: 'w',
+        name: 'Week',
+        color: '#000000',
+        period: 'weekly',
+        start: DateTime(2026, 11, 2).millisecondsSinceEpoch,
+      );
       expect(dstr(planWindow(weekly, now).$1), '2026-11-16');
-      final monthly = Plan(id: 'm', name: 'Month', color: '#000000', period: 'monthly', start: DateTime(2026, 1, 25).millisecondsSinceEpoch);
+      final monthly = Plan(
+        id: 'm',
+        name: 'Month',
+        color: '#000000',
+        period: 'monthly',
+        start: DateTime(2026, 1, 25).millisecondsSinceEpoch,
+      );
       final (a, b) = planWindow(monthly, now);
       expect([dstr(a), dstr(b)], ['2026-10-25', '2026-11-25']);
     });
@@ -222,7 +385,13 @@ void main() {
 
   test('goals: per month to reach the target', () {
     final m = Money(currency: '₹');
-    final g = Goal(id: 'g', name: 'Laptop', color: '#8b5cf6', target: 600000, end: DateTime(2027, 4, 21).millisecondsSinceEpoch);
+    final g = Goal(
+      id: 'g',
+      name: 'Laptop',
+      color: '#8b5cf6',
+      target: 600000,
+      end: DateTime(2027, 4, 21).millisecondsSinceEpoch,
+    );
     m.goals.add(g);
     m.txns.add(Txn(id: 'a', title: '', cat: 'other', at: now, amount: 100000, type: 'save', goal: 'g'));
     expect(goalAmount(m, g), 100000);
@@ -232,7 +401,14 @@ void main() {
   test('cash flow buckets months', () {
     final m = Money(currency: '₹');
     m.txns.addAll([
-      Txn(id: 'a', title: 'Pay', cat: 'inc-salary', at: DateTime(2026, 10, 1, 10).millisecondsSinceEpoch, amount: 500000, income: true),
+      Txn(
+        id: 'a',
+        title: 'Pay',
+        cat: 'inc-salary',
+        at: DateTime(2026, 10, 1, 10).millisecondsSinceEpoch,
+        amount: 500000,
+        income: true,
+      ),
       Txn(id: 'b', title: 'Rent', cat: 'bills', at: DateTime(2026, 10, 2, 10).millisecondsSinceEpoch, amount: 200000),
       Txn(id: 'c', title: 'Lunch', cat: 'food', at: DateTime(2026, 11, 2, 10).millisecondsSinceEpoch, amount: 30000),
     ]);
@@ -251,7 +427,21 @@ void main() {
     m.sections
       ..removeWhere((s) => s.id == 'moons')
       ..insert(0, MoneySection('moons', false));
-    m.txns.add(Txn(id: 't', title: 'Card bill', cat: 'bills', at: now, amount: 5000, type: 'transfer', acct: 'a', tags: ['x'], review: true, excluded: true, plan: 'p'));
+    m.txns.add(
+      Txn(
+        id: 't',
+        title: 'Card bill',
+        cat: 'bills',
+        at: now,
+        amount: 5000,
+        type: 'transfer',
+        acct: 'a',
+        tags: ['x'],
+        review: true,
+        excluded: true,
+        plan: 'p',
+      ),
+    );
     final back = normalize(jsonDecode(jsonEncode(d.toJson())) as Map<String, dynamic>).money;
     expect(back.accounts.single.opening, -5000);
     expect(back.goals.single.longTerm, isTrue);
@@ -262,7 +452,17 @@ void main() {
     expect(back.sections.first.on, isFalse);
     expect(back.sections.length, kMoneySections.length);
     final t = back.txns.single;
-    expect([t.type, t.acct, t.tags, t.review, t.excluded, t.plan], ['transfer', 'a', ['x'], true, true, 'p']);
+    expect(
+      [t.type, t.acct, t.tags, t.review, t.excluded, t.plan],
+      [
+        'transfer',
+        'a',
+        ['x'],
+        true,
+        true,
+        'p',
+      ],
+    );
   });
 
   test('older saves gain income categories and every section', () {
@@ -292,7 +492,15 @@ void main() {
     final morning = DateTime(2026, 11, 21, 9).millisecondsSinceEpoch;
     final evening = DateTime(2026, 11, 21, 21).millisecondsSinceEpoch;
     m.txns.addAll([
-      Txn(id: 'early', title: 'Salary', cat: 'inc-salary', at: DateTime(2026, 11, 2, 10).millisecondsSinceEpoch, amount: 50000, income: true, acct: 'bank'),
+      Txn(
+        id: 'early',
+        title: 'Salary',
+        cat: 'inc-salary',
+        at: DateTime(2026, 11, 2, 10).millisecondsSinceEpoch,
+        amount: 50000,
+        income: true,
+        acct: 'bank',
+      ),
       Txn(id: 'tonight', title: 'Dinner', cat: 'food', at: evening, amount: 15000, acct: 'card'),
     ]);
     final nw = netWorthSummary(m, month0: m0, now: morning);
@@ -329,15 +537,22 @@ void main() {
 
   testWidgets('NetWorthCard uses condensed uppercase range labels (PAST MONTH, ALL)', (tester) async {
     final m = Money(currency: '₹')..accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
-    m.txns.add(Txn(id: 'x1', title: 'Pay', cat: m.fallbackCat, at: now - 2 * kDay, amount: 25000, income: true, acct: 'bank'));
-    await tester.pumpWidget(MaterialApp(
-      home: PalScope(
-        pal: Pal.dark,
-        child: Scaffold(
-          body: NetWorthCard(m: m, money: (v, {bool sign = false, bool compact = false}) => '${sign && v >= 0 ? '+' : ''}₹${v ~/ 100}'),
+    m.txns.add(
+      Txn(id: 'x1', title: 'Pay', cat: m.fallbackCat, at: now - 2 * kDay, amount: 25000, income: true, acct: 'bank'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PalScope(
+          pal: Pal.dark,
+          child: Scaffold(
+            body: NetWorthCard(
+              m: m,
+              money: (v, {bool sign = false, bool compact = false}) => '${sign && v >= 0 ? '+' : ''}₹${v ~/ 100}',
+            ),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pump(const Duration(milliseconds: 800));
 
     expect(find.textContaining('PAST MONTH'), findsOneWidget);
@@ -358,7 +573,18 @@ void main() {
       Goal(id: 'sam', name: 'Sam', color: '#22c55e', kind: 'lent', offset: 300000),
       Goal(id: 'laptop', name: 'Laptop', color: '#8b5cf6', offset: 500000),
     ]);
-    m.txns.add(Txn(id: 's1', title: 'To laptop fund', cat: m.fallbackCat, at: now - 5 * 86400000, amount: 3000000, type: 'save', acct: 'sbi', goal: 'laptop'));
+    m.txns.add(
+      Txn(
+        id: 's1',
+        title: 'To laptop fund',
+        cat: m.fallbackCat,
+        at: now - 5 * 86400000,
+        amount: 3000000,
+        type: 'save',
+        acct: 'sbi',
+        goal: 'laptop',
+      ),
+    );
     final nw = netWorthSummary(m, month0: monthStart(now), now: now);
     expect(nw.assets + nw.debts, nw.net);
     expect(nw.debts, -2885000 - 10200000); // the card and the bike loan

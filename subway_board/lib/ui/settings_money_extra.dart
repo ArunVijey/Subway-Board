@@ -30,7 +30,9 @@ class MoneyExtraSettings extends StatelessWidget {
     final startDay = app.budgetStartDay;
     final curCycle = cycleMonth(now, startDay: startDay);
     final spendAcct = app.defaultSpendAcct;
-    final spendAcctName = spendAcct.isEmpty ? 'Learned from history' : (m.acctOf(spendAcct)?.name ?? 'Learned from history');
+    final spendAcctName = spendAcct.isEmpty
+        ? 'Learned from history'
+        : (m.acctOf(spendAcct)?.name ?? 'Learned from history');
 
     return SettingsGroup(
       title: 'Preferences',
@@ -40,37 +42,29 @@ class MoneyExtraSettings extends StatelessWidget {
           subtitle: spendAcct.isEmpty ? 'Uses title & category history' : 'Used when title has no history',
           value: spendAcctName,
           onTap: () async {
-            final x = await pickOption<String>(
-              context,
-              'Default spend account',
-              [
-                ('', 'Learned from history'),
-                for (final a in m.liveAccounts) (a.id, acctText(m, a.id)),
-              ],
-              spendAcct,
-            );
+            final x = await pickOption<String>(context, 'Default spend account', [
+              ('', 'Learned from history'),
+              for (final a in m.liveAccounts) (a.id, acctText(m, a.id)),
+            ], spendAcct);
             if (x != null) app.setDefaultSpendAcct(x);
           },
         ),
         SettingsValueRow(
           label: 'Budget month starts',
-          subtitle: startDay > 1 ? 'Current: ${cycleLabel(curCycle, startDay: startDay)}' : 'Calendar month (1st to end)',
+          subtitle: startDay > 1
+              ? 'Current: ${cycleLabel(curCycle, startDay: startDay)}'
+              : 'Calendar month (1st to end)',
           value: startDay == 1 ? '1st (calendar)' : _ordinal(startDay),
           onTap: () async {
-            final x = await pickOption<int>(
-              context,
-              'Budget month starts on',
-              [
-                for (var d = 1; d <= 28; d++)
-                  (
-                    d,
-                    d == 1
-                        ? '1st (calendar month)'
-                        : '${_ordinal(d)} · ${cycleLabel(cycleMonth(now, startDay: d), startDay: d)}',
-                  ),
-              ],
-              startDay,
-            );
+            final x = await pickOption<int>(context, 'Budget month starts on', [
+              for (var d = 1; d <= 28; d++)
+                (
+                  d,
+                  d == 1
+                      ? '1st (calendar month)'
+                      : '${_ordinal(d)} · ${cycleLabel(cycleMonth(now, startDay: d), startDay: d)}',
+                ),
+            ], startDay);
             if (x != null) app.setBudgetStartDay(x);
           },
         ),

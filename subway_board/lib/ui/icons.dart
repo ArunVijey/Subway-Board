@@ -14,7 +14,14 @@ class _Icon {
   final double width;
   final StrokeCap cap;
   final StrokeJoin join;
-  const _Icon(this.shapes, {this.fill = false, this.stroke = true, this.width = 2, this.cap = StrokeCap.butt, this.join = StrokeJoin.miter});
+  const _Icon(
+    this.shapes, {
+    this.fill = false,
+    this.stroke = true,
+    this.width = 2,
+    this.cap = StrokeCap.butt,
+    this.join = StrokeJoin.miter,
+  });
 }
 
 sealed class _Shape {
@@ -46,23 +53,56 @@ class _D extends _Shape {
 const _round = StrokeCap.round, _rj = StrokeJoin.round;
 
 const Map<String, _Icon> _icons = {
-  'gear': _Icon([
-    _Circle(12, 12, 3),
-    _D('M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'),
-  ], cap: _round, join: _rj),
-  'grid': _Icon([_Rect(3, 3, 8, 8, 2), _Rect(13, 3, 8, 8, 2), _Rect(3, 13, 8, 8, 2), _Rect(13, 13, 8, 8, 2)], fill: true, stroke: false),
-  'lines': _Icon([_Circle(6, 5, 2.2), _Circle(18, 5, 2.2), _Circle(12, 19, 2.2), _D('M6 7.2c0 5 6 4 6 9.6M18 7.2c0 5-6 4-6 9.6')], width: 2.2, cap: _round),
+  'gear': _Icon(
+    [
+      _Circle(12, 12, 3),
+      _D(
+        'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+      ),
+    ],
+    cap: _round,
+    join: _rj,
+  ),
+  'grid': _Icon(
+    [_Rect(3, 3, 8, 8, 2), _Rect(13, 3, 8, 8, 2), _Rect(3, 13, 8, 8, 2), _Rect(13, 13, 8, 8, 2)],
+    fill: true,
+    stroke: false,
+  ),
+  'lines': _Icon(
+    [_Circle(6, 5, 2.2), _Circle(18, 5, 2.2), _Circle(12, 19, 2.2), _D('M6 7.2c0 5 6 4 6 9.6M18 7.2c0 5-6 4-6 9.6')],
+    width: 2.2,
+    cap: _round,
+  ),
   'plus': _Icon([_D('M12 5v14M5 12h14')], width: 2.6, cap: _round),
   'reset': _Icon([_D('M3 12a9 9 0 1 0 3-6.7'), _D('M3 4v5h5')], width: 2.2, cap: _round, join: _rj),
   'chev': _Icon([_D('M6 9l6 6 6-6')], width: 3, cap: _round, join: _rj),
   'tasks': _Icon([_Circle(12, 12, 9), _D('M8 12.3l2.7 2.7L16.2 9.5')], width: 2.2, cap: _round, join: _rj),
-  'money': _Icon([_Rect(3, 6, 18, 13, 3), _D('M3 10h18'), _D('M16 15h2'), _D('M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1')], width: 2.2, cap: _round, join: _rj),
+  'money': _Icon(
+    [_Rect(3, 6, 18, 13, 3), _D('M3 10h18'), _D('M16 15h2'), _D('M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1')],
+    width: 2.2,
+    cap: _round,
+    join: _rj,
+  ),
   'star': _Icon([_D('M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z')], join: _rj),
-  'star-on': _Icon([_D('M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z')], fill: true, join: _rj),
+  'star-on': _Icon(
+    [_D('M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z')],
+    fill: true,
+    join: _rj,
+  ),
   'check': _Icon([_D('M5.5 12.5l4.2 4.2L18.5 8')], width: 3.2, cap: _round, join: _rj),
   'cal': _Icon([_Rect(3.5, 5, 17, 15.5, 3), _D('M3.5 10h17M8 3v4M16 3v4')], width: 2.2, cap: _round, join: _rj),
   'clock': _Icon([_Circle(12, 12, 8.5), _D('M12 7.5V12l3 2')], width: 2.2, cap: _round),
-  'repeat': _Icon([_D('M17 2.5l3 3-3 3'), _D('M4 11.5v-1a5 5 0 0 1 5-5h11'), _D('M7 21.5l-3-3 3-3'), _D('M20 12.5v1a5 5 0 0 1-5 5H4')], width: 2.2, cap: _round, join: _rj),
+  'repeat': _Icon(
+    [
+      _D('M17 2.5l3 3-3 3'),
+      _D('M4 11.5v-1a5 5 0 0 1 5-5h11'),
+      _D('M7 21.5l-3-3 3-3'),
+      _D('M20 12.5v1a5 5 0 0 1-5 5H4'),
+    ],
+    width: 2.2,
+    cap: _round,
+    join: _rj,
+  ),
   'arrow': _Icon([_D('M5 12h14M13 6l6 6-6 6')], width: 2.6, cap: _round, join: _rj),
   'today': _Icon([_Rect(3.5, 3.5, 17, 17, 4), _D('M8 9h8M8 12.5h8M8 16h5')], width: 2.2, cap: _round, join: _rj),
   'up': _Icon([_D('M12 19V5M6 11l6-6 6 6')], width: 2.8, cap: _round, join: _rj),
@@ -71,12 +111,12 @@ const Map<String, _Icon> _icons = {
 final _paths = <String, Path>{};
 
 Path _pathOf(String name) => _paths.putIfAbsent(name, () {
-      final p = Path();
-      for (final s in _icons[name]!.shapes) {
-        s.addTo(p);
-      }
-      return p;
-    });
+  final p = Path();
+  for (final s in _icons[name]!.shapes) {
+    s.addTo(p);
+  }
+  return p;
+});
 
 /// A 24×24 line icon from the set above, in [color].
 class SvgIcon extends StatelessWidget {
@@ -88,7 +128,11 @@ class SvgIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? Pal.of(context).text;
-    return SizedBox(width: size, height: size, child: CustomPaint(painter: _IconPainter(name, c)));
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _IconPainter(name, c)),
+    );
   }
 }
 
@@ -106,7 +150,14 @@ class _IconPainter extends CustomPainter {
     canvas.save();
     canvas.translate((size.width - 24 * k) / 2, (size.height - 24 * k) / 2);
     canvas.scale(k);
-    if (icon.fill) canvas.drawPath(path, Paint()..color = color..isAntiAlias = true);
+    if (icon.fill) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..isAntiAlias = true,
+      );
+    }
     if (icon.stroke) {
       canvas.drawPath(
         path,
@@ -246,7 +297,13 @@ Path parseSvgPath(String d) {
         if (rx == 0 || ry == 0) {
           p.lineTo(nx, ny);
         } else {
-          p.arcToPoint(Offset(nx, ny), radius: Radius.elliptical(rx.abs(), ry.abs()), rotation: rot, largeArc: large, clockwise: sweep);
+          p.arcToPoint(
+            Offset(nx, ny),
+            radius: Radius.elliptical(rx.abs(), ry.abs()),
+            rotation: rot,
+            largeArc: large,
+            clockwise: sweep,
+          );
         }
         x = nx;
         y = ny;

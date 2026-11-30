@@ -79,9 +79,7 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
         },
         child: child,
       ),
-      panelSlivers: [
-        SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
-      ],
+      panelSlivers: [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])],
     );
   }
 }
@@ -117,7 +115,13 @@ class _Customise extends StatelessWidget {
   }
 }
 
-PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required int month, required bool current, required MoneyCtx c}) {
+PageHeadConfig _monthHeadConfig(
+  BuildContext context,
+  AppState app, {
+  required int month,
+  required bool current,
+  required MoneyCtx c,
+}) {
   final pal = Pal.of(context);
   final year = DateTime.fromMillisecondsSinceEpoch(month).year;
   final startDay = app.budgetStartDay;
@@ -134,7 +138,8 @@ PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required in
       final back = ((cur - cycleMonth(first, startDay: startDay)) / (30.44 * kDay)).round().clamp(12, 120);
       final opts = [for (var i = -back; i <= 1; i++) addMonths(cur, i)].reversed.toList();
       final x = await pickOption<int>(context, 'Month', [
-        for (final o in opts) (o, startDay > 1 ? '${monthYearLabel(o)} · ${cycleLabel(o, startDay: startDay)}' : monthYearLabel(o)),
+        for (final o in opts)
+          (o, startDay > 1 ? '${monthYearLabel(o)} · ${cycleLabel(o, startDay: startDay)}' : monthYearLabel(o)),
       ], month);
       if (x != null) app.setMoneyMonth(x);
     },
@@ -144,10 +149,18 @@ PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required in
             label: 'Spent ${app.cash(c.st.spent)}',
             excludeSemantics: true,
             child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: 'SPENT ', style: cond(11.5, FontWeight.w800, ls: .08, color: pal.sub)),
-                TextSpan(text: app.cash(c.st.spent ~/ 100 * 100, compact: true), style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk)),
-              ]),
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'SPENT ',
+                    style: cond(11.5, FontWeight.w800, ls: .08, color: pal.sub),
+                  ),
+                  TextSpan(
+                    text: app.cash(c.st.spent ~/ 100 * 100, compact: true),
+                    style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk),
+                  ),
+                ],
+              ),
             ),
           ),
     action: AnimatedSwitcher(
@@ -224,7 +237,13 @@ class MoneyHero extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: RollingText(
                         maskToday ? app.maskedCash : app.cash(st.spent),
-                        style: cond(54, FontWeight.w800, ls: -.01, height: .95, color: pal.text).copyWith(fontFeatures: num),
+                        style: cond(
+                          54,
+                          FontWeight.w800,
+                          ls: -.01,
+                          height: .95,
+                          color: pal.text,
+                        ).copyWith(fontFeatures: num),
                         animate: !reduce,
                       ),
                     ),
@@ -268,25 +287,32 @@ class MoneyHero extends StatelessWidget {
     if (today && app.s.settings.foldTodayNet) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          const TodayNetFold(),
-          const Spacer(),
-          ExcludeSemantics(child: Text('SPENT ', style: small)),
-          Pressable(
-            scale: .95,
-            onTap: maskToday
-                ? () {
-                    tick();
-                    app.revealTodayAmounts();
-                  }
-                : null,
-            child: RollingText(
-              maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-              style: cond(15, FontWeight.w800, ls: .06, color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).copyWith(fontFeatures: num),
-              animate: !reduce,
+        child: Row(
+          children: [
+            const TodayNetFold(),
+            const Spacer(),
+            ExcludeSemantics(child: Text('SPENT ', style: small)),
+            Pressable(
+              scale: .95,
+              onTap: maskToday
+                  ? () {
+                      tick();
+                      app.revealTodayAmounts();
+                    }
+                  : null,
+              child: RollingText(
+                maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
+                style: cond(
+                  15,
+                  FontWeight.w800,
+                  ls: .06,
+                  color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
+                ).copyWith(fontFeatures: num),
+                animate: !reduce,
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       );
     }
 
@@ -330,7 +356,11 @@ class MoneyHero extends StatelessWidget {
                               ),
                             ),
                             if (today) ...[
-                              if (maskToday) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub)),
+                              if (maskToday)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                                ),
                               const TodayNetFold(compact: true),
                             ] else
                               NetEye(hidden: hidden),
@@ -366,7 +396,11 @@ class MoneyHero extends StatelessWidget {
                         const SizedBox(height: 4),
                         RollingText(
                           maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-                          style: cond(30, FontWeight.w800, color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).copyWith(fontFeatures: num),
+                          style: cond(
+                            30,
+                            FontWeight.w800,
+                            color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
+                          ).copyWith(fontFeatures: num),
                           animate: !reduce,
                         ),
                       ],
@@ -394,9 +428,13 @@ class MoneyHero extends StatelessWidget {
                                 text: change == 0 ? 'NO CHANGE' : app.cash(change, sign: true, compact: true),
                                 style: TextStyle(color: change > 0 ? pal.green : (change < 0 ? pal.red : pal.sub)),
                               ),
-                            TextSpan(text: c.current ? ' THIS ${c.period}' : ' IN ${monthShort(c.month).toUpperCase()}'),
-                            if (debts < 0) TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
-                            if (debts == 0 && assets > 0) TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
+                            TextSpan(
+                              text: c.current ? ' THIS ${c.period}' : ' IN ${monthShort(c.month).toUpperCase()}',
+                            ),
+                            if (debts < 0)
+                              TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
+                            if (debts == 0 && assets > 0)
+                              TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
                           ],
                         ),
                         maxLines: 2,
@@ -408,8 +446,8 @@ class MoneyHero extends StatelessWidget {
                           maskToday
                               ? '••••'
                               : (hasBudget
-                                  ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
-                                  : 'IN ${app.cash(st.income, compact: true)}'),
+                                    ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
+                                    : 'IN ${app.cash(st.income, compact: true)}'),
                           style: small.copyWith(color: !maskToday && over ? pal.red : pal.sub),
                         ),
                     ],
@@ -448,15 +486,18 @@ class TodayNetFold extends StatelessWidget {
         // A bigger tap target than the arrow, without moving the label.
         child: Padding(
           padding: EdgeInsets.fromLTRB(compact ? 8 : 0, 8, 8, 8),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (!compact) ...[Text('NET WORTH', style: small), const SizedBox(width: 8)],
-            AnimatedRotation(
-              turns: open ? .5 : 0,
-              duration: Motion.snappyDur,
-              curve: Motion.snappy,
-              child: SvgIcon('chev', size: 14, color: pal.sub),
-            ),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!compact) ...[Text('NET WORTH', style: small), const SizedBox(width: 8)],
+              AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: Motion.snappyDur,
+                curve: Motion.snappy,
+                child: SvgIcon('chev', size: 14, color: pal.sub),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -490,7 +531,12 @@ class NetEye extends StatelessWidget {
               opacity: a,
               child: ScaleTransition(scale: a.drive(Tween(begin: .7, end: 1)), child: c),
             ),
-            child: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, key: ValueKey(hidden), size: 17, color: color ?? pal.sub),
+            child: Icon(
+              hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              key: ValueKey(hidden),
+              size: 17,
+              color: color ?? pal.sub,
+            ),
           ),
         ),
       ),
@@ -531,7 +577,11 @@ class TxnRow extends StatelessWidget {
     final Widget lead = switch (t.type) {
       'transfer' => const EmojiBadge('⇄', '#71717a', size: 38),
       'adjust' => const EmojiBadge('⚖️', '#71717a', size: 38),
-      'save' || 'unsave' || 'lent' || 'borrowed' || 'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: 38),
+      'save' ||
+      'unsave' ||
+      'lent' ||
+      'borrowed' ||
+      'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: 38),
       _ => CatBadge(cat, size: 38),
     };
     final kind = switch (t.type) {
@@ -605,12 +655,11 @@ class TxnRow extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: cond(
-                              22,
-                              FontWeight.w700,
-                              height: 1.1,
-                              color: t.excluded ? pal.sub : pal.text,
-                            ).copyWith(decoration: t.excluded ? TextDecoration.lineThrough : null, decorationColor: pal.sub),
+                            style: cond(22, FontWeight.w700, height: 1.1, color: t.excluded ? pal.sub : pal.text)
+                                .copyWith(
+                                  decoration: t.excluded ? TextDecoration.lineThrough : null,
+                                  decorationColor: pal.sub,
+                                ),
                           ),
                         ),
                       ],
@@ -628,7 +677,11 @@ class TxnRow extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 amountText,
-                style: cond(25, FontWeight.w800, color: amountColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                style: cond(
+                  25,
+                  FontWeight.w800,
+                  color: amountColor,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ],
           ),
@@ -746,7 +799,9 @@ class _TxnSheetState extends State<_TxnSheet> {
     setState(() {
       t.type = ty;
       if (ty == 'income' && !m.catOf(t.cat).income) t.cat = matchMCat(m, _title.text, income: true) ?? m.fallbackIncome;
-      if ((ty == 'spend' || ty == 'refund') && m.catOf(t.cat).income) t.cat = matchMCat(m, _title.text) ?? m.fallbackCat;
+      if ((ty == 'spend' || ty == 'refund') && m.catOf(t.cat).income) {
+        t.cat = matchMCat(m, _title.text) ?? m.fallbackCat;
+      }
       if (!_acctTouched && _title.text.trim().isEmpty) {
         if (ty == 'spend' || ty == 'refund') t.acct = app.effectiveSpendAcct;
         if (ty == 'income') t.acct = m.newAcct;
@@ -936,7 +991,11 @@ class _TxnSheetState extends State<_TxnSheet> {
                 controller: _amount,
                 autofocus: isNew && t.amount == 0,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: cond(52, FontWeight.w800, color: green ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                style: cond(
+                  52,
+                  FontWeight.w800,
+                  color: green ? pal.green : pal.ink,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                 cursorColor: kYellow,
                 decoration: InputDecoration(
                   hintText: '0',
@@ -957,8 +1016,19 @@ class _TxnSheetState extends State<_TxnSheet> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
-                      decoration: BoxDecoration(color: t.type == 'refund' ? pal.green : pal.field, borderRadius: BorderRadius.circular(16)),
-                      child: Text('REFUND', style: cond(13, FontWeight.w800, ls: .08, color: t.type == 'refund' ? onColor(pal.green) : pal.label)),
+                      decoration: BoxDecoration(
+                        color: t.type == 'refund' ? pal.green : pal.field,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        'REFUND',
+                        style: cond(
+                          13,
+                          FontWeight.w800,
+                          ls: .08,
+                          color: t.type == 'refund' ? onColor(pal.green) : pal.label,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1013,19 +1083,30 @@ class _TxnSheetState extends State<_TxnSheet> {
             children: [
               chip(dueLabel(dstr(t.at), nowMs()), () async {
                 final d = await pickDate(context, dt);
-                if (d != null) setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
+                if (d != null) {
+                  setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
+                }
               }),
               const SizedBox(width: 8),
               chip(fmtT(t.at, use24h: app.use24h), () async {
                 final x = await pickTime(context, TimeOfDay(hour: dt.hour, minute: dt.minute));
-                if (x != null) setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
+                if (x != null) {
+                  setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
+                }
               }),
             ],
           ),
         ),
         if (t.isSpend && m.plans.any((p) => (!p.archived && p.mode == 'added') || p.id == t.plan))
-          fr('Trip or event', chip(m.planOf(t.plan) == null ? 'None' : '${m.planOf(t.plan)!.emoji}  ${m.planOf(t.plan)!.name}', _pickPlan)),
-        if (t.isSpend || t.income) fr('Leave out of budgets', PillSwitch(value: t.excluded, onChanged: (v) => setState(() => t.excluded = v))),
+          fr(
+            'Trip or event',
+            chip(
+              m.planOf(t.plan) == null ? 'None' : '${m.planOf(t.plan)!.emoji}  ${m.planOf(t.plan)!.name}',
+              _pickPlan,
+            ),
+          ),
+        if (t.isSpend || t.income)
+          fr('Leave out of budgets', PillSwitch(value: t.excluded, onChanged: (v) => setState(() => t.excluded = v))),
         const SizedBox(height: 10),
         SheetField(controller: _tags, hint: 'Tags (trip, work…)'),
         const SizedBox(height: 10),
@@ -1179,7 +1260,11 @@ class _CatList extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!c.income) Text(lim > 0 ? '${app.cash(lim)} / mo' : 'No limit', style: inter(14, FontWeight.w600, color: pal.label)),
+              if (!c.income)
+                Text(
+                  lim > 0 ? '${app.cash(lim)} / mo' : 'No limit',
+                  style: inter(14, FontWeight.w600, color: pal.label),
+                ),
               const SizedBox(width: 6),
               Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
             ],
@@ -1211,7 +1296,10 @@ class _CatList extends StatelessWidget {
                 Expanded(
                   child: Text('Monthly budget', style: inter(16, FontWeight.w600, color: pal.ink)),
                 ),
-                Text(m.budget > 0 ? app.cash(m.budget) : (total > 0 ? 'Sum · ${app.cash(total)}' : 'Off'), style: inter(15, FontWeight.w600, color: pal.label)),
+                Text(
+                  m.budget > 0 ? app.cash(m.budget) : (total > 0 ? 'Sum · ${app.cash(total)}' : 'Off'),
+                  style: inter(15, FontWeight.w600, color: pal.label),
+                ),
                 const SizedBox(width: 6),
                 Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
               ],
@@ -1258,11 +1346,16 @@ class _CatSheetState extends State<_CatSheet> {
         name: widget.name,
         emoji: '✨',
         income: widget.income,
-        color: kPaletteMoney.firstWhere((x) => !app.s.money.cats.any((c) => c.color == x), orElse: () => kPaletteMoney.first),
+        color: kPaletteMoney.firstWhere(
+          (x) => !app.s.money.cats.any((c) => c.color == x),
+          orElse: () => kPaletteMoney.first,
+        ),
       );
   late final _name = TextEditingController(text: c.name);
   late final _emoji = TextEditingController(text: c.emoji);
-  late final int _lim = widget.cat == null ? 0 : app.s.money.limitIn(widget.cat!, cycleMonth(nowMs(), startDay: app.budgetStartDay));
+  late final int _lim = widget.cat == null
+      ? 0
+      : app.s.money.limitIn(widget.cat!, cycleMonth(nowMs(), startDay: app.budgetStartDay));
   late final _limit = TextEditingController(text: _lim > 0 ? plainAmount(_lim) : '');
   late final _kw = TextEditingController(text: c.kw);
 
@@ -1364,7 +1457,11 @@ class _CatSheetState extends State<_CatSheet> {
         ),
         if (!c.income) ...[
           label('Monthly limit (${m.currency.trim()})'),
-          SheetField(controller: _limit, hint: 'No limit', keyboard: const TextInputType.numberWithOptions(decimal: true)),
+          SheetField(
+            controller: _limit,
+            hint: 'No limit',
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+          ),
           const SizedBox(height: 4),
           fr(
             'Roll over',
@@ -1378,7 +1475,11 @@ class _CatSheetState extends State<_CatSheet> {
           ),
         ],
         if (widget.cat != null)
-          fr('Hide', 'Keeps its history but drops it from pickers', PillSwitch(value: c.archived, onChanged: (v) => setState(() => c.archived = v))),
+          fr(
+            'Hide',
+            'Keeps its history but drops it from pickers',
+            PillSwitch(value: c.archived, onChanged: (v) => setState(() => c.archived = v)),
+          ),
         label('Keywords (sorts new ${c.income ? 'income' : 'spends'} into this category)'),
         SheetField(controller: _kw, hint: c.income ? 'salary, stipend' : 'lunch, swiggy, coffee'),
         SheetBtn(
@@ -1406,7 +1507,9 @@ class _CatSheetState extends State<_CatSheet> {
             kind: BtnKind.red,
             onTap: () async {
               final to = m.catOf(c.income ? m.fallbackIncome : m.fallbackCat).name;
-              final ok = await ask<bool>(context, 'Delete ${c.name}?', 'Its entries move to $to.', const [AskBtn('Delete', true, BtnKind.red)]);
+              final ok = await ask<bool>(context, 'Delete ${c.name}?', 'Its entries move to $to.', const [
+                AskBtn('Delete', true, BtnKind.red),
+              ]);
               if (ok != true || !context.mounted) return;
               Navigator.pop(context);
               app.deleteMCat(c.id);

@@ -46,7 +46,14 @@ void main() {
         ),
       ]
       ..s.tasks = [
-        Task(id: 't1', title: 'Review accessibility targets across sheets', cat: 'A', due: todayStr(), star: true, prio: 1),
+        Task(
+          id: 't1',
+          title: 'Review accessibility targets across sheets',
+          cat: 'A',
+          due: todayStr(),
+          star: true,
+          prio: 1,
+        ),
       ];
     final m = app.s.money;
     m.accounts.addAll([
@@ -110,10 +117,17 @@ void main() {
     final app = seedApp();
     await tester.binding.setSurfaceSize(const Size(360, 800));
     late BuildContext ctx;
-    await tester.pumpWidget(wrap(app, Builder(builder: (c) {
-      ctx = c;
-      return const SizedBox.expand();
-    })));
+    await tester.pumpWidget(
+      wrap(
+        app,
+        Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
     await tester.pump();
 
     unawaited(openQuickAdd(ctx, mode: QMode.spend));
@@ -136,7 +150,9 @@ void main() {
     await disposeApp(tester, app);
   });
 
-  testWidgets('Board ALL-DAY pill stays inline when room fits, wraps at 1.5x, and hides when count is 0', (tester) async {
+  testWidgets('Board ALL-DAY pill stays inline when room fits, wraps at 1.5x, and hides when count is 0', (
+    tester,
+  ) async {
     final app = seedApp();
     // In tests Ahem uses 1em square glyphs, so give 520dp to fit 6 chips + pill inline at 1.0x.
     await tester.binding.setSurfaceSize(const Size(520, 800));

@@ -21,10 +21,12 @@ void main() {
   });
 
   test('bank statement: debit / credit columns, day-first dates', () {
-    final rows = parseCsv('Txn Date,Narration,Withdrawal Amt,Deposit Amt,Closing Balance\n'
-        '03/11/2026,UPI-SWIGGY,450.00,,10000\n'
-        '15/11/2026,SALARY NOV,,"50,000.00",60000\n'
-        '16/11/2026,ATM,"1,000.00",,59000');
+    final rows = parseCsv(
+      'Txn Date,Narration,Withdrawal Amt,Deposit Amt,Closing Balance\n'
+      '03/11/2026,UPI-SWIGGY,450.00,,10000\n'
+      '15/11/2026,SALARY NOV,,"50,000.00",60000\n'
+      '16/11/2026,ATM,"1,000.00",,59000',
+    );
     final map = guessMap(rows.first);
     expect([map.date, map.title, map.debit, map.credit, map.amount], [0, 1, 2, 3, -1]);
     final r = buildCsvImport(rows.skip(1).toList(), map, Money(currency: '₹'), dateFormat: 'auto', reviewed: true);
@@ -37,9 +39,17 @@ void main() {
   });
 
   test('positive spending, month-first dates, categories created once', () {
-    final rows = parseCsv('Date,Payee,Amount,Category\n11/03/2026,Starbucks,5.50,Coffee\n11/20/2026,Blue Tokai,4.00,Coffee');
+    final rows = parseCsv(
+      'Date,Payee,Amount,Category\n11/03/2026,Starbucks,5.50,Coffee\n11/20/2026,Blue Tokai,4.00,Coffee',
+    );
     final m = Money(currency: r'$');
-    final r = buildCsvImport(rows.skip(1).toList(), guessMap(rows.first), m, dateFormat: 'MM/dd/yyyy', expensesPositive: true);
+    final r = buildCsvImport(
+      rows.skip(1).toList(),
+      guessMap(rows.first),
+      m,
+      dateFormat: 'MM/dd/yyyy',
+      expensesPositive: true,
+    );
     expect(r.txns.map((t) => t.type), ['spend', 'spend']);
     expect(dstr(r.txns[1].at), '2026-11-20');
     expect(r.newCats.single.name, 'Coffee');
@@ -50,7 +60,9 @@ void main() {
   test('duplicates of existing entries are skipped', () {
     final rows = parseCsv('date,title,amount\n2026-11-03,Lunch,-180');
     final m = Money(currency: '₹');
-    m.txns.add(Txn(id: 'x', title: 'Lunch', cat: 'food', at: DateTime(2026, 11, 3, 13).millisecondsSinceEpoch, amount: 18000));
+    m.txns.add(
+      Txn(id: 'x', title: 'Lunch', cat: 'food', at: DateTime(2026, 11, 3, 13).millisecondsSinceEpoch, amount: 18000),
+    );
     final r = buildCsvImport(rows.skip(1).toList(), guessMap(rows.first), m, dateFormat: 'auto');
     expect(r.txns, isEmpty);
     expect(r.dupes, 1);
@@ -83,7 +95,9 @@ void main() {
       byType[t.type] = (byType[t.type] ?? 0) + 1;
     }
     // ignore: avoid_print
-    print('rows ${rows.length - 1} → ${r.txns.length} $byType · skipped ${r.skipped} · dupes ${r.dupes} · new cats ${r.newCats.map((c) => c.name).join(', ')}');
+    print(
+      'rows ${rows.length - 1} → ${r.txns.length} $byType · skipped ${r.skipped} · dupes ${r.dupes} · new cats ${r.newCats.map((c) => c.name).join(', ')}',
+    );
     expect(r.txns.length, greaterThan(1000));
   }, skip: cashew == null ? 'set CASHEW_FILE to run' : false);
 }

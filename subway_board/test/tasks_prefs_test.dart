@@ -114,7 +114,9 @@ void main() {
     reloaded.dispose();
   });
 
-  testWidgets('default reminder applies only when no explicit reminder, schedules alerts, and works via relay', (tester) async {
+  testWidgets('default reminder applies only when no explicit reminder, schedules alerts, and works via relay', (
+    tester,
+  ) async {
     final alerts = _FakeAlerts();
     final app = fresh(alerts: alerts)..s.settings.notify = true;
 
@@ -166,8 +168,12 @@ void main() {
     // 6) Widget quick add relay applies default only when no explicit reminder.
     final relayed = <Map<String, dynamic>>[];
     app.relay = (a) async => relayed.add(a);
-    app.addLinked(task: Task(id: 'rel1', title: 'Widget default', cat: 'A', due: '2026-11-23'));
-    app.addLinked(task: Task(id: 'rel2', title: 'Widget muted', cat: 'A', due: '2026-11-23', remind: const []));
+    app.addLinked(
+      task: Task(id: 'rel1', title: 'Widget default', cat: 'A', due: '2026-11-23'),
+    );
+    app.addLinked(
+      task: Task(id: 'rel2', title: 'Widget muted', cat: 'A', due: '2026-11-23', remind: const []),
+    );
     expect((relayed[0]['task'] as Map)['remind'], [0]);
     expect((relayed[0]['task'] as Map)['remindTime'], 630);
     expect((relayed[1]['task'] as Map)['remind'], isEmpty);
@@ -182,12 +188,26 @@ void main() {
     final app = fresh()..setTaskRemindTime(9 * 60 + 30);
 
     Widget host(Widget child) => ChangeNotifierProvider.value(
-          value: app,
-          child: MaterialApp(home: PalScope(pal: Pal.dark, child: Scaffold(body: child))),
-        );
+      value: app,
+      child: MaterialApp(
+        home: PalScope(
+          pal: Pal.dark,
+          child: Scaffold(body: child),
+        ),
+      ),
+    );
 
     // Quick add: dated task without explicit reminder gets 9:30 AM default.
-    await tester.pumpWidget(host(Builder(builder: (ctx) => TextButton(onPressed: () => openQuickAdd(ctx, mode: QMode.task), child: const Text('QA')))));
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => openQuickAdd(ctx, mode: QMode.task),
+            child: const Text('QA'),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.text('QA'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Buy milk tomorrow');
@@ -215,7 +235,13 @@ void main() {
     expect(qa2.remind, isEmpty);
 
     // Task editor: picking a due date applies default reminder chip, removable with close button.
-    await tester.pumpWidget(host(Builder(builder: (ctx) => TextButton(onPressed: () => openTaskSheet(ctx, null), child: const Text('ED')))));
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (ctx) => TextButton(onPressed: () => openTaskSheet(ctx, null), child: const Text('ED')),
+        ),
+      ),
+    );
     await tester.tap(find.text('ED'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Editor default');
@@ -252,67 +278,92 @@ void main() {
     await settle(tester, app);
   });
 
-  testWidgets('auto-clear respects boundaries, recurring masters, linked events, undone tasks, bills, and runs on start & resume', (tester) async {
-    final app = fresh()..setTaskAutoClearDays(7);
-    final cat = app.s.lines.first.id;
-    final billTxn = Txn(id: 'tx-bill', title: 'Internet', cat: app.s.money.fallbackCat, at: t0 - 10 * kDay, amount: 99900, task: 'bill-old');
-    app.s.money.txns.add(billTxn);
+  testWidgets(
+    'auto-clear respects boundaries, recurring masters, linked events, undone tasks, bills, and runs on start & resume',
+    (tester) async {
+      final app = fresh()..setTaskAutoClearDays(7);
+      final cat = app.s.lines.first.id;
+      final billTxn = Txn(
+        id: 'tx-bill',
+        title: 'Internet',
+        cat: app.s.money.fallbackCat,
+        at: t0 - 10 * kDay,
+        amount: 99900,
+        task: 'bill-old',
+      );
+      app.s.money.txns.add(billTxn);
 
-    app.s.tasks.addAll([
-      Task(id: 'old-1', title: 'Old done', cat: cat, done: true, doneAt: t0 - 7 * kDay - 1),
-      Task(id: 'bound', title: 'Exact 7d', cat: cat, done: true, doneAt: t0 - 7 * kDay),
-      Task(id: 'recent', title: 'Recent 6d', cat: cat, done: true, doneAt: t0 - 6 * kDay),
-      Task(id: 'undone', title: 'Still open', cat: cat, doneAt: t0 - 30 * kDay),
-      Task(id: 'rep-master', title: 'Daily habit', cat: cat, done: true, doneAt: t0 - 30 * kDay, repeat: 'daily'),
-      Task(id: 'linked-old', title: 'Linked old', cat: cat, done: true, doneAt: t0 - 10 * kDay),
-      Task(id: 'bill-old', title: 'Internet', cat: cat, done: true, doneAt: t0 - 10 * kDay, amount: 99900, txn: 'tx-bill'),
-    ]);
-    app.s.events = [
-      Event(id: 'ev-linked', title: 'Linked old', cat: cat, start: t0 - 10 * kDay, end: t0 - 10 * kDay + kHour, task: 'linked-old'),
-    ];
+      app.s.tasks.addAll([
+        Task(id: 'old-1', title: 'Old done', cat: cat, done: true, doneAt: t0 - 7 * kDay - 1),
+        Task(id: 'bound', title: 'Exact 7d', cat: cat, done: true, doneAt: t0 - 7 * kDay),
+        Task(id: 'recent', title: 'Recent 6d', cat: cat, done: true, doneAt: t0 - 6 * kDay),
+        Task(id: 'undone', title: 'Still open', cat: cat, doneAt: t0 - 30 * kDay),
+        Task(id: 'rep-master', title: 'Daily habit', cat: cat, done: true, doneAt: t0 - 30 * kDay, repeat: 'daily'),
+        Task(id: 'linked-old', title: 'Linked old', cat: cat, done: true, doneAt: t0 - 10 * kDay),
+        Task(
+          id: 'bill-old',
+          title: 'Internet',
+          cat: cat,
+          done: true,
+          doneAt: t0 - 10 * kDay,
+          amount: 99900,
+          txn: 'tx-bill',
+        ),
+      ]);
+      app.s.events = [
+        Event(
+          id: 'ev-linked',
+          title: 'Linked old',
+          cat: cat,
+          start: t0 - 10 * kDay,
+          end: t0 - 10 * kDay + kHour,
+          task: 'linked-old',
+        ),
+      ];
 
-    app.resumed();
-    expect(app.toast?.text, 'Cleared 3 old completed tasks');
-    expect(app.s.tasks.map((t) => t.id).toSet(), {'bound', 'recent', 'undone', 'rep-master'});
-    expect(app.s.events.single.id, 'ev-linked');
-    expect(app.s.events.single.task, isNull, reason: 'linked event stays, unlinked like clearCompleted');
-    expect(app.s.money.txns.single.id, 'tx-bill', reason: 'bill spend remains');
+      app.resumed();
+      expect(app.toast?.text, 'Cleared 3 old completed tasks');
+      expect(app.s.tasks.map((t) => t.id).toSet(), {'bound', 'recent', 'undone', 'rep-master'});
+      expect(app.s.events.single.id, 'ev-linked');
+      expect(app.s.events.single.task, isNull, reason: 'linked event stays, unlinked like clearCompleted');
+      expect(app.s.money.txns.single.id, 'tx-bill', reason: 'bill spend remains');
 
-    // Second resume removes nothing and shows no toast.
-    app.toast = null;
-    app.resumed();
-    expect(app.toast, isNull);
+      // Second resume removes nothing and shows no toast.
+      app.toast = null;
+      app.resumed();
+      expect(app.toast, isNull);
 
-    // Also verify auto-clear runs on app start (load).
-    await tester.runAsync(() async {
-      final dir = await AppPlatform.docsDir();
-      final f = File('${dir.path}/subway3.json');
-      final prev = f.existsSync() ? await f.readAsString() : null;
-      try {
-        final startData = AppData()
-          ..tasks = [
-            Task(id: 's-old', title: 'Start old', cat: cat, done: true, doneAt: t0 - 2 * kDay),
-            Task(id: 's-keep', title: 'Start new', cat: cat, done: true, doneAt: t0 - 12 * kHour),
-          ]
-          ..settings.extra['taskAutoClearDays'] = 1;
-        await f.writeAsString(jsonEncode(startData.toJson()));
+      // Also verify auto-clear runs on app start (load).
+      await tester.runAsync(() async {
+        final dir = await AppPlatform.docsDir();
+        final f = File('${dir.path}/subway3.json');
+        final prev = f.existsSync() ? await f.readAsString() : null;
+        try {
+          final startData = AppData()
+            ..tasks = [
+              Task(id: 's-old', title: 'Start old', cat: cat, done: true, doneAt: t0 - 2 * kDay),
+              Task(id: 's-keep', title: 'Start new', cat: cat, done: true, doneAt: t0 - 12 * kHour),
+            ]
+            ..settings.extra['taskAutoClearDays'] = 1;
+          await f.writeAsString(jsonEncode(startData.toJson()));
 
-        final started = AppState(_FakeAlerts(), GoogleAuth());
-        await started.load();
-        expect(started.toast?.text, 'Cleared 1 old completed task');
-        expect(started.s.tasks.map((t) => t.id).toList(), ['s-keep']);
-        started.dispose();
-      } finally {
-        if (prev != null) {
-          await f.writeAsString(prev);
-        } else if (f.existsSync()) {
-          await f.delete();
+          final started = AppState(_FakeAlerts(), GoogleAuth());
+          await started.load();
+          expect(started.toast?.text, 'Cleared 1 old completed task');
+          expect(started.s.tasks.map((t) => t.id).toList(), ['s-keep']);
+          started.dispose();
+        } finally {
+          if (prev != null) {
+            await f.writeAsString(prev);
+          } else if (f.existsSync()) {
+            await f.delete();
+          }
         }
-      }
-    });
+      });
 
-    await settle(tester, app);
-  });
+      await settle(tester, app);
+    },
+  );
 
   testWidgets('Today visibility toggles completed tasks on Today', (tester) async {
     await tester.binding.setSurfaceSize(const Size(420, 1200));
@@ -327,10 +378,14 @@ void main() {
       Task(id: 'done1', title: 'Finished item', cat: cat, due: day, done: true, doneAt: t0 - kHour),
     ]);
 
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: TodayView())),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(
+          home: Scaffold(backgroundColor: Colors.black, body: TodayView()),
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 2));
 
     expect(find.text('Open item'), findsOneWidget);
@@ -353,10 +408,14 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final app = fresh();
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: PalScope(pal: Pal.dark, child: TasksSettingsPage())),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(
+          home: PalScope(pal: Pal.dark, child: TasksSettingsPage()),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Default reminder'), findsOneWidget);
@@ -395,16 +454,18 @@ void main() {
 
     // Verify 1.5x text scale in light theme has no overflow.
     await tester.binding.setSurfaceSize(const Size(360, 800));
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        builder: (context, w) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-          child: PalScope(pal: Pal.lightPal, child: w!),
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          builder: (context, w) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: PalScope(pal: Pal.lightPal, child: w!),
+          ),
+          home: const TasksSettingsPage(),
         ),
-        home: const TasksSettingsPage(),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     await settle(tester, app);

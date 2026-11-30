@@ -33,7 +33,11 @@ class Alerts {
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_notification'),
-          iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
         ),
       );
       _ready = true;
@@ -81,7 +85,10 @@ class Alerts {
         playSound: raw != null || ch == 'money',
         sound: raw == null ? null : RawResourceAndroidNotificationSound(raw),
       ),
-      iOS: DarwinNotificationDetails(presentSound: sound, sound: sound ? (a.boarding ? 'chime_boarding.wav' : 'chime_departing.wav') : null),
+      iOS: DarwinNotificationDetails(
+        presentSound: sound,
+        sound: sound ? (a.boarding ? 'chime_boarding.wav' : 'chime_departing.wav') : null,
+      ),
     );
   }
 
@@ -95,7 +102,11 @@ class Alerts {
     if (!_ready) return;
     try {
       final exact = await _android?.canScheduleExactNotifications() ?? true;
-      final sig = [sound, exact, for (final a in alerts) '${a.at}|${a.kind}|${a.boarding}|${a.title}|${a.body}'].join('\n');
+      final sig = [
+        sound,
+        exact,
+        for (final a in alerts) '${a.at}|${a.kind}|${a.boarding}|${a.title}|${a.body}',
+      ].join('\n');
       if (sig == _scheduled) return;
       _scheduled = null;
       await _plugin.cancelAllPendingNotifications();
@@ -109,7 +120,9 @@ class Alerts {
           id: id++,
           scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, a.at),
           notificationDetails: _details(a, sound: sound),
-          androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: exact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
           title: a.title,
           body: a.body,
         );
@@ -125,7 +138,12 @@ class Alerts {
     await _starting;
     if (!_ready) return;
     try {
-      await _plugin.show(id: id, title: title, body: body, notificationDetails: _details(Alert(0, title, body, kind: 'money'), sound: true));
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: _details(Alert(0, title, body, kind: 'money'), sound: true),
+      );
     } on Exception catch (e) {
       debugPrint('notify failed: $e');
     }

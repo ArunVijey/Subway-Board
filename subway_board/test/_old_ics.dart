@@ -113,7 +113,9 @@ List<int> expand(String rs, IcsDate ds, int durMs, Window win) {
   final r = <String, String>{};
   for (final x in rs.split(';')) {
     final kv = x.split('=');
-    if (kv.length >= 2 && kv[0].trim().isNotEmpty && kv[1].trim().isNotEmpty) r[kv[0].trim().toUpperCase()] = kv[1].trim();
+    if (kv.length >= 2 && kv[0].trim().isNotEmpty && kv[1].trim().isNotEmpty) {
+      r[kv[0].trim().toUpperCase()] = kv[1].trim();
+    }
   }
   if (!const ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].contains(r['FREQ'])) return [toReal(ds.w, ds.tz, ds.allDay)];
   final iv = (int.tryParse(r['INTERVAL'] ?? '') ?? 1).clamp(1, 1 << 30);
@@ -129,8 +131,16 @@ List<int> expand(String rs, IcsDate ds, int durMs, Window win) {
       .whereType<RegExpMatch>()
       .map((m) => _ByDay(int.parse(m[1] ?? '0'), _wdn[m[2]!.toUpperCase()]!))
       .toList();
-  final byMD = (r['BYMONTHDAY'] ?? '').split(',').map((s) => int.tryParse(s.trim()) ?? 0).where((n) => n != 0 && n.abs() <= 31).toList();
-  final byM = (r['BYMONTH'] ?? '').split(',').map((s) => int.tryParse(s.trim()) ?? 0).where((n) => n >= 1 && n <= 12).toList();
+  final byMD = (r['BYMONTHDAY'] ?? '')
+      .split(',')
+      .map((s) => int.tryParse(s.trim()) ?? 0)
+      .where((n) => n != 0 && n.abs() <= 31)
+      .toList();
+  final byM = (r['BYMONTH'] ?? '')
+      .split(',')
+      .map((s) => int.tryParse(s.trim()) ?? 0)
+      .where((n) => n >= 1 && n <= 12)
+      .toList();
 
   final s0 = naive(ds.w);
   final sd = DateTime.fromMillisecondsSinceEpoch(s0, isUtc: true);
@@ -216,7 +226,9 @@ List<int> expand(String rs, IcsDate ds, int durMs, Window win) {
       for (var k = 0; k < 400; k++) {
         final y = sd.year + k * iv;
         for (final m in ms) {
-          final days = (byMD.isNotEmpty || byDay.isNotEmpty) ? mDays(y, m) : (sd.day <= _dim(y, m) ? [sd.day] : <int>[]);
+          final days = (byMD.isNotEmpty || byDay.isNotEmpty)
+              ? mDays(y, m)
+              : (sd.day <= _dim(y, m) ? [sd.day] : <int>[]);
           for (final d in days) {
             if (!emit(_utc(y, m, d) + tod)) break yr;
           }
@@ -247,9 +259,29 @@ class IcsItem {
     this.calId,
   });
 
-  IcsItem withKey(String k) => IcsItem(key: k, title: title, loc: loc, notes: notes, link: link, start: start, end: end, allDay: allDay, gid: gid, calId: calId);
+  IcsItem withKey(String k) => IcsItem(
+    key: k,
+    title: title,
+    loc: loc,
+    notes: notes,
+    link: link,
+    start: start,
+    end: end,
+    allDay: allDay,
+    gid: gid,
+    calId: calId,
+  );
 
-  Map<String, dynamic> toJson() => {'key': key, 'title': title, 'loc': loc, 'notes': notes, 'link': link, 'start': start, 'end': end, 'allDay': allDay};
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'title': title,
+    'loc': loc,
+    'notes': notes,
+    'link': link,
+    'start': start,
+    'end': end,
+    'allDay': allDay,
+  };
 }
 
 class _VEvent {
@@ -327,16 +359,24 @@ List<IcsItem> parseIcs(String text) {
       span = de != null
           ? ((naive(de.w) - naive(ds.w)) / kDay).round().clamp(1, 1 << 30)
           : du != null
-              ? (du / kDay).round().clamp(1, 1 << 30)
-              : 1;
+          ? (du / kDay).round().clamp(1, 1 << 30)
+          : 1;
       dur = span * kDay;
     } else if (de != null) {
       dur = (toReal(de.w, de.tz, de.allDay) - st).clamp(0, 1 << 52);
     } else if (du != null) {
       dur = du.clamp(0, 1 << 52);
     }
-    IcsItem make(int s, String key) =>
-        IcsItem(key: key, title: title, loc: loc, notes: notes, link: link, start: s, end: ds.allDay ? addDays(s, span) : s + dur, allDay: ds.allDay);
+    IcsItem make(int s, String key) => IcsItem(
+      key: key,
+      title: title,
+      loc: loc,
+      notes: notes,
+      link: link,
+      start: s,
+      end: ds.allDay ? addDays(s, span) : s + dur,
+      allDay: ds.allDay,
+    );
 
     final ridProp = p.get('RECURRENCE-ID');
     final rule = p.val('RRULE');
@@ -386,7 +426,10 @@ String _dateOnly(int ms) => dstr(ms).replaceAll('-', '');
 // ---------- export ----------
 
 String exportIcs(AppData s) {
-  String e(String v) => v.replaceAll('\\', '\\\\').replaceAll(RegExp(r'\r?\n'), '\\n').replaceAllMapped(RegExp(r'([,;])'), (m) => '\\${m[1]}');
+  String e(String v) => v
+      .replaceAll('\\', '\\\\')
+      .replaceAll(RegExp(r'\r?\n'), '\\n')
+      .replaceAllMapped(RegExp(r'([,;])'), (m) => '\\${m[1]}');
   String fold(String l) {
     final p = <String>[];
     while (l.length > 73) {
@@ -400,17 +443,25 @@ String exportIcs(AppData s) {
   final out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SubwayBoard//EN'];
   final stamp = _utcStamp(nowMs());
   for (final ev in s.events) {
-    out.addAll(['BEGIN:VEVENT', 'UID:${(ev.key ?? ev.id).replaceAll(RegExp(r'[\r\n]'), '')}@subwayboard', 'DTSTAMP:$stamp']);
-    out.addAll(ev.allDay
-        ? ['DTSTART;VALUE=DATE:${_dateOnly(ev.start)}', 'DTEND;VALUE=DATE:${_dateOnly(ev.end)}']
-        : ['DTSTART:${_utcStamp(ev.start)}', 'DTEND:${_utcStamp(ev.end)}']);
+    out.addAll([
+      'BEGIN:VEVENT',
+      'UID:${(ev.key ?? ev.id).replaceAll(RegExp(r'[\r\n]'), '')}@subwayboard',
+      'DTSTAMP:$stamp',
+    ]);
+    out.addAll(
+      ev.allDay
+          ? ['DTSTART;VALUE=DATE:${_dateOnly(ev.start)}', 'DTEND;VALUE=DATE:${_dateOnly(ev.end)}']
+          : ['DTSTART:${_utcStamp(ev.start)}', 'DTEND:${_utcStamp(ev.end)}'],
+    );
     if (ev.repeat != null) {
       out.add('RRULE:${ruleFor(ev, forExport: true)}');
       final ex = ev.exdates;
       if (ex != null && ex.isNotEmpty) {
-        out.add(ev.allDay
-            ? 'EXDATE;VALUE=DATE:${ex.map((k) => _dateOnly(k * kMin)).join(',')}'
-            : 'EXDATE:${ex.map((k) => _utcStamp(k * kMin)).join(',')}');
+        out.add(
+          ev.allDay
+              ? 'EXDATE;VALUE=DATE:${ex.map((k) => _dateOnly(k * kMin)).join(',')}'
+              : 'EXDATE:${ex.map((k) => _utcStamp(k * kMin)).join(',')}',
+        );
       }
     }
     out.add('SUMMARY:${e(ev.title)}');

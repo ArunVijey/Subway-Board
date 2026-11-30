@@ -15,6 +15,7 @@ class SettingsScaffold extends StatelessWidget {
   final List<Widget> children;
   final Widget? bottomBar;
   final String? heroId;
+
   /// The hub closes Settings (✕); sub-pages go back one level (‹).
   final bool hub;
   const SettingsScaffold({
@@ -31,37 +32,44 @@ class SettingsScaffold extends StatelessWidget {
     final pal = Pal.of(context);
     final pad = MediaQuery.paddingOf(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final body = HeadWash(child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
-              child: PageHead(
-                title: title,
-                titleHeroTag: heroId == null ? null : 'settings-title-$heroId',
-                trailing: hub
-                    ? const CloseCircleBtn()
-                    : CircleBtn(
-                        label: 'Back',
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(Icons.arrow_back_rounded, size: 20, color: pal.text),
-                      ),
+    final body = HeadWash(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
+                child: PageHead(
+                  title: title,
+                  titleHeroTag: heroId == null ? null : 'settings-title-$heroId',
+                  trailing: hub
+                      ? const CloseCircleBtn()
+                      : CircleBtn(
+                          label: 'Back',
+                          onTap: () => Navigator.pop(context),
+                          child: Icon(Icons.arrow_back_rounded, size: 20, color: pal.text),
+                        ),
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(18, 4, 18, (bottomBar == null ? 28 : 16) + (bottomBar == null ? pad.bottom : 0)),
-                children: children,
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    4,
+                    18,
+                    (bottomBar == null ? 28 : 16) + (bottomBar == null ? pad.bottom : 0),
+                  ),
+                  children: children,
+                ),
               ),
-            ),
-            ?bottomBar,
-          ],
+              ?bottomBar,
+            ],
+          ),
         ),
       ),
-    ));
+    );
     return Scaffold(
       backgroundColor: heroId == null || reduce ? pal.bg : Colors.transparent,
       body: heroId == null
@@ -81,7 +89,8 @@ class SettingsScaffold extends StatelessWidget {
                         animation: anim,
                         builder: (_, _) {
                           final t = Curves.easeOutCubic.transform(anim.value);
-                          final shuttleOpacity = 1.0 - const Interval(0.35, 0.75, curve: Curves.easeOut).transform(anim.value);
+                          final shuttleOpacity =
+                              1.0 - const Interval(0.35, 0.75, curve: Curves.easeOut).transform(anim.value);
                           return Opacity(
                             opacity: shuttleOpacity,
                             child: DecoratedBox(
@@ -134,8 +143,10 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
         return FadeTransition(opacity: fade, child: child);
       }
       return SlideTransition(
-        position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-            .animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
         child: child,
       );
     },
@@ -148,13 +159,7 @@ class SettingsGroup extends StatelessWidget {
   final String? footer;
   final List<Widget> children;
   final bool first;
-  const SettingsGroup({
-    super.key,
-    this.title,
-    this.footer,
-    required this.children,
-    this.first = false,
-  });
+  const SettingsGroup({super.key, this.title, this.footer, required this.children, this.first = false});
 
   @override
   Widget build(BuildContext context) {
@@ -230,18 +235,29 @@ class SettingsSwitchRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                      ),
                       if (subtitle != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: AnimatedSwitcher(
                             duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                            layoutBuilder: (cur, prev) =>
+                                Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
                             transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                             child: Text(
                               subtitle!,
                               key: ValueKey(subtitle),
-                              style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder),
+                              style: inter(
+                                12.5,
+                                FontWeight.w500,
+                                height: 1.35,
+                                color: enabled ? pal.label : pal.placeholder,
+                              ),
                             ),
                           ),
                         ),
@@ -300,18 +316,29 @@ class SettingsValueRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                        ),
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: AnimatedSwitcher(
                               duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                              layoutBuilder: (cur, prev) =>
+                                  Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
                               transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                               child: Text(
                                 subtitle!,
                                 key: ValueKey(subtitle),
-                                style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder),
+                                style: inter(
+                                  12.5,
+                                  FontWeight.w500,
+                                  height: 1.35,
+                                  color: enabled ? pal.label : pal.placeholder,
+                                ),
                               ),
                             ),
                           ),
@@ -324,14 +351,12 @@ class SettingsValueRow extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (valueLeading != null) ...[
-                          valueLeading!,
-                          const SizedBox(width: 7),
-                        ],
+                        if (valueLeading != null) ...[valueLeading!, const SizedBox(width: 7)],
                         Flexible(
                           child: AnimatedSwitcher(
                             duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
+                            layoutBuilder: (cur, prev) =>
+                                Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
                             transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                             child: Text(
                               value,
@@ -364,13 +389,7 @@ class SettingsLinkRow extends StatelessWidget {
   final String? subtitle;
   final String? trailing;
   final VoidCallback onTap;
-  const SettingsLinkRow({
-    super.key,
-    required this.label,
-    this.subtitle,
-    this.trailing,
-    required this.onTap,
-  });
+  const SettingsLinkRow({super.key, required this.label, this.subtitle, this.trailing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -393,7 +412,12 @@ class SettingsLinkRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: inter(16, FontWeight.w500, color: pal.rowLabel),
+                        ),
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -408,7 +432,8 @@ class SettingsLinkRow extends StatelessWidget {
                       constraints: BoxConstraints(maxWidth: box.maxWidth * .42),
                       child: AnimatedSwitcher(
                         duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
+                        layoutBuilder: (cur, prev) =>
+                            Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
                         transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                         child: Text(
                           trailing!,
@@ -471,7 +496,12 @@ class SettingsActionRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg)),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg),
+                      ),
                       if (subtitle != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -497,11 +527,7 @@ class SettingsActionRow extends StatelessWidget {
 class SettingsInlineRow extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
-  const SettingsInlineRow({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-  });
+  const SettingsInlineRow({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
 
   @override
   Widget build(BuildContext context) => Padding(padding: padding, child: child);
@@ -523,10 +549,7 @@ class NotificationsOffBanner extends StatelessWidget {
           Icon(Icons.notifications_off_outlined, size: 20, color: pal.infoFg),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              'Notifications are off',
-              style: inter(14, FontWeight.w600, color: pal.infoFg),
-            ),
+            child: Text('Notifications are off', style: inter(14, FontWeight.w600, color: pal.infoFg)),
           ),
           const SizedBox(width: 8),
           Pressable(

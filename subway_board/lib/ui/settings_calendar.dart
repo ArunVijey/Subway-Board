@@ -73,7 +73,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     var removeOld = false;
     final n = app.pendingModeSwitchCount(mode);
     if (n > 0) {
-      removeOld = await ask<bool>(
+      removeOld =
+          await ask<bool>(
             context,
             'Switch sync method?',
             'Remove the $n events from your previous sync? They stay in Google Calendar.',
@@ -202,21 +203,15 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
       status = status == null ? c : '$c · $status';
     }
 
-    const modes = [
-      ('none', 'This device only'),
-      ('ical', 'iCal links (read-only)'),
-      ('api', 'Google Calendar'),
-    ];
+    const modes = [('none', 'This device only'), ('ical', 'iCal links (read-only)'), ('api', 'Google Calendar')];
     final syncDirty = _syncDirty;
     final showSyncBar = syncDirty || mode != 'none' || _syncDone;
     final syncCanTap = !app.syncing && !_syncDone && (syncDirty || mode != 'none');
     final syncBtnLabel = app.syncing
         ? 'SYNCING…'
         : _syncDone
-            ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
-            : (syncDirty
-                ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW')
-                : 'SYNC NOW');
+        ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
+        : (syncDirty ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW') : 'SYNC NOW');
     final reduce = MediaQuery.disableAnimationsOf(context);
 
     return SettingsScaffold(
@@ -249,7 +244,11 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
                 chevron: true,
                 onTap: () {
                   app.restoreHidden();
-                  app.showToast(st.mode == 'none' ? 'Hidden events return when you import again' : 'Hidden events return on next sync');
+                  app.showToast(
+                    st.mode == 'none'
+                        ? 'Hidden events return when you import again'
+                        : 'Hidden events return on next sync',
+                  );
                 },
               ),
           ],
@@ -300,7 +299,12 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
                   children: [
                     Text('ICAL LINKS, ONE PER LINE', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
                     const SizedBox(height: 8),
-                    SheetField(controller: _feeds, hint: 'https://calendar.google.com/calendar/ical/…/basic.ics', maxLines: 5, keyboard: TextInputType.url),
+                    SheetField(
+                      controller: _feeds,
+                      hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+                      maxLines: 5,
+                      keyboard: TextInputType.url,
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
@@ -343,12 +347,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
                 chevron: true,
                 onTap: _connecting ? null : _connect,
               ),
-              if (app.gConnected)
-                SettingsActionRow(
-                  label: 'Disconnect',
-                  destructive: true,
-                  onTap: _disconnect,
-                ),
+              if (app.gConnected) SettingsActionRow(label: 'Disconnect', destructive: true, onTap: _disconnect),
               if (st.calendars.isNotEmpty)
                 SettingsInlineRow(
                   child: Column(
@@ -358,7 +357,9 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
                       const SizedBox(height: 6),
                       for (final c in st.calendars)
                         InkWell(
-                          onTap: tapped(c.id == st.defaultCalId ? null : () => app.setCalendarEnabled(c.id, !c.enabled)),
+                          onTap: tapped(
+                            c.id == st.defaultCalId ? null : () => app.setCalendarEnabled(c.id, !c.enabled),
+                          ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 44),
                             child: Padding(
@@ -366,12 +367,16 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    c.enabled || c.id == st.defaultCalId ? Icons.check_box : Icons.check_box_outline_blank,
+                                    c.enabled || c.id == st.defaultCalId
+                                        ? Icons.check_box
+                                        : Icons.check_box_outline_blank,
                                     size: 22,
                                     color: c.id == st.defaultCalId ? pal.placeholder : pal.accentInk,
                                   ),
                                   const SizedBox(width: 10),
-                                  Expanded(child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink))),
+                                  Expanded(
+                                    child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink)),
+                                  ),
                                 ],
                               ),
                             ),
@@ -592,28 +597,43 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final hint = inter(14, FontWeight.w500, height: 1.5, color: pal.label);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SheetHead('Import Google'),
-      Text('Copies your Google Calendar events onto the board once. Later changes in Google won’t show up here until you import again.', style: hint),
-      const SizedBox(height: 12),
-      Text(
-        '1. Open calendar.google.com on a computer\n'
-        '2. Settings → pick your calendar under “Settings for my calendars”\n'
-        '3. Integrate calendar → copy “Secret address in iCal format”\n'
-        '4. Paste it below',
-        style: hint,
-      ),
-      const SizedBox(height: 14),
-      SheetField(controller: _url, hint: 'https://calendar.google.com/calendar/ical/…/basic.ics', maxLines: 3, keyboard: TextInputType.url),
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          'Keep this address private: anyone with it can read the calendar. It is used once and not stored.',
-          style: inter(12, FontWeight.w500, height: 1.45, color: pal.label),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SheetHead('Import Google'),
+        Text(
+          'Copies your Google Calendar events onto the board once. Later changes in Google won’t show up here until you import again.',
+          style: hint,
         ),
-      ),
-      if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: inter(13, FontWeight.w600, color: pal.red))),
-      SheetBtn(_busy ? 'Importing…' : 'Import', kind: BtnKind.yellow, onTap: _busy ? null : _go),
-    ]);
+        const SizedBox(height: 12),
+        Text(
+          '1. Open calendar.google.com on a computer\n'
+          '2. Settings → pick your calendar under “Settings for my calendars”\n'
+          '3. Integrate calendar → copy “Secret address in iCal format”\n'
+          '4. Paste it below',
+          style: hint,
+        ),
+        const SizedBox(height: 14),
+        SheetField(
+          controller: _url,
+          hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+          maxLines: 3,
+          keyboard: TextInputType.url,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            'Keep this address private: anyone with it can read the calendar. It is used once and not stored.',
+            style: inter(12, FontWeight.w500, height: 1.45, color: pal.label),
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_error!, style: inter(13, FontWeight.w600, color: pal.red)),
+          ),
+        SheetBtn(_busy ? 'Importing…' : 'Import', kind: BtnKind.yellow, onTap: _busy ? null : _go),
+      ],
+    );
   }
 }

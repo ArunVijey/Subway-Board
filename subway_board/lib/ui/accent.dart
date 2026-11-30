@@ -56,7 +56,8 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
   late HSVColor _hsv = HSVColor.fromColor(app.accentPick ?? kDefaultAccent);
 
   // The live row's breathing, as on the board.
-  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
+  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
+    ..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -72,7 +73,10 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
     final h = HSLColor.fromColor(base);
     final hi = _picked.toARGB32() == kDefaultAccent.toARGB32()
         ? const Color(0xFFFFDC3D)
-        : h.withLightness((h.lightness + .11).clamp(0.0, .93)).withSaturation((h.saturation + .05).clamp(0.0, 1.0)).toColor();
+        : h
+              .withLightness((h.lightness + .11).clamp(0.0, .93))
+              .withSaturation((h.saturation + .05).clamp(0.0, 1.0))
+              .toColor();
     return (_picked.toARGB32() == kDefaultAccent.toARGB32() ? kDefaultAccent : base, hi);
   }
 
@@ -98,7 +102,8 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final (accent, hi) = _shown;
-    final lifted = readableAccent(_picked).toARGB32() != _picked.toARGB32() && _picked.toARGB32() != kDefaultAccent.toARGB32();
+    final lifted =
+        readableAccent(_picked).toARGB32() != _picked.toARGB32() && _picked.toARGB32() != kDefaultAccent.toARGB32();
     final current = app.accentPick;
 
     return Column(
@@ -128,10 +133,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                         width: 34,
                         height: 34,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(width: 2.5),
-                        ),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
                         child: Text('A', style: cond(17, FontWeight.w800, color: Colors.black)),
                       ),
                       const SizedBox(width: 12),
@@ -240,7 +242,9 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                                 color: _picked,
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 3.5),
-                                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2)),
+                                ],
                               ),
                             ),
                           ),
@@ -256,7 +260,9 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
-            lifted ? 'Lifted a little so black text stays readable on it.' : 'Drag around the wheel, or pick one below.',
+            lifted
+                ? 'Lifted a little so black text stays readable on it.'
+                : 'Drag around the wheel, or pick one below.',
             textAlign: TextAlign.center,
             style: inter(12.5, FontWeight.w500, color: pal.label),
           ),
@@ -291,7 +297,10 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                         decoration: BoxDecoration(
                           color: c,
                           shape: BoxShape.circle,
-                          border: Border.all(color: _picked.toARGB32() == c.toARGB32() ? pal.ink : Colors.transparent, width: 3),
+                          border: Border.all(
+                            color: _picked.toARGB32() == c.toARGB32() ? pal.ink : Colors.transparent,
+                            width: 3,
+                          ),
                         ),
                       ),
                     ),
@@ -301,7 +310,11 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
           ),
         ),
         const SizedBox(height: 12),
-        _AccentBtn(label: 'Use this colour', color: accent, onTap: () => _apply(_picked.toARGB32() == kDefaultAccent.toARGB32() ? null : _picked)),
+        _AccentBtn(
+          label: 'Use this colour',
+          color: accent,
+          onTap: () => _apply(_picked.toARGB32() == kDefaultAccent.toARGB32() ? null : _picked),
+        ),
         if (current != null) SheetBtn('Back to Subway yellow', onTap: () => _apply(null)),
       ],
     );
@@ -342,9 +355,16 @@ class _WheelPainter extends CustomPainter {
     canvas.drawCircle(
       c,
       r,
-      Paint()..shader = SweepGradient(colors: [for (var h = 0; h <= 360; h += 30) HSVColor.fromAHSV(1, h % 360 * 1.0, 1, 1).toColor()]).createShader(rect),
+      Paint()
+        ..shader = SweepGradient(
+          colors: [for (var h = 0; h <= 360; h += 30) HSVColor.fromAHSV(1, h % 360 * 1.0, 1, 1).toColor()],
+        ).createShader(rect),
     );
-    canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(colors: [Colors.white, Color(0x00FFFFFF)]).createShader(rect));
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()..shader = const RadialGradient(colors: [Colors.white, Color(0x00FFFFFF)]).createShader(rect),
+    );
     canvas.drawCircle(
       c,
       r,

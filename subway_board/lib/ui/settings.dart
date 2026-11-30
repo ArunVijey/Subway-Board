@@ -23,24 +23,31 @@ void openSettings(BuildContext context) {
   final pal = Pal.of(context);
   final hasOuterPal = Navigator.of(context).context.dependOnInheritedWidgetOfExactType<PalScope>() != null;
   final reduce = MediaQuery.disableAnimationsOf(context);
-  Navigator.of(context).push(PageRouteBuilder<void>(
-    transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
-    reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 320),
-    pageBuilder: (ctx, _, _) {
-      if (hasOuterPal) return const SettingsPage();
-      final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
-      return PalScope(pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx), child: const SettingsPage());
-    },
-    // Slides up like an iOS sheet on a no-bounce spring; leaves on an ease-in.
-    transitionsBuilder: (ctx, anim, _, child) {
-      if (MediaQuery.disableAnimationsOf(ctx)) return FadeTransition(opacity: anim, child: child);
-      return SlideTransition(
-        position: Tween(begin: const Offset(0, 1), end: Offset.zero)
-            .animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
-        child: child,
-      );
-    },
-  ));
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
+      reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 320),
+      pageBuilder: (ctx, _, _) {
+        if (hasOuterPal) return const SettingsPage();
+        final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
+        return PalScope(
+          pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx),
+          child: const SettingsPage(),
+        );
+      },
+      // Slides up like an iOS sheet on a no-bounce spring; leaves on an ease-in.
+      transitionsBuilder: (ctx, anim, _, child) {
+        if (MediaQuery.disableAnimationsOf(ctx)) return FadeTransition(opacity: anim, child: child);
+        return SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
+          child: child,
+        );
+      },
+    ),
+  );
 }
 
 class SettingsPage extends StatefulWidget {
@@ -59,14 +66,18 @@ class _SettingsPageState extends State<SettingsPage> {
   String _calendarSummary(AppState app) {
     final st = app.s.settings;
     final sync = switch (st.mode) {
-      'api' => app.gConnected
-          ? (st.lastSyncError.isNotEmpty
-              ? 'Google · sync error'
-              : (st.lastSync > 0 ? 'Google · synced ${fmtT(st.lastSync, use24h: app.use24h)}' : 'Google · connected'))
-          : 'Google · not connected',
-      'ical' => st.lastSync > 0
-          ? 'iCal · synced ${fmtT(st.lastSync, use24h: app.use24h)}'
-          : 'iCal · ${st.feeds.length} link${st.feeds.length == 1 ? '' : 's'}',
+      'api' =>
+        app.gConnected
+            ? (st.lastSyncError.isNotEmpty
+                  ? 'Google · sync error'
+                  : (st.lastSync > 0
+                        ? 'Google · synced ${fmtT(st.lastSync, use24h: app.use24h)}'
+                        : 'Google · connected'))
+            : 'Google · not connected',
+      'ical' =>
+        st.lastSync > 0
+            ? 'iCal · synced ${fmtT(st.lastSync, use24h: app.use24h)}'
+            : 'iCal · ${st.feeds.length} link${st.feeds.length == 1 ? '' : 's'}',
       _ => 'This device only',
     };
     final lines = '${app.s.lines.length} line${app.s.lines.length == 1 ? '' : 's'}';
@@ -91,7 +102,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _backupSummary(AppState app) {
     final st = app.s.settings;
-    if (st.autoBackup && st.backupUri.isNotEmpty) return st.backupName.isNotEmpty ? 'Daily · ${st.backupName}' : 'Daily';
+    if (st.autoBackup && st.backupUri.isNotEmpty) {
+      return st.backupName.isNotEmpty ? 'Daily · ${st.backupName}' : 'Daily';
+    }
     return 'Off';
   }
 
@@ -199,7 +212,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Text('Subway Board', style: cond(18, FontWeight.w800, color: pal.ink)),
                       const SizedBox(height: 2),
-                      Text('Calendar, tasks and money on one departure board.', style: inter(12.5, FontWeight.w500, color: pal.label)),
+                      Text(
+                        'Calendar, tasks and money on one departure board.',
+                        style: inter(12.5, FontWeight.w500, color: pal.label),
+                      ),
                     ],
                   ),
                 ),
@@ -264,10 +280,7 @@ class _AreaCard extends StatelessWidget {
                       width: 42,
                       height: 42,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: pal.field,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(12)),
                       child: SvgIcon(icon, color: pal.accentInk),
                     ),
                     const SizedBox(width: 14),
@@ -282,7 +295,12 @@ class _AreaCard extends StatelessWidget {
                               tag: 'settings-title-$heroId',
                               child: Material(
                                 type: MaterialType.transparency,
-                                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(22, FontWeight.w800, color: pal.ink)),
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: cond(22, FontWeight.w800, color: pal.ink),
+                                ),
                               ),
                             ),
                           ),
@@ -291,7 +309,8 @@ class _AreaCard extends StatelessWidget {
                             duration: Duration(milliseconds: reduce ? 120 : 240),
                             switchInCurve: Motion.smooth,
                             switchOutCurve: Curves.easeOut,
-                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                            layoutBuilder: (cur, prev) =>
+                                Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
                             transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                             child: Text(
                               summary,

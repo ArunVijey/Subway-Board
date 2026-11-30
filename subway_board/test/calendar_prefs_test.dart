@@ -144,20 +144,23 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final app = fresh()
-        ..sel = '2026-11-25' // Wednesday
+        ..sel =
+            '2026-11-25' // Wednesday
         ..setWeekStart(DateTime.sunday)
         ..setTodayView('week');
 
       // Today WEEK view starts on Sun Nov 22 -> Nov 22 – 28.
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: const MaterialApp(
-          home: Scaffold(
-            backgroundColor: Colors.black,
-            body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: const MaterialApp(
+            home: Scaffold(
+              backgroundColor: Colors.black,
+              body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: TodayView()),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pump(const Duration(seconds: 1));
       expect(find.textContaining('NOV 22 – 28'), findsOneWidget);
       expect(find.text('SUN'), findsOneWidget);
@@ -166,15 +169,17 @@ void main() {
       // Board WEEK view on Saturday start -> Sat Nov 21 – 27.
       app.setWeekStart(DateTime.saturday);
       app.setBoardView('week');
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: const MaterialApp(
-          home: Scaffold(
-            backgroundColor: Colors.black,
-            body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: BoardView()),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: const MaterialApp(
+            home: Scaffold(
+              backgroundColor: Colors.black,
+              body: Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: BoardView()),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pump(const Duration(seconds: 1));
       expect(find.textContaining('NOV 21 – 27'), findsOneWidget);
       expect(find.text('SAT'), findsOneWidget);
@@ -188,17 +193,21 @@ void main() {
 
       // pickDate dialog respects weekStart (Saturday -> first weekday header in calendar is 'S').
       late BuildContext ctx;
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          home: Scaffold(
-            body: Builder(builder: (c) {
-              ctx = c;
-              return const SizedBox.expand();
-            }),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (c) {
+                  ctx = c;
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
           ),
         ),
-      ));
+      );
       unawaited(pickDate(ctx, DateTime(2026, 11, 25)));
       await tester.pumpAndSettle();
       // In Saturday-first CalendarDatePicker, Nov 1 2026 (Sunday) is column 1 (second column), Nov 2 (Monday) is column 2.
@@ -268,20 +277,24 @@ void main() {
         ..setDefaultEventLine('E');
 
       late BuildContext ctx;
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          home: PalScope(
-            pal: Pal.dark,
-            child: Scaffold(
-              body: Builder(builder: (c) {
-                ctx = c;
-                return const SizedBox.expand();
-              }),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            home: PalScope(
+              pal: Pal.dark,
+              child: Scaffold(
+                body: Builder(
+                  builder: (c) {
+                    ctx = c;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
             ),
           ),
         ),
-      ));
+      );
 
       unawaited(openQuickAdd(ctx, mode: QMode.event));
       await tester.pumpAndSettle();
@@ -297,15 +310,17 @@ void main() {
 
       // EventForm also uses default length and default line for a new event.
       app.openForm(null);
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: const MaterialApp(
-          home: PalScope(
-            pal: Pal.dark,
-            child: Scaffold(body: EventForm()),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: const MaterialApp(
+            home: PalScope(
+              pal: Pal.dark,
+              child: Scaffold(body: EventForm()),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       expect(find.text('1 hr'), findsOneWidget);
       expect(find.text('Health'), findsOneWidget);
@@ -318,16 +333,18 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final app = fresh();
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          builder: (context, w) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: PalScope(pal: Pal.lightPal, child: w!),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            builder: (context, w) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: PalScope(pal: Pal.lightPal, child: w!),
+            ),
+            home: const CalendarSettingsPage(),
           ),
-          home: const CalendarSettingsPage(),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Week starts on'), findsOneWidget);

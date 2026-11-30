@@ -37,7 +37,11 @@ void main() {
 
     test('income minus spending, like the screenshot: +1,000 − 1,020 = −20', () {
       final day = [
-        spend(1000), spend(39000), spend(55000), spend(5000), spend(2000),
+        spend(1000),
+        spend(39000),
+        spend(55000),
+        spend(5000),
+        spend(2000),
         Txn(id: 'i', title: 'Dharanya', cat: m.fallbackIncome, at: at, amount: 100000, income: true),
       ];
       expect(dayNet(day, m), (net: -2000, any: true));
@@ -45,7 +49,10 @@ void main() {
     });
 
     test('more in than out is plus', () {
-      final day = [spend(8600), Txn(id: 'i', title: 'Refund', cat: m.fallbackIncome, at: at, amount: 14200, income: true)];
+      final day = [
+        spend(8600),
+        Txn(id: 'i', title: 'Refund', cat: m.fallbackIncome, at: at, amount: 14200, income: true),
+      ];
       expect(dayNet(day, m).net, 5600);
       expect(fmtMoney(5600, '₹', sign: true), '+₹56');
     });
@@ -54,14 +61,32 @@ void main() {
       final day = [
         spend(10000),
         Txn(id: 'r', title: 'Return', cat: 'dining', at: at, amount: 4000, type: 'refund'),
-        Txn(id: 't', title: 'Card bill', cat: m.fallbackCat, at: at, amount: 900000, type: 'transfer', acct: 'cash', to: 'slice'),
+        Txn(
+          id: 't',
+          title: 'Card bill',
+          cat: m.fallbackCat,
+          at: at,
+          amount: 900000,
+          type: 'transfer',
+          acct: 'cash',
+          to: 'slice',
+        ),
         spend(50000)..excluded = true,
       ];
       expect(dayNet(day, m).net, -6000);
     });
 
     test('a day of only transfers shows nothing; an even day shows ₹0', () {
-      final move = Txn(id: 't', title: 'x', cat: m.fallbackCat, at: at, amount: 500, type: 'transfer', acct: 'cash', to: 'slice');
+      final move = Txn(
+        id: 't',
+        title: 'x',
+        cat: m.fallbackCat,
+        at: at,
+        amount: 500,
+        type: 'transfer',
+        acct: 'cash',
+        to: 'slice',
+      );
       expect(dayNet([move], m).any, isFalse);
       final even = [spend(500), Txn(id: 'i', title: 'x', cat: m.fallbackIncome, at: at, amount: 500, income: true)];
       expect(dayNet(even, m), (net: 0, any: true));
@@ -71,13 +96,21 @@ void main() {
   Future<BuildContext> host(WidgetTester tester, AppState app) async {
     await tester.binding.setSurfaceSize(const Size(412, 1800));
     late BuildContext ctx;
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(home: Scaffold(body: Builder(builder: (c) {
-        ctx = c;
-        return const SizedBox.expand();
-      }))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (c) {
+                ctx = c;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
     return ctx;
   }
 
@@ -145,7 +178,17 @@ void main() {
   testWidgets('a title logged as income before comes up as income', (tester) async {
     final app = fresh();
     final m = app.s.money;
-    m.txns.add(Txn(id: 'd1', title: 'Dharanya', cat: m.fallbackIncome, at: nowMs() - kDay, amount: 100000, income: true, acct: 'cash'));
+    m.txns.add(
+      Txn(
+        id: 'd1',
+        title: 'Dharanya',
+        cat: m.fallbackIncome,
+        at: nowMs() - kDay,
+        amount: 100000,
+        income: true,
+        acct: 'cash',
+      ),
+    );
     final ctx = await host(tester, app);
     unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();

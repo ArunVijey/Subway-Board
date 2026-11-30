@@ -62,14 +62,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final app = context.read<AppState>();
     if (state == AppLifecycleState.resumed) {
       app.resumed();
-    } else if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       app.paused();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final (tab, instantTab, formSeq) = context.select<AppState, (String, bool, int)>((a) => (a.tab, a.instantTab, a.formSeq));
+    final (tab, instantTab, formSeq) = context.select<AppState, (String, bool, int)>(
+      (a) => (a.tab, a.instantTab, a.formSeq),
+    );
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
 
@@ -77,7 +81,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       'tasks' => const TasksView(),
       'money' => const MoneyView(),
       'today' => const TodayView(),
-      'add' => Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: EventForm(key: ValueKey(formSeq))),
+      'add' => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: EventForm(key: ValueKey(formSeq)),
+      ),
       _ => const BoardView(),
     };
     final reduce = mq.disableAnimations || instantTab;
@@ -91,39 +98,44 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       child: Scaffold(
         backgroundColor: pal.bg,
         bottomNavigationBar: keyboard ? null : const _Tabs(),
-        body: Stack(children: [
-          const Positioned.fill(child: HeadWash()),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Padding(
-                padding: EdgeInsets.only(top: 10 + mq.padding.top),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: _TopBar()),
-                  Expanded(
-                    // Tabs cross-fade with a slight rise and settle, like a UIKit tab switch.
-                    child: AnimatedSwitcher(
-                      duration: reduce ? Duration.zero : const Duration(milliseconds: 420),
-                      reverseDuration: reduce ? Duration.zero : const Duration(milliseconds: 160),
-                      switchInCurve: Motion.smooth,
-                      switchOutCurve: Curves.easeOut,
-                      layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
-                      transitionBuilder: (child, anim) => FadeTransition(
-                        opacity: anim.drive(CurveTween(curve: const Interval(0, .6))),
-                        child: SlideTransition(
-                          position: anim.drive(Tween(begin: const Offset(0, .025), end: Offset.zero)),
-                          child: ScaleTransition(scale: anim.drive(Tween(begin: .985, end: 1)), child: child),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: HeadWash()),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Padding(
+                  padding: EdgeInsets.only(top: 10 + mq.padding.top),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: _TopBar()),
+                      Expanded(
+                        // Tabs cross-fade with a slight rise and settle, like a UIKit tab switch.
+                        child: AnimatedSwitcher(
+                          duration: reduce ? Duration.zero : const Duration(milliseconds: 420),
+                          reverseDuration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+                          switchInCurve: Motion.smooth,
+                          switchOutCurve: Curves.easeOut,
+                          layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
+                          transitionBuilder: (child, anim) => FadeTransition(
+                            opacity: anim.drive(CurveTween(curve: const Interval(0, .6))),
+                            child: SlideTransition(
+                              position: anim.drive(Tween(begin: const Offset(0, .025), end: Offset.zero)),
+                              child: ScaleTransition(scale: anim.drive(Tween(begin: .985, end: 1)), child: child),
+                            ),
+                          ),
+                          child: KeyedSubtree(key: ValueKey(tab == 'add' ? 'add$formSeq' : tab), child: view),
                         ),
                       ),
-                      child: KeyedSubtree(key: ValueKey(tab == 'add' ? 'add$formSeq' : tab), child: view),
-                    ),
+                    ],
                   ),
-                ]),
+                ),
               ),
             ),
-          ),
-          const _Toast(),
-        ]),
+            const _Toast(),
+          ],
+        ),
       ),
     );
   }
@@ -142,76 +154,106 @@ class _TopBar extends StatelessWidget {
       final text = needsReconnect
           ? 'TAP TO RECONNECT GOOGLE'
           : hasSyncErr
-              ? 'SUBWAY BOARD · SYNC ⚠'
-              : isSample
-                  ? 'SAMPLE DAY'
-                  : app.activeCat != null
-                      ? 'LINE ${app.lineOf(app.activeCat!).label} · ${app.lineOf(app.activeCat!).name.toUpperCase()}'
-                      : 'SUBWAY BOARD';
+          ? 'SUBWAY BOARD · SYNC ⚠'
+          : isSample
+          ? 'SAMPLE DAY'
+          : app.activeCat != null
+          ? 'LINE ${app.lineOf(app.activeCat!).label} · ${app.lineOf(app.activeCat!).name.toUpperCase()}'
+          : 'SUBWAY BOARD';
       return (isSample, hasSyncErr, needsReconnect, text);
     });
     final app = context.read<AppState>();
     return Container(
       padding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.text, width: 2))),
-      child: Row(children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: tapped(reconnect
-                ? () async {
-                    try {
-                      await app.connectGoogle();
-                      app.showToast('Reconnected');
-                    } on Exception catch (e) {
-                      debugPrint('reconnect failed: $e');
-                      app.showToast('Could not reconnect to Google');
-                    }
-                  }
-                : syncError
-                ? () => openSettings(context)
-                : null),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(left, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(15, FontWeight.w800, ls: .08, color: pal.text)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: pal.text, width: 2)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: tapped(
+                reconnect
+                    ? () async {
+                        try {
+                          await app.connectGoogle();
+                          app.showToast('Reconnected');
+                        } on Exception catch (e) {
+                          debugPrint('reconnect failed: $e');
+                          app.showToast('Could not reconnect to Google');
+                        }
+                      }
+                    : syncError
+                    ? () => openSettings(context)
+                    : null,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  left,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond(15, FontWeight.w800, ls: .08, color: pal.text),
+                ),
+              ),
             ),
           ),
-        ),
-        Semantics(
-          button: true,
-          label: 'Search',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: tapped(() => openSearch(context)),
-            child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.search, size: 22, color: pal.text))),
-          ),
-        ),
-        if (sample)
           Semantics(
             button: true,
-            label: 'Clear sample day',
+            label: 'Search',
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: tapped(() async {
-                final ok = await ask<bool>(context, 'Clear the sample day?', 'Removes the example events so you start with your own.',
-                    const [AskBtn('Clear samples', true)]);
-                if (ok == true) app.clearSamples();
-              }),
-              child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close_rounded, size: 20, color: pal.text))),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Selector<AppState, (int, bool)>(
-              selector: (_, a) => (nowMs() ~/ kMin, a.use24h),
-              builder: (_, v, _) => RollingText(fmtT(nowMs(), use24h: v.$2).toUpperCase(),
-                  style: cond(12, FontWeight.w800, ls: .06, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                  animate: !MediaQuery.disableAnimationsOf(context)),
+              onTap: tapped(() => openSearch(context)),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(child: Icon(Icons.search, size: 22, color: pal.text)),
+              ),
             ),
           ),
-      ]),
+          if (sample)
+            Semantics(
+              button: true,
+              label: 'Clear sample day',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: tapped(() async {
+                  final ok = await ask<bool>(
+                    context,
+                    'Clear the sample day?',
+                    'Removes the example events so you start with your own.',
+                    const [AskBtn('Clear samples', true)],
+                  );
+                  if (ok == true) app.clearSamples();
+                }),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(child: Icon(Icons.close_rounded, size: 20, color: pal.text)),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Selector<AppState, (int, bool)>(
+                selector: (_, a) => (nowMs() ~/ kMin, a.use24h),
+                builder: (_, v, _) => RollingText(
+                  fmtT(nowMs(), use24h: v.$2).toUpperCase(),
+                  style: cond(
+                    12,
+                    FontWeight.w800,
+                    ls: .06,
+                    color: pal.text,
+                  ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  animate: !MediaQuery.disableAnimationsOf(context),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -226,10 +268,9 @@ class _Tabs extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final today = todayStr();
     // Open tasks due today or overdue, shown as a count on TASKS.
-    final (curTab, due) = context.select<AppState, (String, int)>((a) => (
-          a.tab,
-          a.s.tasks.where((t) => !t.done && t.due.isNotEmpty && t.due.compareTo(today) <= 0).length,
-        ));
+    final (curTab, due) = context.select<AppState, (String, int)>(
+      (a) => (a.tab, a.s.tasks.where((t) => !t.done && t.due.isNotEmpty && t.due.compareTo(today) <= 0).length),
+    );
     final app = context.read<AppState>();
     final idx = _slots.indexOf(curTab);
 
@@ -249,35 +290,53 @@ class _Tabs extends StatelessWidget {
               child: TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: on ? pal.accentInk : pal.tabIdle),
                 duration: const Duration(milliseconds: 250),
-                builder: (_, color, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-                  Stack(clipBehavior: Clip.none, children: [
-                    AnimatedScale(
-                      duration: Motion.bouncyDur,
-                      curve: Motion.bouncy,
-                      scale: on ? 1.08 : 1,
-                      child: SvgIcon(icon, size: 26, color: color),
-                    ),
-                    Positioned(
-                      right: -11,
-                      top: -5,
-                      child: AnimatedScale(
-                        duration: Motion.bouncyDur,
-                        curve: Motion.bouncy,
-                        scale: badge > 0 ? 1 : 0,
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 18),
-                          height: 18,
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(9), border: Border.all(color: pal.bg, width: 2)),
-                          child: Text(badge > 99 ? '99+' : '$badge', style: cond(11, FontWeight.w800, color: pal.onAccent, height: 1)),
+                builder: (_, color, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AnimatedScale(
+                          duration: Motion.bouncyDur,
+                          curve: Motion.bouncy,
+                          scale: on ? 1.08 : 1,
+                          child: SvgIcon(icon, size: 26, color: color),
                         ),
-                      ),
+                        Positioned(
+                          right: -11,
+                          top: -5,
+                          child: AnimatedScale(
+                            duration: Motion.bouncyDur,
+                            curve: Motion.bouncy,
+                            scale: badge > 0 ? 1 : 0,
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: 18),
+                              height: 18,
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: kYellow,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(color: pal.bg, width: 2),
+                              ),
+                              child: Text(
+                                badge > 99 ? '99+' : '$badge',
+                                style: cond(11, FontWeight.w800, color: pal.onAccent, height: 1),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ]),
-                  const SizedBox(height: 5),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(14, FontWeight.w800, ls: .08, color: color)),
-                ]),
+                    const SizedBox(height: 5),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cond(14, FontWeight.w800, ls: .08, color: color),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -301,7 +360,9 @@ class _Tabs extends StatelessWidget {
               decoration: BoxDecoration(
                 color: kYellow,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4))],
+                boxShadow: [
+                  BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4)),
+                ],
               ),
               child: Center(child: SvgIcon('plus', size: 28, color: pal.onAccent)),
             ),
@@ -311,39 +372,51 @@ class _Tabs extends StatelessWidget {
     );
 
     return Container(
-      decoration: BoxDecoration(color: pal.bg, border: Border(top: BorderSide(color: pal.tabBarBorder))),
+      decoration: BoxDecoration(
+        color: pal.bg,
+        border: Border(top: BorderSide(color: pal.tabBarBorder)),
+      ),
       padding: EdgeInsets.fromLTRB(0, 8, 0, 8 + bottom),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: Stack(clipBehavior: Clip.none, children: [
-            Row(children: [
-              tab('today', 'today', 'TODAY'),
-              tab('board', 'grid', 'BOARD'),
-              tab('tasks', 'tasks', 'TASKS', badge: due),
-              tab('money', 'money', 'MONEY'),
-              plus,
-            ]),
-            // The yellow bar glides to the active tab on a spring.
-            if (idx >= 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: -1,
-                child: AnimatedAlign(
-                  duration: Motion.snappyDur,
-                  curve: Motion.snappy,
-                  alignment: Alignment(-1 + 2 * idx / (_slots.length - 1), 0),
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / _slots.length,
-                    child: Center(
-                      child: Container(width: 28, height: 3, decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(2))),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Row(
+                children: [
+                  tab('today', 'today', 'TODAY'),
+                  tab('board', 'grid', 'BOARD'),
+                  tab('tasks', 'tasks', 'TASKS', badge: due),
+                  tab('money', 'money', 'MONEY'),
+                  plus,
+                ],
+              ),
+              // The yellow bar glides to the active tab on a spring.
+              if (idx >= 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: -1,
+                  child: AnimatedAlign(
+                    duration: Motion.snappyDur,
+                    curve: Motion.snappy,
+                    alignment: Alignment(-1 + 2 * idx / (_slots.length - 1), 0),
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / _slots.length,
+                      child: Center(
+                        child: Container(
+                          width: 28,
+                          height: 3,
+                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(2)),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -392,28 +465,36 @@ class _ToastState extends State<_Toast> {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [BoxShadow(color: pal.shadow, blurRadius: 30, offset: const Offset(0, 10))],
                       ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(child: Text(shown.text, style: inter(14, FontWeight.w700, color: pal.toastFg))),
-                        if (shown.action != null) ...[
-                          const SizedBox(width: 12),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: tapped(app.runToastAction),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                              child: Center(
-                                widthFactor: 1,
-                                heightFactor: 1,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                  decoration: BoxDecoration(color: pal.toastActionBg, borderRadius: BorderRadius.circular(8)),
-                                  child: Text(shown.action!.label, style: inter(12, FontWeight.w900, color: kYellow)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(shown.text, style: inter(14, FontWeight.w700, color: pal.toastFg)),
+                          ),
+                          if (shown.action != null) ...[
+                            const SizedBox(width: 12),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: tapped(app.runToastAction),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                child: Center(
+                                  widthFactor: 1,
+                                  heightFactor: 1,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                    decoration: BoxDecoration(
+                                      color: pal.toastActionBg,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(shown.action!.label, style: inter(12, FontWeight.w900, color: kYellow)),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ]),
+                      ),
                     ),
             ),
           ),

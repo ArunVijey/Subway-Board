@@ -150,10 +150,7 @@ void main() {
         DateTime(2026, 12).millisecondsSinceEpoch,
       );
       final jan27 = DateTime(2027).millisecondsSinceEpoch;
-      expect(
-        cycleMonth(DateTime(2026, 12, 25).millisecondsSinceEpoch, startDay: 25),
-        jan27,
-      );
+      expect(cycleMonth(DateTime(2026, 12, 25).millisecondsSinceEpoch, startDay: 25), jan27);
       final (from, to) = cycleRange(jan27, startDay: 25);
       expect(from, DateTime(2026, 12, 25).millisecondsSinceEpoch);
       expect(to, DateTime(2027, 1, 25).millisecondsSinceEpoch);
@@ -196,12 +193,33 @@ void main() {
 
       m.txns.addAll([
         // Oct cycle (25 Sep – 24 Oct): 500 spent on boundary 24 Oct -> 1500 rolls into Nov!
-        Txn(id: 'oct-end', title: 'Dinner', cat: 'food', at: DateTime(2026, 10, 24, 23, 59).millisecondsSinceEpoch, amount: 50000, acct: 'bank'),
+        Txn(
+          id: 'oct-end',
+          title: 'Dinner',
+          cat: 'food',
+          at: DateTime(2026, 10, 24, 23, 59).millisecondsSinceEpoch,
+          amount: 50000,
+          acct: 'bank',
+        ),
         // Nov cycle (25 Oct – 24 Nov): 300 on exact boundary 25 Oct + 200 on 10 Nov = 500 spent.
-        Txn(id: 'nov-start', title: 'Breakfast', cat: 'food', at: DateTime(2026, 10, 25).millisecondsSinceEpoch, amount: 30000, acct: 'bank'),
+        Txn(
+          id: 'nov-start',
+          title: 'Breakfast',
+          cat: 'food',
+          at: DateTime(2026, 10, 25).millisecondsSinceEpoch,
+          amount: 30000,
+          acct: 'bank',
+        ),
         Txn(id: 'nov-mid', title: 'Lunch', cat: 'food', at: now, amount: 20000, acct: 'bank'),
         // Dec cycle (25 Nov – 24 Dec): 900 on 25 Nov -> excluded from Nov cycle.
-        Txn(id: 'dec-start', title: 'Future', cat: 'food', at: DateTime(2026, 11, 25).millisecondsSinceEpoch, amount: 90000, acct: 'bank'),
+        Txn(
+          id: 'dec-start',
+          title: 'Future',
+          cat: 'food',
+          at: DateTime(2026, 11, 25).millisecondsSinceEpoch,
+          amount: 90000,
+          acct: 'bank',
+        ),
       ]);
 
       final nov = DateTime(2026, 11).millisecondsSinceEpoch;
@@ -244,7 +262,15 @@ void main() {
       app.setBudgetStartDay(25);
       app.s.money.budget = 100000;
       // 50% on Oct 25 (in Nov cycle) -> no alert.
-      app.saveTxn(Txn(id: 'a', title: 'Part 1', cat: 'food', at: DateTime(2026, 10, 25, 10).millisecondsSinceEpoch, amount: 50000));
+      app.saveTxn(
+        Txn(
+          id: 'a',
+          title: 'Part 1',
+          cat: 'food',
+          at: DateTime(2026, 10, 25, 10).millisecondsSinceEpoch,
+          amount: 50000,
+        ),
+      );
       expect(app.toast?.text, isNot(contains('80%')));
 
       // +35% on Oct 26 -> crosses 80% within the Nov cycle -> schedules toast!
@@ -288,24 +314,26 @@ void main() {
       app.setDefaultSpendAcct('cash');
 
       // QuickAdd: starts on Cash; typing "Bus pass 50" (transit) stays on Cash; typing "Lunch 180" switches to Slice.
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          home: PalScope(
-            pal: Pal.dark,
-            child: Builder(
-              builder: (ctx) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () => openQuickAdd(ctx, mode: QMode.spend),
-                    child: const Text('QA'),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            home: PalScope(
+              pal: Pal.dark,
+              child: Builder(
+                builder: (ctx) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () => openQuickAdd(ctx, mode: QMode.spend),
+                      child: const Text('QA'),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ));
+      );
       await tester.tap(find.text('QA'));
       await tester.pumpAndSettle();
 
@@ -322,24 +350,23 @@ void main() {
       await tester.pumpAndSettle();
 
       // TxnSheet: starts on Cash, unknown title stays on Cash, known title "Lunch" switches to Slice.
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          home: PalScope(
-            pal: Pal.dark,
-            child: Builder(
-              builder: (ctx) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () => openTxnSheet(ctx, null),
-                    child: const Text('TXN'),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            home: PalScope(
+              pal: Pal.dark,
+              child: Builder(
+                builder: (ctx) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(onPressed: () => openTxnSheet(ctx, null), child: const Text('TXN')),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ));
+      );
       await tester.tap(find.text('TXN'));
       await tester.pumpAndSettle();
 
@@ -362,17 +389,19 @@ void main() {
     // 1 Nov 2026 is a Sunday.
     final nov = DateTime(2026, 11).millisecondsSinceEpoch;
     Future<double> dayOneX(int weekStart) async {
-      await tester.pumpWidget(MaterialApp(
-        home: PalScope(
-          pal: Pal.dark,
-          child: Scaffold(
-            body: SizedBox(
-              width: 350,
-              child: MoonGrid(daily: List.filled(30, 0), month0: nov, today: -1, weekStart: weekStart),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PalScope(
+            pal: Pal.dark,
+            child: Scaffold(
+              body: SizedBox(
+                width: 350,
+                child: MoonGrid(daily: List.filled(30, 0), month0: nov, today: -1, weekStart: weekStart),
+              ),
             ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       return tester.getCenter(find.text('1')).dx;
     }
@@ -421,12 +450,17 @@ void main() {
       app.s.money.accounts.add(Account(id: 'acc', name: 'Bank', color: '#1d6cf2', opening: 123456700));
       app.setHideAmountsByDefault(true);
 
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: const MaterialApp(
-          home: PalScope(pal: Pal.dark, child: Scaffold(body: TodayView())),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: const MaterialApp(
+            home: PalScope(
+              pal: Pal.dark,
+              child: Scaffold(body: TodayView()),
+            ),
+          ),
         ),
-      ));
+      );
       await tester.pump(const Duration(seconds: 2));
 
       expect(find.textContaining('12,34,567'), findsNothing);
@@ -467,16 +501,18 @@ void main() {
       final app = makeApp()..s.settings.notify = false;
       app.s.money.accounts.add(Account(id: 'cash', name: 'Cash', type: 'cash', color: '#22c55e'));
 
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: app,
-        child: MaterialApp(
-          builder: (context, w) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: PalScope(pal: Pal.dark, child: w!),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            builder: (context, w) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: PalScope(pal: Pal.dark, child: w!),
+            ),
+            home: const MoneySettingsPage(),
           ),
-          home: const MoneySettingsPage(),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('PREFERENCES'), findsOneWidget);

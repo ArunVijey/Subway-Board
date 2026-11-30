@@ -46,18 +46,24 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(412, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     late BuildContext ctx;
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        home: PalScope(
-          pal: Pal.dark,
-          child: Scaffold(body: Builder(builder: (c) {
-            ctx = c;
-            return const SizedBox.expand();
-          })),
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: PalScope(
+            pal: Pal.dark,
+            child: Scaffold(
+              body: Builder(
+                builder: (c) {
+                  ctx = c;
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
+          ),
         ),
       ),
-    ));
+    );
     return ctx;
   }
 

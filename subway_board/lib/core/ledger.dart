@@ -241,7 +241,8 @@ int perMonthToGoal(Money m, Goal g, int now) {
   return (left / months).ceil();
 }
 
-List<Txn> goalTxns(Money m, Goal g) => m.txns.where((t) => t.goal == g.id).toList()..sort((a, b) => b.at.compareTo(a.at));
+List<Txn> goalTxns(Money m, Goal g) =>
+    m.txns.where((t) => t.goal == g.id).toList()..sort((a, b) => b.at.compareTo(a.at));
 
 // ---------------------------------------------------------------------------
 // Trip and event budgets
@@ -291,7 +292,8 @@ List<Txn> planTxns(Money m, Plan p, int now) {
   return out..sort((a, b) => b.at.compareTo(a.at));
 }
 
-int planSpent(Money m, Plan p, int now) => planTxns(m, p, now).fold(0, (a, t) => a + (t.type == 'refund' ? -t.amount : t.amount));
+int planSpent(Money m, Plan p, int now) =>
+    planTxns(m, p, now).fold(0, (a, t) => a + (t.type == 'refund' ? -t.amount : t.amount));
 
 /// 'upcoming' (not started), 'live', or 'ended'.
 String planState(Plan p, int now) {
@@ -304,7 +306,11 @@ String planState(Plan p, int now) {
 /// Plans to show on the Money tab: pinned, not archived; live ones first.
 List<Plan> shownPlans(Money m, int now) {
   final list = m.plans.where((p) => p.pinned && !p.archived).toList();
-  int rank(Plan p) => switch (planState(p, now)) { 'live' => 0, 'upcoming' => 1, _ => 2 };
+  int rank(Plan p) => switch (planState(p, now)) {
+    'live' => 0,
+    'upcoming' => 1,
+    _ => 2,
+  };
   list.sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : a.start.compareTo(b.start));
   return list;
 }
@@ -368,7 +374,8 @@ List<Txn> reviewQueue(Money m) => m.txns.where((t) => t.review).toList()..sort((
 /// Unpaid bills due within [days] days (overdue ones included), soonest first.
 List<Task> upcomingBills(List<Task> tasks, int now, {int days = 30}) {
   final end = dstr(addDays(sod(now), days));
-  return tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()..sort(compareTasks);
+  return tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()
+    ..sort(compareTasks);
 }
 
 /// All the tags used, most used first.

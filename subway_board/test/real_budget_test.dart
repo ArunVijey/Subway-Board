@@ -24,16 +24,20 @@ void main() {
     }
     final days = r.txns.map((t) => dstr(t.at)).toList()..sort();
     // ignore: avoid_print
-    print('txns ${r.txns.length} $byType · accounts ${r.accounts.length} · new cats ${r.newCats.length} · '
-        'months of limits ${r.history.length} · bills ${r.bills.length} · goals ${r.goals.length} · plans ${r.plans.length} · '
-        'skipped ${r.skipped} · ${days.first} → ${days.last}');
+    print(
+      'txns ${r.txns.length} $byType · accounts ${r.accounts.length} · new cats ${r.newCats.length} · '
+      'months of limits ${r.history.length} · bills ${r.bills.length} · goals ${r.goals.length} · plans ${r.plans.length} · '
+      'skipped ${r.skipped} · ${days.first} → ${days.last}',
+    );
 
     // Every row is accounted for: transfers are two rows each, merged into one.
     // (Some transfers have only one side, money to or from outside; those stay as they are.)
     final all = raw.maps('transactions').toList();
     final rows = all.length;
     final ids = {for (final t in all) t['id']};
-    final pairs = all.where((t) => t['type'] == 'TRANSFER' && ids.contains(t['transferPairId']) && (t['amountCents'] as num) > 0).length;
+    final pairs = all
+        .where((t) => t['type'] == 'TRANSFER' && ids.contains(t['transferPairId']) && (t['amountCents'] as num) > 0)
+        .length;
     expect(r.txns.length + r.skipped, rows - pairs);
     expect(r.txns.every((t) => t.type == 'adjust' || t.amount > 0), isTrue);
 

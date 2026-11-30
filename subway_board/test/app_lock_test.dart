@@ -29,7 +29,9 @@ void main() {
     final calls = <MethodCall>[];
     var can = canLock;
     var auth = authResult;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, (call) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, (
+      call,
+    ) async {
       calls.add(call);
       switch (call.method) {
         case 'canLock':
@@ -41,12 +43,11 @@ void main() {
       }
       return null;
     });
-    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, null));
-    return (
-      calls: calls,
-      setCanLock: (v) => can = v,
-      setAuthResult: (v) => auth = v,
+    addTearDown(
+      () =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, null),
     );
+    return (calls: calls, setCanLock: (v) => can = v, setAuthResult: (v) => auth = v);
   }
 
   test('App lock defaults to off', () {
@@ -61,30 +62,15 @@ void main() {
     expect(shouldLockOnLaunch(enabled: false), isFalse);
     expect(shouldLockOnLaunch(enabled: true), isTrue);
 
-    expect(
-      shouldLockOnResume(enabled: false, alreadyLocked: false, pausedAtMs: 0, nowMs: 120000),
-      isFalse,
-    );
-    expect(
-      shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 30000),
-      isFalse,
-    );
-    expect(
-      shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 61000),
-      isFalse,
-    );
-    expect(
-      shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 61001),
-      isTrue,
-    );
+    expect(shouldLockOnResume(enabled: false, alreadyLocked: false, pausedAtMs: 0, nowMs: 120000), isFalse);
+    expect(shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 30000), isFalse);
+    expect(shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 61000), isFalse);
+    expect(shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 61001), isTrue);
     expect(
       shouldLockOnResume(enabled: true, alreadyLocked: false, pausedAtMs: 1000, nowMs: 120000, authenticating: true),
       isFalse,
     );
-    expect(
-      shouldLockOnResume(enabled: true, alreadyLocked: true, pausedAtMs: null, nowMs: 120000),
-      isTrue,
-    );
+    expect(shouldLockOnResume(enabled: true, alreadyLocked: true, pausedAtMs: null, nowMs: 120000), isTrue);
   });
 
   test('AppState lifecycle locks on cold start and >60s background, not <60s', () async {
@@ -126,13 +112,18 @@ void main() {
 
   test('A failed screen-lock check keeps the app locked and App lock on', () async {
     final calls = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, (call) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, (
+      call,
+    ) async {
       calls.add(call.method);
       if (call.method == 'canLock') throw PlatformException(code: 'boom');
       if (call.method == 'authenticate') return false;
       return null;
     });
-    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, null));
+    addTearDown(
+      () =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, null),
+    );
     final app = AppState(Alerts(), GoogleAuth());
     app.s.settings.extra['appLock'] = true;
     app.applyColdStartLock();
@@ -158,10 +149,7 @@ void main() {
 
     // Device already has lock on -> restoring a backup without lock keeps it on.
     app.s.settings.extra['appLock'] = true;
-    final backupWithoutLock = {
-      'events': <dynamic>[],
-      'settings': <String, dynamic>{},
-    };
+    final backupWithoutLock = {'events': <dynamic>[], 'settings': <String, dynamic>{}};
     app.restoreBackup(backupWithoutLock);
     expect(app.appLock, isTrue);
 
@@ -191,7 +179,9 @@ void main() {
     app.dispose();
   });
 
-  testWidgets('MoneySettingsPage Privacy group disables App lock when canLock is false and authenticates when true', (tester) async {
+  testWidgets('MoneySettingsPage Privacy group disables App lock when canLock is false and authenticates when true', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(360, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -199,15 +189,15 @@ void main() {
     final app = AppState(Alerts(), GoogleAuth());
 
     Widget wrap(Pal pal, double textScale) => ChangeNotifierProvider.value(
-          value: app,
-          child: MaterialApp(
-            builder: (context, w) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-              child: PalScope(pal: pal, child: w!),
-            ),
-            home: const MoneySettingsPage(),
-          ),
-        );
+      value: app,
+      child: MaterialApp(
+        builder: (context, w) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: PalScope(pal: pal, child: w!),
+        ),
+        home: const MoneySettingsPage(),
+      ),
+    );
 
     await tester.pumpWidget(wrap(Pal.dark, 1.0));
     await tester.pumpAndSettle();
@@ -274,14 +264,14 @@ void main() {
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: PalScope(pal: Pal.lightPal, child: LockGate(child: child!)),
+            child: PalScope(
+              pal: Pal.lightPal,
+              child: LockGate(child: child!),
+            ),
           ),
           home: Scaffold(
             body: Center(
-              child: ElevatedButton(
-                onPressed: () => contentTapped = true,
-                child: const Text('Secret Balance'),
-              ),
+              child: ElevatedButton(onPressed: () => contentTapped = true, child: const Text('Secret Balance')),
             ),
           ),
         ),
@@ -300,7 +290,9 @@ void main() {
     expect(mock.calls.where((c) => c.method == 'authenticate'), hasLength(1));
 
     // Lock screen keeps dark board background even when app theme is light.
-    final lockScaffold = tester.widget<Scaffold>(find.ancestor(of: find.text('Unlock'), matching: find.byType(Scaffold)));
+    final lockScaffold = tester.widget<Scaffold>(
+      find.ancestor(of: find.text('Unlock'), matching: find.byType(Scaffold)),
+    );
     expect(lockScaffold.backgroundColor, Pal.dark.bg);
 
     // Tapping Unlock re-prompts and unlocks when auth succeeds.

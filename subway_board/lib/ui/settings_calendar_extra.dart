@@ -41,12 +41,9 @@ class CalendarExtraSettings extends StatelessWidget {
           label: 'Default event length',
           value: eventLengthLabel(defaultLen),
           onTap: () async {
-            final x = await pickOption<int>(
-              context,
-              'Default event length',
-              [for (final m in kDefaultEventLengths) (m, eventLengthLabel(m))],
-              defaultLen,
-            );
+            final x = await pickOption<int>(context, 'Default event length', [
+              for (final m in kDefaultEventLengths) (m, eventLengthLabel(m)),
+            ], defaultLen);
             if (x != null) app.setDefaultEventLength(x);
           },
         ),
@@ -56,12 +53,9 @@ class CalendarExtraSettings extends StatelessWidget {
           value: defaultLine.name,
           valueLeading: LineBadge(defaultLine, size: 20, fontSize: 10),
           onTap: () async {
-            final x = await pickOption<String>(
-              context,
-              'Default line',
-              [for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}')],
-              defaultLine.id,
-            );
+            final x = await pickOption<String>(context, 'Default line', [
+              for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
+            ], defaultLine.id);
             if (x != null) app.setDefaultEventLine(x);
           },
         ),

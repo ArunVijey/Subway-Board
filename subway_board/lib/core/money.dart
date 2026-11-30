@@ -50,22 +50,32 @@ class MCat {
   });
 
   MCat copy() => MCat(
-      id: id, name: name, emoji: emoji, color: color, kw: kw, budget: budget,
-      rollover: rollover, rollFrom: rollFrom, excluded: excluded, income: income, archived: archived);
+    id: id,
+    name: name,
+    emoji: emoji,
+    color: color,
+    kw: kw,
+    budget: budget,
+    rollover: rollover,
+    rollFrom: rollFrom,
+    excluded: excluded,
+    income: income,
+    archived: archived,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'emoji': emoji,
-        'color': color,
-        'kw': kw,
-        'budget': budget,
-        if (rollover) 'rollover': true,
-        if (rollover && rollFrom.isNotEmpty) 'rollFrom': rollFrom,
-        if (excluded) 'excluded': true,
-        if (income) 'income': true,
-        if (archived) 'archived': true,
-      };
+    'id': id,
+    'name': name,
+    'emoji': emoji,
+    'color': color,
+    'kw': kw,
+    'budget': budget,
+    if (rollover) 'rollover': true,
+    if (rollover && rollFrom.isNotEmpty) 'rollFrom': rollFrom,
+    if (excluded) 'excluded': true,
+    if (income) 'income': true,
+    if (archived) 'archived': true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -91,23 +101,31 @@ class Account {
   bool archived;
   int created;
 
-  Account({required this.id, required this.name, this.type = 'checking', required this.color, this.opening = 0, this.archived = false, int? created})
-      : created = created ?? nowMs();
+  Account({
+    required this.id,
+    required this.name,
+    this.type = 'checking',
+    required this.color,
+    this.opening = 0,
+    this.archived = false,
+    int? created,
+  }) : created = created ?? nowMs();
 
-  Account copy() => Account(id: id, name: name, type: type, color: color, opening: opening, archived: archived, created: created);
+  Account copy() =>
+      Account(id: id, name: name, type: type, color: color, opening: opening, archived: archived, created: created);
 
   /// Credit cards and loans are debts: their balance is usually below zero.
   bool get debt => type == 'credit' || type == 'loan';
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'type': type,
-        'color': color,
-        if (opening != 0) 'opening': opening,
-        if (archived) 'archived': true,
-        'created': created,
-      };
+    'id': id,
+    'name': name,
+    'type': type,
+    'color': color,
+    if (opening != 0) 'opening': opening,
+    if (archived) 'archived': true,
+    'created': created,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -167,8 +185,8 @@ class Txn {
     this.plan = '',
     this.task,
     this.src = '',
-  })  : type = type ?? (income ? 'income' : 'spend'),
-        tags = tags ?? [];
+  }) : type = type ?? (income ? 'income' : 'spend'),
+       tags = tags ?? [];
 
   bool get income => type == 'income';
   set income(bool v) => type = v ? 'income' : 'spend';
@@ -180,29 +198,43 @@ class Txn {
   bool get isMove => const {'transfer', 'adjust', 'save', 'unsave', 'lent', 'borrowed', 'repay'}.contains(type);
 
   Txn copy() => Txn(
-        id: id, title: title, cat: cat, note: note, at: at, amount: amount, type: type, acct: acct, to: to,
-        tags: List.of(tags), review: review, excluded: excluded, goal: goal, plan: plan, task: task, src: src,
-      );
+    id: id,
+    title: title,
+    cat: cat,
+    note: note,
+    at: at,
+    amount: amount,
+    type: type,
+    acct: acct,
+    to: to,
+    tags: List.of(tags),
+    review: review,
+    excluded: excluded,
+    goal: goal,
+    plan: plan,
+    task: task,
+    src: src,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'cat': cat,
-        if (note.isNotEmpty) 'note': note,
-        'at': at,
-        'amount': amount,
-        if (type == 'income') 'income': true,
-        if (type != 'spend' && type != 'income') 'type': type,
-        if (acct.isNotEmpty) 'acct': acct,
-        if (to.isNotEmpty) 'to': to,
-        if (tags.isNotEmpty) 'tags': tags,
-        if (review) 'review': true,
-        if (excluded) 'excluded': true,
-        if (goal.isNotEmpty) 'goal': goal,
-        if (plan.isNotEmpty) 'plan': plan,
-        'task': ?task,
-        if (src.isNotEmpty) 'src': src,
-      };
+    'id': id,
+    'title': title,
+    'cat': cat,
+    if (note.isNotEmpty) 'note': note,
+    'at': at,
+    'amount': amount,
+    if (type == 'income') 'income': true,
+    if (type != 'spend' && type != 'income') 'type': type,
+    if (acct.isNotEmpty) 'acct': acct,
+    if (to.isNotEmpty) 'to': to,
+    if (tags.isNotEmpty) 'tags': tags,
+    if (review) 'review': true,
+    if (excluded) 'excluded': true,
+    if (goal.isNotEmpty) 'goal': goal,
+    if (plan.isNotEmpty) 'plan': plan,
+    'task': ?task,
+    if (src.isNotEmpty) 'src': src,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -242,22 +274,32 @@ class Goal {
   bool get isLoan => kind == 'lent' || kind == 'borrowed';
 
   Goal copy() => Goal(
-      id: id, name: name, emoji: emoji, color: color, kind: kind, target: target, offset: offset,
-      end: end, start: start, longTerm: longTerm, archived: archived);
+    id: id,
+    name: name,
+    emoji: emoji,
+    color: color,
+    kind: kind,
+    target: target,
+    offset: offset,
+    end: end,
+    start: start,
+    longTerm: longTerm,
+    archived: archived,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'emoji': emoji,
-        'color': color,
-        'kind': kind,
-        if (target != 0) 'target': target,
-        if (offset != 0) 'offset': offset,
-        if (end != 0) 'end': end,
-        'start': start,
-        if (longTerm) 'longTerm': true,
-        if (archived) 'archived': true,
-      };
+    'id': id,
+    'name': name,
+    'emoji': emoji,
+    'color': color,
+    'kind': kind,
+    if (target != 0) 'target': target,
+    if (offset != 0) 'offset': offset,
+    if (end != 0) 'end': end,
+    'start': start,
+    if (longTerm) 'longTerm': true,
+    if (archived) 'archived': true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -287,28 +329,40 @@ class Plan {
     List<String>? accts,
     this.pinned = true,
     this.archived = false,
-  })  : cats = cats ?? [],
-        accts = accts ?? [];
+  }) : cats = cats ?? [],
+       accts = accts ?? [];
 
   Plan copy() => Plan(
-      id: id, name: name, emoji: emoji, color: color, period: period, mode: mode, amount: amount,
-      start: start, end: end, cats: List.of(cats), accts: List.of(accts), pinned: pinned, archived: archived);
+    id: id,
+    name: name,
+    emoji: emoji,
+    color: color,
+    period: period,
+    mode: mode,
+    amount: amount,
+    start: start,
+    end: end,
+    cats: List.of(cats),
+    accts: List.of(accts),
+    pinned: pinned,
+    archived: archived,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'emoji': emoji,
-        'color': color,
-        'period': period,
-        'mode': mode,
-        'amount': amount,
-        'start': start,
-        if (end != 0) 'end': end,
-        if (cats.isNotEmpty) 'cats': cats,
-        if (accts.isNotEmpty) 'accts': accts,
-        if (pinned) 'pinned': true,
-        if (archived) 'archived': true,
-      };
+    'id': id,
+    'name': name,
+    'emoji': emoji,
+    'color': color,
+    'period': period,
+    'mode': mode,
+    'amount': amount,
+    'start': start,
+    if (end != 0) 'end': end,
+    if (cats.isNotEmpty) 'cats': cats,
+    if (accts.isNotEmpty) 'accts': accts,
+    if (pinned) 'pinned': true,
+    if (archived) 'archived': true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -391,30 +445,31 @@ class Money {
     Map<String, Map<String, int>>? limits,
     this.defaultAcct = '',
     List<MoneySection>? sections,
-  })  : currency = currency ?? defaultCurrency(),
-        cats = cats ?? defaultMCats(),
-        txns = txns ?? [],
-        accounts = accounts ?? [],
-        goals = goals ?? [],
-        plans = plans ?? [],
-        limits = limits ?? {},
-        sections = sections ?? defaultSections();
+  }) : currency = currency ?? defaultCurrency(),
+       cats = cats ?? defaultMCats(),
+       txns = txns ?? [],
+       accounts = accounts ?? [],
+       goals = goals ?? [],
+       plans = plans ?? [],
+       limits = limits ?? {},
+       sections = sections ?? defaultSections();
 
   Map<String, dynamic> toJson() => {
-        'currency': currency,
-        'budget': budget,
-        'cats': cats.map((c) => c.toJson()).toList(),
-        'txns': txns.map((t) => t.toJson()).toList(),
-        if (accounts.isNotEmpty) 'accounts': accounts.map((a) => a.toJson()).toList(),
-        if (goals.isNotEmpty) 'goals': goals.map((g) => g.toJson()).toList(),
-        if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
-        if (limits.isNotEmpty) 'limits': limits,
-        if (defaultAcct.isNotEmpty) 'defaultAcct': defaultAcct,
-        'sections': sections.map((s) => s.toJson()).toList(),
-      };
+    'currency': currency,
+    'budget': budget,
+    'cats': cats.map((c) => c.toJson()).toList(),
+    'txns': txns.map((t) => t.toJson()).toList(),
+    if (accounts.isNotEmpty) 'accounts': accounts.map((a) => a.toJson()).toList(),
+    if (goals.isNotEmpty) 'goals': goals.map((g) => g.toJson()).toList(),
+    if (plans.isNotEmpty) 'plans': plans.map((p) => p.toJson()).toList(),
+    if (limits.isNotEmpty) 'limits': limits,
+    if (defaultAcct.isNotEmpty) 'defaultAcct': defaultAcct,
+    'sections': sections.map((s) => s.toJson()).toList(),
+  };
 
   /// Where spending with no category (or a deleted one) goes.
-  String get fallbackCat => cats.where((c) => c.id == 'other').firstOrNull?.id ?? spendCats.firstOrNull?.id ?? cats.first.id;
+  String get fallbackCat =>
+      cats.where((c) => c.id == 'other').firstOrNull?.id ?? spendCats.firstOrNull?.id ?? cats.first.id;
 
   /// Where income with no category goes.
   String get fallbackIncome => incomeCats.firstOrNull?.id ?? fallbackCat;
@@ -473,26 +528,93 @@ String currencyForLocale(String locale) {
 }
 
 List<MCat> defaultMCats() => [
-      MCat(id: 'food', name: 'Food', emoji: '🍜', color: '#ff8a00',
-          kw: 'food, lunch, dinner, breakfast, coffee, tea, snack, swiggy, zomato, groceries, grocery, restaurant, cafe, chai, biryani, pizza'),
-      MCat(id: 'travel', name: 'Transport', emoji: '🚇', color: '#1d6cf2',
-          kw: 'uber, ola, rapido, metro, bus, train, cab, auto, taxi, fuel, petrol, diesel, parking, toll, flight'),
-      MCat(id: 'shop', name: 'Shopping', emoji: '🛍️', color: '#e85ad8', kw: 'amazon, flipkart, myntra, clothes, shoes, shopping, gift'),
-      MCat(id: 'bills', name: 'Bills', emoji: '🧾', color: '#14b8a6',
-          kw: 'rent, electricity, wifi, internet, broadband, phone, recharge, bill, emi, insurance, water, gas, subscription, fees, fee'),
-      MCat(id: 'fun', name: 'Fun', emoji: '🎬', color: '#8b5cf6', kw: 'movie, netflix, spotify, game, games, concert, party, drinks, outing'),
-      MCat(id: 'health', name: 'Health', emoji: '💊', color: '#22c55e', kw: 'doctor, medicine, pharmacy, gym, hospital, dentist, clinic'),
-      MCat(id: 'other', name: 'Other', emoji: '•', color: '#71717a'),
-      ...defaultIncomeCats(),
-    ];
+  MCat(
+    id: 'food',
+    name: 'Food',
+    emoji: '🍜',
+    color: '#ff8a00',
+    kw: 'food, lunch, dinner, breakfast, coffee, tea, snack, swiggy, zomato, groceries, grocery, restaurant, cafe, chai, biryani, pizza',
+  ),
+  MCat(
+    id: 'travel',
+    name: 'Transport',
+    emoji: '🚇',
+    color: '#1d6cf2',
+    kw: 'uber, ola, rapido, metro, bus, train, cab, auto, taxi, fuel, petrol, diesel, parking, toll, flight',
+  ),
+  MCat(
+    id: 'shop',
+    name: 'Shopping',
+    emoji: '🛍️',
+    color: '#e85ad8',
+    kw: 'amazon, flipkart, myntra, clothes, shoes, shopping, gift',
+  ),
+  MCat(
+    id: 'bills',
+    name: 'Bills',
+    emoji: '🧾',
+    color: '#14b8a6',
+    kw: 'rent, electricity, wifi, internet, broadband, phone, recharge, bill, emi, insurance, water, gas, subscription, fees, fee',
+  ),
+  MCat(
+    id: 'fun',
+    name: 'Fun',
+    emoji: '🎬',
+    color: '#8b5cf6',
+    kw: 'movie, netflix, spotify, game, games, concert, party, drinks, outing',
+  ),
+  MCat(
+    id: 'health',
+    name: 'Health',
+    emoji: '💊',
+    color: '#22c55e',
+    kw: 'doctor, medicine, pharmacy, gym, hospital, dentist, clinic',
+  ),
+  MCat(id: 'other', name: 'Other', emoji: '•', color: '#71717a'),
+  ...defaultIncomeCats(),
+];
 
 List<MCat> defaultIncomeCats() => [
-      MCat(id: 'inc-salary', name: 'Salary', emoji: '💼', color: '#16a34a', kw: 'salary, stipend, payroll, paycheck', income: true),
-      MCat(id: 'inc-refunds', name: 'Refunds', emoji: '↩️', color: '#14b8a6', kw: 'refund, cashback, reversal', income: true),
-      MCat(id: 'inc-other', name: 'Other income', emoji: '💰', color: '#ffd400', kw: 'received, gift, interest, freelance', income: true),
-    ];
+  MCat(
+    id: 'inc-salary',
+    name: 'Salary',
+    emoji: '💼',
+    color: '#16a34a',
+    kw: 'salary, stipend, payroll, paycheck',
+    income: true,
+  ),
+  MCat(
+    id: 'inc-refunds',
+    name: 'Refunds',
+    emoji: '↩️',
+    color: '#14b8a6',
+    kw: 'refund, cashback, reversal',
+    income: true,
+  ),
+  MCat(
+    id: 'inc-other',
+    name: 'Other income',
+    emoji: '💰',
+    color: '#ffd400',
+    kw: 'received, gift, interest, freelance',
+    income: true,
+  ),
+];
 
-const kPaletteMoney = ['#ff8a00', '#1d6cf2', '#e85ad8', '#14b8a6', '#8b5cf6', '#22c55e', '#ff5a1f', '#ffd400', '#f87171', '#38bdf8', '#a3e635', '#71717a'];
+const kPaletteMoney = [
+  '#ff8a00',
+  '#1d6cf2',
+  '#e85ad8',
+  '#14b8a6',
+  '#8b5cf6',
+  '#22c55e',
+  '#ff5a1f',
+  '#ffd400',
+  '#f87171',
+  '#38bdf8',
+  '#a3e635',
+  '#71717a',
+];
 
 // ---------------------------------------------------------------------------
 // Reading saved data
@@ -501,9 +623,9 @@ final _hex = RegExp(r'^#[0-9a-f]{6}$', caseSensitive: false);
 final _monthKey = RegExp(r'^\d{4}-\d{2}$');
 
 String _color(Map<dynamic, dynamic> m, String key, String fallback) => switch (m[key]) {
-      final String v when _hex.hasMatch(v) => v,
-      _ => fallback,
-    };
+  final String v when _hex.hasMatch(v) => v,
+  _ => fallback,
+};
 
 Money moneyFromJson(Object? raw) {
   if (raw is! Map) return Money();
@@ -518,17 +640,25 @@ Money moneyFromJson(Object? raw) {
           kw: c.str('kw') ?? '',
           budget: (c.integer('budget') ?? 0).clamp(0, 1 << 50),
           rollover: c['rollover'] == true,
-          rollFrom: switch (c['rollFrom']) { final String v when _monthKey.hasMatch(v) => v, _ => '' },
+          rollFrom: switch (c['rollFrom']) {
+            final String v when _monthKey.hasMatch(v) => v,
+            _ => '',
+          },
           excluded: c['excluded'] == true,
           income: c['income'] == true,
           archived: c['archived'] == true,
         ),
   ];
   // Saved before income categories existed: add the defaults after the spending ones.
-  if (cats.isNotEmpty && !cats.any((c) => c.income)) cats.addAll(defaultIncomeCats().where((d) => !cats.any((c) => c.id == d.id)));
+  if (cats.isNotEmpty && !cats.any((c) => c.income)) {
+    cats.addAll(defaultIncomeCats().where((d) => !cats.any((c) => c.id == d.id)));
+  }
 
   final m = Money(
-    currency: switch (raw['currency']) { final String v when v.isNotEmpty => v, _ => null },
+    currency: switch (raw['currency']) {
+      final String v when v.isNotEmpty => v,
+      _ => null,
+    },
     budget: (raw.integer('budget') ?? 0).clamp(0, 1 << 50),
     cats: cats.isEmpty ? null : cats,
     defaultAcct: raw.str('defaultAcct') ?? '',
@@ -536,51 +666,57 @@ Money moneyFromJson(Object? raw) {
 
   for (final a in raw.maps('accounts')) {
     if (a['id'] case final String id) {
-      m.accounts.add(Account(
-        id: id,
-        name: clip(a.text('name', 'Account'), 28),
-        type: a.oneOf('type', kAcctTypes.keys, 'other'),
-        color: _color(a, 'color', '#1d6cf2'),
-        opening: a.integer('opening') ?? 0,
-        archived: a['archived'] == true,
-        created: a.integer('created'),
-      ));
+      m.accounts.add(
+        Account(
+          id: id,
+          name: clip(a.text('name', 'Account'), 28),
+          type: a.oneOf('type', kAcctTypes.keys, 'other'),
+          color: _color(a, 'color', '#1d6cf2'),
+          opening: a.integer('opening') ?? 0,
+          archived: a['archived'] == true,
+          created: a.integer('created'),
+        ),
+      );
     }
   }
   for (final g in raw.maps('goals')) {
     if (g['id'] case final String id) {
-      m.goals.add(Goal(
-        id: id,
-        name: clip(g.text('name', 'Goal'), 32),
-        emoji: g.text('emoji', '🎯'),
-        color: _color(g, 'color', '#22c55e'),
-        kind: g.oneOf('kind', const ['save', 'lent', 'borrowed'], 'save'),
-        target: (g.integer('target') ?? 0).abs(),
-        offset: g.integer('offset') ?? 0,
-        end: g.integer('end') ?? 0,
-        start: g.integer('start'),
-        longTerm: g['longTerm'] == true,
-        archived: g['archived'] == true,
-      ));
+      m.goals.add(
+        Goal(
+          id: id,
+          name: clip(g.text('name', 'Goal'), 32),
+          emoji: g.text('emoji', '🎯'),
+          color: _color(g, 'color', '#22c55e'),
+          kind: g.oneOf('kind', const ['save', 'lent', 'borrowed'], 'save'),
+          target: (g.integer('target') ?? 0).abs(),
+          offset: g.integer('offset') ?? 0,
+          end: g.integer('end') ?? 0,
+          start: g.integer('start'),
+          longTerm: g['longTerm'] == true,
+          archived: g['archived'] == true,
+        ),
+      );
     }
   }
   for (final p in raw.maps('plans')) {
     if ((p['id'], p.integer('start')) case (final String id, final int start)) {
-      m.plans.add(Plan(
-        id: id,
-        name: clip(p.text('name', 'Budget'), 32),
-        emoji: p.text('emoji', '🧳'),
-        color: _color(p, 'color', '#1d6cf2'),
-        period: p.oneOf('period', const ['custom', 'daily', 'weekly', 'monthly', 'yearly'], 'custom'),
-        mode: p['mode'] == 'all' ? 'all' : 'added',
-        amount: (p.integer('amount') ?? 0).abs(),
-        start: start,
-        end: p.integer('end') ?? 0,
-        cats: p.strs('cats'),
-        accts: p.strs('accts'),
-        pinned: p['pinned'] == true,
-        archived: p['archived'] == true,
-      ));
+      m.plans.add(
+        Plan(
+          id: id,
+          name: clip(p.text('name', 'Budget'), 32),
+          emoji: p.text('emoji', '🧳'),
+          color: _color(p, 'color', '#1d6cf2'),
+          period: p.oneOf('period', const ['custom', 'daily', 'weekly', 'monthly', 'yearly'], 'custom'),
+          mode: p['mode'] == 'all' ? 'all' : 'added',
+          amount: (p.integer('amount') ?? 0).abs(),
+          start: start,
+          end: p.integer('end') ?? 0,
+          cats: p.strs('cats'),
+          accts: p.strs('accts'),
+          pinned: p['pinned'] == true,
+          archived: p['archived'] == true,
+        ),
+      );
     }
   }
   raw.obj('limits')?.forEach((k, v) {
@@ -594,7 +730,8 @@ Money moneyFromJson(Object? raw) {
     final seen = <String>{};
     final list = <MoneySection>[
       for (final s in raw.maps('sections'))
-        if (s['id'] case final String id when kMoneySections.containsKey(id) && seen.add(id)) MoneySection(id, s['on'] != false),
+        if (s['id'] case final String id when kMoneySections.containsKey(id) && seen.add(id))
+          MoneySection(id, s['on'] != false),
     ];
     // Sections added in a later version join at their default spot.
     for (final id in kMoneySections.keys) {
@@ -655,10 +792,10 @@ String fmtMoney(int minor, String cur, {bool sign = false, bool compact = false}
     s = cur == '₹' && whole < 10000000
         ? '${_trim(whole / 100000)}L'
         : cur == '₹'
-            ? '${_trim(whole / 10000000)}Cr'
-            : whole >= 1000000
-                ? '${_trim(whole / 1000000)}M'
-                : '${_trim(whole / 1000)}k';
+        ? '${_trim(whole / 10000000)}Cr'
+        : whole >= 1000000
+        ? '${_trim(whole / 1000000)}M'
+        : '${_trim(whole / 1000)}k';
   } else if (compact && whole >= 10000) {
     s = '${_trim(whole / 1000)}k';
   } else {
@@ -734,7 +871,20 @@ int daysInMonth(int ms) {
   return DateTime(d.year, d.month + 1, 0).day;
 }
 
-String monthLong(int ms) => const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][DateTime.fromMillisecondsSinceEpoch(ms).month - 1];
+String monthLong(int ms) => const [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+][DateTime.fromMillisecondsSinceEpoch(ms).month - 1];
 
 // ---------------------------------------------------------------------------
 // Budget cycles
@@ -762,7 +912,10 @@ int cycleMonth(int ms, {int startDay = 1}) {
   if (day == 1) {
     return (DateTime(d.year, d.month).millisecondsSinceEpoch, DateTime(d.year, d.month + 1).millisecondsSinceEpoch);
   }
-  return (DateTime(d.year, d.month - 1, day).millisecondsSinceEpoch, DateTime(d.year, d.month, day).millisecondsSinceEpoch);
+  return (
+    DateTime(d.year, d.month - 1, day).millisecondsSinceEpoch,
+    DateTime(d.year, d.month, day).millisecondsSinceEpoch,
+  );
 }
 
 /// Number of calendar days in the budget cycle stored under [month0].
@@ -961,7 +1114,8 @@ String? matchMCat(Money m, String title, {bool income = false}) {
     if (c.income != income || c.archived) continue;
     final words = [c.name, ...c.kw.split(',')].map((w) => w.trim().toLowerCase()).where((w) => w.isNotEmpty);
     for (final w in words) {
-      if (w.length > score && RegExp('(^|[^a-z0-9])${w.replaceAllMapped(_reEsc, (x) => '\\${x[0]}')}(\$|[^a-z0-9])').hasMatch(text)) {
+      if (w.length > score &&
+          RegExp('(^|[^a-z0-9])${w.replaceAllMapped(_reEsc, (x) => '\\${x[0]}')}(\$|[^a-z0-9])').hasMatch(text)) {
         best = c.id;
         score = w.length;
       }
@@ -1014,7 +1168,10 @@ class TitleMemory {
 
   TitleMemory(this.m, {this.income = false, int? now}) {
     final t0 = now ?? nowMs();
-    final live = {for (final c in m.cats) if (!c.archived && c.income == income) c.id};
+    final live = {
+      for (final c in m.cats)
+        if (!c.archived && c.income == income) c.id,
+    };
     final acctLive = {for (final a in m.liveAccounts) a.id};
     final list = m.txns.where((t) => income ? t.income : t.isSpend).toList()..sort((a, b) => b.at.compareTo(a.at));
     for (final t in list) {
@@ -1038,7 +1195,34 @@ class TitleMemory {
   }
 
   /// Words that say nothing about what a spend was.
-  static const _filler = {'pay', 'paid', 'buy', 'bought', 'renew', 'renewal', 'get', 'got', 'the', 'a', 'an', 'for', 'to', 'at', 'in', 'on', 'of', 'with', 'and', 'from', 'my', 'new', 'bill', 'fee', 'fees', 'due'};
+  static const _filler = {
+    'pay',
+    'paid',
+    'buy',
+    'bought',
+    'renew',
+    'renewal',
+    'get',
+    'got',
+    'the',
+    'a',
+    'an',
+    'for',
+    'to',
+    'at',
+    'in',
+    'on',
+    'of',
+    'with',
+    'and',
+    'from',
+    'my',
+    'new',
+    'bill',
+    'fee',
+    'fees',
+    'due',
+  };
 
   /// The entry for [title]: the exact words, else the longest run of its
   /// leading words seen before ("lunch with sam" → "lunch"), else the longest
@@ -1095,7 +1279,8 @@ class TitleMemory {
   List<String> complete(String prefix, {int max = 3}) {
     final p = normTitle(prefix);
     if (p.length < 2) return const [];
-    final hits = _byKey.entries.where((e) => e.key.startsWith(p) && e.key != p).toList()..sort((a, b) => b.value.last.compareTo(a.value.last));
+    final hits = _byKey.entries.where((e) => e.key.startsWith(p) && e.key != p).toList()
+      ..sort((a, b) => b.value.last.compareTo(a.value.last));
     final out = <String>[];
     for (final e in hits) {
       if (out.any((x) => x.toLowerCase() == e.value.title.toLowerCase())) continue;

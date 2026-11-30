@@ -71,46 +71,55 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
   // ---- accounts
   final acctMap = <String, String>{};
   final accounts = <Account>[];
-  final acctRows = [for (final a in _findList(root, const ['accounts']) ?? const []) if (a is Map) a]
-    ..sort((a, b) => (_num(a['sortOrder']) ?? 0).compareTo(_num(b['sortOrder']) ?? 0));
+  final acctRows = [
+    for (final a in _findList(root, const ['accounts']) ?? const [])
+      if (a is Map) a,
+  ]..sort((a, b) => (_num(a['sortOrder']) ?? 0).compareTo(_num(b['sortOrder']) ?? 0));
   for (final a in acctRows) {
     final id = a['id']?.toString();
     if (id == null) continue;
     final ours = 'bud-a-$id';
     acctMap[id] = ours;
-    accounts.add(Account(
-      id: ours,
-      name: clip((a['name'] ?? 'Account').toString().trim(), 28),
-      type: switch (a['type']?.toString().toUpperCase()) {
-        'CHECKING' => 'checking',
-        'SAVINGS' => 'savings',
-        'CREDIT' => 'credit',
-        'CASH' => 'cash',
-        'INVESTMENT' => 'investment',
-        'LOAN' => 'loan',
-        'PROPERTY' => 'property',
-        _ => 'other',
-      },
-      color: _argbHex(a['colorArgb']) ?? '#1d6cf2',
-      opening: _num(a['openingBalanceCents'])?.round() ?? 0,
-      archived: _truthy(a['isArchived']),
-      created: _num(a['createdAt'])?.round(),
-    ));
+    accounts.add(
+      Account(
+        id: ours,
+        name: clip((a['name'] ?? 'Account').toString().trim(), 28),
+        type: switch (a['type']?.toString().toUpperCase()) {
+          'CHECKING' => 'checking',
+          'SAVINGS' => 'savings',
+          'CREDIT' => 'credit',
+          'CASH' => 'cash',
+          'INVESTMENT' => 'investment',
+          'LOAN' => 'loan',
+          'PROPERTY' => 'property',
+          _ => 'other',
+        },
+        color: _argbHex(a['colorArgb']) ?? '#1d6cf2',
+        opening: _num(a['openingBalanceCents'])?.round() ?? 0,
+        archived: _truthy(a['isArchived']),
+        created: _num(a['createdAt'])?.round(),
+      ),
+    );
   }
 
   // ---- categories: theirs → ours (matched by name, else a new one)
   final map = <String, String>{};
   final newCats = <MCat>[];
   final flags = <String, (bool, bool)>{};
-  final catRows = [for (final c in _findList(root, const ['categories', 'category']) ?? const []) if (c is Map) c]
-    ..sort((a, b) => (_num(a['sortOrder']) ?? 0).compareTo(_num(b['sortOrder']) ?? 0));
+  final catRows = [
+    for (final c in _findList(root, const ['categories', 'category']) ?? const [])
+      if (c is Map) c,
+  ]..sort((a, b) => (_num(a['sortOrder']) ?? 0).compareTo(_num(b['sortOrder']) ?? 0));
   for (final c in catRows) {
     final id = c['id']?.toString();
     final name = c['name']?.toString().trim() ?? '';
     if (id == null || name.isEmpty) continue;
     final income = c['kind']?.toString().toUpperCase() == 'INCOME';
     final rollover = _truthy(c['rollover']), excluded = _truthy(c['excludedFromBudget']);
-    final same = [...into.cats, ...newCats].where((x) => x.name.toLowerCase() == name.toLowerCase() && x.income == income).firstOrNull;
+    final same = [
+      ...into.cats,
+      ...newCats,
+    ].where((x) => x.name.toLowerCase() == name.toLowerCase() && x.income == income).firstOrNull;
     if (same != null) {
       map[id] = same.id;
       if (into.cats.contains(same)) flags[same.id] = (rollover, excluded);
@@ -138,24 +147,32 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
   for (final g in _findList(root, const ['goals']) ?? const []) {
     if (g is! Map || g['id'] == null) continue;
     final id = g['id'].toString();
-    final kind = switch (g['kind']?.toString().toUpperCase()) { 'LENT' => 'lent', 'BORROWED' => 'borrowed', _ => 'save' };
+    final kind = switch (g['kind']?.toString().toUpperCase()) {
+      'LENT' => 'lent',
+      'BORROWED' => 'borrowed',
+      _ => 'save',
+    };
     final start = _when(g['startDate']), end = _when(g['endDate']);
     final ours = 'bud-g-$id';
     goalMap[id] = ours;
     goalKind[ours] = kind;
-    goals.add(Goal(
-      id: ours,
-      name: clip((g['name'] ?? 'Goal').toString().trim(), 32),
-      emoji: (g['emoji']?.toString().trim().isNotEmpty ?? false) ? g['emoji'].toString().trim() : (kind == 'save' ? '🎯' : '🤝'),
-      color: _argbHex(g['colorArgb']) ?? '#22c55e',
-      kind: kind,
-      target: _num(g['targetCents'])?.round().abs() ?? 0,
-      offset: _num(g['offsetCents'])?.round() ?? 0,
-      start: start,
-      end: end ?? 0,
-      longTerm: kind != 'save' && end != null && start != null && end - start > 365 * kDay,
-      archived: _truthy(g['isArchived']),
-    ));
+    goals.add(
+      Goal(
+        id: ours,
+        name: clip((g['name'] ?? 'Goal').toString().trim(), 32),
+        emoji: (g['emoji']?.toString().trim().isNotEmpty ?? false)
+            ? g['emoji'].toString().trim()
+            : (kind == 'save' ? '🎯' : '🤝'),
+        color: _argbHex(g['colorArgb']) ?? '#22c55e',
+        kind: kind,
+        target: _num(g['targetCents'])?.round().abs() ?? 0,
+        offset: _num(g['offsetCents'])?.round() ?? 0,
+        start: start,
+        end: end ?? 0,
+        longTerm: kind != 'save' && end != null && start != null && end - start > 365 * kDay,
+        archived: _truthy(g['isArchived']),
+      ),
+    );
   }
 
   // ---- custom budgets
@@ -167,31 +184,46 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
     if (start == null) continue;
     final ours = 'bud-p-${p['id']}';
     planMap[p['id'].toString()] = ours;
-    plans.add(Plan(
-      id: ours,
-      name: clip((p['name'] ?? 'Budget').toString().trim(), 32),
-      emoji: (p['emoji']?.toString().trim().isNotEmpty ?? false) ? p['emoji'].toString().trim() : '🧳',
-      color: _argbHex(p['colorArgb']) ?? '#1d6cf2',
-      period: switch (p['period']?.toString().toUpperCase()) { 'WEEKLY' => 'weekly', 'MONTHLY' => 'monthly', 'YEARLY' => 'yearly', 'DAILY' => 'daily', _ => 'custom' },
-      mode: p['mode']?.toString().toUpperCase() == 'ALL' ? 'all' : 'added',
-      amount: _num(p['amountCents'])?.round().abs() ?? 0,
-      start: start,
-      end: _when(p['endDate']) ?? 0,
-      cats: [for (final c in _ids(p['categoryIds'])) ?map[c]],
-      accts: [for (final a in _ids(p['accountIds'])) ?acctMap[a]],
-      pinned: _truthy(p['pinned']),
-      archived: _truthy(p['isArchived']),
-    ));
+    plans.add(
+      Plan(
+        id: ours,
+        name: clip((p['name'] ?? 'Budget').toString().trim(), 32),
+        emoji: (p['emoji']?.toString().trim().isNotEmpty ?? false) ? p['emoji'].toString().trim() : '🧳',
+        color: _argbHex(p['colorArgb']) ?? '#1d6cf2',
+        period: switch (p['period']?.toString().toUpperCase()) {
+          'WEEKLY' => 'weekly',
+          'MONTHLY' => 'monthly',
+          'YEARLY' => 'yearly',
+          'DAILY' => 'daily',
+          _ => 'custom',
+        },
+        mode: p['mode']?.toString().toUpperCase() == 'ALL' ? 'all' : 'added',
+        amount: _num(p['amountCents'])?.round().abs() ?? 0,
+        start: start,
+        end: _when(p['endDate']) ?? 0,
+        cats: [for (final c in _ids(p['categoryIds'])) ?map[c]],
+        accts: [for (final a in _ids(p['accountIds'])) ?acctMap[a]],
+        pinned: _truthy(p['pinned']),
+        archived: _truthy(p['isArchived']),
+      ),
+    );
   }
 
   // ---- transactions
-  final rows = [for (final r in txRows) if (r is Map) r];
-  final byId = {for (final r in rows) if (r['id'] != null) r['id'].toString(): r};
+  final rows = [
+    for (final r in txRows)
+      if (r is Map) r,
+  ];
+  final byId = {
+    for (final r in rows)
+      if (r['id'] != null) r['id'].toString(): r,
+  };
   final out = <Txn>[];
   var skipped = 0;
   for (final r in rows) {
     final type = r['type']?.toString().toUpperCase() ?? 'REGULAR';
-    final cents = _num(r['amountCents'])?.round() ?? (_num(r['amount']) == null ? null : (_num(r['amount'])! * 100).round());
+    final cents =
+        _num(r['amountCents'])?.round() ?? (_num(r['amount']) == null ? null : (_num(r['amount'])! * 100).round());
     final at = _when(r['date'] ?? r['at'] ?? r['timestamp'], minutes: _num(r['timeMinutes'])?.toInt());
     if (cents == null || at == null || cents == 0) {
       skipped++;
@@ -243,27 +275,30 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
     }
 
     final theirCat = r['categoryId']?.toString();
-    final cat = map[theirCat] ??
+    final cat =
+        map[theirCat] ??
         (t == 'income'
             ? (matchMCat(allCats, title, income: true) ?? allCats.fallbackIncome)
             : (matchMCat(allCats, title) ?? allCats.fallbackCat));
-    out.add(Txn(
-      id: 'bud:$rid',
-      title: title,
-      cat: cat,
-      note: (r['notes'] ?? r['note'] ?? '').toString().trim(),
-      at: at,
-      amount: t == 'adjust' ? cents : cents.abs(),
-      type: t,
-      acct: from,
-      to: to ?? '',
-      tags: _tags(r['tags']),
-      review: r['reviewed'] == false || r['reviewed'] == 0,
-      excluded: _truthy(r['excluded']),
-      goal: goal,
-      plan: planMap[r['budgetId']?.toString()] ?? '',
-      src: kBudgetSrc,
-    ));
+    out.add(
+      Txn(
+        id: 'bud:$rid',
+        title: title,
+        cat: cat,
+        note: (r['notes'] ?? r['note'] ?? '').toString().trim(),
+        at: at,
+        amount: t == 'adjust' ? cents : cents.abs(),
+        type: t,
+        acct: from,
+        to: to ?? '',
+        tags: _tags(r['tags']),
+        review: r['reviewed'] == false || r['reviewed'] == 0,
+        excluded: _truthy(r['excluded']),
+        goal: goal,
+        plan: planMap[r['budgetId']?.toString()] ?? '',
+        src: kBudgetSrc,
+      ),
+    );
   }
 
   // ---- monthly limits (monthIndex = year × 12 + month, January = 0)
@@ -314,17 +349,19 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
     while (due.compareTo(today) < 0) {
       due = nextDue(due, repeat, day: day);
     }
-    bills.add(Task(
-      id: id,
-      title: name,
-      cat: lineId,
-      due: due,
-      repeat: repeat,
-      repDay: repDayFor(due, repeat, day),
-      amount: amt,
-      mcat: map[r['categoryId']?.toString()] ?? '',
-      acct: acctMap[r['accountId']?.toString()] ?? '',
-    ));
+    bills.add(
+      Task(
+        id: id,
+        title: name,
+        cat: lineId,
+        due: due,
+        repeat: repeat,
+        repDay: repDayFor(due, repeat, day),
+        amount: amt,
+        mcat: map[r['categoryId']?.toString()] ?? '',
+        acct: acctMap[r['accountId']?.toString()] ?? '',
+      ),
+    );
   }
 
   return BudgetImport(
@@ -362,10 +399,13 @@ bool _truthy(dynamic v) => v == true || v == 1 || v == 'true';
 
 /// "a,b" / "a b" / ["a","b"] → ids.
 List<String> _ids(dynamic v) => v is List
-    ? [for (final x in v) if (x != null && x.toString().isNotEmpty) x.toString()]
+    ? [
+        for (final x in v)
+          if (x != null && x.toString().isNotEmpty) x.toString(),
+      ]
     : v is String
-        ? v.split(RegExp(r'[,;|]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
-        : const [];
+    ? v.split(RegExp(r'[,;|]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
+    : const [];
 
 List<String> _tags(dynamic v) => {for (final t in _ids(v)) t.replaceFirst(RegExp('^#'), '').toLowerCase()}.toList();
 

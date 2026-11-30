@@ -89,15 +89,34 @@ class Task {
     this.acct = '',
     List<SubTask>? subs,
     this.txn,
-  })  : created = created ?? nowMs(),
-        subs = subs ?? [];
+  }) : created = created ?? nowMs(),
+       subs = subs ?? [];
 
   Task copy() => Task(
-        id: id, title: title, notes: notes, cat: cat, due: due, time: time, star: star, done: done,
-        doneAt: doneAt, created: created, repeat: repeat, repFromDone: repFromDone, repUntil: repUntil, repLeft: repLeft, repDay: repDay,
-        prio: prio, remind: remind == null ? null : List.of(remind!), remindTime: remindTime, amount: amount, mcat: mcat, acct: acct,
-        subs: subs.map((s) => s.copy()).toList(), txn: txn,
-      );
+    id: id,
+    title: title,
+    notes: notes,
+    cat: cat,
+    due: due,
+    time: time,
+    star: star,
+    done: done,
+    doneAt: doneAt,
+    created: created,
+    repeat: repeat,
+    repFromDone: repFromDone,
+    repUntil: repUntil,
+    repLeft: repLeft,
+    repDay: repDay,
+    prio: prio,
+    remind: remind == null ? null : List.of(remind!),
+    remindTime: remindTime,
+    amount: amount,
+    mcat: mcat,
+    acct: acct,
+    subs: subs.map((s) => s.copy()).toList(),
+    txn: txn,
+  );
 
   bool get isBill => amount > 0;
 
@@ -125,30 +144,30 @@ class Task {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        if (notes.isNotEmpty) 'notes': notes,
-        'cat': cat,
-        'due': due,
-        'time': ?time,
-        if (star) 'star': true,
-        if (done) 'done': true,
-        if (doneAt > 0) 'doneAt': doneAt,
-        'created': created,
-        if (repeat.isNotEmpty) 'repeat': repeat,
-        if (repFromDone) 'repFromDone': true,
-        if (repUntil.isNotEmpty) 'repUntil': repUntil,
-        'repLeft': ?repLeft,
-        'repDay': ?repDay,
-        if (prio > 0) 'prio': prio,
-        'remind': ?remind,
-        'remindTime': ?remindTime,
-        if (amount > 0) 'amount': amount,
-        if (mcat.isNotEmpty) 'mcat': mcat,
-        if (acct.isNotEmpty) 'acct': acct,
-        if (subs.isNotEmpty) 'subs': subs.map((s) => s.toJson()).toList(),
-        'txn': ?txn,
-      };
+    'id': id,
+    'title': title,
+    if (notes.isNotEmpty) 'notes': notes,
+    'cat': cat,
+    'due': due,
+    'time': ?time,
+    if (star) 'star': true,
+    if (done) 'done': true,
+    if (doneAt > 0) 'doneAt': doneAt,
+    'created': created,
+    if (repeat.isNotEmpty) 'repeat': repeat,
+    if (repFromDone) 'repFromDone': true,
+    if (repUntil.isNotEmpty) 'repUntil': repUntil,
+    'repLeft': ?repLeft,
+    'repDay': ?repDay,
+    if (prio > 0) 'prio': prio,
+    'remind': ?remind,
+    'remindTime': ?remindTime,
+    if (amount > 0) 'amount': amount,
+    if (mcat.isNotEmpty) 'mcat': mcat,
+    if (acct.isNotEmpty) 'acct': acct,
+    if (subs.isNotEmpty) 'subs': subs.map((s) => s.toJson()).toList(),
+    'txn': ?txn,
+  };
 }
 
 const kTaskRepeats = ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'];
@@ -168,15 +187,15 @@ final _custom = RegExp(r'^c:([1-9]\d{0,2}):([dwmy])(?::([1-7](?:,[1-7]){0,6}))?$
 
 /// The rule as (every, unit, weekdays), presets included; null for ''.
 ({int n, String unit, List<int> days})? repeatParts(String r) => switch (r) {
-      'daily' => (n: 1, unit: 'd', days: <int>[]),
-      'weekdays' => (n: 1, unit: 'w', days: [1, 2, 3, 4, 5]),
-      'weekly' => (n: 1, unit: 'w', days: <int>[]),
-      'biweekly' => (n: 2, unit: 'w', days: <int>[]),
-      'monthly' => (n: 1, unit: 'm', days: <int>[]),
-      'quarterly' => (n: 3, unit: 'm', days: <int>[]),
-      'yearly' => (n: 1, unit: 'y', days: <int>[]),
-      _ => customRepeat(r),
-    };
+  'daily' => (n: 1, unit: 'd', days: <int>[]),
+  'weekdays' => (n: 1, unit: 'w', days: [1, 2, 3, 4, 5]),
+  'weekly' => (n: 1, unit: 'w', days: <int>[]),
+  'biweekly' => (n: 2, unit: 'w', days: <int>[]),
+  'monthly' => (n: 1, unit: 'm', days: <int>[]),
+  'quarterly' => (n: 3, unit: 'm', days: <int>[]),
+  'yearly' => (n: 1, unit: 'y', days: <int>[]),
+  _ => customRepeat(r),
+};
 
 /// Builds a rule; simple ones come back as the matching preset.
 String makeRepeat(int n, String unit, [List<int> days = const []]) {
@@ -245,7 +264,10 @@ const kRemindDay = [0, 1440, 2880, 10080];
 
 final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-String _dayOr(Map<dynamic, dynamic> m, String key) => switch (m[key]) { final String v when _day.hasMatch(v) => v, _ => '' };
+String _dayOr(Map<dynamic, dynamic> m, String key) => switch (m[key]) {
+  final String v when _day.hasMatch(v) => v,
+  _ => '',
+};
 
 Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
   if (raw is! Map) return null;
@@ -264,13 +286,24 @@ Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
     done: raw['done'] == true,
     doneAt: raw.integer('doneAt') ?? 0,
     created: raw.integer('created'),
-    repeat: switch (raw['repeat']) { final String r when isTaskRepeat(r) => r, _ => '' },
+    repeat: switch (raw['repeat']) {
+      final String r when isTaskRepeat(r) => r,
+      _ => '',
+    },
     repFromDone: raw['repFromDone'] == true,
     repUntil: _dayOr(raw, 'repUntil'),
     repLeft: raw.integer('repLeft')?.clamp(0, 9999),
-    repDay: switch (raw.integer('repDay')) { final int d when d >= 29 && d <= 31 => d, _ => null },
+    repDay: switch (raw.integer('repDay')) {
+      final int d when d >= 29 && d <= 31 => d,
+      _ => null,
+    },
     prio: (raw.integer('prio') ?? 0).clamp(0, 3),
-    remind: raw['remind'] is List ? [for (final r in raw.list('remind')) if (r is num && r >= 0 && r <= 60 * 1440) r.round()] : null,
+    remind: raw['remind'] is List
+        ? [
+            for (final r in raw.list('remind'))
+              if (r is num && r >= 0 && r <= 60 * 1440) r.round(),
+          ]
+        : null,
     remindTime: rt != null && rt >= 0 && rt < 1440 ? rt : null,
     amount: (raw.integer('amount') ?? 0).clamp(0, 1 << 50),
     mcat: raw.str('mcat') ?? '',
@@ -293,10 +326,14 @@ int? anchorDay(Task t) {
 
 /// Whether [repeat] counts in months (monthly, quarterly, yearly, every N months/years).
 bool repeatsByMonth(String repeat) =>
-    repeat == 'monthly' || repeat == 'quarterly' || repeat == 'yearly' || const {'m', 'y'}.contains(customRepeat(repeat)?.unit);
+    repeat == 'monthly' ||
+    repeat == 'quarterly' ||
+    repeat == 'yearly' ||
+    const {'m', 'y'}.contains(customRepeat(repeat)?.unit);
 
 /// [Task.repDay] for a task repeating [repeat], now due [due], that keeps to day [anchor] of the month.
-int? repDayFor(String due, String repeat, int? anchor) => anchor != null &&
+int? repDayFor(String due, String repeat, int? anchor) =>
+    anchor != null &&
         due.isNotEmpty &&
         repeatsByMonth(repeat) &&
         anchor > DateTime.fromMillisecondsSinceEpoch(dms(due)).day
@@ -345,7 +382,13 @@ String nextDue(String from, String repeat, {int? day}) {
             final week0 = DateTime(d.year, d.month, d.day - (d.weekday - 1));
             n = DateTime(d.year, d.month, d.day + 1);
             for (var i = 0; i < 7 * c.n + 7; i++) {
-              final weeks = (DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(week0.year, week0.month, week0.day)).inDays) ~/ 7;
+              final weeks =
+                  (DateTime.utc(
+                    n.year,
+                    n.month,
+                    n.day,
+                  ).difference(DateTime.utc(week0.year, week0.month, week0.day)).inDays) ~/
+                  7;
               if (c.days.contains(n.weekday) && weeks % c.n == 0) break;
               n = DateTime(n.year, n.month, n.day + 1);
             }
@@ -393,8 +436,11 @@ String dueLabel(String due, int now) {
   if (diff == -1) return 'Yesterday';
   if (diff > 1 && diff < 7) return weekdayShort(d);
   final y = DateTime.fromMillisecondsSinceEpoch(d).year;
-  return y == DateTime.fromMillisecondsSinceEpoch(now).year ? '${weekdayShort(d)}, ${monthDay(d)}' : '${monthDay(d)}, $y';
+  return y == DateTime.fromMillisecondsSinceEpoch(now).year
+      ? '${weekdayShort(d)}, ${monthDay(d)}'
+      : '${monthDay(d)}, $y';
 }
 
 /// Minutes after midnight as a clock time.
-String minLabel(int m, {bool use24h = false}) => fmtT(DateTime(2000, 1, 1, m ~/ 60, m % 60).millisecondsSinceEpoch, use24h: use24h);
+String minLabel(int m, {bool use24h = false}) =>
+    fmtT(DateTime(2000, 1, 1, m ~/ 60, m % 60).millisecondsSinceEpoch, use24h: use24h);

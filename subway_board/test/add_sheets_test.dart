@@ -30,7 +30,9 @@ void main() {
     ]);
     m.defaultAcct = 'slice';
     for (var i = 0; i < 5; i++) {
-      m.txns.add(Txn(id: 'l$i', title: 'Lunch', cat: 'dining', at: nowMs() - (i + 1) * kDay, amount: 15000, acct: 'cash'));
+      m.txns.add(
+        Txn(id: 'l$i', title: 'Lunch', cat: 'dining', at: nowMs() - (i + 1) * kDay, amount: 15000, acct: 'cash'),
+      );
     }
     return app;
   }
@@ -38,13 +40,21 @@ void main() {
   Future<BuildContext> host(WidgetTester tester, AppState app) async {
     await tester.binding.setSurfaceSize(const Size(412, 3600));
     late BuildContext ctx;
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(home: Scaffold(body: Builder(builder: (c) {
-        ctx = c;
-        return const SizedBox.expand();
-      }))),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (c) {
+                ctx = c;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
     return ctx;
   }
 
@@ -135,7 +145,11 @@ void main() {
   testWidgets('editor: repeat sheet sets every 3 days, ending after 10 times', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openTaskSheet(ctx, null, draft: Task(id: 'n', title: 'Water plants', cat: app.s.lines.first.id, due: todayStr()));
+    openTaskSheet(
+      ctx,
+      null,
+      draft: Task(id: 'n', title: 'Water plants', cat: app.s.lines.first.id, due: todayStr()),
+    );
     await tester.pumpAndSettle();
     await tapIt(tester, find.text('Never').first);
     await tapIt(tester, find.text('Custom'));

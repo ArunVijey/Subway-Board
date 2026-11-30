@@ -23,10 +23,12 @@ void main() {
     ];
     if (now - d0 < 2 * kMin) return; // nothing can have finished yet
 
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: const MaterialApp(home: Scaffold(body: BoardView())),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: const MaterialApp(home: Scaffold(body: BoardView())),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 

@@ -106,12 +106,9 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
               value: m.currency.trim(),
               onTap: () async {
                 final cur = m.currency;
-                final x = await pickOption<String>(
-                  context,
-                  'Currency',
-                  [for (final c in {...kCurrencies, cur}) (c, '${c.trim()}   ${fmtMoney(123456, c)}')],
-                  cur,
-                );
+                final x = await pickOption<String>(context, 'Currency', [
+                  for (final c in {...kCurrencies, cur}) (c, '${c.trim()}   ${fmtMoney(123456, c)}'),
+                ], cur);
                 if (x != null) app.setCurrency(x);
               },
             ),
@@ -120,20 +117,13 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
               trailing: m.budget > 0 ? app.cash(m.budget) : 'Off',
               onTap: () => openBudgetSheet(context),
             ),
-            SettingsLinkRow(
-              label: 'Categories & limits',
-              onTap: () => openCategories(context),
-            ),
+            SettingsLinkRow(label: 'Categories & limits', onTap: () => openCategories(context)),
             SettingsLinkRow(
               label: 'Accounts',
               trailing: m.accounts.isNotEmpty ? '${m.liveAccounts.length}' : null,
               onTap: () => openAccountsList(context),
             ),
-            SettingsLinkRow(
-              label: 'Money tab',
-              subtitle: 'Sections & order',
-              onTap: () => openSectionsPage(context),
-            ),
+            SettingsLinkRow(label: 'Money tab', subtitle: 'Sections & order', onTap: () => openSectionsPage(context)),
           ],
         ),
         const MoneyExtraSettings(),
@@ -143,7 +133,9 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
             if (!notifyOn) const NotificationsOffBanner(),
             SettingsSwitchRow(
               label: 'Bills due',
-              subtitle: st.billReminders ? 'Morning heads-up at ${minLabel(st.billTime, use24h: app.use24h)}' : 'Morning heads-up before & on due day',
+              subtitle: st.billReminders
+                  ? 'Morning heads-up at ${minLabel(st.billTime, use24h: app.use24h)}'
+                  : 'Morning heads-up before & on due day',
               value: st.billReminders,
               onChanged: notifyOn ? (v) => app.setMoneyAlert('bills', on: v) : null,
             ),
@@ -160,7 +152,9 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
               ),
             SettingsSwitchRow(
               label: 'Evening log reminder',
-              subtitle: st.logReminder ? 'Daily at ${minLabel(st.logTime, use24h: app.use24h)}' : 'Nudge if nothing logged today',
+              subtitle: st.logReminder
+                  ? 'Daily at ${minLabel(st.logTime, use24h: app.use24h)}'
+                  : 'Nudge if nothing logged today',
               value: st.logReminder,
               onChanged: notifyOn ? (v) => app.setMoneyAlert('log', on: v) : null,
             ),
@@ -197,7 +191,8 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
             ),
             SettingsLinkRow(
               label: 'Export transactions (.csv)',
-              onTap: () => _save('subway-board-money-${todayStr()}.csv', moneyCsv(m), 'text/csv', 'Transactions exported'),
+              onTap: () =>
+                  _save('subway-board-money-${todayStr()}.csv', moneyCsv(m), 'text/csv', 'Transactions exported'),
             ),
           ],
         ),

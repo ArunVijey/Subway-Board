@@ -51,7 +51,10 @@ Color setAccent(Color? c) {
   final h = HSLColor.fromColor(base);
   kYellow = base;
   // Same steps the yellow takes: a lighter glow, a dark ink, a deeper fill.
-  kYellowHi = h.withLightness((h.lightness + .11).clamp(0.0, .93)).withSaturation((h.saturation + .05).clamp(0.0, 1.0)).toColor();
+  kYellowHi = h
+      .withLightness((h.lightness + .11).clamp(0.0, .93))
+      .withSaturation((h.saturation + .05).clamp(0.0, 1.0))
+      .toColor();
   // Dark enough to read on the cream board (4.6:1 or better), whatever the hue.
   const cream = 0.8975; // luminance of #F6F3EC
   var ink = h.withLightness(.30);
@@ -279,24 +282,24 @@ class PalScope extends InheritedWidget {
 
 /// Barlow Condensed (display type). [ls] is letter-spacing in em, like the CSS.
 TextStyle cond(double size, FontWeight w, {double ls = 0, Color? color, double? height}) => TextStyle(
-      fontFamily: 'BarlowCondensed',
-      fontSize: size,
-      fontWeight: w,
-      letterSpacing: ls * size,
-      color: color,
-      height: height,
-    );
+  fontFamily: 'BarlowCondensed',
+  fontSize: size,
+  fontWeight: w,
+  letterSpacing: ls * size,
+  color: color,
+  height: height,
+);
 
 /// Inter (body type, variable font).
 TextStyle inter(double size, FontWeight w, {double ls = 0, Color? color, double? height}) => TextStyle(
-      fontFamily: 'Inter',
-      fontSize: size,
-      fontWeight: w,
-      fontVariations: [FontVariation.weight(w.value.toDouble())],
-      letterSpacing: ls * size,
-      color: color,
-      height: height,
-    );
+  fontFamily: 'Inter',
+  fontSize: size,
+  fontWeight: w,
+  fontVariations: [FontVariation.weight(w.value.toDouble())],
+  letterSpacing: ls * size,
+  color: color,
+  height: height,
+);
 
 Color hexColor(String hex) => Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 

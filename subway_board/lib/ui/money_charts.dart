@@ -30,7 +30,10 @@ class DrawIn extends StatelessWidget {
   }
 }
 
-TextPainter _label(String s, TextStyle style) => TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
+TextPainter _label(String s, TextStyle style) => TextPainter(
+  text: TextSpan(text: s, style: style),
+  textDirection: TextDirection.ltr,
+)..layout();
 
 // ---------------------------------------------------------------------------
 // Spending pace: this month's running total against an even line to the budget.
@@ -44,7 +47,16 @@ class PaceChart extends StatelessWidget {
   final int? fromMs;
   final int startDay;
   final String Function(int) money;
-  const PaceChart({super.key, required this.cum, required this.lastCum, required this.budget, required this.today, required this.money, this.fromMs, this.startDay = 1});
+  const PaceChart({
+    super.key,
+    required this.cum,
+    required this.lastCum,
+    required this.budget,
+    required this.today,
+    required this.money,
+    this.fromMs,
+    this.startDay = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -134,18 +146,23 @@ class _PacePainter extends CustomPainter {
     final ahead = c.budget > 0 && last > c.budget * (upto / n);
     final ink = ahead ? pal.amber : (pal.light ? kAccentDeep : kYellow);
     canvas.drawPath(
-        area,
-        Paint()
-          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ink.withValues(alpha: .28), ink.withValues(alpha: 0)])
-              .createShader(Rect.fromLTWH(0, top, w, h)));
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [ink.withValues(alpha: .28), ink.withValues(alpha: 0)],
+        ).createShader(Rect.fromLTWH(0, top, w, h)),
+    );
     canvas.drawPath(
-        line,
-        Paint()
-          ..color = ink
-          ..strokeWidth = 2.6
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round);
+      line,
+      Paint()
+        ..color = ink
+        ..strokeWidth = 2.6
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
     if (c.today >= 0 && t >= 1) {
       final o = Offset(x(c.today), y(c.cum[c.today]));
       canvas.drawCircle(o, 6, Paint()..color = pal.board);
@@ -184,36 +201,62 @@ class FlowChart extends StatelessWidget {
       height: 176 + (scale - 1) * 28,
       child: DrawIn(
         token: '${months.length}-${months.lastOrNull?.month0}-$peak',
-        builder: (t) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final m in months)
-            Expanded(
-              child: Semantics(
-                button: onTap != null,
-                label: '${monthLong(m.month0)}: in ${money(m.income)}, out ${money(m.spent)}',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onTap == null ? null : () => onTap!(m.month0),
-                  child: Column(children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Expanded(child: _Bar(frac: t * m.income / peak, color: pal.green)),
-                          const SizedBox(width: 3),
-                          Expanded(child: _Bar(frac: t * m.spent / peak, color: m.month0 == selected ? kYellow : pal.text.withValues(alpha: .82))),
-                        ]),
-                      ),
+        builder: (t) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final m in months)
+              Expanded(
+                child: Semantics(
+                  button: onTap != null,
+                  label: '${monthLong(m.month0)}: in ${money(m.income)}, out ${money(m.spent)}',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap == null ? null : () => onTap!(m.month0),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: _Bar(frac: t * m.income / peak, color: pal.green),
+                                ),
+                                const SizedBox(width: 3),
+                                Expanded(
+                                  child: _Bar(
+                                    frac: t * m.spent / peak,
+                                    color: m.month0 == selected ? kYellow : pal.text.withValues(alpha: .82),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          monthLong(m.month0).substring(0, 3).toUpperCase(),
+                          style: cond(
+                            12,
+                            FontWeight.w800,
+                            ls: .08,
+                            color: m.month0 == selected ? pal.accentInk : pal.sub,
+                          ),
+                        ),
+                        Text(
+                          m.net == 0 ? '—' : money(m.net),
+                          maxLines: 1,
+                          style: cond(11, FontWeight.w700, color: m.net >= 0 ? pal.green : pal.red),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 7),
-                    Text(monthLong(m.month0).substring(0, 3).toUpperCase(),
-                        style: cond(12, FontWeight.w800, ls: .08, color: m.month0 == selected ? pal.accentInk : pal.sub)),
-                    Text(m.net == 0 ? '—' : money(m.net), maxLines: 1, style: cond(11, FontWeight.w700, color: m.net >= 0 ? pal.green : pal.red)),
-                  ]),
+                  ),
                 ),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -225,14 +268,17 @@ class _Bar extends StatelessWidget {
   const _Bar({required this.frac, required this.color});
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (_, box) => Align(
-          alignment: Alignment.bottomCenter,
-          child: Container(
-            height: math.max(frac > 0 ? 2.0 : 0.0, box.maxHeight * frac.clamp(0.0, 1.0)),
-            decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
-          ),
+    builder: (_, box) => Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        height: math.max(frac > 0 ? 2.0 : 0.0, box.maxHeight * frac.clamp(0.0, 1.0)),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -251,20 +297,24 @@ class ShareBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(
           height: 16,
-          child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: pal.progTrack)),
-            FractionallySizedBox(
-              widthFactor: t,
-              child: Row(children: [
-                for (final (color, v) in parts)
-                  if (v > 0)
-                    Expanded(
-                      flex: math.max(1, (v * 1000 / math.max(1, total)).round()),
-                      child: Container(margin: const EdgeInsets.only(right: 2), color: color),
-                    ),
-              ]),
-            ),
-          ]),
+          child: Stack(
+            children: [
+              Positioned.fill(child: ColoredBox(color: pal.progTrack)),
+              FractionallySizedBox(
+                widthFactor: t,
+                child: Row(
+                  children: [
+                    for (final (color, v) in parts)
+                      if (v > 0)
+                        Expanded(
+                          flex: math.max(1, (v * 1000 / math.max(1, total)).round()),
+                          child: Container(margin: const EdgeInsets.only(right: 2), color: color),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -286,7 +336,16 @@ class MoonGrid extends StatelessWidget {
   /// Index of today, or -1 when the whole cycle is in the past (or `future` = true for all).
   final int today;
   final void Function(int day)? onTap;
-  const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap, this.startMs, this.startDay = 1, this.weekStart = DateTime.monday});
+  const MoonGrid({
+    super.key,
+    required this.daily,
+    required this.month0,
+    required this.today,
+    this.onTap,
+    this.startMs,
+    this.startDay = 1,
+    this.weekStart = DateTime.monday,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -299,18 +358,29 @@ class MoonGrid extends StatelessWidget {
     final head = cond(11, FontWeight.w800, ls: .1, color: pal.sub);
     return DrawIn(
       token: '$origin-$peak-$startDay-$weekStart',
-      builder: (t) => Column(children: [
-        Row(children: [for (final d in weekdayInitials(weekStart)) Expanded(child: Center(child: Text(d, style: head)))]),
-        const SizedBox(height: 6),
-        for (var r = 0; r < rows; r++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(children: [
-              for (var c = 0; c < 7; c++)
-                Expanded(child: _moonCell(context, pal, r * 7 + c - lead, peak, t, origin)),
-            ]),
+      builder: (t) => Column(
+        children: [
+          Row(
+            children: [
+              for (final d in weekdayInitials(weekStart))
+                Expanded(
+                  child: Center(child: Text(d, style: head)),
+                ),
+            ],
           ),
-      ]),
+          const SizedBox(height: 6),
+          for (var r = 0; r < rows; r++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  for (var c = 0; c < 7; c++)
+                    Expanded(child: _moonCell(context, pal, r * 7 + c - lead, peak, t, origin)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -329,15 +399,23 @@ class MoonGrid extends StatelessWidget {
         onTap: onTap == null || future ? null : () => onTap!(i),
         child: SizedBox(
           height: math.max(48.0, 32 + MediaQuery.textScalerOf(context).scale(12) * 1.4),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CustomPaint(painter: _MoonPainter(f * t, pal, future: future, today: isToday)),
-            ),
-            const SizedBox(height: 2),
-            Text('$dayNum', style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub))),
-          ]),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CustomPaint(
+                  painter: _MoonPainter(f * t, pal, future: future, today: isToday),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$dayNum',
+                style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -358,12 +436,13 @@ class _MoonPainter extends CustomPainter {
     canvas.drawCircle(c, r, Paint()..color = future ? Colors.transparent : pal.progTrack);
     if (future) {
       canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..color = pal.rule
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2);
+        c,
+        r,
+        Paint()
+          ..color = pal.rule
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
     }
     final lit = f.clamp(0.0, 1.0);
     if (lit > 0.001) {
@@ -387,17 +466,19 @@ class _MoonPainter extends CustomPainter {
     }
     if (today) {
       canvas.drawCircle(
-          c,
-          r + 1,
-          Paint()
-            ..color = pal.light ? pal.text : Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6);
+        c,
+        r + 1,
+        Paint()
+          ..color = pal.light ? pal.text : Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_MoonPainter o) => o.f != f || o.pal != pal || o.future != future || o.today != today || o.accent != accent;
+  bool shouldRepaint(_MoonPainter o) =>
+      o.f != f || o.pal != pal || o.future != future || o.today != today || o.accent != accent;
 }
 
 // ---------------------------------------------------------------------------
@@ -407,7 +488,13 @@ class _MoonPainter extends CustomPainter {
 // along the bottom, and 1M / 3M / 6M / 1Y / All. Drag along the line to read
 // any day.
 
-const _kRanges = [('1M', 1, 'PAST MONTH'), ('3M', 3, 'PAST 3 MONTHS'), ('6M', 6, 'PAST 6 MONTHS'), ('1Y', 12, 'PAST YEAR'), ('ALL', 0, 'ALL TIME')];
+const _kRanges = [
+  ('1M', 1, 'PAST MONTH'),
+  ('3M', 3, 'PAST 3 MONTHS'),
+  ('6M', 6, 'PAST 6 MONTHS'),
+  ('1Y', 12, 'PAST YEAR'),
+  ('ALL', 0, 'ALL TIME'),
+];
 
 /// The range picked last, kept while the app is open.
 int _nwRange = 0;
@@ -461,58 +548,83 @@ class _NetWorthCardState extends State<NetWorthCard> {
     int whole(int v) => (v / 100).round() * 100;
     final label = (i == null ? _kRanges[_nwRange].$3 : _dayLabel(s[i].$1)).toUpperCase();
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (widget.showTotal || i != null) ...[
-        Text(widget.money(whole(shown)), style: cond(44, FontWeight.w800, height: 1, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-        const SizedBox(height: 6),
-      ],
-      Text.rich(
-        TextSpan(children: [
-          TextSpan(
-            text: '${widget.money(whole(change), sign: true)}${pct == null ? '' : ' (${change >= 0 ? '+' : '−'}${pct.abs() >= 100 ? pct.abs().ceil() : pct.abs().toStringAsFixed(1)}%)'}',
-            style: TextStyle(color: change >= 0 ? pal.gainGreen : pal.lossRed),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showTotal || i != null) ...[
+          Text(
+            widget.money(whole(shown)),
+            style: cond(
+              44,
+              FontWeight.w800,
+              height: 1,
+              color: pal.text,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
-          TextSpan(text: '  $label', style: TextStyle(color: pal.sub)),
-        ]),
-        style: cond(15, FontWeight.w800, ls: .06).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-      ),
-      const SizedBox(height: 14),
-      LayoutBuilder(
-        builder: (context, box) => Semantics(
-          label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Drag to read a day.',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-            onHorizontalDragUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-            onHorizontalDragEnd: (_) => setState(() => _scrub = null),
-            onHorizontalDragCancel: () => setState(() => _scrub = null),
-            onLongPressStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-            onLongPressMoveUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-            onLongPressEnd: (_) => setState(() => _scrub = null),
-            child: SizedBox(
-              height: 190,
-              child: DrawIn(
-                token: '$_nwRange-${s.length}-$last',
-                builder: (t) => CustomPaint(
-                  painter: _NetPainter(s, pal, t, ink, i, (v) => widget.money(v, compact: true), months: _kRanges[_nwRange].$2),
-                  size: Size.infinite,
+          const SizedBox(height: 6),
+        ],
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    '${widget.money(whole(change), sign: true)}${pct == null ? '' : ' (${change >= 0 ? '+' : '−'}${pct.abs() >= 100 ? pct.abs().ceil() : pct.abs().toStringAsFixed(1)}%)'}',
+                style: TextStyle(color: change >= 0 ? pal.gainGreen : pal.lossRed),
+              ),
+              TextSpan(
+                text: '  $label',
+                style: TextStyle(color: pal.sub),
+              ),
+            ],
+          ),
+          style: cond(15, FontWeight.w800, ls: .06).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, box) => Semantics(
+            label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Drag to read a day.',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+              onHorizontalDragUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+              onHorizontalDragEnd: (_) => setState(() => _scrub = null),
+              onHorizontalDragCancel: () => setState(() => _scrub = null),
+              onLongPressStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+              onLongPressMoveUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+              onLongPressEnd: (_) => setState(() => _scrub = null),
+              child: SizedBox(
+                height: 190,
+                child: DrawIn(
+                  token: '$_nwRange-${s.length}-$last',
+                  builder: (t) => CustomPaint(
+                    painter: _NetPainter(
+                      s,
+                      pal,
+                      t,
+                      ink,
+                      i,
+                      (v) => widget.money(v, compact: true),
+                      months: _kRanges[_nwRange].$2,
+                    ),
+                    size: Size.infinite,
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 16),
-      Segmented<int>(
-        options: [for (var k = 0; k < _kRanges.length; k++) (k, _kRanges[k].$1)],
-        value: _nwRange,
-        onChanged: (k) => setState(() {
-          _nwRange = k;
-          _scrub = null;
-        }),
-        expand: true,
-      ),
-    ]);
+        const SizedBox(height: 16),
+        Segmented<int>(
+          options: [for (var k = 0; k < _kRanges.length; k++) (k, _kRanges[k].$1)],
+          value: _nwRange,
+          onChanged: (k) => setState(() {
+            _nwRange = k;
+            _scrub = null;
+          }),
+          expand: true,
+        ),
+      ],
+    );
   }
 }
 
@@ -581,18 +693,26 @@ class _NetPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(-4, 0, (w + 8) * t, size.height));
     canvas.drawPath(
-        area,
-        Paint()
-          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ink.withValues(alpha: pal.light ? .22 : .32), ink.withValues(alpha: 0)])
-              .createShader(Rect.fromLTWH(0, top, w, h)));
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            ink.withValues(alpha: pal.light ? .22 : .32),
+            ink.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromLTWH(0, top, w, h)),
+    );
     canvas.drawPath(
-        line,
-        Paint()
-          ..color = ink
-          ..strokeWidth = 3
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round);
+      line,
+      Paint()
+        ..color = ink
+        ..strokeWidth = 3
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
     canvas.restore();
 
     // The day being read, or today: a dot with a soft halo.
@@ -610,12 +730,13 @@ class _NetPainter extends CustomPainter {
       canvas.drawCircle(p, 11, Paint()..color = ink.withValues(alpha: .28));
       canvas.drawCircle(p, 6.5, Paint()..color = ink);
       canvas.drawCircle(
-          p,
-          6.5,
-          Paint()
-            ..color = pal.board
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5);
+        p,
+        6.5,
+        Paint()
+          ..color = pal.board
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
     }
 
     // Four dates along the bottom.
@@ -623,7 +744,9 @@ class _NetPainter extends CustomPainter {
     for (var k = 0; k < 4; k++) {
       final i = ((n - 1) * k / 3).round();
       final d = DateTime.fromMillisecondsSinceEpoch(s[i].$1);
-      final text = months == 0 || months >= 12 ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}" : monthDay(s[i].$1);
+      final text = months == 0 || months >= 12
+          ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}"
+          : monthDay(s[i].$1);
       final lab = _label(text, small);
       lab.paint(canvas, Offset((x(i) - lab.width / 2).clamp(0.0, w - lab.width), size.height - lab.height));
     }
@@ -667,10 +790,18 @@ Path _monotone(List<Offset> p) {
   }
   for (var i = 0; i < n - 1; i++) {
     final h = dx[i] / 3;
-    path.cubicTo(p[i].dx + h, p[i].dy + tan[i] * h, p[i + 1].dx - h, p[i + 1].dy - tan[i + 1] * h, p[i + 1].dx, p[i + 1].dy);
+    path.cubicTo(
+      p[i].dx + h,
+      p[i].dy + tan[i] * h,
+      p[i + 1].dx - h,
+      p[i + 1].dy - tan[i + 1] * h,
+      p[i + 1].dx,
+      p[i + 1].dy,
+    );
   }
   return path;
 }
+
 /// Thin progress bar in the board's style.
 class MoneyBar extends StatelessWidget {
   final double frac;
@@ -689,20 +820,27 @@ class MoneyBar extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: Stack(children: [
-          Positioned.fill(child: ColoredBox(color: pal.progTrack)),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: frac.clamp(0.0, 1.0)),
-            duration: reduce ? Duration.zero : Motion.smoothDur,
-            curve: Motion.smooth,
-            builder: (_, v, _) => FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: v, heightFactor: 1, child: ColoredBox(color: color)),
-          ),
-          if (mark != null)
-            Align(
-              alignment: Alignment(-1 + 2 * mark!.clamp(0.0, 1.0), 0),
-              child: Container(width: 2, color: pal.text.withValues(alpha: .7)),
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: pal.progTrack)),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: frac.clamp(0.0, 1.0)),
+              duration: reduce ? Duration.zero : Motion.smoothDur,
+              curve: Motion.smooth,
+              builder: (_, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                heightFactor: 1,
+                child: ColoredBox(color: color),
+              ),
             ),
-        ]),
+            if (mark != null)
+              Align(
+                alignment: Alignment(-1 + 2 * mark!.clamp(0.0, 1.0), 0),
+                child: Container(width: 2, color: pal.text.withValues(alpha: .7)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -713,5 +851,12 @@ double _niceStep(double raw) {
   if (raw <= 0) return 1;
   final e = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
   final f = raw / e;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+  return (f <= 1
+          ? 1
+          : f <= 2
+          ? 2
+          : f <= 5
+          ? 5
+          : 10) *
+      e;
 }

@@ -59,12 +59,9 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
       app.showToast('No phone copies yet · one is made each day');
       return;
     }
-    final pick = await pickOption<LocalBackup?>(
-      context,
-      'Phone copies',
-      [for (final b in list) (b, '${_when(b.at)}${b.beforeRestore ? ' · before a restore' : ''}')],
-      null,
-    );
+    final pick = await pickOption<LocalBackup?>(context, 'Phone copies', [
+      for (final b in list) (b, '${_when(b.at)}${b.beforeRestore ? ' · before a restore' : ''}'),
+    ], null);
     if (pick == null || !mounted) return;
     String text;
     try {
@@ -148,14 +145,10 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
           children: [
             SettingsLinkRow(
               label: 'Save backup file (.json)',
-              onTap: () => _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved'),
+              onTap: () =>
+                  _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved'),
             ),
-            SettingsActionRow(
-              label: 'Restore from backup file',
-              destructive: true,
-              chevron: true,
-              onTap: _restore,
-            ),
+            SettingsActionRow(label: 'Restore from backup file', destructive: true, chevron: true, onTap: _restore),
             if (BackupFile.supported)
               SettingsActionRow(
                 label: 'Restore from a phone copy',

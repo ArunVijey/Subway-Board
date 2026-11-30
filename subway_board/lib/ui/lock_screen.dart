@@ -48,10 +48,7 @@ class _LockGateState extends State<LockGate> {
           excluding: locked,
           child: ExcludeFocus(
             excluding: locked,
-            child: Offstage(
-              offstage: locked,
-              child: widget.child,
-            ),
+            child: Offstage(offstage: locked, child: widget.child),
           ),
         ),
         if (locked)
@@ -70,11 +67,7 @@ class _LockGateState extends State<LockGate> {
 class LockScreen extends StatelessWidget {
   final bool authenticating;
   final VoidCallback onUnlock;
-  const LockScreen({
-    super.key,
-    required this.authenticating,
-    required this.onUnlock,
-  });
+  const LockScreen({super.key, required this.authenticating, required this.onUnlock});
 
   @override
   Widget build(BuildContext context) {
@@ -110,10 +103,7 @@ class LockScreen extends StatelessWidget {
                               style: cond(15, FontWeight.w800, ls: .08, color: pal.text),
                             ),
                           ),
-                          Text(
-                            'LOCKED',
-                            style: cond(12, FontWeight.w800, ls: .08, color: kYellow),
-                          ),
+                          Text('LOCKED', style: cond(12, FontWeight.w800, ls: .08, color: kYellow)),
                         ],
                       ),
                     ),
@@ -162,10 +152,7 @@ class LockScreen extends StatelessWidget {
                         child: Container(
                           height: 54,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: kYellow,
-                            borderRadius: BorderRadius.circular(27),
-                          ),
+                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(27)),
                           child: Text(
                             authenticating ? 'Unlocking…' : 'Unlock',
                             style: cond(18, FontWeight.w800, ls: .06, color: pal.onAccent),

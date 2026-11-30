@@ -50,7 +50,17 @@ List<List<String>> parseCsv(String text) {
 
 /// Which column holds what (-1 = none).
 class CsvMap {
-  int date = -1, time = -1, amount = -1, debit = -1, credit = -1, title = -1, note = -1, category = -1, account = -1, type = -1, tags = -1;
+  int date = -1,
+      time = -1,
+      amount = -1,
+      debit = -1,
+      credit = -1,
+      title = -1,
+      note = -1,
+      category = -1,
+      account = -1,
+      type = -1,
+      tags = -1;
 
   static const fields = <String, String>{
     'date': 'Date',
@@ -67,18 +77,18 @@ class CsvMap {
   };
 
   int operator [](String f) => switch (f) {
-        'date' => date,
-        'time' => time,
-        'amount' => amount,
-        'debit' => debit,
-        'credit' => credit,
-        'title' => title,
-        'note' => note,
-        'category' => category,
-        'account' => account,
-        'type' => type,
-        _ => tags,
-      };
+    'date' => date,
+    'time' => time,
+    'amount' => amount,
+    'debit' => debit,
+    'credit' => credit,
+    'title' => title,
+    'note' => note,
+    'category' => category,
+    'account' => account,
+    'type' => type,
+    _ => tags,
+  };
 
   void operator []=(String f, int i) {
     switch (f) {
@@ -113,7 +123,9 @@ class CsvMap {
 /// Guesses the columns from the header names.
 CsvMap guessMap(List<String> header) {
   final m = CsvMap();
-  final h = [for (final x in header) x.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim()];
+  final h = [
+    for (final x in header) x.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+  ];
   int find(List<String> exact, [List<String> contains = const []]) {
     for (final e in exact) {
       final i = h.indexOf(e);
@@ -128,11 +140,34 @@ CsvMap guessMap(List<String> header) {
 
   m.date = find(['date', 'transaction date', 'txn date', 'value date', 'posted date', 'booking date'], ['date']);
   m.time = find(['time', 'transaction time']);
-  m.debit = find(['debit', 'withdrawal', 'withdrawal amt', 'withdrawals', 'dr', 'debit amount', 'money out', 'outflow', 'paid out']);
-  m.credit = find(['credit', 'deposit', 'deposit amt', 'deposits', 'cr', 'credit amount', 'money in', 'inflow', 'paid in']);
+  m.debit = find([
+    'debit',
+    'withdrawal',
+    'withdrawal amt',
+    'withdrawals',
+    'dr',
+    'debit amount',
+    'money out',
+    'outflow',
+    'paid out',
+  ]);
+  m.credit = find([
+    'credit',
+    'deposit',
+    'deposit amt',
+    'deposits',
+    'cr',
+    'credit amount',
+    'money in',
+    'inflow',
+    'paid in',
+  ]);
   m.amount = find(['amount', 'amt', 'value', 'sum', 'transaction amount'], ['amount']);
   if (m.amount >= 0 && (m.amount == m.debit || m.amount == m.credit)) m.amount = -1;
-  m.title = find(['title', 'description', 'merchant', 'payee', 'narration', 'particulars', 'name', 'details', 'transaction details'], ['description', 'narration']);
+  m.title = find(
+    ['title', 'description', 'merchant', 'payee', 'narration', 'particulars', 'name', 'details', 'transaction details'],
+    ['description', 'narration'],
+  );
   m.note = find(['note', 'notes', 'memo', 'remarks', 'comment']);
   m.category = find(['category', 'category name', 'categories']);
   m.account = find(['account', 'account name', 'wallet']);
@@ -143,7 +178,20 @@ CsvMap guessMap(List<String> header) {
 
 const kDateFormats = ['auto', 'yyyy-MM-dd', 'dd/MM/yyyy', 'MM/dd/yyyy', 'dd-MM-yyyy', 'dd.MM.yyyy', 'd MMM yyyy'];
 
-const _mon = {'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6, 'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12};
+const _mon = {
+  'jan': 1,
+  'feb': 2,
+  'mar': 3,
+  'apr': 4,
+  'may': 5,
+  'jun': 6,
+  'jul': 7,
+  'aug': 8,
+  'sep': 9,
+  'oct': 10,
+  'nov': 11,
+  'dec': 12,
+};
 
 /// Local ms for [s] in format [fmt] (one of [kDateFormats] other than auto), or null.
 int? parseDate(String s, String fmt, {String time = ''}) {
@@ -320,20 +368,25 @@ CsvResult buildCsvImport(
 
     final named = acctByName[cell(r, map.account).trim().toLowerCase()];
     final adjusted = type == 'adjust' ? v : amount;
-    out.add(Txn(
-      id: id,
-      title: clip(title, 80),
-      cat: cat,
-      note: cell(r, map.note),
-      at: at,
-      amount: adjusted,
-      type: type == 'transfer' && v > 0 ? 'transfer' : type,
-      acct: type == 'transfer' && v > 0 ? '' : (named ?? acct),
-      to: type == 'transfer' && v > 0 ? (named ?? acct) : '',
-      tags: [for (final g in cell(r, map.tags).split(RegExp(r'[,;\s]+'))) if (g.trim().isNotEmpty) g.trim().replaceFirst('#', '').toLowerCase()],
-      review: !reviewed,
-      src: 'csv',
-    ));
+    out.add(
+      Txn(
+        id: id,
+        title: clip(title, 80),
+        cat: cat,
+        note: cell(r, map.note),
+        at: at,
+        amount: adjusted,
+        type: type == 'transfer' && v > 0 ? 'transfer' : type,
+        acct: type == 'transfer' && v > 0 ? '' : (named ?? acct),
+        to: type == 'transfer' && v > 0 ? (named ?? acct) : '',
+        tags: [
+          for (final g in cell(r, map.tags).split(RegExp(r'[,;\s]+')))
+            if (g.trim().isNotEmpty) g.trim().replaceFirst('#', '').toLowerCase(),
+        ],
+        review: !reviewed,
+        src: 'csv',
+      ),
+    );
   }
   return CsvResult(out, newCats, skipped, dupes);
 }

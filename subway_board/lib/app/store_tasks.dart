@@ -113,7 +113,9 @@ mixin _StoreTasks on _AppStateBase {
     final done = linkDone(t, day);
     if (t.repeat.isEmpty) return setTaskDone(t.id, !done);
     if (done) return showToast('Already done · next ${dueLabel(t.due, nowMs()).toLowerCase()}');
-    if (day != t.due && day.compareTo(todayStr()) > 0) return showToast('Due ${dueLabel(t.due, nowMs()).toLowerCase()} first');
+    if (day != t.due && day.compareTo(todayStr()) > 0) {
+      return showToast('Due ${dueLabel(t.due, nowMs()).toLowerCase()} first');
+    }
     setTaskDone(t.id, true);
   }
 
@@ -123,7 +125,9 @@ mixin _StoreTasks on _AppStateBase {
     final len = dur ?? defaultEventLengthFromSettings(s.settings);
     final d = DateTime.fromMillisecondsSinceEpoch(dms(t.due));
     final allDay = t.time == null;
-    final start = allDay ? d.millisecondsSinceEpoch : DateTime(d.year, d.month, d.day, t.time! ~/ 60, t.time! % 60).millisecondsSinceEpoch;
+    final start = allDay
+        ? d.millisecondsSinceEpoch
+        : DateTime(d.year, d.month, d.day, t.time! ~/ 60, t.time! % 60).millisecondsSinceEpoch;
     return Event(
       id: uid(),
       title: t.title,
@@ -143,7 +147,11 @@ mixin _StoreTasks on _AppStateBase {
     if (task != null) applyDefaultTaskReminder(task);
     if (relay != null) {
       if (task != null && event != null) event.task = task.id;
-      relayed = relay!({'type': 'add', if (task != null) 'task': task.toJson(), if (event != null) 'event': event.toJson()});
+      relayed = relay!({
+        'type': 'add',
+        if (task != null) 'task': task.toJson(),
+        if (event != null) 'event': event.toJson(),
+      });
       return;
     }
     final sn = snap();
@@ -259,7 +267,9 @@ mixin _StoreTasks on _AppStateBase {
   /// The open repeating task a done history copy [t] was split from (the copy
   /// keeps the series' `created`), or null.
   Task? _seriesOf(Task t) {
-    final c = s.tasks.where((x) => !identical(x, t) && !x.done && x.repeat.isNotEmpty && x.created == t.created).toList();
+    final c = s.tasks
+        .where((x) => !identical(x, t) && !x.done && x.repeat.isNotEmpty && x.created == t.created)
+        .toList();
     if (c.length <= 1) return c.firstOrNull;
     return c.where((x) => x.title == t.title).firstOrNull;
   }
@@ -306,15 +316,17 @@ mixin _StoreTasks on _AppStateBase {
       }
       if (next != null) {
         // The done copy is the history; the task itself rolls forward.
-        s.tasks.add(t.copy()
-          ..id = uid()
-          ..done = true
-          ..doneAt = now
-          ..repeat = ''
-          ..repUntil = ''
-          ..repLeft = null
-          ..repFromDone = false
-          ..txn = txnId);
+        s.tasks.add(
+          t.copy()
+            ..id = uid()
+            ..done = true
+            ..doneAt = now
+            ..repeat = ''
+            ..repUntil = ''
+            ..repLeft = null
+            ..repFromDone = false
+            ..txn = txnId,
+        );
         final before = t.copy();
         t
           ..due = next
@@ -347,7 +359,8 @@ mixin _StoreTasks on _AppStateBase {
         // copy. The latest one steps the series back to its day; an older one
         // just leaves the history.
         s.tasks.remove(t);
-        final latest = t.due.isNotEmpty &&
+        final latest =
+            t.due.isNotEmpty &&
             !s.tasks.any((x) => x.done && x.repeat.isEmpty && x.created == t.created && x.doneAt > t.doneAt) &&
             (series.due.isEmpty || t.due.compareTo(series.due) < 0);
         if (latest) {
@@ -424,10 +437,12 @@ mixin _StoreTasks on _AppStateBase {
   List<Task> tasksFor(String day, {bool filtered = true}) {
     final today = todayStr();
     final open = s.tasks
-        .where((t) =>
-            !t.done &&
-            (!filtered || activeCat == null || t.cat == activeCat) &&
-            (t.due == day || (day == today && t.due.isNotEmpty && t.due.compareTo(today) < 0)))
+        .where(
+          (t) =>
+              !t.done &&
+              (!filtered || activeCat == null || t.cat == activeCat) &&
+              (t.due == day || (day == today && t.due.isNotEmpty && t.due.compareTo(today) < 0)),
+        )
         .toList();
     if (open.any((t) => t.due == day) && s.events.any((e) => e.task != null)) {
       final d0 = dms(day), now = nowMs();
@@ -454,10 +469,10 @@ mixin _StoreTasks on _AppStateBase {
 
   /// Which kind the + sheet opens on: follows the tab you're on.
   QMode get quickDefault => switch (tab) {
-        'tasks' || 'today' => QMode.task,
-        'money' => QMode.spend,
-        _ => QMode.event,
-      };
+    'tasks' || 'today' => QMode.task,
+    'money' => QMode.spend,
+    _ => QMode.event,
+  };
 
   void openDraft(Event ev, {Task? task}) {
     draft = ev;
@@ -474,5 +489,4 @@ mixin _StoreTasks on _AppStateBase {
     editing = null;
     commit(sn, 'Added to board · ${dueLabel(dstr(ev.start), nowMs()).toLowerCase()}');
   }
-
 }

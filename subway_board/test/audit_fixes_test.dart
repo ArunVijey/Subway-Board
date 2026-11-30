@@ -128,7 +128,9 @@ void main() {
   group('M3 un-ticking a history copy', () {
     AppState withRepeat() {
       final app = AppState(Alerts(), GoogleAuth())..s.events = [];
-      app.s.tasks.add(Task(id: 'w', title: 'Water plants', cat: app.s.lines.first.id, due: '2026-12-01', repeat: 'c:2:d'));
+      app.s.tasks.add(
+        Task(id: 'w', title: 'Water plants', cat: app.s.lines.first.id, due: '2026-12-01', repeat: 'c:2:d'),
+      );
       app.setTaskDone('w', true);
       return app;
     }
@@ -145,7 +147,16 @@ void main() {
 
     test('a bill copy takes its payment back with it', () {
       final app = AppState(Alerts(), GoogleAuth())..s.events = [];
-      app.s.tasks.add(Task(id: 'b', title: 'Internet', cat: app.s.lines.first.id, due: '2026-12-01', repeat: 'monthly', amount: 99900));
+      app.s.tasks.add(
+        Task(
+          id: 'b',
+          title: 'Internet',
+          cat: app.s.lines.first.id,
+          due: '2026-12-01',
+          repeat: 'monthly',
+          amount: 99900,
+        ),
+      );
       final n = app.s.money.txns.length;
       app.setTaskDone('b', true);
       expect(app.s.money.txns.length, n + 1);
@@ -160,7 +171,14 @@ void main() {
   group('L3 one-off events follow a repeat the board cannot show', () {
     test('a fortnightly task moves its board event along', () {
       final app = AppState(Alerts(), GoogleAuth())..s.events = [];
-      final t = Task(id: 'f', title: 'Clean filter', cat: app.s.lines.first.id, due: '2026-12-01', time: 9 * 60, repeat: 'biweekly');
+      final t = Task(
+        id: 'f',
+        title: 'Clean filter',
+        cat: app.s.lines.first.id,
+        due: '2026-12-01',
+        time: 9 * 60,
+        repeat: 'biweekly',
+      );
       app.addLinked(task: t, event: app.eventFromTask(t));
       final ev = app.linkedEvents('f').single;
       expect(ev.repeat, isNull);
@@ -183,13 +201,17 @@ void main() {
     test('carry starts with the first month of history', () {
       final m = money();
       // Spent 1,000 in October and nothing in November: 500 + 1,500 carried.
-      m.txns.add(Txn(id: 't', title: 'Movie', cat: 'fun', at: DateTime(2026, 10, 10).millisecondsSinceEpoch, amount: 100000));
+      m.txns.add(
+        Txn(id: 't', title: 'Movie', cat: 'fun', at: DateTime(2026, 10, 10).millisecondsSinceEpoch, amount: 100000),
+      );
       expect(limitWithRollover(m, m.cats.last, DateTime(2026, 12).millisecondsSinceEpoch), 150000 + 50000 + 150000);
     });
 
     test('carry starts no earlier than the month rollover was turned on', () {
       final m = money();
-      m.txns.add(Txn(id: 't', title: 'Movie', cat: 'fun', at: DateTime(2026, 6, 10).millisecondsSinceEpoch, amount: 100000));
+      m.txns.add(
+        Txn(id: 't', title: 'Movie', cat: 'fun', at: DateTime(2026, 6, 10).millisecondsSinceEpoch, amount: 100000),
+      );
       m.cats.last.rollFrom = '2026-12';
       expect(limitWithRollover(m, m.cats.last, DateTime(2026, 12).millisecondsSinceEpoch), 150000);
       expect(limitWithRollover(m, m.cats.last, DateTime(2027).millisecondsSinceEpoch), 150000 + 150000);
@@ -207,7 +229,9 @@ void main() {
     test('last month keeps the old limit', () {
       final app = AppState(Alerts(), GoogleAuth())..s.events = [];
       final m = app.s.money;
-      m.txns.add(Txn(id: 't', title: 'Lunch', cat: 'food', at: DateTime(2026, 9, 3).millisecondsSinceEpoch, amount: 20000));
+      m.txns.add(
+        Txn(id: 't', title: 'Lunch', cat: 'food', at: DateTime(2026, 9, 3).millisecondsSinceEpoch, amount: 20000),
+      );
       final food = m.cats.firstWhere((c) => c.id == 'food');
       final old = food.budget;
       app.saveMCat(food.copy()..budget = old + 100000);

@@ -82,16 +82,18 @@ void main() {
 
     Map<String, dynamic> rj(MergeResult r) => {'a': r.added, 'u': r.updated, 'r': r.removed};
     List<Map<String, dynamic>> ev() => s.events
-        .map((e) => {
-              'id': e.id == 'mine' ? 'mine' : '*',
-              'key': e.key,
-              'title': e.title,
-              'cat': e.cat,
-              'start': e.start,
-              'end': e.end,
-              'source': e.source,
-              'feed': e.feed,
-            })
+        .map(
+          (e) => {
+            'id': e.id == 'mine' ? 'mine' : '*',
+            'key': e.key,
+            'title': e.title,
+            'cat': e.cat,
+            'start': e.start,
+            'end': e.end,
+            'source': e.source,
+            'feed': e.feed,
+          },
+        )
         .toList();
     List<Map<String, dynamic>> want(String key) => m.maps(key).map(Map<String, dynamic>.from).toList();
 
@@ -102,7 +104,16 @@ void main() {
       for (final it in items1)
         if (!it.key.contains('allday-2'))
           it.key == 'file:basic-1'
-              ? IcsItem(key: it.key, title: 'Renamed', loc: it.loc, notes: it.notes, link: it.link, start: it.start, end: it.end, allDay: it.allDay)
+              ? IcsItem(
+                  key: it.key,
+                  title: 'Renamed',
+                  loc: it.loc,
+                  notes: it.notes,
+                  link: it.link,
+                  start: it.start,
+                  end: it.end,
+                  allDay: it.allDay,
+                )
               : it,
     ];
     expect(rj(merge(s, items2, 'file', 'file', reconcile: true)), m['r2']);
@@ -112,7 +123,17 @@ void main() {
   test('backup round trip keeps Google fields', () {
     final s = normalize({
       'events': [
-        {'id': 'x', 'title': 'Synced', 'cat': 'A', 'start': 1000, 'end': 2000, 'source': 'gapi', 'gid': 'g123', 'calId': 'me@example.com', 'remind': ''},
+        {
+          'id': 'x',
+          'title': 'Synced',
+          'cat': 'A',
+          'start': 1000,
+          'end': 2000,
+          'source': 'gapi',
+          'gid': 'g123',
+          'calId': 'me@example.com',
+          'remind': '',
+        },
       ],
       'settings': {'mode': 'api', 'clientId': 'abc.apps.googleusercontent.com', 'remindDefault': 15},
     });

@@ -71,86 +71,133 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       final masked = app.todayAmountsHidden;
       if (app.s.settings.foldTodayNet) {
         final over = c.st.budget > 0 && c.st.left < 0;
-        items.add(enter(Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-          child: Row(children: [
-            const TodayNetFold(),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: masked
-                      ? Semantics(
-                          button: true,
-                          label: 'Spent hidden, tap to reveal',
-                          excludeSemantics: true,
-                          child: Pressable(
-                            scale: .95,
-                            onTap: () {
-                              tick();
-                              app.revealTodayAmounts();
-                            },
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
-                              const SizedBox(width: 6),
-                              Text('SPENT ${app.maskedCash}', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
-                            ]),
-                          ),
-                        )
-                      : Text('SPENT ${app.cash(c.st.spent ~/ 100 * 100)}', style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk)),
-                ),
-              ),
-            ),
-          ]),
-        )));
-      } else {
-        items.add(enter(GroupHead(
-          'NET WORTH',
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (c.startDay > 1) ...[
-              Text(cycleLabel(c.month, startDay: c.startDay).toUpperCase(), style: cond(12, FontWeight.w800, ls: .08, color: pal.sub)),
-              const SizedBox(width: 6),
-            ],
-            const TodayNetFold(compact: true),
-            const SizedBox(width: 4),
-            HeadAction('ACCOUNTS', () => openAccountsList(context)),
-          ]),
-        )));
-        if (masked) {
-          items.add(enter(Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-            child: Semantics(
-              button: true,
-              label: 'Net worth hidden, tap to reveal',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .98,
-                onTap: () {
-                  tick();
-                  app.revealTodayAmounts();
-                },
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
-                        const SizedBox(height: 6),
-                        Text('Hidden by default · tap to reveal', style: inter(13, FontWeight.w500, color: pal.sub)),
-                      ]),
+        items.add(
+          enter(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+              child: Row(
+                children: [
+                  const TodayNetFold(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: masked
+                            ? Semantics(
+                                button: true,
+                                label: 'Spent hidden, tap to reveal',
+                                excludeSemantics: true,
+                                child: Pressable(
+                                  scale: .95,
+                                  onTap: () {
+                                    tick();
+                                    app.revealTodayAmounts();
+                                  },
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'SPENT ${app.maskedCash}',
+                                        style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
+                                style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk),
+                              ),
+                      ),
                     ),
-                    Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
-                  ]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      } else {
+        items.add(
+          enter(
+            GroupHead(
+              'NET WORTH',
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (c.startDay > 1) ...[
+                    Text(
+                      cycleLabel(c.month, startDay: c.startDay).toUpperCase(),
+                      style: cond(12, FontWeight.w800, ls: .08, color: pal.sub),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  const TodayNetFold(compact: true),
+                  const SizedBox(width: 4),
+                  HeadAction('ACCOUNTS', () => openAccountsList(context)),
+                ],
+              ),
+            ),
+          ),
+        );
+        if (masked) {
+          items.add(
+            enter(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Semantics(
+                  button: true,
+                  label: 'Net worth hidden, tap to reveal',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    scale: .98,
+                    onTap: () {
+                      tick();
+                      app.revealTodayAmounts();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: pal.rule, width: 1.4),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Hidden by default · tap to reveal',
+                                  style: inter(13, FontWeight.w500, color: pal.sub),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          )));
+          );
         } else {
-          items.add(enter(Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 6), child: NetWorthCard(m: c.m, money: c.cash))));
+          items.add(
+            enter(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: NetWorthCard(m: c.m, money: c.cash),
+              ),
+            ),
+          );
         }
       }
     }
@@ -161,28 +208,43 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       subHeader: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: LayoutBuilder(builder: (_, box) {
-            final arrows = Row(mainAxisSize: MainAxisSize.min, children: [
-              _Step(left: true, label: week ? 'Previous week' : 'Previous day', onTap: () => app.shiftDay(week ? -7 : -1)),
-              const SizedBox(width: 8),
-              _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
-            ]);
-            final seg = Segmented<String>(
-              options: const [('day', 'DAY'), ('week', 'WEEK')],
-              value: app.todayView,
-              onChanged: app.setTodayView,
-            );
-            if (box.maxWidth < 260) {
-              return Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [arrows, seg],
+          child: LayoutBuilder(
+            builder: (_, box) {
+              final arrows = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Step(
+                    left: true,
+                    label: week ? 'Previous week' : 'Previous day',
+                    onTap: () => app.shiftDay(week ? -7 : -1),
+                  ),
+                  const SizedBox(width: 8),
+                  _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
+                ],
               );
-            }
-            return Row(children: [arrows, const Spacer(), Flexible(child: seg)]);
-          }),
+              final seg = Segmented<String>(
+                options: const [('day', 'DAY'), ('week', 'WEEK')],
+                value: app.todayView,
+                onChanged: app.setTodayView,
+              );
+              if (box.maxWidth < 260) {
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [arrows, seg],
+                );
+              }
+              return Row(
+                children: [
+                  arrows,
+                  const Spacer(),
+                  Flexible(child: seg),
+                ],
+              );
+            },
+          ),
         ),
       ],
       wrapScroll: (child) => GestureDetector(
@@ -201,9 +263,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         },
         child: child,
       ),
-      panelSlivers: [
-        SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
-      ],
+      panelSlivers: [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])],
     );
   }
 
@@ -222,19 +282,24 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final nextIdx = isToday ? (liveIdx == 0 ? 1 : 0) : -1;
 
     final out = <Widget>[
-      GroupHead('DEPARTURES', count: evs.isEmpty ? null : evs.length, first: first, trailing: ended.isEmpty ? null : _EndedFold(count: ended.length)),
+      GroupHead(
+        'DEPARTURES',
+        count: evs.isEmpty ? null : evs.length,
+        first: first,
+        trailing: ended.isEmpty ? null : _EndedFold(count: ended.length),
+      ),
     ];
     if (evs.isEmpty) out.add(MoneyHint(isToday ? 'Nothing on the board today.' : 'Nothing on the board.'));
     BoardRow row(Event e, {bool done = false, bool live = false, bool next = false}) => BoardRow(
-          key: ValueKey('today-ev-${e.id}'),
-          ev: e,
-          day0: d0,
-          isToday: isToday,
-          done: done,
-          primaryLive: live,
-          next: next,
-          onTap: () => app.openForm(e),
-        );
+      key: ValueKey('today-ev-${e.id}'),
+      ev: e,
+      day0: d0,
+      isToday: isToday,
+      done: done,
+      primaryLive: live,
+      next: next,
+      onTap: () => app.openForm(e),
+    );
     for (final e in allDay) {
       out.add(row(e));
     }
@@ -267,11 +332,24 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
 
     // Money logged this day, newest first.
     final m = app.s.money;
-    final txns = m.txns.where((t) => t.at >= d0 && t.at < addDays(d0, 1)).toList()..sort((a, b) => b.at.compareTo(a.at));
+    final txns = m.txns.where((t) => t.at >= d0 && t.at < addDays(d0, 1)).toList()
+      ..sort((a, b) => b.at.compareTo(a.at));
     final spent = txns.fold(0, (a, t) => a + spendOf(t, m));
-    out.add(GroupHead('MONEY', count: txns.isEmpty ? null : txns.length, trailing: spent > 0 ? HeadSum('${app.cash(spent)} SPENT') : null));
+    out.add(
+      GroupHead(
+        'MONEY',
+        count: txns.isEmpty ? null : txns.length,
+        trailing: spent > 0 ? HeadSum('${app.cash(spent)} SPENT') : null,
+      ),
+    );
     if (txns.isEmpty) {
-      out.add(MoneyHint('Nothing logged.', action: 'LOG', onAction: () => openQuickAdd(context, mode: QMode.spend)));
+      out.add(
+        MoneyHint(
+          'Nothing logged.',
+          action: 'LOG',
+          onAction: () => openQuickAdd(context, mode: QMode.spend),
+        ),
+      );
     }
     for (final t in txns) {
       out.add(TxnRow(key: ValueKey('today-x-${t.id}'), txn: t));
@@ -302,27 +380,39 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         if (tasks.isNotEmpty) '${tasks.length} TO DO',
         if (spent > 0) app.cash(spent),
       ].join('  ·  ');
-      out.add(pad(
-        DayHeader(
-          day: d,
-          count: evs.length,
-          first: i == 0,
-          summary: summary,
-          onTap: () {
-            app.setSel(day);
-            app.setTodayView('day');
-          },
+      out.add(
+        pad(
+          DayHeader(
+            day: d,
+            count: evs.length,
+            first: i == 0,
+            summary: summary,
+            onTap: () {
+              app.setSel(day);
+              app.setTodayView('day');
+            },
+          ),
+          bottom: 0,
         ),
-        bottom: 0,
-      ));
+      );
       if (sorted.isEmpty && tasks.isEmpty && txns.isEmpty) {
-        out.add(pad(Container(
-          height: 46,
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
-          child: Text('NOTHING PLANNED', style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8))),
-        )));
+        out.add(
+          pad(
+            Container(
+              height: 46,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: pal.rule, width: 1.4),
+              ),
+              child: Text(
+                'NOTHING PLANNED',
+                style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8)),
+              ),
+            ),
+          ),
+        );
       }
       for (final e in sorted) {
         out.add(pad(AgendaCard(key: ValueKey('wk-ev-${e.id}@$d'), ev: e, day0: d, onTap: () => app.openForm(e))));
@@ -367,7 +457,10 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
       duration: Motion.bouncyDur,
       reverseDuration: const Duration(milliseconds: 180),
       switchInCurve: Motion.bouncy,
-      transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c)),
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
+      ),
       child: isToday
           ? const SizedBox.shrink(key: ValueKey('now'))
           : Pressable(
@@ -411,16 +504,19 @@ class _EndedFold extends StatelessWidget {
         child: Padding(
           // A bigger tap target than the text, without moving the heading.
           padding: const EdgeInsets.fromLTRB(12, 6, 0, 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(open ? 'HIDE ENDED' : '$count ENDED', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
-            const SizedBox(width: 6),
-            AnimatedRotation(
-              turns: open ? .5 : 0,
-              duration: Motion.snappyDur,
-              curve: Motion.snappy,
-              child: SvgIcon('chev', size: 14, color: pal.sub),
-            ),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(open ? 'HIDE ENDED' : '$count ENDED', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
+              const SizedBox(width: 6),
+              AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: Motion.snappyDur,
+                curve: Motion.snappy,
+                child: SvgIcon('chev', size: 14, color: pal.sub),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -454,8 +550,14 @@ class _Step extends StatelessWidget {
               width: 38,
               height: 38,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.btnCircleBorder, width: 1.4)),
-              child: Transform.rotate(angle: left ? math.pi / 2 : -math.pi / 2, child: SvgIcon('chev', size: 16, color: pal.text)),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: pal.btnCircleBorder, width: 1.4),
+              ),
+              child: Transform.rotate(
+                angle: left ? math.pi / 2 : -math.pi / 2,
+                child: SvgIcon('chev', size: 16, color: pal.text),
+              ),
             ),
           ),
         ),
@@ -485,20 +587,44 @@ class _AgendaTxn extends StatelessWidget {
         onTap: () => openTxnSheet(context, t),
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
-          child: Row(children: [
-            CatBadge(cat, size: 32),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(20, FontWeight.w700, height: 1.15, color: pal.text)),
-                Text('${cat.name}  ·  ${fmtT(t.at, use24h: app.use24h)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w600, color: pal.sub)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            Text('${plus ? '+' : ''}${app.cash(t.amount)}',
-                style: cond(20, FontWeight.w800, color: plus ? pal.green : pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-          ]),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: pal.rule, width: 1.4),
+          ),
+          child: Row(
+            children: [
+              CatBadge(cat, size: 32),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cond(20, FontWeight.w700, height: 1.15, color: pal.text),
+                    ),
+                    Text(
+                      '${cat.name}  ·  ${fmtT(t.at, use24h: app.use24h)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: inter(13, FontWeight.w600, color: pal.sub),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '${plus ? '+' : ''}${app.cash(t.amount)}',
+                style: cond(
+                  20,
+                  FontWeight.w800,
+                  color: plus ? pal.green : pal.text,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ],
+          ),
         ),
       ),
     );

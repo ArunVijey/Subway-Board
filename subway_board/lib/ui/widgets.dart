@@ -33,8 +33,14 @@ class LineBadge extends StatelessWidget {
         color: outline ? Colors.transparent : bg,
         border: outline ? Border.all(width: 2.5) : null,
       ),
-      child: Text(line.label,
-          style: cond(fontSize, FontWeight.w800, color: outline ? Colors.black : (darkTextOn(line.color) ? Colors.black : Colors.white))),
+      child: Text(
+        line.label,
+        style: cond(
+          fontSize,
+          FontWeight.w800,
+          color: outline ? Colors.black : (darkTextOn(line.color) ? Colors.black : Colors.white),
+        ),
+      ),
     );
   }
 }
@@ -149,8 +155,7 @@ class HeadWash extends SingleChildRenderObjectWidget {
   static double reach(BuildContext context) => MediaQuery.paddingOf(context).top + 400;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderHeadWash(Pal.of(context), kYellow, reach(context));
+  RenderObject createRenderObject(BuildContext context) => RenderHeadWash(Pal.of(context), kYellow, reach(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderHeadWash renderObject) => renderObject
@@ -275,7 +280,11 @@ class PageHead extends StatelessWidget {
               ),
             TextSpan(text: '\n${muted.toUpperCase()}'),
           ] else ...[
-            if (muted != null) TextSpan(text: ' ${muted.toUpperCase()}', style: TextStyle(color: pal.sub)),
+            if (muted != null)
+              TextSpan(
+                text: ' ${muted.toUpperCase()}',
+                style: TextStyle(color: pal.sub),
+              ),
             if (onTitleTap != null)
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
@@ -290,12 +299,7 @@ class PageHead extends StatelessWidget {
     );
 
     final reduce = MediaQuery.disableAnimationsOf(context);
-    Widget heading = FittedBox(
-      key: titleKey,
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: rich,
-    );
+    Widget heading = FittedBox(key: titleKey, fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: rich);
     if (titleKey != null) {
       heading = AnimatedSwitcher(
         duration: Duration(milliseconds: reduce ? 100 : 180),
@@ -308,7 +312,14 @@ class PageHead extends StatelessWidget {
         button: true,
         label: titleLabel ?? title,
         excludeSemantics: true,
-        child: Pressable(scale: .98, onTap: onTitleTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Align(alignment: Alignment.centerLeft, child: heading))),
+        child: Pressable(
+          scale: .98,
+          onTap: onTitleTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Align(alignment: Alignment.centerLeft, child: heading),
+          ),
+        ),
       );
     }
     if (titleHeroTag != null) {
@@ -358,23 +369,26 @@ class PageHead extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            heading,
-            if (sub != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: pal.sub)),
-              ),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          ?action,
-          trailing,
-        ]),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                if (sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: pal.sub)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Row(mainAxisSize: MainAxisSize.min, children: [?action, trailing]),
+        ],
+      ),
     );
   }
 }
@@ -431,8 +445,8 @@ class CollapsingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     Widget frame(Widget child) => HeadWash(
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
-        );
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
+    );
     final range = _HeadRange();
     Widget scroll = CustomScrollView(
       key: scrollKey,
@@ -440,7 +454,14 @@ class CollapsingPage extends StatelessWidget {
         SliverResizingHeader(
           minExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_CompactHead(head)))),
           maxExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_ExpandedHead(head)))),
-          child: frame(_CrossfadeByHeight(rule: pal.rule, range: range, expanded: _ExpandedHead(head), compact: _CompactHead(head))),
+          child: frame(
+            _CrossfadeByHeight(
+              rule: pal.rule,
+              range: range,
+              expanded: _ExpandedHead(head),
+              compact: _CompactHead(head),
+            ),
+          ),
         ),
         for (final w in subHeader)
           SliverToBoxAdapter(
@@ -475,7 +496,9 @@ class CollapsingPage extends StatelessWidget {
         if (pos != null) {
           Future.microtask(() {
             if (pos.hasPixels && (pos.pixels - off).abs() < .5) {
-              reduce ? pos.jumpTo(to) : pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Motion.smooth);
+              reduce
+                  ? pos.jumpTo(to)
+                  : pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Motion.smooth);
             }
           });
         }
@@ -493,16 +516,16 @@ class _ExpandedHead extends StatelessWidget {
   const _ExpandedHead(this.head);
   @override
   Widget build(BuildContext context) => PageHead(
-        title: head.title,
-        titleMuted: head.titleMuted,
-        twoLine: head.twoLine,
-        titleKey: head.titleKey,
-        titleLabel: head.titleLabel,
-        onTitleTap: head.onTitleTap,
-        sub: head.sub,
-        action: head.action,
-        trailing: head.trailing,
-      );
+    title: head.title,
+    titleMuted: head.titleMuted,
+    twoLine: head.twoLine,
+    titleKey: head.titleKey,
+    titleLabel: head.titleLabel,
+    onTitleTap: head.onTitleTap,
+    sub: head.sub,
+    action: head.action,
+    trailing: head.trailing,
+  );
 }
 
 /// The pinned bar: one-line title (and an optional figure) left, actions right.
@@ -516,13 +539,13 @@ class _CompactHead extends StatelessWidget {
     Widget heading = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(text, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
-        if (head.onTitleTap != null) ...[
-          const SizedBox(width: 6),
-          SvgIcon('chev', size: 14, color: pal.sub),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
+          if (head.onTitleTap != null) ...[const SizedBox(width: 6), SvgIcon('chev', size: 14, color: pal.sub)],
         ],
-      ]),
+      ),
     );
     if (head.onTitleTap != null) {
       heading = Semantics(
@@ -543,27 +566,32 @@ class _CompactHead extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Row(children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (_, b) => Row(children: [
-                Flexible(child: heading),
-                if (head.compactExtra != null) ...[
-                  const SizedBox(width: 10),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra),
-                  ),
-                ],
-              ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, b) => Row(
+                  children: [
+                    Flexible(child: heading),
+                    if (head.compactExtra != null) ...[
+                      const SizedBox(width: 10),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: head.compactExtra,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            ?head.action,
-            head.trailing,
-          ]),
-        ]),
+            const SizedBox(width: 8),
+            Row(mainAxisSize: MainAxisSize.min, children: [?head.action, head.trailing]),
+          ],
+        ),
       ),
     );
   }
@@ -577,7 +605,8 @@ class _CompactHead extends StatelessWidget {
 class _CrossfadeByHeight extends MultiChildRenderObjectWidget {
   final Color rule;
   final _HeadRange range;
-  _CrossfadeByHeight({required this.rule, required this.range, required Widget expanded, required Widget compact}) : super(children: [expanded, compact]);
+  _CrossfadeByHeight({required this.rule, required this.range, required Widget expanded, required Widget compact})
+    : super(children: [expanded, compact]);
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderCrossfade(rule)..range = range;
@@ -630,7 +659,9 @@ class _HeadRange {
 }
 
 class _RenderCrossfade extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _CrossfadeData>, RenderBoxContainerDefaultsMixin<RenderBox, _CrossfadeData> {
+    with
+        ContainerRenderObjectMixin<RenderBox, _CrossfadeData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _CrossfadeData> {
   _RenderCrossfade(this._rule);
 
   /// How far the header squeezes (expanded − compact height), for snapping.
@@ -694,15 +725,28 @@ class _RenderCrossfade extends RenderBox
     _clipLayer.layer = context.pushClipRect(needsCompositing, offset, Offset.zero & size, (context, offset) {
       _expandedLayer.layer = a <= 0
           ? null
-          : context.pushOpacity(offset, (a * 255).round(), (c, o) => c.paintChild(_expanded, o + _childOffset(_expanded)), oldLayer: _expandedLayer.layer);
+          : context.pushOpacity(
+              offset,
+              (a * 255).round(),
+              (c, o) => c.paintChild(_expanded, o + _childOffset(_expanded)),
+              oldLayer: _expandedLayer.layer,
+            );
       _compactLayer.layer = b <= 0
           ? null
-          : context.pushOpacity(offset, (b * 255).round(), (c, o) => c.paintChild(_compact, o + _childOffset(_compact)), oldLayer: _compactLayer.layer);
+          : context.pushOpacity(
+              offset,
+              (b * 255).round(),
+              (c, o) => c.paintChild(_compact, o + _childOffset(_compact)),
+              oldLayer: _compactLayer.layer,
+            );
     }, oldLayer: _clipLayer.layer);
     final line = _t > .65 ? ((_t - .65) / .35).clamp(0.0, 1.0) : 0.0;
     if (line > 0) {
       final y = offset.dy + size.height - 1;
-      context.canvas.drawRect(Rect.fromLTWH(offset.dx - 18, y, size.width + 36, 1), Paint()..color = _rule.withValues(alpha: _rule.a * line));
+      context.canvas.drawRect(
+        Rect.fromLTWH(offset.dx - 18, y, size.width + 36, 1),
+        Paint()..color = _rule.withValues(alpha: _rule.a * line),
+      );
     }
   }
 
@@ -711,7 +755,11 @@ class _RenderCrossfade extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     final child = _compactInFront ? _compact : _expanded;
-    return result.addWithPaintOffset(offset: _childOffset(child), position: position, hitTest: (r, p) => child.hitTest(r, position: p));
+    return result.addWithPaintOffset(
+      offset: _childOffset(child),
+      position: position,
+      hitTest: (r, p) => child.hitTest(r, position: p),
+    );
   }
 
   @override
@@ -753,11 +801,17 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
           constraints: BoxConstraints(
             maxHeight: math.max(
               0,
-              math.min(MediaQuery.sizeOf(ctx).height * .9, MediaQuery.sizeOf(ctx).height - MediaQuery.viewInsetsOf(ctx).bottom - topSafe - 8),
+              math.min(
+                MediaQuery.sizeOf(ctx).height * .9,
+                MediaQuery.sizeOf(ctx).height - MediaQuery.viewInsetsOf(ctx).bottom - topSafe - 8,
+              ),
             ),
           ),
           child: Container(
-            decoration: BoxDecoration(color: pal.panel, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
+            decoration: BoxDecoration(
+              color: pal.panel,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            ),
             padding: EdgeInsets.fromLTRB(18, 20, 18, 20 + MediaQuery.paddingOf(ctx).bottom),
             child: SingleChildScrollView(child: builder(ctx)),
           ),
@@ -776,31 +830,35 @@ class SheetHead extends StatelessWidget {
     final pal = Pal.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Row(children: [
-        Expanded(child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink))),
-        Semantics(
-          button: true,
-          label: 'Close',
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .85,
-            onTap: () => Navigator.pop(context),
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
-                  child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink)),
+          ),
+          Semantics(
+            button: true,
+            label: 'Close',
+            excludeSemantics: true,
+            child: Pressable(
+              scale: .85,
+              onTap: () => Navigator.pop(context),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
+                    child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -853,19 +911,22 @@ class AskBtn<T> {
 Future<T?> ask<T>(BuildContext context, String title, String text, List<AskBtn<T>> btns) {
   return showSheet<T>(context, (ctx) {
     final pal = Pal.of(ctx);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink)),
-      ),
-      if (text.isNotEmpty)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text(text, style: inter(14, FontWeight.w500, color: pal.label, height: 1.45)),
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink)),
         ),
-      for (final b in btns) SheetBtn(b.label, kind: b.kind, onTap: () => Navigator.pop(ctx, b.value)),
-      SheetBtn('Cancel', onTap: () => Navigator.pop(ctx)),
-    ]);
+        if (text.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(text, style: inter(14, FontWeight.w500, color: pal.label, height: 1.45)),
+          ),
+        for (final b in btns) SheetBtn(b.label, kind: b.kind, onTap: () => Navigator.pop(ctx, b.value)),
+        SheetBtn('Cancel', onTap: () => Navigator.pop(ctx)),
+      ],
+    );
   });
 }
 
@@ -873,21 +934,30 @@ Future<T?> ask<T>(BuildContext context, String title, String text, List<AskBtn<T
 Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> options, T current) {
   return showSheet<T>(context, (ctx) {
     final pal = Pal.of(ctx);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SheetHead(title),
-      for (final (v, label) in options)
-        InkWell(
-          onTap: tapped(() => Navigator.pop(ctx, v)),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 4),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
-            child: Row(children: [
-              Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.ink))),
-              if (v == current) Icon(Icons.check, color: pal.accentInk, size: 20),
-            ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHead(title),
+        for (final (v, label) in options)
+          InkWell(
+            onTap: tapped(() => Navigator.pop(ctx, v)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 4),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: pal.panelRule)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label, style: inter(16, FontWeight.w500, color: pal.ink)),
+                  ),
+                  if (v == current) Icon(Icons.check, color: pal.accentInk, size: 20),
+                ],
+              ),
+            ),
           ),
-        ),
-    ]);
+      ],
+    );
   });
 }
 
@@ -928,11 +998,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial, {int? weekSta
     lastDate: DateTime(2100),
     builder: (ctx, child) => Theme(
       data: pickerTheme(pal),
-      child: Localizations.override(
-        context: ctx,
-        delegates: [_WeekStartLocalizationsDelegate(ws % 7)],
-        child: child,
-      ),
+      child: Localizations.override(context: ctx, delegates: [_WeekStartLocalizationsDelegate(ws % 7)], child: child),
     ),
   );
 }

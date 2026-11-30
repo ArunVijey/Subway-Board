@@ -45,7 +45,12 @@ void main() {
     expect(app.s.money.txns, hasLength(1));
 
     // Un-tick from the widget takes the spend back.
-    expect(app.applyWidgetActions([{...tick, 'aid': 'a2', 'done': false}]), 1);
+    expect(
+      app.applyWidgetActions([
+        {...tick, 'aid': 'a2', 'done': false},
+      ]),
+      1,
+    );
     expect(app.s.money.txns, isEmpty);
     await settle(tester, app);
   });
@@ -59,9 +64,19 @@ void main() {
     expect(app.applyWidgetActions([tick]), 0);
     expect(app.taskById('g')!.due, '2026-11-22');
     // Its done day can't be un-ticked from the widget (that would duplicate it).
-    expect(app.applyWidgetActions([{...tick, 'done': false}]), 0);
+    expect(
+      app.applyWidgetActions([
+        {...tick, 'done': false},
+      ]),
+      0,
+    );
     // A future day waits its turn.
-    expect(app.applyWidgetActions([{...tick, 'day': '2026-11-24'}]), 0);
+    expect(
+      app.applyWidgetActions([
+        {...tick, 'day': '2026-11-24'},
+      ]),
+      0,
+    );
     await settle(tester, app);
   });
 
@@ -106,14 +121,28 @@ void main() {
     app.s.tasks.addAll([
       t,
       Task(id: 'hw', title: 'Submit HW', cat: cat, due: '2026-11-20'),
-      Task(id: 'old', title: 'Long done', cat: cat, due: '2026-10-01', done: true, doneAt: DateTime(2026, 10).millisecondsSinceEpoch),
+      Task(
+        id: 'old',
+        title: 'Long done',
+        cat: cat,
+        due: '2026-10-01',
+        done: true,
+        doneAt: DateTime(2026, 10).millisecondsSinceEpoch,
+      ),
     ]);
     app.s.events = [app.eventFromTask(t)];
     final food = app.s.money.spendCats.first;
     app.s.money.txns.addAll([
       Txn(id: 'z', title: 'Zomato', cat: food.id, at: DateTime(2026, 11, 20, 22).millisecondsSinceEpoch, amount: 38900),
       Txn(id: 'm', title: '', cat: food.id, at: DateTime(2026, 11, 21, 9).millisecondsSinceEpoch, amount: 18000),
-      Txn(id: 'p', title: 'Salary', cat: app.s.money.fallbackIncome, at: DateTime(2026, 11, 21, 10).millisecondsSinceEpoch, amount: 5000000, income: true),
+      Txn(
+        id: 'p',
+        title: 'Salary',
+        cat: app.s.money.fallbackIncome,
+        at: DateTime(2026, 11, 21, 10).millisecondsSinceEpoch,
+        amount: 5000000,
+        income: true,
+      ),
     ]);
     final snap = jsonDecode(WidgetBridge.snapshot(app.s)) as Map<String, dynamic>;
     expect(snap['v'], 2);

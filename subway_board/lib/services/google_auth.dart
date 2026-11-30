@@ -12,10 +12,16 @@ import '../core/json.dart';
 /// The app's own Web OAuth client (Subway Board's Google Cloud project), used
 /// as the server client id for sign-in. Override per build with
 /// --dart-define=GOOGLE_CLIENT_ID=...; empty brings back the paste-your-own field.
-const kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID', defaultValue: '899717942419-fnd38l9r7ljaqu8jrkjluirilsa629j5.apps.googleusercontent.com');
+const kGoogleClientId = String.fromEnvironment(
+  'GOOGLE_CLIENT_ID',
+  defaultValue: '899717942419-fnd38l9r7ljaqu8jrkjluirilsa629j5.apps.googleusercontent.com',
+);
 
 class GoogleAuth {
-  static const scopes = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
+  static const scopes = [
+    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  ];
 
   String? _initFor;
   GoogleSignInAccount? _account;
@@ -27,7 +33,8 @@ class GoogleAuth {
   String? get email => _account?.email;
 
   /// The signed-in account's client, or the account-less one after a silent restore.
-  GoogleSignInAuthorizationClient get _client => _account?.authorizationClient ?? GoogleSignIn.instance.authorizationClient;
+  GoogleSignInAuthorizationClient get _client =>
+      _account?.authorizationClient ?? GoogleSignIn.instance.authorizationClient;
 
   Future<void> _init(String clientId) async {
     if (clientId.isEmpty) throw const UserFacingError('Paste your OAuth Client ID first');
@@ -66,7 +73,8 @@ class GoogleAuth {
     } on GoogleSignInException catch (e) {
       _token = null;
       throw UserFacingError(switch (e.code) {
-        GoogleSignInExceptionCode.canceled => 'Sign-in was closed (if you did pick an account, check the Android client in Google Cloud)',
+        GoogleSignInExceptionCode.canceled =>
+          'Sign-in was closed (if you did pick an account, check the Android client in Google Cloud)',
         GoogleSignInExceptionCode.clientConfigurationError || GoogleSignInExceptionCode.providerConfigurationError =>
           "Google sign-in isn't set up for this app. Check the Client ID and the Android client in Google Cloud",
         GoogleSignInExceptionCode.uiUnavailable => 'Google sign-in is not available on this phone',
@@ -101,7 +109,12 @@ class GoogleAuth {
 
   /// Calls the Calendar API. Returns decoded JSON, or null for 204 / a missing
   /// item when [missingOk].
-  Future<Map<String, dynamic>?> api(String path, {String method = 'GET', Map<String, dynamic>? body, bool missingOk = false}) async {
+  Future<Map<String, dynamic>?> api(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    bool missingOk = false,
+  }) async {
     final token = await _fresh();
     final req = http.Request(method, Uri.parse('https://www.googleapis.com/calendar/v3$path'))
       ..headers['Authorization'] = 'Bearer $token'

@@ -35,7 +35,8 @@ void main() {
     ]);
     m.defaultAcct = 'sbi';
     var n = 0;
-    void add(String title, String cat, String acct, int ago) => m.txns.add(Txn(id: 'x${n++}', title: title, cat: cat, at: daysAgo(ago), amount: 10000, acct: acct));
+    void add(String title, String cat, String acct, int ago) =>
+        m.txns.add(Txn(id: 'x${n++}', title: title, cat: cat, at: daysAgo(ago), amount: 10000, acct: acct));
     // Months of "Lunch" under Dining, then two recent ones the old guess put in Food.
     for (var i = 30; i < 200; i += 3) {
       add('Lunch', 'dining', 'slice', i);
@@ -137,7 +138,9 @@ void main() {
     });
     test('stops after its last date', () {
       final app = fresh();
-      app.s.tasks.add(Task(id: 'r', title: 'Pay rent', cat: 'D', due: '2026-11-25', repeat: 'monthly', repUntil: '2026-12-31'));
+      app.s.tasks.add(
+        Task(id: 'r', title: 'Pay rent', cat: 'D', due: '2026-11-25', repeat: 'monthly', repUntil: '2026-12-31'),
+      );
       app.setTaskDone('r', true);
       expect(app.taskById('r')!.due, '2026-12-25');
       expect(app.taskById('r')!.done, isFalse);
@@ -161,7 +164,9 @@ void main() {
     test('a bill pays from its own account and category', () {
       final app = fresh();
       app.s.money = money();
-      app.s.tasks.add(Task(id: 'b', title: 'Wifi', cat: 'D', due: '2026-11-25', amount: 99900, mcat: 'bills', acct: 'cash'));
+      app.s.tasks.add(
+        Task(id: 'b', title: 'Wifi', cat: 'D', due: '2026-11-25', amount: 99900, mcat: 'bills', acct: 'cash'),
+      );
       app.setTaskDone('b', true);
       final x = app.s.money.txns.last;
       expect((x.cat, x.acct, x.amount), ('bills', 'cash', 99900));
@@ -195,12 +200,28 @@ void main() {
 
   group('saved tasks', () {
     test('new fields round-trip; old tasks load as before', () {
-      final t = Task(id: 'a', title: 'A', cat: 'A', due: '2026-11-25', time: 600, repeat: 'c:2:w:2,5', repFromDone: true, repUntil: '2027-03-31', repLeft: 9, prio: 2, remind: [1440, 0]);
+      final t = Task(
+        id: 'a',
+        title: 'A',
+        cat: 'A',
+        due: '2026-11-25',
+        time: 600,
+        repeat: 'c:2:w:2,5',
+        repFromDone: true,
+        repUntil: '2027-03-31',
+        repLeft: 9,
+        prio: 2,
+        remind: [1440, 0],
+      );
       final back = taskFromJson(t.toJson(), {'A'}, 'A')!;
       expect(back.repeat, 'c:2:w:2,5');
       expect((back.repFromDone, back.repUntil, back.repLeft, back.prio), (true, '2027-03-31', 9, 2));
       expect(back.remind, [1440, 0]);
-      final old = taskFromJson({'id': 'o', 'title': 'Old', 'cat': 'A', 'due': '2026-11-25', 'time': 600, 'repeat': 'weekly'}, {'A'}, 'A')!;
+      final old = taskFromJson(
+        {'id': 'o', 'title': 'Old', 'cat': 'A', 'due': '2026-11-25', 'time': 600, 'repeat': 'weekly'},
+        {'A'},
+        'A',
+      )!;
       expect((old.prio, old.remind, old.repLeft, old.repUntil), (0, null, null, ''));
       expect(old.reminders, [0]); // the old "due now" default
       expect(taskFromJson({'id': 'x', 'title': 'X', 'cat': 'A', 'repeat': 'c:9:q'}, {'A'}, 'A')!.repeat, '');

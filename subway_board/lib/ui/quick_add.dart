@@ -39,7 +39,13 @@ void clearQuickDraft() => _draft = _draftNote = '';
 
 Future<void> openQuickAdd(BuildContext context, {QMode? mode}) {
   final app = context.read<AppState>();
-  return showSheet<void>(context, (_) => ChangeNotifierProvider.value(value: app, child: _QuickSheet(mode ?? app.quickDefault, host: context)));
+  return showSheet<void>(
+    context,
+    (_) => ChangeNotifierProvider.value(
+      value: app,
+      child: _QuickSheet(mode ?? app.quickDefault, host: context),
+    ),
+  );
 }
 
 class _QuickSheet extends StatefulWidget {
@@ -101,20 +107,25 @@ class _QuickSheetState extends State<_QuickSheet> {
   void initState() {
     super.initState();
     if (_draft.isNotEmpty) {
-      _text.value = TextEditingValue(text: _draft, selection: TextSelection.collapsed(offset: _draft.length));
+      _text.value = TextEditingValue(
+        text: _draft,
+        selection: TextSelection.collapsed(offset: _draft.length),
+      );
       _lastText = _draft;
     }
     if (_draftNote.isNotEmpty) {
       _note.text = _draftNote;
       _showNote = true;
     }
-    _text.addListener(() => setState(() {
-          if (_text.text != _lastText) {
-            _lastText = _text.text;
-            _modeDateNote = null;
-            _releaseIgnored();
-          }
-        }));
+    _text.addListener(
+      () => setState(() {
+        if (_text.text != _lastText) {
+          _lastText = _text.text;
+          _modeDateNote = null;
+          _releaseIgnored();
+        }
+      }),
+    );
     if (app.relay != null) {
       // The widget's window only gets input focus a beat after it opens, so
       // autofocus alone can leave the keyboard down: ask again then.
@@ -128,7 +139,11 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   @override
   void dispose() {
-    _draft = _used ? '' : _text.text.trim().isEmpty ? '' : _text.text;
+    _draft = _used
+        ? ''
+        : _text.text.trim().isEmpty
+        ? ''
+        : _text.text;
     _draftNote = _used || _draft.isEmpty ? '' : _note.text;
     _text.dispose();
     _focus.dispose();
@@ -142,7 +157,8 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   Quick get _q => parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore);
 
-  String? _wordsFor(QKind k) => parseQuick(_text.text, mode, app.s, app.s.money).tokens.where((t) => t.kind == k).firstOrNull?.text;
+  String? _wordsFor(QKind k) =>
+      parseQuick(_text.text, mode, app.s, app.s.money).tokens.where((t) => t.kind == k).firstOrNull?.text;
 
   /// Stops reading [k] from the text (its ✕, or a choice made on the sheet).
   void _ignoreKind(QKind k) {
@@ -174,7 +190,8 @@ class _QuickSheetState extends State<_QuickSheet> {
       _alsoCal = _alsoSpend = _alsoTodo = null;
       if (_due == null && prev != null && next != null && prev != next) {
         final label = dueLabel(next, nowMs());
-        _modeDateNote = 'Date shifted to $label (${m == QMode.spend ? 'past for money' : 'upcoming for ${m == QMode.task ? 'tasks' : 'events'}'})';
+        _modeDateNote =
+            'Date shifted to $label (${m == QMode.spend ? 'past for money' : 'upcoming for ${m == QMode.task ? 'tasks' : 'events'}'})';
       } else {
         _modeDateNote = null;
       }
@@ -185,7 +202,11 @@ class _QuickSheetState extends State<_QuickSheet> {
   // ---------- resolved values ----------
   String? _dueOf(Quick q) => _due ?? q.due;
   int? _timeOf(Quick q) => _time ?? q.time;
-  String _lineOf(Quick q) => _line ?? (mode == QMode.event ? quickEventLine(q, app.s, activeCat: app.activeCat) : (q.line ?? app.activeCat ?? app.s.lines.first.id));
+  String _lineOf(Quick q) =>
+      _line ??
+      (mode == QMode.event
+          ? quickEventLine(q, app.s, activeCat: app.activeCat)
+          : (q.line ?? app.activeCat ?? app.s.lines.first.id));
   bool _starOf(Quick q) => _star ?? q.star;
   int _prioOf(Quick q) => _prio ?? q.prio;
   String _repOf(Quick q) => mode == QMode.event ? _evRepOf(q) : (_rep?.repeat ?? q.repeat ?? '');
@@ -230,8 +251,12 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (saidFrom != null && saidTo == null && said.length > 1) saidTo = said.firstWhere((x) => x.$1 != saidFrom).$1;
     // With nothing said, money usually moves out of a bank or cash, not a card.
     final notCard = live.where((id) => m.acctOf(id)?.type != 'credit').firstOrNull;
-    final from = _acct != null && live.contains(_acct) ? _acct! : (saidFrom ?? notCard ?? (live.contains(m.newAcct) ? m.newAcct : live.first));
-    final to = _to != null && live.contains(_to) && _to != from ? _to! : (saidTo != null && saidTo != from ? saidTo : live.firstWhere((a) => a != from));
+    final from = _acct != null && live.contains(_acct)
+        ? _acct!
+        : (saidFrom ?? notCard ?? (live.contains(m.newAcct) ? m.newAcct : live.first));
+    final to = _to != null && live.contains(_to) && _to != from
+        ? _to!
+        : (saidTo != null && saidTo != from ? saidTo : live.firstWhere((a) => a != from));
     return (from: from, to: to);
   }
 
@@ -243,7 +268,10 @@ class _QuickSheetState extends State<_QuickSheet> {
       final name = a.name.toLowerCase().trim();
       final first = name.split(RegExp(r'\s+')).first;
       for (final w in {name, if (first.length >= 3) first}) {
-        out = out.replaceAll(RegExp('(\\s+(from|via|on|in|by))?\\s*\\b${RegExp.escape(w)}\\b', caseSensitive: false), ' ');
+        out = out.replaceAll(
+          RegExp('(\\s+(from|via|on|in|by))?\\s*\\b${RegExp.escape(w)}\\b', caseSensitive: false),
+          ' ',
+        );
       }
     }
     out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -282,8 +310,12 @@ class _QuickSheetState extends State<_QuickSheet> {
     final m = app.s.money;
     final income = _incomeOf(q);
     // A pick made for the other side (spend ↔ income) no longer applies.
-    if (_mcat != null && m.cats.any((c) => c.id == _mcat && c.income == income)) return (cat: _mcat!, why: null, times: 0, key: '');
-    if (q.has(QKind.mcat) && q.mcat != null && m.catOf(q.mcat!).income == income) return (cat: q.mcat!, why: CatWhy.keyword, times: 0, key: '#');
+    if (_mcat != null && m.cats.any((c) => c.id == _mcat && c.income == income)) {
+      return (cat: _mcat!, why: null, times: 0, key: '');
+    }
+    if (q.has(QKind.mcat) && q.mcat != null && m.catOf(q.mcat!).income == income) {
+      return (cat: q.mcat!, why: CatWhy.keyword, times: 0, key: '#');
+    }
     final g = _mem(income).guess(q.title);
     // A bill nothing is known about goes under Bills, as before.
     if (g.why == CatWhy.fallback && mode != QMode.spend && m.cats.any((c) => c.id == 'bills' && !c.archived)) {
@@ -346,9 +378,9 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   List<SubTask> _subs() => [
-        for (final (c, _) in _steps)
-          if (c.text.trim().isNotEmpty) SubTask(id: uid(), title: c.text.trim()),
-      ];
+    for (final (c, _) in _steps)
+      if (c.text.trim().isNotEmpty) SubTask(id: uid(), title: c.text.trim()),
+  ];
 
   /// The to-do an event carries: same name, line, day, time and repeat.
   Task _taskFor(Event ev, Quick q) {
@@ -419,7 +451,10 @@ class _QuickSheetState extends State<_QuickSheet> {
         final cal = _calOn(q) && t.time != null;
         _used = true;
         Navigator.pop(context);
-        app.addLinked(task: t, event: cal ? app.eventFromTask(t, dur: _durOf(q)) : null);
+        app.addLinked(
+          task: t,
+          event: cal ? app.eventFromTask(t, dur: _durOf(q)) : null,
+        );
       case QMode.event:
         if (title.isEmpty) return _nudge('Name the event first');
         final ev = _event(q, title);
@@ -435,9 +470,28 @@ class _QuickSheetState extends State<_QuickSheet> {
         final Txn txn;
         if (_kindOf(q) == 'transfer') {
           final mv = _moveOf();
-          txn = Txn(id: uid(), title: title, cat: app.s.money.fallbackCat, at: at, amount: amt, type: 'transfer', acct: mv.from, to: mv.to, note: _note.text.trim());
+          txn = Txn(
+            id: uid(),
+            title: title,
+            cat: app.s.money.fallbackCat,
+            at: at,
+            amount: amt,
+            type: 'transfer',
+            acct: mv.from,
+            to: mv.to,
+            note: _note.text.trim(),
+          );
         } else {
-          txn = Txn(id: uid(), title: _bareTitle(title), cat: _mcatOf(q), at: at, amount: amt, income: _incomeOf(q), acct: _acctOf(q), note: _note.text.trim());
+          txn = Txn(
+            id: uid(),
+            title: _bareTitle(title),
+            cat: _mcatOf(q),
+            at: at,
+            amount: amt,
+            income: _incomeOf(q),
+            acct: _acctOf(q),
+            note: _note.text.trim(),
+          );
         }
         if (!again) {
           _used = true;
@@ -522,7 +576,10 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   Future<void> _pickDate(Quick q) async {
     final cur = _dueOf(q);
-    final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(cur == null || cur.isEmpty ? sod(nowMs()) : dms(cur)));
+    final d = await pickDate(
+      context,
+      DateTime.fromMillisecondsSinceEpoch(cur == null || cur.isEmpty ? sod(nowMs()) : dms(cur)),
+    );
     if (d != null) {
       setState(() {
         _due = dstr(d.millisecondsSinceEpoch);
@@ -544,7 +601,9 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickLine(Quick q) async {
-    final x = await pickOption<String>(context, 'Line', [for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}')], _lineOf(q));
+    final x = await pickOption<String>(context, 'Line', [
+      for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
+    ], _lineOf(q));
     if (x != null) setState(() => _line = x);
   }
 
@@ -560,7 +619,14 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickRepeat(Quick q) async {
-    final x = await pickRepeat(context, repeat: _repOf(q), fromDone: _rep?.fromDone ?? false, until: _rep?.until ?? '', left: _rep?.left, due: _dueOf(q) ?? '');
+    final x = await pickRepeat(
+      context,
+      repeat: _repOf(q),
+      fromDone: _rep?.fromDone ?? false,
+      until: _rep?.until ?? '',
+      left: _rep?.left,
+      due: _dueOf(q) ?? '',
+    );
     if (x == null || !mounted) return;
     setState(() {
       _rep = x;
@@ -569,9 +635,21 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickLength(Quick q) async {
-    const opts = [(15, '15 min'), (30, '30 min'), (45, '45 min'), (60, '1 hr'), (90, '1 hr 30 min'), (120, '2 hr'), (180, '3 hr'), (240, '4 hr')];
+    const opts = [
+      (15, '15 min'),
+      (30, '30 min'),
+      (45, '45 min'),
+      (60, '1 hr'),
+      (90, '1 hr 30 min'),
+      (120, '2 hr'),
+      (180, '3 hr'),
+      (240, '4 hr'),
+    ];
     final cur = _durOf(q);
-    final x = await pickOption<int>(context, 'Length', [...opts, if (!opts.any((o) => o.$1 == cur)) (cur, _durText(cur))], cur);
+    final x = await pickOption<int>(context, 'Length', [
+      ...opts,
+      if (!opts.any((o) => o.$1 == cur)) (cur, _durText(cur)),
+    ], cur);
     if (x == null || !mounted) return;
     setState(() {
       _dur = x;
@@ -580,7 +658,9 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickEventRepeat(Quick q) async {
-    final x = await pickOption<String>(context, 'Repeat', [for (final e in kRepeatLabels.entries) (e.key, e.value)], _evRepOf(q));
+    final x = await pickOption<String>(context, 'Repeat', [
+      for (final e in kRepeatLabels.entries) (e.key, e.value),
+    ], _evRepOf(q));
     if (x == null || !mounted) return;
     setState(() {
       _evRep = x;
@@ -590,7 +670,12 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   Future<void> _pickRemind(Quick q) async {
     final timed = _timeOf(q) != null;
-    final x = await pickReminders(context, _remind ?? const [0], timed: timed, dayTime: minLabel(app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h));
+    final x = await pickReminders(
+      context,
+      _remind ?? const [0],
+      timed: timed,
+      dayTime: minLabel(app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
+    );
     if (x == null || !mounted) return;
     setState(() {
       _remind = x;
@@ -599,7 +684,12 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickPrio(Quick q) async {
-    final x = await pickOption<int>(context, 'Priority', const [(1, '🔴  P1 · do first'), (2, '🟠  P2'), (3, '🔵  P3'), (0, 'None')], _prioOf(q));
+    final x = await pickOption<int>(context, 'Priority', const [
+      (1, '🔴  P1 · do first'),
+      (2, '🟠  P2'),
+      (3, '🔵  P3'),
+      (0, 'None'),
+    ], _prioOf(q));
     if (x != null && mounted) {
       setState(() {
         _prio = x;
@@ -631,7 +721,10 @@ class _QuickSheetState extends State<_QuickSheet> {
     final t = _text.text;
     final i = q.title.isEmpty ? -1 : t.toLowerCase().indexOf(q.title.toLowerCase());
     final next = i >= 0 ? t.replaceRange(i, i + q.title.length, title) : '$title $t';
-    _text.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length));
+    _text.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
   }
 
   @override
@@ -660,10 +753,10 @@ class _QuickSheetState extends State<_QuickSheet> {
       QMode.task => 'Submit HW fri 5pm',
       QMode.event => 'Gym tomorrow 6pm for 1h',
       QMode.spend => switch (kind) {
-          'income' => 'Salary 50000',
-          'transfer' => 'Card bill 2000',
-          _ => 'Lunch 180',
-        },
+        'income' => 'Salary 50000',
+        'transfer' => 'Card bill 2000',
+        _ => 'Lunch 180',
+      },
     };
     final cal = _calOn(q), spend = _spendOn(q), todo = _todoOn(q);
     final money = spend ? ' · ${app.cash(q.amount!)}' : '';
@@ -676,12 +769,14 @@ class _QuickSheetState extends State<_QuickSheet> {
     final cta = switch (mode) {
       QMode.task => cal ? 'Add task + event$money' : (spend ? 'Add bill$money' : 'Add task'),
       QMode.event => 'Add to board${todo ? ' + task' : ''}$money',
-      QMode.spend when move != null => q.amount != null
-          ? 'Move ${app.cash(q.amount!)} · ${m.acctOf(move.from)?.name ?? ''} → ${m.acctOf(move.to)?.name ?? ''}'
-          : 'Log transfer',
-      QMode.spend => q.amount != null
-          ? '${income ? 'Log income' : 'Log'} ${app.cash(q.amount!)} · ${cat!.name}${acctName != null ? ' · $acctName' : ''}'
-          : (income ? 'Log income' : 'Log spend'),
+      QMode.spend when move != null =>
+        q.amount != null
+            ? 'Move ${app.cash(q.amount!)} · ${m.acctOf(move.from)?.name ?? ''} → ${m.acctOf(move.to)?.name ?? ''}'
+            : 'Log transfer',
+      QMode.spend =>
+        q.amount != null
+            ? '${income ? 'Log income' : 'Log'} ${app.cash(q.amount!)} · ${cat!.name}${acctName != null ? ' · $acctName' : ''}'
+            : (income ? 'Log income' : 'Log spend'),
     };
 
     // "Also": what else this line makes, each a switch.
@@ -691,7 +786,9 @@ class _QuickSheetState extends State<_QuickSheet> {
         _AlsoChip(
           key: const ValueKey('also-cal'),
           on: cal,
-          label: cal && time != null ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.defaultEventLength ? ' · ${_durText(len)}' : ''}' : 'Calendar',
+          label: cal && time != null
+              ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.defaultEventLength ? ' · ${_durText(len)}' : ''}'
+              : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),
         ),
@@ -708,7 +805,9 @@ class _QuickSheetState extends State<_QuickSheet> {
           key: const ValueKey('also-spend'),
           on: spend,
           label: '${app.cash(q.amount!)}${spend ? ' when done' : ' spend'}',
-          semantics: spend ? 'Also log ${app.cash(q.amount!)} when it is done, on. Tap to turn off' : 'Also log ${app.cash(q.amount!)} as a spend when done',
+          semantics: spend
+              ? 'Also log ${app.cash(q.amount!)} when it is done, on. Tap to turn off'
+              : 'Also log ${app.cash(q.amount!)} as a spend when done',
           onTap: () => _toggleSpend(q),
         ),
     ];
@@ -732,70 +831,83 @@ class _QuickSheetState extends State<_QuickSheet> {
             constraints: const BoxConstraints(minHeight: 48),
             padding: EdgeInsets.fromLTRB(8, 6, clearable ? 40 : 8, 6),
             decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              icon,
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                icon,
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
         ),
       );
       if (!clearable) return main;
-      return Stack(children: [
-        main,
-        Positioned(
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: 48,
-          child: Semantics(
-            button: true,
-            label: 'Clear $label',
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                tick();
-                onClear();
-              },
-              child: Center(child: Icon(Icons.close_rounded, size: 16, color: onFg.withValues(alpha: .7))),
+      return Stack(
+        children: [
+          main,
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 48,
+            child: Semantics(
+              button: true,
+              label: 'Clear $label',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  tick();
+                  onClear();
+                },
+                child: Center(child: Icon(Icons.close_rounded, size: 16, color: onFg.withValues(alpha: .7))),
+              ),
             ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
 
     // The tools, three to a row; a shorter last row stretches across, so
     // there's never a hole (event mode, the widget's window without More).
-    Widget grid(List<Widget> tools) => Column(mainAxisSize: MainAxisSize.min, children: [
-          for (var r = 0; r < tools.length; r += 3)
-            Padding(
-              padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
-              child: Row(children: [
+    Widget grid(List<Widget> tools) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var r = 0; r < tools.length; r += 3)
+          Padding(
+            padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
+            child: Row(
+              children: [
                 for (var c = r; c < math.min(r + 3, tools.length); c++) ...[
                   if (c > r) const SizedBox(width: 8),
                   Expanded(child: tools[c]),
                 ],
-              ]),
+              ],
             ),
-        ]);
+          ),
+      ],
+    );
 
     Widget label(String text) => Padding(
-          padding: const EdgeInsets.only(top: 14, bottom: 4),
-          child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-        );
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+    );
 
     // Why the category is what it is, in words.
     String? why;
     if (catInfo != null) {
       why = switch (catInfo.why) {
         null => 'Your pick',
-        CatWhy.history => catInfo.times > 1 ? 'What you picked for “${catInfo.key}” · ${catInfo.times} times' : 'What you picked for “${catInfo.key}” last time',
+        CatWhy.history =>
+          catInfo.times > 1
+              ? 'What you picked for “${catInfo.key}” · ${catInfo.times} times'
+              : 'What you picked for “${catInfo.key}” last time',
         CatWhy.keyword => catInfo.key == '#' ? 'From the #tag' : 'Matched a keyword of ${cat!.name}',
         CatWhy.fallback => q.title.isEmpty ? null : 'Default category · tap to change',
       };
@@ -817,41 +929,43 @@ class _QuickSheetState extends State<_QuickSheet> {
       final top = <Widget>[
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Row(children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Segmented<String>(
-                  options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
-                  value: k,
-                  onChanged: ghost ? (_) {} : _setKind,
-                  tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Segmented<String>(
+                    options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
+                    value: k,
+                    onChanged: ghost ? (_) {} : _setKind,
+                    tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+                  ),
                 ),
               ),
-            ),
-            if (k != 'transfer') ...[
-              const SizedBox(width: 4),
-              Semantics(
-                button: true,
-                label: 'All categories',
-                excludeSemantics: true,
-                child: Pressable(
-                  onTap: ghost ? null : () => _pickCat(q),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      widthFactor: 1,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
+              if (k != 'transfer') ...[
+                const SizedBox(width: 4),
+                Semantics(
+                  button: true,
+                  label: 'All categories',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    onTap: ghost ? null : () => _pickCat(q),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        widthFactor: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ]),
+          ),
         ),
       ];
       if (k == 'transfer') {
@@ -885,34 +999,62 @@ class _QuickSheetState extends State<_QuickSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(fromAcct?.name.toUpperCase() ?? 'FROM', maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label)),
-                  Text(
-                    amt > 0 ? '${app.cash(fromBal)} → ${app.cash(fromBal - amt)}' : app.cash(fromBal),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: cond(13, FontWeight.w800, color: amt > 0 ? pal.red : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        fromAcct?.name.toUpperCase() ?? 'FROM',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label),
+                      ),
+                      Text(
+                        amt > 0 ? '${app.cash(fromBal)} → ${app.cash(fromBal - amt)}' : app.cash(fromBal),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: cond(
+                          13,
+                          FontWeight.w800,
+                          color: amt > 0 ? pal.red : pal.ink,
+                        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ],
                   ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.arrow_forward_rounded, size: 16, color: pal.accentInk),
-              ),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                  Text(toAcct?.name.toUpperCase() ?? 'TO', maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label)),
-                  Text(
-                    amt > 0 ? '${app.cash(toBal)} → ${app.cash(toBal + amt)}' : app.cash(toBal),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: cond(13, FontWeight.w800, color: amt > 0 ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: pal.accentInk),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        toAcct?.name.toUpperCase() ?? 'TO',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label),
+                      ),
+                      Text(
+                        amt > 0 ? '${app.cash(toBal)} → ${app.cash(toBal + amt)}' : app.cash(toBal),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: cond(
+                          13,
+                          FontWeight.w800,
+                          color: amt > 0 ? pal.green : pal.ink,
+                        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ],
                   ),
-                ]),
-              ),
-            ]),
+                ),
+              ],
+            ),
           ),
         ]);
       } else {
@@ -937,14 +1079,27 @@ class _QuickSheetState extends State<_QuickSheet> {
           // Always takes its line, so the sheet doesn't move as you type.
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Row(children: [
-              Opacity(
-                opacity: w == null ? 0 : 1,
-                child: Icon(unsure ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: unsure ? pal.accentInk : pal.label),
-              ),
-              const SizedBox(width: 5),
-              Expanded(child: Text(w ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
-            ]),
+            child: Row(
+              children: [
+                Opacity(
+                  opacity: w == null ? 0 : 1,
+                  child: Icon(
+                    unsure ? Icons.help_outline_rounded : Icons.check_rounded,
+                    size: 14,
+                    color: unsure ? pal.accentInk : pal.label,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    w ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: inter(12, FontWeight.w500, color: pal.label),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (hasAccts) ...[
             label(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
@@ -959,18 +1114,34 @@ class _QuickSheetState extends State<_QuickSheet> {
         ]);
       }
       final tools = [
-        tool(due == null ? 'Today' : dueLabel(due, now), SvgIcon('cal', size: 15, color: ic(due != null)), ghost ? null : () => _pickDate(q), on: due != null, onClear: ghost ? null : () => _drop(QKind.date)),
-        tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), ghost ? null : () => setState(() => _showNote = !_showNote), on: _showNote),
+        tool(
+          due == null ? 'Today' : dueLabel(due, now),
+          SvgIcon('cal', size: 15, color: ic(due != null)),
+          ghost ? null : () => _pickDate(q),
+          on: due != null,
+          onClear: ghost ? null : () => _drop(QKind.date),
+        ),
+        tool(
+          'Note',
+          Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
+          ghost ? null : () => setState(() => _showNote = !_showNote),
+          on: _showNote,
+        ),
         if (app.relay == null)
-          tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost
-              ? null
-              : () {
-                  final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
-                  final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
-                  _used = true;
-                  Navigator.pop(context);
-                  if (host.mounted) {
-                    openTxnSheet(host, null,
+          tool(
+            'More',
+            Icon(Icons.tune, size: 16, color: pal.ink),
+            ghost
+                ? null
+                : () {
+                    final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
+                    final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
+                    _used = true;
+                    Navigator.pop(context);
+                    if (host.mounted) {
+                      openTxnSheet(
+                        host,
+                        null,
                         title: q.title.trim(),
                         amount: q.amount,
                         cat: k == 'transfer' ? null : c,
@@ -978,9 +1149,11 @@ class _QuickSheetState extends State<_QuickSheet> {
                         acct: move?.from ?? a,
                         to: move?.to,
                         note: note,
-                        at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour);
-                  }
-                }),
+                        at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour,
+                      );
+                    }
+                  },
+          ),
       ];
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -997,38 +1170,87 @@ class _QuickSheetState extends State<_QuickSheet> {
     Widget planBody() {
       final tools = <Widget>[
         if (mode == QMode.task) ...[
-          tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q),
-              on: time != null, onClear: () => _drop(QKind.time)),
-          Builder(builder: (_) {
-            final defRt = app.taskRemindTime;
-            final defActive = _remind == null && due != null && time == null && defRt != null;
-            final remindOn = defActive || (_remind?.isNotEmpty == true);
-            final remindText = _remind != null
-                ? (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}')
-                : (defActive ? minLabel(defRt, use24h: app.use24h) : 'Remind');
-            return tool(
-              remindText,
-              Icon(remindOn ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(remindOn)),
-              () => _pickRemind(q),
-              on: remindOn,
-              onClear: () => setState(() => _remind = (due != null && time == null && defRt != null) ? const [] : null),
-            );
-          }),
-          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
+          tool(
+            time == null ? 'Time' : minLabel(time, use24h: app.use24h),
+            SvgIcon('clock', size: 15, color: ic(time != null)),
+            () => _pickTime(q),
+            on: time != null,
+            onClear: () => _drop(QKind.time),
+          ),
+          Builder(
+            builder: (_) {
+              final defRt = app.taskRemindTime;
+              final defActive = _remind == null && due != null && time == null && defRt != null;
+              final remindOn = defActive || (_remind?.isNotEmpty == true);
+              final remindText = _remind != null
+                  ? (_remind!.isEmpty
+                        ? 'No reminder'
+                        : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}')
+                  : (defActive ? minLabel(defRt, use24h: app.use24h) : 'Remind');
+              return tool(
+                remindText,
+                Icon(
+                  remindOn ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+                  size: 16,
+                  color: ic(remindOn),
+                ),
+                () => _pickRemind(q),
+                on: remindOn,
+                onClear: () =>
+                    setState(() => _remind = (due != null && time == null && defRt != null) ? const [] : null),
+              );
+            },
+          ),
+          tool(
+            rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+            SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+            () => _pickRepeat(q),
+            on: rep.isNotEmpty,
+            onClear: () => _drop(QKind.repeat),
+          ),
         ] else ...[
-          tool(dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null, onClear: () => _drop(QKind.dur)),
-          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
+          tool(
+            dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
+            Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
+            () => _pickLength(q),
+            on: dur != null,
+            onClear: () => _drop(QKind.dur),
+          ),
+          tool(
+            rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+            SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+            () => _pickEventRepeat(q),
+            on: rep.isNotEmpty,
+            onClear: () => _drop(QKind.repeat),
+          ),
         ],
-        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q), on: _line != null || q.has(QKind.line), onClear: () => _drop(QKind.line)),
+        tool(
+          line.name,
+          LineBadge(line, size: 20, fontSize: 10),
+          () => _pickLine(q),
+          on: _line != null || q.has(QKind.line),
+          onClear: () => _drop(QKind.line),
+        ),
         if (mode == QMode.task) ...[
-          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q), on: prio > 0, onClear: () => _drop(QKind.prio)),
+          tool(
+            prio == 0 ? 'Priority' : 'P$prio',
+            prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
+            () => _pickPrio(q),
+            on: prio > 0,
+            onClear: () => _drop(QKind.prio),
+          ),
           tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.onFg : pal.ink), () {
             tick();
             setState(() => _star = !_starOf(q));
           }, on: _starOf(q)),
           tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
         ],
-        tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), () => setState(() => _showNote = !_showNote), on: _showNote),
+        tool(
+          'Note',
+          Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
+          () => setState(() => _showNote = !_showNote),
+          on: _showNote,
+        ),
         // "More" opens the full form, which the widget's quick-add window doesn't have.
         if (app.relay == null)
           tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () {
@@ -1080,242 +1302,294 @@ class _QuickSheetState extends State<_QuickSheet> {
               ),
             ),
           Padding(padding: const EdgeInsets.only(top: 10), child: grid(tools)),
-          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (also.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(children: [
-                  ExcludeSemantics(child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label))),
-                  const SizedBox(width: 10),
-                  Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
-                ]),
-              ),
-            // A bill: which category it's logged under and which account pays.
-            if (spend && cat != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
-                  if (hasAccts) _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
-                  Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
-                ]),
-              ),
-          ]),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (also.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
+                    ],
+                  ),
+                ),
+              // A bill: which category it's logged under and which account pays.
+              if (spend && cat != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _MiniChip(
+                        text: '${cat.emoji}  ${cat.name}',
+                        color: hexColor(cat.color),
+                        onTap: () => _pickCat(q),
+                      ),
+                      if (hasAccts) _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
+                      Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       );
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Segmented<QMode>(
-              options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
-              value: mode,
-              onChanged: _setMode,
-              tone: SegmentedTone.accent,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Semantics(
-          button: true,
-          label: 'Close',
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .85,
-            onTap: () => Navigator.pop(context),
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
-                  child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<QMode>(
+                  options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
+                  value: mode,
+                  onChanged: _setMode,
+                  tone: SegmentedTone.accent,
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: 'Close',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: .85,
+                onTap: () => Navigator.pop(context),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
+                      child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _text,
+          focusNode: _focus,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          maxLines: null,
+          style: inter(23, FontWeight.w700, color: pal.ink),
+          cursorColor: kYellow,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintMaxLines: 1,
+            hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 4),
           ),
         ),
-      ]),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _text,
-        focusNode: _focus,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        keyboardType: TextInputType.text,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-        maxLines: null,
-        style: inter(23, FontWeight.w700, color: pal.ink),
-        cursorColor: kYellow,
-        decoration: InputDecoration(
-          hintText: hint,
-          hintMaxLines: 1,
-          hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
-          border: InputBorder.none,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 4),
-        ),
-      ),
-      // Past titles that start the same way: one tap fills it in (and its category).
-      if (suggestions.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: SizedBox(
-            height: MediaQuery.textScalerOf(context).scale(16) + 32,
-            child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-              for (final s in suggestions)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Pressable(
-                    scale: .92,
-                    onTap: () => _useTitle(q, s),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: pal.label.withValues(alpha: .45))),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.history_rounded, size: 15, color: pal.label),
-                            const SizedBox(width: 5),
-                            Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
-                          ]),
+        // Past titles that start the same way: one tap fills it in (and its category).
+        if (suggestions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(16) + 32,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                children: [
+                  for (final s in suggestions)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Pressable(
+                        scale: .92,
+                        onTap: () => _useTitle(q, s),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: pal.label.withValues(alpha: .45)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.history_rounded, size: 15, color: pal.label),
+                                  const SizedBox(width: 5),
+                                  Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-      AnimatedSize(
-        duration: Motion.snappyDur,
-        curve: Motion.snappy,
-        alignment: Alignment.topLeft,
-        child: chips.isEmpty
-            ? const SizedBox(width: double.infinity, height: 6)
-            : Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 2),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final (k, label, icon) in chips) _ParsedChip(key: ValueKey(k), label: label, icon: icon, onClear: () => _drop(k)),
-                ]),
+                ],
               ),
-      ),
-      if (_modeDateNote != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(children: [
-            Icon(Icons.swap_horiz_rounded, size: 15, color: pal.accentInk),
-            const SizedBox(width: 6),
-            Expanded(child: Text(_modeDateNote!, style: inter(12.5, FontWeight.w600, color: pal.label))),
-          ]),
-        ),
-
-      // The controls: every mode gets a plain spend's height (more only
-      // when it needs it), and the task and event tools spread to fill it.
-      _MatchHeight(
-        ghost: ExcludeFocus(child: TickerMode(enabled: false, child: moneyBody(ghost: true))),
-        child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? moneyBody() : planBody()),
-      ),
-
-      if (mode != QMode.spend && _steps.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Column(children: [
-            for (final (i, (c, f)) in _steps.indexed)
-              Row(children: [
-                Container(
-                  width: 18,
-                  height: 18,
-                  margin: const EdgeInsets.only(right: 10),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: hexColor(line.color), width: 2)),
+            ),
+          ),
+        AnimatedSize(
+          duration: Motion.snappyDur,
+          curve: Motion.snappy,
+          alignment: Alignment.topLeft,
+          child: chips.isEmpty
+              ? const SizedBox(width: double.infinity, height: 6)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (k, label, icon) in chips)
+                        _ParsedChip(key: ValueKey(k), label: label, icon: icon, onClear: () => _drop(k)),
+                    ],
+                  ),
                 ),
+        ),
+        if (_modeDateNote != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              children: [
+                Icon(Icons.swap_horiz_rounded, size: 15, color: pal.accentInk),
+                const SizedBox(width: 6),
                 Expanded(
-                  child: TextField(
-                    controller: c,
-                    focusNode: f,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _addStep(),
-                    style: inter(15, FontWeight.w500, color: pal.ink),
-                    cursorColor: kYellow,
-                    decoration: InputDecoration(
-                      hintText: 'Step ${i + 1}',
-                      hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(_modeDateNote!, style: inter(12.5, FontWeight.w600, color: pal.label)),
+                ),
+              ],
+            ),
+          ),
+
+        // The controls: every mode gets a plain spend's height (more only
+        // when it needs it), and the task and event tools spread to fill it.
+        _MatchHeight(
+          ghost: ExcludeFocus(child: TickerMode(enabled: false, child: moneyBody(ghost: true))),
+          child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? moneyBody() : planBody()),
+        ),
+
+        if (mode != QMode.spend && _steps.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              children: [
+                for (final (i, (c, f)) in _steps.indexed)
+                  Row(
+                    children: [
+                      Container(
+                        width: 18,
+                        height: 18,
+                        margin: const EdgeInsets.only(right: 10),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: hexColor(line.color), width: 2),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: c,
+                          focusNode: f,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.next,
+                          onSubmitted: (_) => _addStep(),
+                          style: inter(15, FontWeight.w500, color: pal.ink),
+                          cursorColor: kYellow,
+                          decoration: InputDecoration(
+                            hintText: 'Step ${i + 1}',
+                            hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
+                      ),
+                      Semantics(
+                        button: true,
+                        label: 'Remove step',
+                        excludeSemantics: true,
+                        child: Pressable(
+                          scale: .8,
+                          onTap: () => setState(() {
+                            final x = _steps.removeAt(i);
+                            x.$1.dispose();
+                            x.$2.dispose();
+                          }),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(child: Icon(Icons.close, size: 17, color: pal.label)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        if (_showNote)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
+          ),
+        SheetBtn(cta, kind: BtnKind.yellow, onTap: _submit),
+        if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
+          Center(
+            child: Pressable(
+              onTap: q.amount != null ? () => _submit(again: true) : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text(
+                      q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
+                      style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
                     ),
-                  ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Remove step',
-                  excludeSemantics: true,
-                  child: Pressable(
-                    scale: .8,
-                    onTap: () => setState(() {
-                      final x = _steps.removeAt(i);
-                      x.$1.dispose();
-                      x.$2.dispose();
-                    }),
-                    child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 17, color: pal.label))),
-                  ),
-                ),
-              ]),
-          ]),
-        ),
-      if (_showNote)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
-        ),
-      SheetBtn(cta, kind: BtnKind.yellow, onTap: _submit),
-      if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
-        Center(
-          child: Pressable(
-            onTap: q.amount != null ? () => _submit(again: true) : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Text(
-                    q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
-                    style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      if (_text.text.isEmpty && _logged == 0)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Text(
-            switch (mode) {
-              QMode.task => 'Try “Rent ₹15000 1st monthly”, “Gym every 2 days !1”',
-              QMode.event => 'Try “Lab meeting wed 3pm for 90m” or “Dinner fri 8pm ₹1200”',
-              QMode.spend => switch (kind) {
+        if (_text.text.isEmpty && _logged == 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              switch (mode) {
+                QMode.task => 'Try “Rent ₹15000 1st monthly”, “Gym every 2 days !1”',
+                QMode.event => 'Try “Lab meeting wed 3pm for 90m” or “Dinner fri 8pm ₹1200”',
+                QMode.spend => switch (kind) {
                   'income' => 'Try “Salary 50000” or “Refund 1.2k yesterday”',
                   'transfer' => 'Try “Card bill 2000” or “Savings 5k”',
                   _ => 'Try “Metro 40”, “Groceries 1.2k yesterday”, “+5000 refund”',
                 },
-            },
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
+              },
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
+            ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -1374,8 +1648,11 @@ class _RenderMatchHeight extends RenderBox
   void paint(PaintingContext context, Offset offset) => context.paintChild(_body, offset);
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintOffset(offset: Offset.zero, position: position, hitTest: (r, p) => _body.hitTest(r, position: p));
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintOffset(
+    offset: Offset.zero,
+    position: position,
+    hitTest: (r, p) => _body.hitTest(r, position: p),
+  );
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_body);
@@ -1396,7 +1673,8 @@ class _TimePresets extends StatelessWidget {
   const _TimePresets({required this.value, required this.use24h, required this.onPick, required this.onOther});
 
   /// "9 AM", "6 PM" (or "09:00" on the 24-hour clock): short enough for one line.
-  String _short(int t) => use24h ? minLabel(t, use24h: true) : '${(t ~/ 60 + 11) % 12 + 1} ${t < 12 * 60 ? 'AM' : 'PM'}';
+  String _short(int t) =>
+      use24h ? minLabel(t, use24h: true) : '${(t ~/ 60 + 11) % 12 + 1} ${t < 12 * 60 ? 'AM' : 'PM'}';
 
   @override
   Widget build(BuildContext context) {
@@ -1404,53 +1682,68 @@ class _TimePresets extends StatelessWidget {
     final v = value;
     final custom = v != null && !times.contains(v);
     Widget chip(String text, bool on, String label, VoidCallback onTap, {Widget? lead, Widget? tail}) => Semantics(
-          button: true,
-          selected: on,
-          label: label,
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .92,
-            onTap: () {
-              tick();
-              onTap();
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: Center(
-                child: AnimatedContainer(
-                  duration: Motion.snappyDur,
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      ?lead,
-                      Text(text, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
-                      ?tail,
-                    ]),
-                  ),
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .92,
+        onTap: () {
+          tick();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(
+            child: AnimatedContainer(
+              duration: Motion.snappyDur,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ?lead,
+                    Text(text, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+                    ?tail,
+                  ],
                 ),
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
     final items = <Widget>[
       for (final t in times)
-        chip(_short(t), v == t, v == t ? 'At ${minLabel(t, use24h: use24h)}, tap to clear' : 'At ${minLabel(t, use24h: use24h)}', () => onPick(t)),
+        chip(
+          _short(t),
+          v == t,
+          v == t ? 'At ${minLabel(t, use24h: use24h)}, tap to clear' : 'At ${minLabel(t, use24h: use24h)}',
+          () => onPick(t),
+        ),
       // Any other time: shown here once picked, and tapping it clears it.
       custom
-          ? chip(minLabel(v, use24h: use24h), true, 'At ${minLabel(v, use24h: use24h)}, tap to clear', () => onPick(v),
-              tail: Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.close_rounded, size: 14, color: pal.onFg)))
+          ? chip(
+              minLabel(v, use24h: use24h),
+              true,
+              'At ${minLabel(v, use24h: use24h)}, tap to clear',
+              () => onPick(v),
+              tail: Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: Icon(Icons.close_rounded, size: 14, color: pal.onFg),
+              ),
+            )
           : chip('Other…', false, 'Pick another time', onOther),
     ];
     // Six equal cells across the sheet: all visible, nothing to scroll.
-    return Row(children: [
-      for (final (i, w) in items.indexed) ...[
-        if (i > 0) const SizedBox(width: 6),
-        Expanded(child: w),
+    return Row(
+      children: [
+        for (final (i, w) in items.indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: w)],
       ],
-    ]);
+    );
   }
 }
 
@@ -1470,11 +1763,14 @@ class _MiniChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: c ?? pal.field, borderRadius: BorderRadius.circular(16)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(text, style: inter(13, FontWeight.w700, color: fg)),
-          const SizedBox(width: 3),
-          Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text, style: inter(13, FontWeight.w700, color: fg)),
+            const SizedBox(width: 3),
+            Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
+          ],
+        ),
       ),
     );
   }
@@ -1509,17 +1805,20 @@ class _AlsoChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: on ? kYellow : pal.label.withValues(alpha: .55), width: 1.4),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedSwitcher(
-              duration: reduce ? Duration.zero : Motion.snappyDur,
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: on
-                  ? SvgIcon('check', key: const ValueKey('on'), size: 14, color: fg)
-                  : Icon(Icons.add, key: const ValueKey('off'), size: 16, color: fg),
-            ),
-            const SizedBox(width: 6),
-            Text(label, style: inter(13.5, FontWeight.w700, color: fg)),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedSwitcher(
+                duration: reduce ? Duration.zero : Motion.snappyDur,
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: on
+                    ? SvgIcon('check', key: const ValueKey('on'), size: 14, color: fg)
+                    : Icon(Icons.add, key: const ValueKey('off'), size: 16, color: fg),
+              ),
+              const SizedBox(width: 6),
+              Text(label, style: inter(13.5, FontWeight.w700, color: fg)),
+            ],
+          ),
         ),
       ),
     );
@@ -1550,12 +1849,15 @@ class _ParsedChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: kYellow.withValues(alpha: .7), width: 1.2),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[icon!, const SizedBox(width: 6)],
-            Text(label, style: inter(13.5, FontWeight.w700, color: pal.ink)),
-            const SizedBox(width: 4),
-            Icon(Icons.close, size: 14, color: pal.label),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[icon!, const SizedBox(width: 6)],
+              Text(label, style: inter(13.5, FontWeight.w700, color: pal.ink)),
+              const SizedBox(width: 4),
+              Icon(Icons.close, size: 14, color: pal.label),
+            ],
+          ),
         ),
       ),
     );
@@ -1564,7 +1866,10 @@ class _ParsedChip extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: Motion.bouncyDur,
       curve: Motion.bouncy,
-      builder: (_, v, child) => Transform.scale(scale: .7 + .3 * v, child: Opacity(opacity: v.clamp(0.0, 1.0), child: child)),
+      builder: (_, v, child) => Transform.scale(
+        scale: .7 + .3 * v,
+        child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
+      ),
       child: chip,
     );
   }

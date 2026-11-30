@@ -15,8 +15,8 @@ class SpringCurve extends Curve {
   final SpringSimulation _sim;
   final double _span;
   SpringCurve(Duration response, double bounce, Duration span)
-      : _sim = SpringSimulation(SpringDescription.withDurationAndBounce(duration: response, bounce: bounce), 0, 1, 0),
-        _span = span.inMicroseconds / 1e6;
+    : _sim = SpringSimulation(SpringDescription.withDurationAndBounce(duration: response, bounce: bounce), 0, 1, 0),
+      _span = span.inMicroseconds / 1e6;
 
   @override
   double transformInternal(double t) => _sim.x(t * _span);
@@ -33,7 +33,10 @@ abstract final class Motion {
   static final Curve bouncy = SpringCurve(const Duration(milliseconds: 450), .28, bouncyDur);
 
   /// Used for presses, where the spring runs as a real simulation.
-  static final SpringDescription pressSpring = SpringDescription.withDurationAndBounce(duration: const Duration(milliseconds: 300), bounce: .2);
+  static final SpringDescription pressSpring = SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 300),
+    bounce: .2,
+  );
 }
 
 /// Shrinks slightly while pressed and springs back on release, like a UIKit
@@ -95,25 +98,25 @@ class Entrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: intro,
-        builder: (_, child) {
-          if (intro.value >= 1) return child!;
-          final ms = intro.value * total.inMilliseconds - math.min(index, _maxIndex) * _gap;
-          final v = _ease.transform((ms / _each).clamp(0.0, 1.0));
-          if (v >= 1) return child!;
-          return Opacity(
-            opacity: v,
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 1 / 600)
-                ..rotateX(-80 * math.pi / 180 * (1 - v)),
-              child: child,
-            ),
-          );
-        },
-        child: child,
+    animation: intro,
+    builder: (_, child) {
+      if (intro.value >= 1) return child!;
+      final ms = intro.value * total.inMilliseconds - math.min(index, _maxIndex) * _gap;
+      final v = _ease.transform((ms / _each).clamp(0.0, 1.0));
+      if (v >= 1) return child!;
+      return Opacity(
+        opacity: v,
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 1 / 600)
+            ..rotateX(-80 * math.pi / 180 * (1 - v)),
+          child: child,
+        ),
       );
+    },
+    child: child,
+  );
 }
 
 /// Text whose characters roll to their new value, like SwiftUI's
@@ -147,13 +150,23 @@ class _RollingTextState extends State<RollingText> {
       label: t,
       excludeSemantics: true,
       child: AnimatedSize(
-      duration: Motion.snappyDur,
-      curve: Motion.snappy,
-      alignment: Alignment.centerRight,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        // Keyed from the right so the ones digit stays the ones digit when the length changes.
-        for (var i = 0; i < t.length; i++) _RollChar(key: ValueKey(t.length - i), char: t[i], style: widget.style, down: _down, animate: widget.animate),
-      ]),
+        duration: Motion.snappyDur,
+        curve: Motion.snappy,
+        alignment: Alignment.centerRight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Keyed from the right so the ones digit stays the ones digit when the length changes.
+            for (var i = 0; i < t.length; i++)
+              _RollChar(
+                key: ValueKey(t.length - i),
+                char: t[i],
+                style: widget.style,
+                down: _down,
+                animate: widget.animate,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -189,35 +202,38 @@ class _RollCharState extends State<_RollChar> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, _) {
-          final cur = Text(widget.char, style: widget.style);
-          if (_c.value >= 1 || _old == null) return cur;
-          final v = Motion.snappy.transform(_c.value);
-          final h = (widget.style.fontSize ?? 14) * .75;
-          final dir = widget.down ? -1.0 : 1.0; // new digit enters from above when counting down
-          Widget part(String ch, double y, double o) {
-            final op = o.clamp(0.0, 1.0);
-            return Opacity(
-              opacity: op,
-              child: Transform.translate(
-                offset: Offset(0, y),
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaY: 3.5 * (1 - op), tileMode: TileMode.decal),
-                  child: Text(ch, style: widget.style),
-                ),
-              ),
-            );
-          }
+    animation: _c,
+    builder: (_, _) {
+      final cur = Text(widget.char, style: widget.style);
+      if (_c.value >= 1 || _old == null) return cur;
+      final v = Motion.snappy.transform(_c.value);
+      final h = (widget.style.fontSize ?? 14) * .75;
+      final dir = widget.down ? -1.0 : 1.0; // new digit enters from above when counting down
+      Widget part(String ch, double y, double o) {
+        final op = o.clamp(0.0, 1.0);
+        return Opacity(
+          opacity: op,
+          child: Transform.translate(
+            offset: Offset(0, y),
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaY: 3.5 * (1 - op), tileMode: TileMode.decal),
+              child: Text(ch, style: widget.style),
+            ),
+          ),
+        );
+      }
 
-          return ClipRect(
-            child: Stack(clipBehavior: Clip.none, children: [
-              part(widget.char, dir * h * (1 - v), v),
-              Positioned(left: 0, top: 0, child: part(_old!, -dir * h * v, 1 - v)),
-            ]),
-          );
-        },
+      return ClipRect(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            part(widget.char, dir * h * (1 - v), v),
+            Positioned(left: 0, top: 0, child: part(_old!, -dir * h * v, 1 - v)),
+          ],
+        ),
       );
+    },
+  );
 }
 
 enum SegmentedTone { neutral, accent, positive }
@@ -273,76 +289,85 @@ class Segmented<T> extends StatelessWidget {
     final visualH = math.max(minHeight, textH + 14);
     final touchH = math.max(48.0, visualH);
 
-    return LayoutBuilder(builder: (context, box) {
-      const segPad = 18.0;
-      final desiredW = (maxTextW + segPad) * n + 6;
-      final maxW = box.hasBoundedWidth ? box.maxWidth : desiredW;
-      final totalW = expand ? maxW : math.min(maxW, desiredW);
-      final segW = math.max(0.0, (totalW - 6) / n);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const segPad = 18.0;
+        final desiredW = (maxTextW + segPad) * n + 6;
+        final maxW = box.hasBoundedWidth ? box.maxWidth : desiredW;
+        final totalW = expand ? maxW : math.min(maxW, desiredW);
+        final segW = math.max(0.0, (totalW - 6) / n);
 
-      return SizedBox(
-        width: totalW,
-        height: touchH,
-        child: Stack(alignment: Alignment.center, children: [
-          Container(
-            width: totalW,
-            height: visualH,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
-            child: AnimatedAlign(
-              duration: reduce ? const Duration(milliseconds: 100) : Motion.snappyDur,
-              curve: reduce ? Curves.linear : Motion.snappy,
-              alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
-              child: Container(
-                width: segW,
-                height: visualH - 6,
-                decoration: BoxDecoration(
-                  color: thumb,
-                  borderRadius: BorderRadius.circular((visualH - 6) / 2),
-                  boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .28), blurRadius: 6, offset: const Offset(0, 2))],
+        return SizedBox(
+          width: totalW,
+          height: touchH,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: totalW,
+                height: visualH,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
+                child: AnimatedAlign(
+                  duration: reduce ? const Duration(milliseconds: 100) : Motion.snappyDur,
+                  curve: reduce ? Curves.linear : Motion.snappy,
+                  alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
+                  child: Container(
+                    width: segW,
+                    height: visualH - 6,
+                    decoration: BoxDecoration(
+                      color: thumb,
+                      borderRadius: BorderRadius.circular((visualH - 6) / 2),
+                      boxShadow: [
+                        BoxShadow(color: pal.shadow.withValues(alpha: .28), blurRadius: 6, offset: const Offset(0, 2)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Row(children: [
-              for (final (v, label) in options)
-                SizedBox(
-                  width: segW,
-                  height: touchH,
-                  child: Semantics(
-                    button: true,
-                    selected: v == value,
-                    label: label,
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (v == value) return;
-                        tick();
-                        onChanged(v);
-                      },
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: AnimatedDefaultTextStyle(
-                              duration: Duration(milliseconds: reduce ? 100 : 220),
-                              style: style.copyWith(color: v == value ? onFg : offFg),
-                              child: Text(label, maxLines: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Row(
+                  children: [
+                    for (final (v, label) in options)
+                      SizedBox(
+                        width: segW,
+                        height: touchH,
+                        child: Semantics(
+                          button: true,
+                          selected: v == value,
+                          label: label,
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (v == value) return;
+                              tick();
+                              onChanged(v);
+                            },
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: Duration(milliseconds: reduce ? 100 : 220),
+                                    style: style.copyWith(color: v == value ? onFg : offFg),
+                                    child: Text(label, maxLines: 1),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-            ]),
+              ),
+            ],
           ),
-        ]),
-      );
-    });
+        );
+      },
+    );
   }
 }

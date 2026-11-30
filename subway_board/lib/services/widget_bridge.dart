@@ -150,7 +150,10 @@ abstract final class WidgetBridge {
 
     final fromDay = dstr(from), toDay = dstr(to);
     // A done copy of a repeating task can't be un-ticked from the widget (that would duplicate it).
-    final repeating = {for (final t in s.tasks) if (!t.done && t.repeat.isNotEmpty) '${t.cat}|${t.title}'};
+    final repeating = {
+      for (final t in s.tasks)
+        if (!t.done && t.repeat.isNotEmpty) '${t.cat}|${t.title}',
+    };
 
     final days = <String, Map<String, dynamic>>{};
     final spentBy = <String, int>{}, inBy = <String, int>{};
@@ -175,10 +178,7 @@ abstract final class WidgetBridge {
     }
     for (final day in {...spentBy.keys, ...inBy.keys}) {
       final sp = spentBy[day] ?? 0, inc = inBy[day] ?? 0;
-      days[day] = {
-        if (sp != 0) 'spent': cash(sp),
-        if (inc != 0) 'in': '+${cash(inc)}',
-      };
+      days[day] = {if (sp != 0) 'spent': cash(sp), if (inc != 0) 'in': '+${cash(inc)}'};
     }
 
     final tf = timeFormatFromSettings(s.settings);
@@ -211,7 +211,8 @@ abstract final class WidgetBridge {
       ],
       'tasks': [
         for (final t in s.tasks)
-          if ((!t.done && t.due.isNotEmpty && t.due.compareTo(toDay) < 0) || (t.done && t.doneAt >= from && dstr(t.doneAt).compareTo(fromDay) >= 0))
+          if ((!t.done && t.due.isNotEmpty && t.due.compareTo(toDay) < 0) ||
+              (t.done && t.doneAt >= from && dstr(t.doneAt).compareTo(fromDay) >= 0))
             {
               'id': t.id,
               'title': t.prio == 1 && !t.done ? '⚑ ${t.title}' : t.title,
@@ -232,7 +233,12 @@ abstract final class WidgetBridge {
   }
 
   /// A linked event's task: its tick (for this occurrence's day) and bill amount.
-  static Map<String, dynamic> _link(Event e, Map<String, Task> tasks, bool Function(Task, String) done, String Function(int) cash) {
+  static Map<String, dynamic> _link(
+    Event e,
+    Map<String, Task> tasks,
+    bool Function(Task, String) done,
+    String Function(int) cash,
+  ) {
     final t = e.task == null ? null : tasks[e.task];
     if (t == null) return const {};
     return {

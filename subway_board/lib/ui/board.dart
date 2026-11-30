@@ -54,18 +54,23 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
 
     // The all-day toggle belongs to the selected day (day view only).
     final d0 = dms(app.sel);
-    final allDayCount =
-        week ? 0 : occurrences(app.s, d0, addDays(d0, 1)).where((e) => e.allDay && (app.activeCat == null || e.cat == app.activeCat)).length;
+    final allDayCount = week
+        ? 0
+        : occurrences(
+            app.s,
+            d0,
+            addDays(d0, 1),
+          ).where((e) => e.allDay && (app.activeCat == null || e.cat == app.activeCat)).length;
     final showAllDay = !week && app.showAllDay && allDayCount > 0;
     final thisMonth = monthKey(d0) == monthKey(nowMs());
     // The week's name is in the header already, so the week view's list is just departures.
     final label = month
         ? (thisMonth ? 'THIS MONTH' : 'MONTH')
         : week
-            ? 'DEPARTURES'
-            : showAllDay
-                ? 'ALL-DAY'
-                : 'DEPARTURES';
+        ? 'DEPARTURES'
+        : showAllDay
+        ? 'ALL-DAY'
+        : 'DEPARTURES';
     // Today only: an arrow by DEPARTURES folds the finished departures in and out.
     final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _done(app, d0).length;
     final labelStyle = cond(15, FontWeight.w800, ls: .08, color: pal.sub);
@@ -76,109 +81,139 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
       subHeader: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: LayoutBuilder(builder: (context, box) {
-            if (week || allDayCount == 0) {
-              return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-            }
-            final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
-            final scaler = MediaQuery.textScalerOf(context);
-            final btnTp = TextPainter(
-              text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
-              textDirection: TextDirection.ltr,
-              textScaler: scaler,
-              maxLines: 1,
-            )..layout();
-            final chipsNeed = math.max(0.0, app.s.lines.length * 48.0 - 4.0);
-            final btnNeed = math.max(48.0, btnTp.width + 20.0);
-            if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
-              return Row(children: [
-                Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
-                const SizedBox(width: 6),
-                allDayBtn,
-              ]);
-            }
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
-              const SizedBox(height: 6),
-              Align(alignment: Alignment.centerRight, child: allDayBtn),
-            ]);
-          }),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              if (week || allDayCount == 0) {
+                return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+              }
+              final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
+              final scaler = MediaQuery.textScalerOf(context);
+              final btnTp = TextPainter(
+                text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+                maxLines: 1,
+              )..layout();
+              final chipsNeed = math.max(0.0, app.s.lines.length * 48.0 - 4.0);
+              final btnNeed = math.max(48.0, btnTp.width + 20.0);
+              if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+                    ),
+                    const SizedBox(width: 6),
+                    allDayBtn,
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+                  const SizedBox(height: 6),
+                  Align(alignment: Alignment.centerRight, child: allDayBtn),
+                ],
+              );
+            },
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
-          child: LayoutBuilder(builder: (context, box) {
-            final heading = AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-              child: doneCount == 0
-                  ? Align(
-                      key: ValueKey(label),
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, style: labelStyle)),
-                    )
-                  : Align(
-                      key: ValueKey('$label-done'),
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        button: true,
-                        expanded: app.showDone,
-                        label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
-                        excludeSemantics: true,
-                        child: Pressable(
-                          onTap: () {
-                            tick();
-                            app.toggleDone();
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: 1,
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Text(label, style: labelStyle),
-                                    const SizedBox(width: 10),
-                                    // Same words as Today's: "2 ENDED", "HIDE ENDED".
-                                    Text(app.showDone ? 'HIDE ENDED' : '$doneCount ENDED', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
-                                    const SizedBox(width: 6),
-                                    AnimatedRotation(
-                                      turns: app.showDone ? .5 : 0,
-                                      duration: Motion.snappyDur,
-                                      curve: Motion.snappy,
-                                      child: SvgIcon('chev', size: 14, color: pal.sub),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final heading = AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                child: doneCount == 0
+                    ? Align(
+                        key: ValueKey(label),
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(label, style: labelStyle),
+                        ),
+                      )
+                    : Align(
+                        key: ValueKey('$label-done'),
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          button: true,
+                          expanded: app.showDone,
+                          label: app.showDone
+                              ? 'Hide finished departures'
+                              : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
+                          excludeSemantics: true,
+                          child: Pressable(
+                            onTap: () {
+                              tick();
+                              app.toggleDone();
+                            },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: 1,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(label, style: labelStyle),
+                                        const SizedBox(width: 10),
+                                        // Same words as Today's: "2 ENDED", "HIDE ENDED".
+                                        Text(
+                                          app.showDone ? 'HIDE ENDED' : '$doneCount ENDED',
+                                          style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        AnimatedRotation(
+                                          turns: app.showDone ? .5 : 0,
+                                          duration: Motion.snappyDur,
+                                          curve: Motion.snappy,
+                                          child: SvgIcon('chev', size: 14, color: pal.sub),
+                                        ),
+                                      ],
                                     ),
-                                  ]),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-            );
-            final seg = Segmented<String>(
-              options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
-              value: app.boardView,
-              onChanged: app.setBoardView,
-            );
-            final scale = MediaQuery.textScalerOf(context).scale(1.0);
-            if (box.maxWidth <= 380 && scale > 1.25) {
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                heading,
-                const SizedBox(height: 6),
-                Align(alignment: Alignment.centerRight, child: seg),
-              ]);
-            }
-            return Row(children: [
-              Expanded(child: heading),
-              const SizedBox(width: 8),
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg)),
-            ]);
-          }),
+              );
+              final seg = Segmented<String>(
+                options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
+                value: app.boardView,
+                onChanged: app.setBoardView,
+              );
+              final scale = MediaQuery.textScalerOf(context).scale(1.0);
+              if (box.maxWidth <= 380 && scale > 1.25) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    heading,
+                    const SizedBox(height: 6),
+                    Align(alignment: Alignment.centerRight, child: seg),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: heading),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ],
       bottomPad: 48,
@@ -195,8 +230,8 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
       panelSlivers: month
           ? _monthSlivers(context, app, pal, day0: d0, intro: _intro)
           : week
-              ? _weekSlivers(context, app, day0: d0, intro: _intro)
-              : _daySlivers(context, app, pal, day0: d0, intro: _intro),
+          ? _weekSlivers(context, app, day0: d0, intro: _intro)
+          : _daySlivers(context, app, pal, day0: d0, intro: _intro),
     );
   }
 }
@@ -214,39 +249,49 @@ class _SwipeState extends State<_Swipe> {
   Offset? _start, _last;
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: (d) => _start = _last = d.globalPosition,
-        onHorizontalDragUpdate: (d) => _last = d.globalPosition,
-        onHorizontalDragEnd: (_) {
-          final s = _start, l = _last;
-          _start = _last = null;
-          if (s == null || l == null) return;
-          final dx = l.dx - s.dx, dy = l.dy - s.dy;
-          if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
-            buzz();
-            widget.onSwipe(dx < 0 ? 1 : -1);
-          }
-        },
-        child: widget.child,
-      );
+    behavior: HitTestBehavior.translucent,
+    onHorizontalDragStart: (d) => _start = _last = d.globalPosition,
+    onHorizontalDragUpdate: (d) => _last = d.globalPosition,
+    onHorizontalDragEnd: (_) {
+      final s = _start, l = _last;
+      _start = _last = null;
+      if (s == null || l == null) return;
+      final dx = l.dx - s.dx, dy = l.dy - s.dy;
+      if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
+        buzz();
+        widget.onSwipe(dx < 0 ? 1 : -1);
+      }
+    },
+    child: widget.child,
+  );
 }
 
 /// Today's timed departures that have already ended, in order (line filter applied).
 List<Event> _done(AppState app, int d0) {
   final now = nowMs();
-  return occurrences(app.s, d0, addDays(d0, 1))
-      .where((e) => !e.allDay && e.end < now && (app.activeCat == null || e.cat == app.activeCat))
-      .toList()
+  return occurrences(
+      app.s,
+      d0,
+      addDays(d0, 1),
+    ).where((e) => !e.allDay && e.end < now && (app.activeCat == null || e.cat == app.activeCat)).toList()
     ..sort((a, b) => a.start.compareTo(b.start));
 }
 
 /// One day of the departure board as slivers inside [CollapsingPage].
-List<Widget> _daySlivers(BuildContext context, AppState app, Pal pal, {required int day0, required Animation<double> intro}) {
+List<Widget> _daySlivers(
+  BuildContext context,
+  AppState app,
+  Pal pal, {
+  required int day0,
+  required Animation<double> intro,
+}) {
   final now = nowMs(), d0 = day0, d1 = addDays(d0, 1), isToday = dstr(d0) == todayStr();
   final all = occurrences(app.s, d0, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
   final allDay = all.where((e) => e.allDay).toList();
   final showAllDay = app.showAllDay && allDay.isNotEmpty;
-  final list = showAllDay ? allDay : (all.where((e) => !e.allDay && !(isToday && e.end < now)).toList()..sort((a, b) => a.start.compareTo(b.start)));
+  final list = showAllDay
+      ? allDay
+      : (all.where((e) => !e.allDay && !(isToday && e.end < now)).toList()..sort((a, b) => a.start.compareTo(b.start)));
 
   // Yellow = first live departure. Highlighted = the one right after it (or the first if nothing is live).
   final liveIdx = isToday && !showAllDay ? list.indexWhere((e) => now >= e.start && now <= e.end) : -1;
@@ -261,19 +306,21 @@ List<Widget> _daySlivers(BuildContext context, AppState app, Pal pal, {required 
           index: 0,
           child: _Fold(
             open: app.showDone,
-            child: Column(children: [
-              for (final ev in done)
-                BoardRow(
-                  key: ValueKey('done-${ev.id}'),
-                  ev: ev,
-                  day0: d0,
-                  isToday: isToday,
-                  done: true,
-                  primaryLive: false,
-                  next: false,
-                  onTap: () => app.openForm(ev),
-                ),
-            ]),
+            child: Column(
+              children: [
+                for (final ev in done)
+                  BoardRow(
+                    key: ValueKey('done-${ev.id}'),
+                    ev: ev,
+                    day0: d0,
+                    isToday: isToday,
+                    done: true,
+                    primaryLive: false,
+                    next: false,
+                    onTap: () => app.openForm(ev),
+                  ),
+              ],
+            ),
           ),
         );
 
@@ -293,7 +340,11 @@ List<Widget> _daySlivers(BuildContext context, AppState app, Pal pal, {required 
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: todo.isEmpty ? 60 : 34, horizontal: 24),
           child: Text(
-            showAllDay ? 'NO ALL-DAY EVENTS' : isToday ? 'NO MORE DEPARTURES TODAY' : 'NO SCHEDULED DEPARTURES',
+            showAllDay
+                ? 'NO ALL-DAY EVENTS'
+                : isToday
+                ? 'NO MORE DEPARTURES TODAY'
+                : 'NO SCHEDULED DEPARTURES',
             textAlign: TextAlign.center,
             style: cond(14, FontWeight.w700, ls: .06, color: pal.sub),
           ),
@@ -344,7 +395,11 @@ class _Fold extends StatefulWidget {
 }
 
 class _FoldState extends State<_Fold> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: Motion.smoothDur, value: widget.open ? 1 : 0);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Motion.smoothDur,
+    value: widget.open ? 1 : 0,
+  );
 
   @override
   void didUpdateWidget(_Fold old) {
@@ -367,20 +422,20 @@ class _FoldState extends State<_Fold> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (context, child) {
-          if (_c.value == 0 && !widget.open) return const SizedBox(width: double.infinity);
-          return ClipRect(
-            child: Align(
-              alignment: Alignment.topCenter,
-              heightFactor: _c.value.clamp(0.0, 1.0),
-              // Finished rows sit faded back, like past cards in the week view.
-              child: Opacity(opacity: .45 * Curves.easeOut.transform(_c.value.clamp(0.0, 1.0)), child: child),
-            ),
-          );
-        },
-        child: widget.child,
+    animation: _c,
+    builder: (context, child) {
+      if (_c.value == 0 && !widget.open) return const SizedBox(width: double.infinity);
+      return ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: _c.value.clamp(0.0, 1.0),
+          // Finished rows sit faded back, like past cards in the week view.
+          child: Opacity(opacity: .45 * Curves.easeOut.transform(_c.value.clamp(0.0, 1.0)), child: child),
+        ),
       );
+    },
+    child: widget.child,
+  );
 }
 
 PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
@@ -451,38 +506,40 @@ class LineChips extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(children: [
-        for (final l in lines)
-          Tooltip(
-            message: '${l.label} · ${l.name}',
-            child: Semantics(
-              button: true,
-              selected: active == l.id,
-              label: 'Line ${l.label}, ${l.name}',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .88,
-                onTap: () => onTap(l.id),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Center(
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 260),
-                      opacity: active == null || active == l.id ? 1 : .3,
-                      child: AnimatedScale(
-                        duration: Motion.bouncyDur,
-                        curve: Motion.bouncy,
-                        scale: active == l.id ? 1.12 : 1,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.transparent,
-                            border: Border.all(color: active == l.id ? pal.text : Colors.transparent, width: 2),
+      child: Row(
+        children: [
+          for (final l in lines)
+            Tooltip(
+              message: '${l.label} · ${l.name}',
+              child: Semantics(
+                button: true,
+                selected: active == l.id,
+                label: 'Line ${l.label}, ${l.name}',
+                excludeSemantics: true,
+                child: Pressable(
+                  scale: .88,
+                  onTap: () => onTap(l.id),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 260),
+                        opacity: active == null || active == l.id ? 1 : .3,
+                        child: AnimatedScale(
+                          duration: Motion.bouncyDur,
+                          curve: Motion.bouncy,
+                          scale: active == l.id ? 1.12 : 1,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.transparent,
+                              border: Border.all(color: active == l.id ? pal.text : Colors.transparent, width: 2),
+                            ),
+                            child: LineBadge(l, size: 34, fontSize: 15),
                           ),
-                          child: LineBadge(l, size: 34, fontSize: 15),
                         ),
                       ),
                     ),
@@ -490,8 +547,8 @@ class LineChips extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -624,119 +681,180 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     }
     final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
     final link = meetLink(ev);
-    final when0 = ev.allDay ? 'All day' : ev.start < d0 ? 'Since ${monthDay(ev.start)}' : fmtT(ev.start, use24h: app.use24h);
+    final when0 = ev.allDay
+        ? 'All day'
+        : ev.start < d0
+        ? 'Since ${monthDay(ev.start)}'
+        : fmtT(ev.start, use24h: app.use24h);
     // Made with a task: its tick rides on this row, and a bill shows its amount.
     final task = app.taskOfEvent(ev);
     final ticked = task != null && app.linkDone(task, dstr(math.max(ev.start, d0)));
     final when = task != null && task.isBill ? '$when0 · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : when0;
 
-    final rowBg = primary ? kYellow : widget.next ? pal.rowNext : pal.row;
+    final rowBg = primary
+        ? kYellow
+        : widget.next
+        ? pal.rowNext
+        : pal.row;
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
-    final numColor = primary ? pal.onAccent : ticked ? pal.sub : widget.next ? pal.nextNum : pal.text;
+    final numColor = primary
+        ? pal.onAccent
+        : ticked
+        ? pal.sub
+        : widget.next
+        ? pal.nextNum
+        : pal.text;
 
-    final numStyle = cond(52, FontWeight.w800, ls: -.01, height: .9, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final numStyle = cond(
+      52,
+      FontWeight.w800,
+      ls: -.01,
+      height: .9,
+      color: numColor,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
     final Widget content = Padding(
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
-      child: LayoutBuilder(builder: (context, box) {
-        final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
-        return Row(children: [
-        if (task != null) ...[
-          TaskCheck(
-            done: ticked,
-            color: primary ? pal.onAccent : inkFor(hexColor(app.lineOf(ev.cat).color), pal),
-            size: 24,
-            onTap: () => app.tickLinked(ev),
-            label: ticked ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done') : 'Complete ${task.title}',
-          ),
-          const SizedBox(width: 2),
-        ],
-        LineBadge(app.lineOf(ev.cat), outline: primary),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            AnimatedSize(
-              duration: Motion.snappyDur,
-              curve: Motion.snappy,
-              alignment: Alignment.topLeft,
-              child: live ? _LiveTag(onYellow: primary, pulse: primary && !reduce) : const SizedBox(width: double.infinity),
-            ),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 400),
-              style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
-                decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
-                decorationColor: primary ? fg : pal.sub,
-                decorationThickness: 2,
-              ),
-              child: Text(ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            if (ev.loc.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text(ev.loc, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(14, FontWeight.w500, color: sub)),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(children: [
-                Flexible(
-                  child: Text('${ev.seriesId != null ? '↻ ' : ''}$when',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(16, FontWeight.w700, ls: .02, color: sub)),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
+          return Row(
+            children: [
+              if (task != null) ...[
+                TaskCheck(
+                  done: ticked,
+                  color: primary ? pal.onAccent : inkFor(hexColor(app.lineOf(ev.cat).color), pal),
+                  size: 24,
+                  onTap: () => app.tickLinked(ev),
+                  label: ticked
+                      ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done')
+                      : 'Complete ${task.title}',
                 ),
-                if (link != null) ...[
-                  const SizedBox(width: 6),
-                  _JoinChip(link: link),
-                ],
-              ]),
-            ),
-          ]),
-        ),
-        const SizedBox(width: 16),
-        ConstrainedBox(
-          constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              // Departure-board seam across the drum of rolling digits.
-              Stack(children: [
-                RollingText(n, style: numStyle, animate: !reduce),
-                Positioned.fill(child: Align(alignment: const Alignment(0, .12), child: Container(height: 2, color: rowBg))),
-              ]),
-              const SizedBox(height: 5),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: Text(u, key: ValueKey(u), style: cond(13, FontWeight.w800, ls: .1, color: sub)),
+                const SizedBox(width: 2),
+              ],
+              LineBadge(app.lineOf(ev.cat), outline: primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedSize(
+                      duration: Motion.snappyDur,
+                      curve: Motion.snappy,
+                      alignment: Alignment.topLeft,
+                      child: live
+                          ? _LiveTag(onYellow: primary, pulse: primary && !reduce)
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 400),
+                      style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
+                        decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+                        decorationColor: primary ? fg : pal.sub,
+                        decorationThickness: 2,
+                      ),
+                      child: Text(ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    if (ev.loc.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          ev.loc,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: inter(14, FontWeight.w500, color: sub),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${ev.seriesId != null ? '↻ ' : ''}$when',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: cond(16, FontWeight.w700, ls: .02, color: sub),
+                            ),
+                          ),
+                          if (link != null) ...[const SizedBox(width: 6), _JoinChip(link: link)],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ]),
-          ),
-        ),
-      ]);
-      }),
+              const SizedBox(width: 16),
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Departure-board seam across the drum of rolling digits.
+                      Stack(
+                        children: [
+                          RollingText(n, style: numStyle, animate: !reduce),
+                          Positioned.fill(
+                            child: Align(
+                              alignment: const Alignment(0, .12),
+                              child: Container(height: 2, color: rowBg),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 300),
+                        child: Text(
+                          u,
+                          key: ValueKey(u),
+                          style: cond(13, FontWeight.w800, ls: .1, color: sub),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
 
-    Widget row = Stack(children: [
-      content,
-      if (live) ...[
-        Positioned(left: 0, right: 0, bottom: 0, height: 4, child: ColoredBox(color: primary ? pal.liveProgTrack : pal.progTrack)),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 4,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: pct),
-            duration: Motion.smoothDur,
-            curve: Motion.smooth,
-            builder: (_, v, _) => FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: v.clamp(0.0, 1.0),
-              child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
+    Widget row = Stack(
+      children: [
+        content,
+        if (live) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 4,
+            child: ColoredBox(color: primary ? pal.liveProgTrack : pal.progTrack),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 4,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: pct),
+              duration: Motion.smoothDur,
+              curve: Motion.smooth,
+              builder: (_, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v.clamp(0.0, 1.0),
+                child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
+              ),
             ),
           ),
-        ),
+        ],
       ],
-    ]);
+    );
 
     final glow = _glow;
     // The glow repaints only the row's yellow each frame; the text, badge and
@@ -744,7 +862,11 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     row = glow != null
         ? AnimatedBuilder(
             animation: glow,
-            builder: (_, child) => _RowBox(color: Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(glow.value))!, rule: pal.rule, child: child!),
+            builder: (_, child) => _RowBox(
+              color: Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(glow.value))!,
+              rule: pal.rule,
+              child: child!,
+            ),
             child: RepaintBoundary(child: row),
           )
         : _RowBox(color: rowBg, rule: pal.rule, animate: !reduce, child: row);
@@ -754,12 +876,20 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     // reachable as an action on the row.
     return Semantics(
       button: true,
-      label: '${ev.title}, $when, $n $u${task == null ? '' : ticked ? ', done' : ', to do'}',
+      label:
+          '${ev.title}, $when, $n $u${task == null
+              ? ''
+              : ticked
+              ? ', done'
+              : ', to do'}',
       excludeSemantics: true,
       customSemanticsActions: task == null
           ? null
           : {
-              CustomSemanticsAction(label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete'): () => app.tickLinked(ev),
+              CustomSemanticsAction(
+                label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
+              ): () =>
+                  app.tickLinked(ev),
             },
       child: Pressable(scale: .975, onTap: widget.onTap, child: row),
     );
@@ -773,10 +903,18 @@ class _RowBox extends StatelessWidget {
   const _RowBox({required this.color, required this.rule, required this.child, this.animate = false});
   @override
   Widget build(BuildContext context) {
-    final deco = BoxDecoration(color: color, border: Border(bottom: BorderSide(color: rule)));
+    final deco = BoxDecoration(
+      color: color,
+      border: Border(bottom: BorderSide(color: rule)),
+    );
     // Rows that become "next" fade into their new color.
     return animate
-        ? AnimatedContainer(duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic, decoration: deco, child: child)
+        ? AnimatedContainer(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+            decoration: deco,
+            child: child,
+          )
         : DecoratedBox(decoration: deco, child: child);
   }
 }
@@ -786,26 +924,26 @@ class _JoinChip extends StatelessWidget {
   const _JoinChip({required this.link});
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Join meeting',
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .9,
-          onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
-                decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
-                child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
-              ),
-            ),
+    button: true,
+    label: 'Join meeting',
+    excludeSemantics: true,
+    child: Pressable(
+      scale: .9,
+      onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
+            decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
+            child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// The LIVE tag. On the yellow row (and agenda cards) it pulses.
@@ -844,30 +982,41 @@ class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin 
     final ring = widget.onYellow ? Colors.black : kYellow;
     final tag = Container(
       padding: EdgeInsets.symmetric(vertical: c ? 2 : 3, horizontal: c ? 6 : 7),
-      decoration: BoxDecoration(color: widget.onYellow ? Colors.black : kYellow, borderRadius: BorderRadius.circular(3)),
-      child: Text('LIVE', style: cond(c ? 11 : 13, FontWeight.w800, ls: .1, color: widget.onYellow ? kYellow : Colors.black)),
+      decoration: BoxDecoration(
+        color: widget.onYellow ? Colors.black : kYellow,
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        'LIVE',
+        style: cond(c ? 11 : 13, FontWeight.w800, ls: .1, color: widget.onYellow ? kYellow : Colors.black),
+      ),
     );
     final body = !widget.pulse
         ? tag
         // Its own layer, so the pulse doesn't repaint the row around it.
         : RepaintBoundary(
             child: AnimatedBuilder(
-            animation: _c,
-            builder: (_, child) {
-              final v = Curves.easeOutCubic.transform(_c.value);
-              return Transform.scale(
-                scale: 1 + .06 * math.sin(_c.value * math.pi), // 1 → 1.06 → 1
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(3),
-                    boxShadow: [BoxShadow(color: ring.withValues(alpha: .5 * (1 - v)), spreadRadius: 6 * v)],
+              animation: _c,
+              builder: (_, child) {
+                final v = Curves.easeOutCubic.transform(_c.value);
+                return Transform.scale(
+                  scale: 1 + .06 * math.sin(_c.value * math.pi), // 1 → 1.06 → 1
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ring.withValues(alpha: .5 * (1 - v)),
+                          spreadRadius: 6 * v,
+                        ),
+                      ],
+                    ),
+                    child: child,
                   ),
-                  child: child,
-                ),
-              );
-            },
-            child: tag,
-          ),
+                );
+              },
+              child: tag,
+            ),
           );
     return c ? body : Padding(padding: const EdgeInsets.only(bottom: 6), child: body);
   }
@@ -887,25 +1036,40 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
     final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
     final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
     final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
-    items.add(enter(DayHeader(
-      day: d,
-      count: evs.length,
-      first: i == 0,
-      onTap: () {
-        app.setSel(dstr(d));
-        app.setBoardView('day');
-      },
-    )));
+    items.add(
+      enter(
+        DayHeader(
+          day: d,
+          count: evs.length,
+          first: i == 0,
+          onTap: () {
+            app.setSel(dstr(d));
+            app.setBoardView('day');
+          },
+        ),
+      ),
+    );
     final tasks = app.tasksFor(dstr(d));
     if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
     for (final ev in [...allDay, ...timed]) {
-      items.add(enter(Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
-      )));
+      items.add(
+        enter(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
+          ),
+        ),
+      );
     }
     for (final t in tasks) {
-      items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t))));
+      items.add(
+        enter(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t),
+          ),
+        ),
+      );
     }
   }
   return [
@@ -919,7 +1083,13 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
 // Month view: a calendar grid (dots in each day's line colors, a ring for
 // tasks due), and the picked day's agenda underneath.
 
-List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {required int day0, required Animation<double> intro}) {
+List<Widget> _monthSlivers(
+  BuildContext context,
+  AppState app,
+  Pal pal, {
+  required int day0,
+  required Animation<double> intro,
+}) {
   final d = DateTime.fromMillisecondsSinceEpoch(day0);
   final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
   final days = DateTime(d.year, d.month + 1, 0).day;
@@ -928,7 +1098,11 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
   final today = todayStr();
 
   // Each day's line colors (distinct, in board order) and open tasks due.
-  final evs = occurrences(app.s, first, addDays(first, days)).where((e) => app.activeCat == null || e.cat == app.activeCat);
+  final evs = occurrences(
+    app.s,
+    first,
+    addDays(first, days),
+  ).where((e) => app.activeCat == null || e.cat == app.activeCat);
   final colors = <String, List<String>>{};
   for (final e in evs) {
     // Multi-day events mark every day they cover.
@@ -957,7 +1131,8 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
       child: Semantics(
         button: true,
         selected: sel,
-        label: '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
+        label:
+            '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
         excludeSemantics: true,
         child: Pressable(
           scale: .9,
@@ -970,35 +1145,56 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
           },
           child: SizedBox(
             height: 56,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: sel ? pal.onBg : Colors.transparent,
-                  border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: sel ? pal.onBg : Colors.transparent,
+                    border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: cond(
+                      19,
+                      FontWeight.w800,
+                      color: numColor,
+                    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
                 ),
-                child: Text('${i + 1}', style: cond(19, FontWeight.w800, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                height: 6,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (final l in lines.take(3))
-                    Container(width: 6, height: 6, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle)),
-                  if (hasTasks)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.sub, width: 1.4)),
-                    ),
-                ]),
-              ),
-            ]),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final l in lines.take(3))
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle),
+                        ),
+                      if (hasTasks)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: pal.sub, width: 1.4),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1009,17 +1205,27 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
   final headStyle = cond(12, FontWeight.w800, ls: .1, color: pal.sub);
   final grid = Padding(
     padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
-    child: Column(children: [
-      Row(children: [for (final w in weekdayInitials(ws)) Expanded(child: Center(child: Text(w, style: headStyle)))]),
-      const SizedBox(height: 4),
-      for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
-    ]),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            for (final w in weekdayInitials(ws))
+              Expanded(
+                child: Center(child: Text(w, style: headStyle)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
+      ],
+    ),
   );
 
   // The picked day, as in the week agenda.
   final sel = dms(app.sel);
-  final dayEvs = occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
-    ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
+  final dayEvs =
+      occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
+        ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
   final tasks = app.tasksFor(app.sel);
   final items = <Widget>[];
   var k = 0;
@@ -1027,22 +1233,39 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
   items.add(enter(DayHeader(day: sel, count: dayEvs.length, first: true, onTap: () => app.setBoardView('day'))));
   if (dayEvs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
   for (final ev in dayEvs) {
-    items.add(enter(Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
-    )));
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
+        ),
+      ),
+    );
   }
   for (final t in tasks) {
-    items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t))));
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t),
+        ),
+      ),
+    );
   }
 
   return [
     SliverToBoxAdapter(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        grid,
-        Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: pal.rule),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items)),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          grid,
+          Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: pal.rule),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+          ),
+        ],
+      ),
     ),
   ];
 }
@@ -1055,7 +1278,14 @@ class DayHeader extends StatelessWidget {
 
   /// Replaces "N DEPARTURES" (the Today tab's "3 DEPARTURES · 2 TO DO · ₹569").
   final String? summary;
-  const DayHeader({super.key, required this.day, required this.count, required this.first, required this.onTap, this.summary});
+  const DayHeader({
+    super.key,
+    required this.day,
+    required this.count,
+    required this.first,
+    required this.onTap,
+    this.summary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1071,31 +1301,39 @@ class DayHeader extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.fromLTRB(2, first ? 14 : 22, 2, 10),
-          child: Row(children: [
-            Text(weekdayShort(day).toUpperCase(), style: big),
-            const SizedBox(width: 7),
-            Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
-            if (isToday) ...[
+          child: Row(
+            children: [
+              Text(weekdayShort(day).toUpperCase(), style: big),
+              const SizedBox(width: 7),
+              Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
+              if (isToday) ...[
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                  child: Text('TODAY', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                ),
+              ],
               const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                child: Text('TODAY', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+              Expanded(
+                child: Text(
+                  summary ?? (count > 0 ? '$count ${count == 1 ? 'DEPARTURE' : 'DEPARTURES'}' : ''),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Opacity(
+                opacity: .5,
+                child: Transform.rotate(
+                  angle: -math.pi / 2,
+                  child: SvgIcon('chev', size: 14, color: pal.sub),
+                ),
               ),
             ],
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                summary ?? (count > 0 ? '$count ${count == 1 ? 'DEPARTURE' : 'DEPARTURES'}' : ''),
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Opacity(opacity: .5, child: Transform.rotate(angle: -math.pi / 2, child: SvgIcon('chev', size: 14, color: pal.sub))),
-          ]),
+          ),
         ),
       ),
     );
@@ -1127,17 +1365,42 @@ class AgendaTask extends StatelessWidget {
         onTap: () => openTaskSheet(context, t),
         child: Container(
           padding: const EdgeInsets.fromLTRB(2, 2, 14, 2),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
-          child: Row(children: [
-            TaskCheck(done: false, color: inkFor(hexColor(line.color), pal), size: 22, onTap: () => app.setTaskDone(t.id, true), label: 'Complete ${t.title}'),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(20, FontWeight.w700, height: 1.15, color: pal.text)),
-                if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w600, color: overdue ? pal.red : pal.sub)),
-              ]),
-            ),
-            if (t.star) SvgIcon('star-on', size: 18, color: pal.accentInk),
-          ]),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: pal.rule, width: 1.4),
+          ),
+          child: Row(
+            children: [
+              TaskCheck(
+                done: false,
+                color: inkFor(hexColor(line.color), pal),
+                size: 22,
+                onTap: () => app.setTaskDone(t.id, true),
+                label: 'Complete ${t.title}',
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cond(20, FontWeight.w700, height: 1.15, color: pal.text),
+                    ),
+                    if (sub.isNotEmpty)
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: inter(13, FontWeight.w600, color: overdue ? pal.red : pal.sub),
+                      ),
+                  ],
+                ),
+              ),
+              if (t.star) SvgIcon('star-on', size: 18, color: pal.accentInk),
+            ],
+          ),
         ),
       ),
     );
@@ -1153,7 +1416,10 @@ class _EmptyDay extends StatelessWidget {
       height: 46,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: pal.rule, width: 1.4),
+      ),
       child: Text('NO DEPARTURES', style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8))),
     );
   }
@@ -1180,7 +1446,11 @@ class AgendaCard extends StatelessWidget {
     final past = !ev.allDay && ev.end < now;
     String t(int ms) => fmtT(ms, use24h: app.use24h);
 
-    final fg = live ? Colors.black : ev.allDay ? pal.text : onC;
+    final fg = live
+        ? Colors.black
+        : ev.allDay
+        ? pal.text
+        : onC;
     final String sub;
     if (ev.allDay) {
       final tot = ((ev.end - ev.start) / kDay).round();
@@ -1188,7 +1458,11 @@ class AgendaCard extends StatelessWidget {
       sub = ev.loc.isNotEmpty ? '$when · ${ev.loc}' : when;
     } else {
       final when = ev.start < day0 ? 'Until ${t(ev.end)}' : t(ev.start);
-      sub = ev.loc.isNotEmpty ? '$when at ${ev.loc}' : ev.start < day0 ? when : '$when – ${t(ev.end)}';
+      sub = ev.loc.isNotEmpty
+          ? '$when at ${ev.loc}'
+          : ev.start < day0
+          ? when
+          : '$when – ${t(ev.end)}';
     }
     final link = meetLink(ev);
     final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
@@ -1197,89 +1471,124 @@ class AgendaCard extends StatelessWidget {
     final ticked = task != null && app.linkDone(task, dstr(math.max(ev.start, day0)));
     final subLine = task != null && task.isBill ? '$sub · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : sub;
 
-    final body = Stack(children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(task != null ? 3 : 14, task != null ? 4 : 11, 12, task != null ? 5 : 12),
-            child: Row(children: [
+    final body = Stack(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(task != null ? 3 : 14, task != null ? 4 : 11, 12, task != null ? 5 : 12),
+          child: Row(
+            children: [
               if (task != null)
                 TaskCheck(
                   done: ticked,
                   color: fg,
                   size: 22,
                   onTap: () => app.tickLinked(ev),
-                  label: ticked ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done') : 'Complete ${task.title}',
+                  label: ticked
+                      ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done')
+                      : 'Complete ${task.title}',
                 ),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    if (live) ...[
-                      _LiveTag(onYellow: true, pulse: !reduce, compact: true),
-                      const SizedBox(width: 7),
-                    ],
-                    Flexible(
-                      child: Text(ev.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
-                            decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
-                            decorationColor: fg,
-                            decorationThickness: 2,
-                          )),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (live) ...[
+                          _LiveTag(onYellow: true, pulse: !reduce, compact: true),
+                          const SizedBox(width: 7),
+                        ],
+                        Flexible(
+                          child: Text(
+                            ev.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
+                              decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+                              decorationColor: fg,
+                              decorationThickness: 2,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ]),
-                  const SizedBox(height: 2),
-                  Text('${ev.seriesId != null ? '↻ ' : ''}$subLine',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82))),
-                ]),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${ev.seriesId != null ? '↻ ' : ''}$subLine',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82)),
+                    ),
+                  ],
+                ),
               ),
-              if (link != null) ...[
-                const SizedBox(width: 8),
-                _JoinChip(link: link),
-              ],
+              if (link != null) ...[const SizedBox(width: 8), _JoinChip(link: link)],
               const SizedBox(width: 10),
               Container(
                 width: 26,
                 height: 26,
                 alignment: Alignment.center,
                 // On the yellow live card the badge keeps the line color, so the line still reads.
-                decoration: BoxDecoration(shape: BoxShape.circle, color: ev.allDay || live ? c : onC.withValues(alpha: .18)),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ev.allDay || live ? c : onC.withValues(alpha: .18),
+                ),
                 child: Text(line.label, style: cond(13, FontWeight.w800, color: ev.allDay || live ? onC : fg)),
               ),
-            ]),
+            ],
           ),
-          if (live)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 3,
-              child: ColoredBox(
-                color: pal.liveProgTrack,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: pct),
-                  duration: Motion.smoothDur,
-                  curve: Motion.smooth,
-                  builder: (_, v, _) => FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: v.clamp(0.0, 1.0),
-                    child: ColoredBox(color: pal.liveProgFill),
-                  ),
+        ),
+        if (live)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 3,
+            child: ColoredBox(
+              color: pal.liveProgTrack,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: pct),
+                duration: Motion.smoothDur,
+                curve: Motion.smooth,
+                builder: (_, v, _) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v.clamp(0.0, 1.0),
+                  child: ColoredBox(color: pal.liveProgFill),
                 ),
               ),
             ),
-        ]);
+          ),
+      ],
+    );
 
-    BoxDecoration deco(Color color) => BoxDecoration(color: color, borderRadius: radius, border: ev.allDay ? Border.all(color: c, width: 1.6) : null);
+    BoxDecoration deco(Color color) => BoxDecoration(
+      color: color,
+      borderRadius: radius,
+      border: ev.allDay ? Border.all(color: c, width: 1.6) : null,
+    );
     final card = ClipRRect(
       borderRadius: radius,
       child: live
-          ? _Breathe(animate: !reduce, builder: (color) => DecoratedBox(decoration: deco(color), child: RepaintBoundary(child: body)))
-          : DecoratedBox(decoration: deco(ev.allDay ? c.withValues(alpha: pal.light ? .14 : .16) : c), child: body),
+          ? _Breathe(
+              animate: !reduce,
+              builder: (color) => DecoratedBox(
+                decoration: deco(color),
+                child: RepaintBoundary(child: body),
+              ),
+            )
+          : DecoratedBox(
+              decoration: deco(ev.allDay ? c.withValues(alpha: pal.light ? .14 : .16) : c),
+              child: body,
+            ),
     );
 
     return Semantics(
       button: true,
-      label: '${ev.title}, $subLine${task == null ? '' : ticked ? ', done' : ', to do'}',
+      label:
+          '${ev.title}, $subLine${task == null
+              ? ''
+              : ticked
+              ? ', done'
+              : ', to do'}',
       child: Pressable(
         scale: .97,
         onTap: onTap,
@@ -1316,16 +1625,16 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) => !widget.animate
       ? widget.builder(kYellow)
-      : AnimatedBuilder(animation: _c, builder: (_, _) => widget.builder(Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(_c.value))!));
+      : AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => widget.builder(Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(_c.value))!),
+        );
 }
 
 /// Settings gear used on the Board and Lines headers.
 class GearButton extends StatelessWidget {
   const GearButton({super.key});
   @override
-  Widget build(BuildContext context) => CircleBtn(
-        label: 'Settings',
-        onTap: () => openSettings(context),
-        child: const SvgIcon('gear'),
-      );
+  Widget build(BuildContext context) =>
+      CircleBtn(label: 'Settings', onTap: () => openSettings(context), child: const SvgIcon('gear'));
 }

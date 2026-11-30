@@ -123,5 +123,4 @@ mixin _StoreWidget on _AppStateBase {
     if (t.repeat.isNotEmpty && day != t.due && day.compareTo(todayStr()) > 0) return null;
     return _markDone(t.id, true, at: at);
   }
-
 }

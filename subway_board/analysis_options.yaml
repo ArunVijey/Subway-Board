@@ -56,3 +56,6 @@ linter:
     - avoid_catches_without_on_clauses
     - use_setters_to_change_properties
     - avoid_returning_this
+
+formatter:
+  page_width: 120

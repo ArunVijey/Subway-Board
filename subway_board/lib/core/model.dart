@@ -47,7 +47,7 @@ class Line {
   String label;
 
   Line({required this.id, required this.name, required this.color, required this.kw, String? label})
-      : label = (label == null || label.trim().isEmpty) ? id : cleanLabel(label);
+    : label = (label == null || label.trim().isEmpty) ? id : cleanLabel(label);
 
   Line copy() => Line(id: id, name: name, color: color, kw: kw, label: label);
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color, 'kw': kw, if (label != id) 'label': label};
@@ -57,13 +57,13 @@ class Line {
 String cleanLabel(String s) => s.trim().toUpperCase().characters.take(2).toString();
 
 List<Line> defaultLines() => [
-      Line(id: 'A', name: 'Work', color: kPalette[0], kw: 'meeting, sync, standup, review, call, 1:1, interview, client'),
-      Line(id: 'B', name: 'Focus', color: kPalette[1], kw: 'focus, deep work, writing, coding, study, research'),
-      Line(id: 'C', name: 'Deadlines', color: kPalette[2], kw: 'deadline, due, urgent, submit, launch, asap'),
-      Line(id: 'D', name: 'Personal', color: kPalette[3], kw: 'errand, family, personal, home, bank'),
-      Line(id: 'E', name: 'Health', color: kPalette[4], kw: 'gym, workout, run, doctor, dentist, yoga'),
-      Line(id: 'F', name: 'Social', color: kPalette[5], kw: 'coffee, lunch, dinner, drinks, party, birthday'),
-    ];
+  Line(id: 'A', name: 'Work', color: kPalette[0], kw: 'meeting, sync, standup, review, call, 1:1, interview, client'),
+  Line(id: 'B', name: 'Focus', color: kPalette[1], kw: 'focus, deep work, writing, coding, study, research'),
+  Line(id: 'C', name: 'Deadlines', color: kPalette[2], kw: 'deadline, due, urgent, submit, launch, asap'),
+  Line(id: 'D', name: 'Personal', color: kPalette[3], kw: 'errand, family, personal, home, bank'),
+  Line(id: 'E', name: 'Health', color: kPalette[4], kw: 'gym, workout, run, doctor, dentist, yoga'),
+  Line(id: 'F', name: 'Social', color: kPalette[5], kw: 'coffee, lunch, dinner, drinks, party, birthday'),
+];
 
 class Repeat {
   String freq, until; // until: '' or YYYY-MM-DD
@@ -122,33 +122,85 @@ class Event {
   }) : extra = extra ?? {};
 
   Event copy() => Event(
-        id: id, title: title, loc: loc, notes: notes, link: link, cat: cat, source: source,
-        start: start, end: end, allDay: allDay, key: key, feed: feed, gid: gid, calId: calId,
-        repeat: repeat == null ? null : Repeat(repeat!.freq, repeat!.until),
-        exdates: exdates == null ? null : List.of(exdates!), remind: remind, task: task,
-        catManual: catManual, dirty: dirty, dirtyNotes: dirtyNotes, sample: sample,
-        extra: Map.of(extra), seriesId: seriesId, occKey: occKey,
-      );
+    id: id,
+    title: title,
+    loc: loc,
+    notes: notes,
+    link: link,
+    cat: cat,
+    source: source,
+    start: start,
+    end: end,
+    allDay: allDay,
+    key: key,
+    feed: feed,
+    gid: gid,
+    calId: calId,
+    repeat: repeat == null ? null : Repeat(repeat!.freq, repeat!.until),
+    exdates: exdates == null ? null : List.of(exdates!),
+    remind: remind,
+    task: task,
+    catManual: catManual,
+    dirty: dirty,
+    dirtyNotes: dirtyNotes,
+    sample: sample,
+    extra: Map.of(extra),
+    seriesId: seriesId,
+    occKey: occKey,
+  );
 
   static const _known = {
-    'id', 'title', 'loc', 'notes', 'link', 'cat', 'source', 'start', 'end', 'allDay', 'key', 'feed', 'gid', 'calId',
-    'repeat', 'exdates', 'remind', 'task', 'catManual', 'dirty', 'dirtyNotes', 'sample', 'seriesId', 'occKey',
+    'id',
+    'title',
+    'loc',
+    'notes',
+    'link',
+    'cat',
+    'source',
+    'start',
+    'end',
+    'allDay',
+    'key',
+    'feed',
+    'gid',
+    'calId',
+    'repeat',
+    'exdates',
+    'remind',
+    'task',
+    'catManual',
+    'dirty',
+    'dirtyNotes',
+    'sample',
+    'seriesId',
+    'occKey',
   };
 
   Map<String, dynamic> toJson() => {
-        ...extra,
-        'id': id, 'title': title, 'loc': loc, 'notes': notes, if (link.isNotEmpty) 'link': link,
-        'cat': cat, 'source': source, 'start': start, 'end': end, 'allDay': allDay,
-        'key': ?key, 'feed': ?feed, 'gid': ?gid, 'calId': ?calId,
-        if (repeat != null) 'repeat': repeat!.toJson(),
-        if (exdates != null) 'exdates': exdates,
-        'remind': remind ?? '',
-        'task': ?task,
-        if (catManual) 'catManual': true,
-        if (dirty) 'dirty': true,
-        if (dirtyNotes) 'dirtyNotes': true,
-        if (sample) 'sample': true,
-      };
+    ...extra,
+    'id': id,
+    'title': title,
+    'loc': loc,
+    'notes': notes,
+    if (link.isNotEmpty) 'link': link,
+    'cat': cat,
+    'source': source,
+    'start': start,
+    'end': end,
+    'allDay': allDay,
+    'key': ?key,
+    'feed': ?feed,
+    'gid': ?gid,
+    'calId': ?calId,
+    if (repeat != null) 'repeat': repeat!.toJson(),
+    if (exdates != null) 'exdates': exdates,
+    'remind': remind ?? '',
+    'task': ?task,
+    if (catManual) 'catManual': true,
+    if (dirty) 'dirty': true,
+    if (dirtyNotes) 'dirtyNotes': true,
+    if (sample) 'sample': true,
+  };
 }
 
 class Feed {
@@ -161,7 +213,13 @@ class GCal {
   String id, name;
   bool primary, writable, enabled;
   GCal({required this.id, required this.name, this.primary = false, this.writable = false, this.enabled = false});
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'primary': primary, 'writable': writable, 'enabled': enabled};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'primary': primary,
+    'writable': writable,
+    'enabled': enabled,
+  };
 }
 
 class Settings {
@@ -212,35 +270,35 @@ class Settings {
   Map<String, dynamic> extra = {};
 
   Map<String, dynamic> toJson() => {
-        ...extra,
-        'mode': mode,
-        'feeds': feeds.map((f) => f.toJson()).toList(),
-        'clientId': clientId,
-        'calendars': calendars.map((c) => c.toJson()).toList(),
-        'defaultCalId': defaultCalId,
-        'sound': sound,
-        'notify': notify,
-        'remindDefault': remindDefault,
-        'lastSync': lastSync,
-        'lastSyncMsg': lastSyncMsg,
-        'lastSyncError': lastSyncError,
-        'theme': theme,
-        'haptics': haptics,
-        'view': view,
-        'welcomed': welcomed,
-        'autoBackup': autoBackup,
-        'backupUri': backupUri,
-        'backupName': backupName,
-        'lastBackup': lastBackup,
-        'lastBackupTxns': lastBackupTxns,
-        'billReminders': billReminders,
-        'logReminder': logReminder,
-        'budgetAlerts': budgetAlerts,
-        'billTime': billTime,
-        'logTime': logTime,
-        if (hideNet) 'hideNet': true,
-        if (foldTodayNet) 'foldTodayNet': true,
-      };
+    ...extra,
+    'mode': mode,
+    'feeds': feeds.map((f) => f.toJson()).toList(),
+    'clientId': clientId,
+    'calendars': calendars.map((c) => c.toJson()).toList(),
+    'defaultCalId': defaultCalId,
+    'sound': sound,
+    'notify': notify,
+    'remindDefault': remindDefault,
+    'lastSync': lastSync,
+    'lastSyncMsg': lastSyncMsg,
+    'lastSyncError': lastSyncError,
+    'theme': theme,
+    'haptics': haptics,
+    'view': view,
+    'welcomed': welcomed,
+    'autoBackup': autoBackup,
+    'backupUri': backupUri,
+    'backupName': backupName,
+    'lastBackup': lastBackup,
+    'lastBackupTxns': lastBackupTxns,
+    'billReminders': billReminders,
+    'logReminder': logReminder,
+    'budgetAlerts': budgetAlerts,
+    'billTime': billTime,
+    'logTime': logTime,
+    if (hideNet) 'hideNet': true,
+    if (foldTodayNet) 'foldTodayNet': true,
+  };
 }
 
 class AppData {
@@ -259,16 +317,16 @@ class AppData {
   Money money = Money();
 
   Map<String, dynamic> toJson() => {
-        'v': v,
-        'lines': lines.map((l) => l.toJson()).toList(),
-        'events': events.map((e) => e.toJson()).toList(),
-        'hidden': hidden,
-        'pendingDeletes': pendingDeletes,
-        'seriesProps': seriesProps,
-        'settings': settings.toJson(),
-        'tasks': tasks.map((t) => t.toJson()).toList(),
-        'money': money.toJson(),
-      };
+    'v': v,
+    'lines': lines.map((l) => l.toJson()).toList(),
+    'events': events.map((e) => e.toJson()).toList(),
+    'hidden': hidden,
+    'pendingDeletes': pendingDeletes,
+    'seriesProps': seriesProps,
+    'settings': settings.toJson(),
+    'tasks': tasks.map((t) => t.toJson()).toList(),
+    'money': money.toJson(),
+  };
 
   Line lineOf(String id) => lines.firstWhere((l) => l.id == id, orElse: () => lines.first);
 }
@@ -323,7 +381,9 @@ Event? normEvent(dynamic raw, Set<String> ids, String fallbackCat) {
     gid: e['gid']?.toString(),
     calId: e['calId']?.toString(),
     repeat: repeat,
-    exdates: e['exdates'] is List ? (e['exdates'] as List).map(_num).whereType<num>().map((n) => n.round()).toList() : null,
+    exdates: e['exdates'] is List
+        ? (e['exdates'] as List).map(_num).whereType<num>().map((n) => n.round()).toList()
+        : null,
     remind: e['remind'] == '' ? null : rem?.round(),
     task: e['task'] is String && (e['task'] as String).isNotEmpty ? e['task'] as String : null,
     catManual: _truthy(e['catManual']),
@@ -346,8 +406,19 @@ AppData normalize(Map<String, dynamic>? s) {
     for (final l in ls) {
       if (l case {'id': final String id} when id.length == 1 && kLetters.contains(id)) {
         final name = _truthy(l['name']) ? l['name'].toString() : 'Line $id';
-        final color = switch (l['color']) { final String c when _hex.hasMatch(c) => c, _ => kPalette[i % 8] };
-        out.add(Line(id: id, name: clip(name, 24), color: color, kw: _truthy(l['kw']) ? l['kw'].toString() : '', label: l.str('label')));
+        final color = switch (l['color']) {
+          final String c when _hex.hasMatch(c) => c,
+          _ => kPalette[i % 8],
+        };
+        out.add(
+          Line(
+            id: id,
+            name: clip(name, 24),
+            color: color,
+            kw: _truthy(l['kw']) ? l['kw'].toString() : '',
+            label: l.str('label'),
+          ),
+        );
       }
       i++;
     }
@@ -360,21 +431,59 @@ AppData normalize(Map<String, dynamic>? s) {
   if (h is Map) d.hidden = h.map((k, v) => MapEntry(k.toString(), 1));
   if (s['pendingDeletes'] is List) d.pendingDeletes = List.of(s.list('pendingDeletes'));
   if (s.obj('seriesProps') case final sp?) d.seriesProps = Map<String, dynamic>.from(sp);
-  if (s['tasks'] is List) d.tasks = s.list('tasks').map((t) => taskFromJson(t, ids, d.lines.first.id)).whereType<Task>().toList();
+  if (s['tasks'] is List) {
+    d.tasks = s.list('tasks').map((t) => taskFromJson(t, ids, d.lines.first.id)).whereType<Task>().toList();
+  }
   if (s.containsKey('money')) d.money = moneyFromJson(s['money']);
 
   final st = d.settings;
   final os = s['settings'];
   if (os is Map) {
     st.extra = Map<String, dynamic>.from(os)
-      ..removeWhere((k, _) => const {'mode', 'feeds', 'clientId', 'calendars', 'defaultCalId', 'sound', 'notify', 'remindDefault', 'lastSync', 'lastSyncMsg', 'lastSyncError', 'theme', 'haptics', 'view', 'welcomed', 'autoBackup', 'backupUri', 'backupName', 'lastBackup', 'lastBackupTxns', 'billReminders', 'logReminder', 'budgetAlerts', 'billTime', 'logTime', 'hideNet', 'foldTodayNet'}.contains(k));
+      ..removeWhere(
+        (k, _) => const {
+          'mode',
+          'feeds',
+          'clientId',
+          'calendars',
+          'defaultCalId',
+          'sound',
+          'notify',
+          'remindDefault',
+          'lastSync',
+          'lastSyncMsg',
+          'lastSyncError',
+          'theme',
+          'haptics',
+          'view',
+          'welcomed',
+          'autoBackup',
+          'backupUri',
+          'backupName',
+          'lastBackup',
+          'lastBackupTxns',
+          'billReminders',
+          'logReminder',
+          'budgetAlerts',
+          'billTime',
+          'logTime',
+          'hideNet',
+          'foldTodayNet',
+        }.contains(k),
+      );
     st.mode = os.oneOf('mode', const ['ical', 'api'], 'none');
     st.clientId = _str(os['clientId'], '').trim();
     if (os['calendars'] is List) {
       st.calendars = [
         for (final c in os.maps('calendars'))
           if (c['id'] case final String id)
-            GCal(id: id, name: _str(c['name'], id), primary: c['primary'] == true, writable: c['writable'] == true, enabled: c['enabled'] == true),
+            GCal(
+              id: id,
+              name: _str(c['name'], id),
+              primary: c['primary'] == true,
+              writable: c['writable'] == true,
+              enabled: c['enabled'] == true,
+            ),
       ];
     }
     if (os.str('defaultCalId') case final id? when id.isNotEmpty) st.defaultCalId = id;
@@ -427,7 +536,7 @@ Map<String, dynamic> fromV2(Map<String, dynamic> o) {
           'name': names[defs[i].id] ?? defs[i].name,
           'color': kPalette[i],
           'kw': kw[defs[i].id] ?? defs[i].kw,
-        }
+        },
     ],
   };
 }

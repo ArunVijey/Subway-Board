@@ -33,12 +33,12 @@ class MoneyCtx {
   factory MoneyCtx(AppState app, {int? month}) => MoneyCtx._(app, month ?? app.moneyMonth, nowMs(), app.budgetStartDay);
 
   MoneyCtx._(this.app, this.month, this.now, this.startDay)
-      : m = app.s.money,
-        current = cycleMonth(now, startDay: startDay) == month,
-        from = cycleRange(month, startDay: startDay).$1,
-        to = cycleRange(month, startDay: startDay).$2,
-        st = app.stats(month),
-        nw = app.netWorthSummaryFor(month);
+    : m = app.s.money,
+      current = cycleMonth(now, startDay: startDay) == month,
+      from = cycleRange(month, startDay: startDay).$1,
+      to = cycleRange(month, startDay: startDay).$2,
+      st = app.stats(month),
+      nw = app.netWorthSummaryFor(month);
 
   String cash(int v, {bool sign = false, bool compact = false}) => app.cash(v, sign: sign, compact: compact);
   int get todayIndex => current ? ((sod(now) - from) / kDay).round() : -1;
@@ -78,10 +78,14 @@ class MoneyHint extends StatelessWidget {
     final pal = Pal.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
-      child: Row(children: [
-        Expanded(child: Text(text, style: inter(14, FontWeight.w500, height: 1.45, color: pal.sub))),
-        if (action != null) ...[const SizedBox(width: 12), HeadAction(action!, onAction ?? () {})],
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(text, style: inter(14, FontWeight.w500, height: 1.45, color: pal.sub)),
+          ),
+          if (action != null) ...[const SizedBox(width: 12), HeadAction(action!, onAction ?? () {})],
+        ],
+      ),
     );
   }
 }
@@ -92,22 +96,22 @@ class HeadAction extends StatelessWidget {
   const HeadAction(this.label, this.onTap, {super.key});
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: Pressable(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
-              ),
-            ),
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: Pressable(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class HeadSum extends StatelessWidget {
@@ -115,7 +119,8 @@ class HeadSum extends StatelessWidget {
   final Color? color;
   const HeadSum(this.text, {super.key, this.color});
   @override
-  Widget build(BuildContext context) => Text(text, style: cond(15, FontWeight.w800, ls: .06, color: color ?? Pal.of(context).sub));
+  Widget build(BuildContext context) =>
+      Text(text, style: cond(15, FontWeight.w800, ls: .06, color: color ?? Pal.of(context).sub));
 }
 
 /// Emoji in a soft circle of [color].
@@ -130,8 +135,15 @@ class EmojiBadge extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: Pal.of(context).light ? .2 : .26), border: Border.all(color: c, width: 2)),
-      child: Text(emoji, style: TextStyle(fontSize: size * .44, height: 1.1, color: c)),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: c.withValues(alpha: Pal.of(context).light ? .2 : .26),
+        border: Border.all(color: c, width: 2),
+      ),
+      child: Text(
+        emoji,
+        style: TextStyle(fontSize: size * .44, height: 1.1, color: c),
+      ),
     );
   }
 }
@@ -157,7 +169,16 @@ class PanelRow extends StatelessWidget {
   final Widget? below;
   final VoidCallback? onTap;
   final String? semantics;
-  const PanelRow({super.key, required this.lead, required this.title, this.sub, this.trailing, this.below, this.onTap, this.semantics});
+  const PanelRow({
+    super.key,
+    required this.lead,
+    required this.title,
+    this.sub,
+    this.trailing,
+    this.below,
+    this.onTap,
+    this.semantics,
+  });
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -170,33 +191,57 @@ class PanelRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          decoration: BoxDecoration(color: pal.row, border: Border(bottom: BorderSide(color: pal.rule))),
-          child: Row(children: [
-            lead,
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(21, FontWeight.w700, height: 1.1, color: pal.text))),
-                  if (trailing != null) ...[const SizedBox(width: 10), trailing!],
-                ]),
-                if (sub != null) ...[
-                  const SizedBox(height: 2),
-                  Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w600, color: pal.sub)),
-                ],
-                if (below != null) ...[const SizedBox(height: 8), below!],
-              ]),
-            ),
-          ]),
+          decoration: BoxDecoration(
+            color: pal.row,
+            border: Border(bottom: BorderSide(color: pal.rule)),
+          ),
+          child: Row(
+            children: [
+              lead,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: cond(21, FontWeight.w700, height: 1.1, color: pal.text),
+                          ),
+                        ),
+                        if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+                      ],
+                    ),
+                    if (sub != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: inter(13, FontWeight.w600, color: pal.sub),
+                      ),
+                    ],
+                    if (below != null) ...[const SizedBox(height: 8), below!],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-TextStyle _num(double size, Color color) => cond(size, FontWeight.w800, color: color).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+TextStyle _num(double size, Color color) =>
+    cond(size, FontWeight.w800, color: color).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-Widget _pad(Widget child, {double top = 4, double bottom = 10}) => Padding(padding: EdgeInsets.fromLTRB(20, top, 20, bottom), child: child);
+Widget _pad(Widget child, {double top = 4, double bottom = 10}) =>
+    Padding(padding: EdgeInsets.fromLTRB(20, top, 20, bottom), child: child);
 
 // ---------------------------------------------------------------------------
 // To review
@@ -205,7 +250,13 @@ List<Widget> _review(BuildContext context, MoneyCtx c, bool first) {
   final q = reviewQueue(c.m);
   if (q.isEmpty) return const [];
   return [
-    GroupHead('TO REVIEW', count: q.length, first: first, color: Pal.of(context).accentInk, trailing: HeadAction('MARK ALL REVIEWED', c.app.markAllReviewed)),
+    GroupHead(
+      'TO REVIEW',
+      count: q.length,
+      first: first,
+      color: Pal.of(context).accentInk,
+      trailing: HeadAction('MARK ALL REVIEWED', c.app.markAllReviewed),
+    ),
     for (final t in q.take(4)) TxnRow(key: ValueKey('rv-${t.id}'), txn: t, showDate: true),
     if (q.length > 4) _SeeAll('SEE ALL ${q.length}', () => openTxnList(context, review: true)),
   ];
@@ -223,12 +274,17 @@ class _SeeAll extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 20),
-        decoration: BoxDecoration(color: pal.row, border: Border(bottom: BorderSide(color: pal.rule))),
-        child: Row(children: [
-          Text(label, style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
-          const Spacer(),
-          Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
-        ]),
+        decoration: BoxDecoration(
+          color: pal.row,
+          border: Border(bottom: BorderSide(color: pal.rule)),
+        ),
+        child: Row(
+          children: [
+            Text(label, style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+            const Spacer(),
+            Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
+          ],
+        ),
       ),
     );
   }
@@ -242,7 +298,12 @@ List<Widget> _bills(BuildContext context, MoneyCtx c, bool first) {
   final bills = upcomingBills(c.app.s.tasks, c.now);
   if (bills.isEmpty) return const [];
   return [
-    GroupHead('UPCOMING BILLS', count: bills.length, first: first, trailing: HeadSum(c.cash(bills.fold(0, (a, t) => a + t.amount)))),
+    GroupHead(
+      'UPCOMING BILLS',
+      count: bills.length,
+      first: first,
+      trailing: HeadSum(c.cash(bills.fold(0, (a, t) => a + t.amount))),
+    ),
     for (final t in bills) TaskRow(key: ValueKey('bill-${t.id}|${t.due}'), task: t),
   ];
 }
@@ -265,10 +326,14 @@ List<Widget> _budgets(BuildContext context, MoneyCtx c, bool first) {
   }
   final top = st.byCat.values.fold(0, math.max);
   for (final x in cats) {
-    out.add(CatRow(key: ValueKey('cat-${x.id}'), cat: x, spent: st.byCat[x.id] ?? 0, limit: st.limit[x.id] ?? 0, top: top));
+    out.add(
+      CatRow(key: ValueKey('cat-${x.id}'), cat: x, spent: st.byCat[x.id] ?? 0, limit: st.limit[x.id] ?? 0, top: top),
+    );
   }
   // Spending in categories with no limit (counted in the total, not in any bar's limit).
-  final loose = cats.where((x) => (st.limit[x.id] ?? 0) == 0 && !x.excluded).fold(0, (a, x) => a + (st.byCat[x.id] ?? 0));
+  final loose = cats
+      .where((x) => (st.limit[x.id] ?? 0) == 0 && !x.excluded)
+      .fold(0, (a, x) => a + (st.byCat[x.id] ?? 0));
   if (loose > 0 && cats.any((x) => (st.limit[x.id] ?? 0) > 0)) {
     out.add(MoneyHint('${c.cash(loose)} in categories without a limit.'));
   }
@@ -301,13 +366,26 @@ class CatRow extends StatelessWidget {
       title: cat.name,
       sub: sub.isEmpty ? null : sub,
       trailing: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: app.cash(spent), style: TextStyle(color: over ? pal.red : pal.text)),
-          if (limit > 0) TextSpan(text: ' / ${app.cash(limit)}', style: TextStyle(color: pal.sub)),
-        ]),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: app.cash(spent),
+              style: TextStyle(color: over ? pal.red : pal.text),
+            ),
+            if (limit > 0)
+              TextSpan(
+                text: ' / ${app.cash(limit)}',
+                style: TextStyle(color: pal.sub),
+              ),
+          ],
+        ),
         style: _num(18, pal.text),
       ),
-      below: MoneyBar(frac: limit > 0 ? spent / limit : (top <= 0 ? 0 : spent / top), color: over ? pal.red : col, height: 5),
+      below: MoneyBar(
+        frac: limit > 0 ? spent / limit : (top <= 0 ? 0 : spent / top),
+        color: over ? pal.red : col,
+        height: 5,
+      ),
     );
   }
 }
@@ -327,19 +405,40 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     final at = i >= 0 ? i : n - 1;
     final even = (c.st.budget * (at + 1) / n).round();
     final diff = cum[at] - even;
-    status = diff.abs() < c.st.budget * .02 ? 'ON PACE' : (diff > 0 ? '${c.cash(diff, compact: true)} AHEAD OF PACE' : '${c.cash(-diff, compact: true)} UNDER PACE');
+    status = diff.abs() < c.st.budget * .02
+        ? 'ON PACE'
+        : (diff > 0 ? '${c.cash(diff, compact: true)} AHEAD OF PACE' : '${c.cash(-diff, compact: true)} UNDER PACE');
   }
   final pal = Pal.of(context);
   return [
-    GroupHead('SPENDING PACE', first: first, trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? pal.amber : null)),
-    _pad(PaceChart(cum: cum, lastCum: last, budget: c.st.budget, today: i, fromMs: c.from, startDay: c.startDay, money: (v) => c.cash(v, compact: true))),
+    GroupHead(
+      'SPENDING PACE',
+      first: first,
+      trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? pal.amber : null),
+    ),
     _pad(
-      Row(children: [
-        _Key(color: pal.light ? kAccentDeep : kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
-        const SizedBox(width: 16),
-        _Key(color: pal.sub.withValues(alpha: .5), label: monthLong(addMonths(c.month, -1)).substring(0, 3).toUpperCase()),
-        if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],
-      ]),
+      PaceChart(
+        cum: cum,
+        lastCum: last,
+        budget: c.st.budget,
+        today: i,
+        fromMs: c.from,
+        startDay: c.startDay,
+        money: (v) => c.cash(v, compact: true),
+      ),
+    ),
+    _pad(
+      Row(
+        children: [
+          _Key(color: pal.light ? kAccentDeep : kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
+          const SizedBox(width: 16),
+          _Key(
+            color: pal.sub.withValues(alpha: .5),
+            label: monthLong(addMonths(c.month, -1)).substring(0, 3).toUpperCase(),
+          ),
+          if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],
+        ],
+      ),
       top: 0,
       bottom: 6,
     ),
@@ -352,19 +451,27 @@ class _Key extends StatelessWidget {
   final bool dashed;
   const _Key({required this.color, required this.label, this.dashed = false});
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 14,
-          height: 3,
-          decoration: BoxDecoration(
-            color: dashed ? null : color,
-            borderRadius: BorderRadius.circular(2),
-            gradient: dashed ? LinearGradient(colors: [color, color, Colors.transparent, Colors.transparent, color, color], stops: const [0, .35, .35, .65, .65, 1]) : null,
-          ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 14,
+        height: 3,
+        decoration: BoxDecoration(
+          color: dashed ? null : color,
+          borderRadius: BorderRadius.circular(2),
+          gradient: dashed
+              ? LinearGradient(
+                  colors: [color, color, Colors.transparent, Colors.transparent, color, color],
+                  stops: const [0, .35, .35, .65, .65, 1],
+                )
+              : null,
         ),
-        const SizedBox(width: 6),
-        Text(label, style: cond(12, FontWeight.w800, ls: .08, color: Pal.of(context).sub)),
-      ]);
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: cond(12, FontWeight.w800, ls: .08, color: Pal.of(context).sub)),
+    ],
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -375,11 +482,20 @@ List<Widget> _accounts(BuildContext context, MoneyCtx c, bool first) {
   if (live.isEmpty) {
     return [
       GroupHead('ACCOUNTS', first: first),
-      MoneyHint('Add your bank accounts, cards and cash to see balances and net worth.', action: 'ADD', onAction: () => openAccountSheet(context, null)),
+      MoneyHint(
+        'Add your bank accounts, cards and cash to see balances and net worth.',
+        action: 'ADD',
+        onAction: () => openAccountSheet(context, null),
+      ),
     ];
   }
   return [
-    GroupHead('ACCOUNTS', count: live.length, first: first, trailing: HeadAction('ALL', () => openAccountsList(context))),
+    GroupHead(
+      'ACCOUNTS',
+      count: live.length,
+      first: first,
+      trailing: HeadAction('ALL', () => openAccountsList(context)),
+    ),
     _AccountCards(c: c, accounts: live),
   ];
 }
@@ -411,58 +527,67 @@ class _AccountCardsState extends State<_AccountCards> {
     // Balances add up to net worth, so they hide with it.
     final hidden = c.app.s.settings.hideNet;
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    return Column(children: [
-      SizedBox(
-        height: 138 + (scale - 1) * 44,
-        child: PageView.builder(
-          key: const PageStorageKey('account-cards'),
-          controller: _ctl,
-          padEnds: false,
-          itemCount: count,
-          onPageChanged: (_) => tick(),
-          itemBuilder: (context, i) {
-            final left = i == 0 ? 20.0 : 6.0, right = i == count - 1 ? 20.0 : 6.0;
-            final a = widget.accounts[i];
-            return Padding(
-              padding: EdgeInsets.fromLTRB(left, 4, right, 8),
-              child: _Card(
-                color: hexColor(a.color),
-                label: '${kAcctEmoji[a.type] ?? '•'}  ${(kAcctTypes[a.type] ?? a.type).toUpperCase()}${c.m.defaultAcct == a.id ? ' · DEFAULT' : ''}',
-                title: hidden ? c.app.maskedCash : c.cash(c.bal[a.id] ?? 0),
-                sub: a.name,
-                change: hidden ? 0 : acctChange(c.m, a.id, from, to),
-                period: c.current ? 'THIS ${c.period}' : 'IN ${monthShort(c.month).toUpperCase()}',
-                money: c.cash,
-                onTap: () => openAccountSheet(context, a),
-              ),
-            );
-          },
-        ),
-      ),
-      if (count > 1)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          // Follows the scroll itself, so a restored position shows the right dot.
-          child: AnimatedBuilder(
-            animation: _ctl,
-            builder: (context, _) {
-              final page = _ctl.hasClients && _ctl.position.hasContentDimensions
-                  ? (_ctl.position.pixels >= _ctl.position.maxScrollExtent - 1 ? count - 1 : (_ctl.page ?? 0).round())
-                  : 0;
-              return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < count; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == page ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: i == page ? kYellow : Pal.of(context).rule, borderRadius: BorderRadius.circular(3)),
-                  ),
-              ]);
+    return Column(
+      children: [
+        SizedBox(
+          height: 138 + (scale - 1) * 44,
+          child: PageView.builder(
+            key: const PageStorageKey('account-cards'),
+            controller: _ctl,
+            padEnds: false,
+            itemCount: count,
+            onPageChanged: (_) => tick(),
+            itemBuilder: (context, i) {
+              final left = i == 0 ? 20.0 : 6.0, right = i == count - 1 ? 20.0 : 6.0;
+              final a = widget.accounts[i];
+              return Padding(
+                padding: EdgeInsets.fromLTRB(left, 4, right, 8),
+                child: _Card(
+                  color: hexColor(a.color),
+                  label:
+                      '${kAcctEmoji[a.type] ?? '•'}  ${(kAcctTypes[a.type] ?? a.type).toUpperCase()}${c.m.defaultAcct == a.id ? ' · DEFAULT' : ''}',
+                  title: hidden ? c.app.maskedCash : c.cash(c.bal[a.id] ?? 0),
+                  sub: a.name,
+                  change: hidden ? 0 : acctChange(c.m, a.id, from, to),
+                  period: c.current ? 'THIS ${c.period}' : 'IN ${monthShort(c.month).toUpperCase()}',
+                  money: c.cash,
+                  onTap: () => openAccountSheet(context, a),
+                ),
+              );
             },
           ),
         ),
-    ]);
+        if (count > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            // Follows the scroll itself, so a restored position shows the right dot.
+            child: AnimatedBuilder(
+              animation: _ctl,
+              builder: (context, _) {
+                final page = _ctl.hasClients && _ctl.position.hasContentDimensions
+                    ? (_ctl.position.pixels >= _ctl.position.maxScrollExtent - 1 ? count - 1 : (_ctl.page ?? 0).round())
+                    : 0;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == page ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == page ? kYellow : Pal.of(context).rule,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -472,7 +597,16 @@ class _Card extends StatelessWidget {
   final int change;
   final String Function(int, {bool sign, bool compact}) money;
   final VoidCallback onTap;
-  const _Card({required this.color, required this.label, required this.title, required this.sub, required this.change, required this.period, required this.money, required this.onTap});
+  const _Card({
+    required this.color,
+    required this.label,
+    required this.title,
+    required this.sub,
+    required this.change,
+    required this.period,
+    required this.money,
+    required this.onTap,
+  });
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -490,26 +624,50 @@ class _Card extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: color, width: 2),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(12, FontWeight.w800, ls: .1, color: pal.sub)),
-            const Spacer(),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, style: _num(34, pal.text).copyWith(height: 1))),
-            const SizedBox(height: 4),
-            Row(children: [
-              Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: pal.sub))),
-              if (change != 0) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text('${money(change, sign: true, compact: true)} $period',
-                        maxLines: 1, style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
+              ),
+              const Spacer(),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(title, style: _num(34, pal.text).copyWith(height: 1)),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: inter(13, FontWeight.w700, color: pal.sub),
+                    ),
                   ),
-                ),
-              ],
-            ]),
-          ]),
+                  if (change != 0) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '${money(change, sign: true, compact: true)} $period',
+                          maxLines: 1,
+                          style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -521,9 +679,17 @@ class _Card extends StatelessWidget {
 
 List<Widget> _plans(BuildContext context, MoneyCtx c, bool first) {
   final list = shownPlans(c.m, c.now);
-  final out = <Widget>[GroupHead('TRIPS & EVENTS', first: first, trailing: HeadAction('ADD', () => openPlanSheet(context, null)))];
+  final out = <Widget>[
+    GroupHead('TRIPS & EVENTS', first: first, trailing: HeadAction('ADD', () => openPlanSheet(context, null))),
+  ];
   if (list.isEmpty) {
-    out.add(MoneyHint(c.m.plans.isEmpty ? 'Set a budget for a trip, a festival or a project, separate from the month.' : 'No pinned budgets. Pin one to keep it here.'));
+    out.add(
+      MoneyHint(
+        c.m.plans.isEmpty
+            ? 'Set a budget for a trip, a festival or a project, separate from the month.'
+            : 'No pinned budgets. Pin one to keep it here.',
+      ),
+    );
     return out;
   }
   for (final p in list) {
@@ -548,14 +714,16 @@ class PlanRow extends StatelessWidget {
     if (p.period == 'custom') {
       when = to == 0 ? 'From ${monthDay(from)}' : rangeLabel(from, to - 1);
     } else {
-      when = '${const {'daily': 'Today', 'weekly': 'This week', 'monthly': 'This month', 'yearly': 'This year'}[p.period]} · ${rangeLabel(from, to - 1)}';
+      when =
+          '${const {'daily': 'Today', 'weekly': 'This week', 'monthly': 'This month', 'yearly': 'This year'}[p.period]} · ${rangeLabel(from, to - 1)}';
     }
     final daysLeft = to == 0 ? 0 : ((to - sod(c.now)) / kDay).round();
     final sub = [
       when,
       if (state == 'upcoming') 'starts ${dueLabel(dstr(from), c.now).toLowerCase()}',
       if (state == 'ended') 'ended',
-      if (state == 'live' && p.amount > 0 && !over && daysLeft > 0) '${c.cash((p.amount - spent) ~/ daysLeft)}/day left',
+      if (state == 'live' && p.amount > 0 && !over && daysLeft > 0)
+        '${c.cash((p.amount - spent) ~/ daysLeft)}/day left',
     ].join(' · ');
     return PanelRow(
       onTap: () => openPlanSheet(context, p),
@@ -564,10 +732,19 @@ class PlanRow extends StatelessWidget {
       title: p.name,
       sub: sub,
       trailing: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: c.cash(spent), style: TextStyle(color: over ? pal.red : pal.text)),
-          if (p.amount > 0) TextSpan(text: ' / ${c.cash(p.amount)}', style: TextStyle(color: pal.sub)),
-        ]),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: c.cash(spent),
+              style: TextStyle(color: over ? pal.red : pal.text),
+            ),
+            if (p.amount > 0)
+              TextSpan(
+                text: ' / ${c.cash(p.amount)}',
+                style: TextStyle(color: pal.sub),
+              ),
+          ],
+        ),
         style: _num(18, pal.text),
       ),
       below: MoneyBar(
@@ -585,9 +762,18 @@ class PlanRow extends StatelessWidget {
 
 List<Widget> _goals(BuildContext context, MoneyCtx c, bool first) {
   final list = c.m.goals.where((g) => g.kind == 'save' && !g.archived).toList();
-  final out = <Widget>[GroupHead('GOALS', count: list.isEmpty ? null : list.length, first: first, trailing: HeadAction('ADD', () => openGoalSheet(context, null)))];
+  final out = <Widget>[
+    GroupHead(
+      'GOALS',
+      count: list.isEmpty ? null : list.length,
+      first: first,
+      trailing: HeadAction('ADD', () => openGoalSheet(context, null)),
+    ),
+  ];
   if (list.isEmpty) {
-    out.add(const MoneyHint('Save toward a trip, a laptop or an emergency fund, and see how much to put aside each month.'));
+    out.add(
+      const MoneyHint('Save toward a trip, a laptop or an emergency fund, and see how much to put aside each month.'),
+    );
     return out;
   }
   for (final g in list) {
@@ -621,13 +807,24 @@ class GoalRow extends StatelessWidget {
       title: g.name,
       sub: sub.isEmpty ? null : sub,
       trailing: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: c.cash(saved), style: TextStyle(color: done ? pal.green : pal.text)),
-          if (g.target > 0) TextSpan(text: ' / ${c.cash(g.target)}', style: TextStyle(color: pal.sub)),
-        ]),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: c.cash(saved),
+              style: TextStyle(color: done ? pal.green : pal.text),
+            ),
+            if (g.target > 0)
+              TextSpan(
+                text: ' / ${c.cash(g.target)}',
+                style: TextStyle(color: pal.sub),
+              ),
+          ],
+        ),
         style: _num(18, pal.text),
       ),
-      below: g.target > 0 ? MoneyBar(frac: saved / g.target, color: done ? pal.green : hexColor(g.color), height: 5) : null,
+      below: g.target > 0
+          ? MoneyBar(frac: saved / g.target, color: done ? pal.green : hexColor(g.color), height: 5)
+          : null,
     );
   }
 }
@@ -640,18 +837,33 @@ List<Widget> _loans(BuildContext context, MoneyCtx c, bool first) {
   final open = c.m.goals.where((g) => g.isLoan && !g.archived).toList();
   final owed = open.where((g) => g.kind == 'lent').fold(0, (a, g) => a + goalAmount(c.m, g));
   final owe = open.where((g) => g.kind == 'borrowed').fold(0, (a, g) => a + goalAmount(c.m, g));
-  final out = <Widget>[GroupHead('LOANS', count: open.isEmpty ? null : open.length, first: first, trailing: HeadAction('ADD', () => openLoanSheet(context, null)))];
+  final out = <Widget>[
+    GroupHead(
+      'LOANS',
+      count: open.isEmpty ? null : open.length,
+      first: first,
+      trailing: HeadAction('ADD', () => openLoanSheet(context, null)),
+    ),
+  ];
   if (open.isEmpty) {
     out.add(const MoneyHint('Keep track of money you lent or borrowed, and long-term loans like an EMI.'));
     return out;
   }
-  out.add(_pad(
-    Row(children: [
-      Expanded(child: _Stat(label: 'YOU’RE OWED', value: c.cash(owed), color: owed > 0 ? pal.green : null)),
-      Expanded(child: _Stat(label: 'YOU OWE', value: c.cash(owe), color: owe > 0 ? pal.red : null)),
-    ]),
-    top: 0,
-  ));
+  out.add(
+    _pad(
+      Row(
+        children: [
+          Expanded(
+            child: _Stat(label: 'YOU’RE OWED', value: c.cash(owed), color: owed > 0 ? pal.green : null),
+          ),
+          Expanded(
+            child: _Stat(label: 'YOU OWE', value: c.cash(owe), color: owe > 0 ? pal.red : null),
+          ),
+        ],
+      ),
+      top: 0,
+    ),
+  );
   final short = open.where((g) => !g.longTerm).toList(), long = open.where((g) => g.longTerm).toList();
   for (final g in short) {
     out.add(LoanRow(key: ValueKey('loan-${g.id}'), loan: g, c: c));
@@ -672,11 +884,14 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: cond(12, FontWeight.w800, ls: .1, color: pal.sub)),
-      const SizedBox(height: 2),
-      Text(value, style: _num(26, color ?? pal.text)),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: cond(12, FontWeight.w800, ls: .1, color: pal.sub)),
+        const SizedBox(height: 2),
+        Text(value, style: _num(26, color ?? pal.text)),
+      ],
+    );
   }
 }
 
@@ -702,7 +917,10 @@ class LoanRow extends StatelessWidget {
       lead: EmojiBadge(g.emoji, g.color, size: 36),
       title: g.name,
       sub: sub,
-      trailing: Text(left <= 0 ? 'SETTLED' : c.cash(left), style: _num(left <= 0 ? 15 : 20, left <= 0 ? pal.green : (lent ? pal.green : pal.text))),
+      trailing: Text(
+        left <= 0 ? 'SETTLED' : c.cash(left),
+        style: _num(left <= 0 ? 15 : 20, left <= 0 ? pal.green : (lent ? pal.green : pal.text)),
+      ),
       below: total > 0 ? MoneyBar(frac: paid / total, color: hexColor(g.color), height: 5) : null,
     );
   }
@@ -717,19 +935,35 @@ List<Widget> _cashflow(BuildContext context, MoneyCtx c, bool first) {
   if (months.every((x) => x.income == 0 && x.spent == 0)) return const [];
   final net = months.last.net;
   return [
-    GroupHead('INCOME VS SPENDING', first: first, trailing: HeadSum('${monthLong(c.month).substring(0, 3).toUpperCase()} ${c.cash(net, sign: true, compact: true)}', color: net >= 0 ? pal.green : pal.red)),
-    _pad(FlowChart(months: months, selected: c.month, money: (v) => c.cash(v, sign: true, compact: true), onTap: (m0) {
-      tick();
-      c.app.setMoneyMonth(m0);
-    })),
+    GroupHead(
+      'INCOME VS SPENDING',
+      first: first,
+      trailing: HeadSum(
+        '${monthLong(c.month).substring(0, 3).toUpperCase()} ${c.cash(net, sign: true, compact: true)}',
+        color: net >= 0 ? pal.green : pal.red,
+      ),
+    ),
     _pad(
-      Row(children: [
-        _Key(color: pal.green, label: 'IN'),
-        const SizedBox(width: 16),
-        _Key(color: pal.text.withValues(alpha: .82), label: 'OUT'),
-        const Spacer(),
-        Text('TAP A MONTH TO OPEN IT', style: cond(12, FontWeight.w800, ls: .08, color: pal.placeholder)),
-      ]),
+      FlowChart(
+        months: months,
+        selected: c.month,
+        money: (v) => c.cash(v, sign: true, compact: true),
+        onTap: (m0) {
+          tick();
+          c.app.setMoneyMonth(m0);
+        },
+      ),
+    ),
+    _pad(
+      Row(
+        children: [
+          _Key(color: pal.green, label: 'IN'),
+          const SizedBox(width: 16),
+          _Key(color: pal.text.withValues(alpha: .82), label: 'OUT'),
+          const Spacer(),
+          Text('TAP A MONTH TO OPEN IT', style: cond(12, FontWeight.w800, ls: .08, color: pal.placeholder)),
+        ],
+      ),
       top: 0,
       bottom: 6,
     ),
@@ -749,9 +983,24 @@ List<Widget> _breakdown(BuildContext context, MoneyCtx c, bool first) {
   final pal = Pal.of(context);
   return [
     GroupHead('WHERE IT WENT', first: first, trailing: HeadSum(c.cash(total))),
-    _pad(ShareBar(parts: [for (final e in shown) (hexColor(c.m.catOf(e.key).color), e.value), if (rest > 0) (pal.placeholder, rest)]), top: 2, bottom: 8),
+    _pad(
+      ShareBar(
+        parts: [
+          for (final e in shown) (hexColor(c.m.catOf(e.key).color), e.value),
+          if (rest > 0) (pal.placeholder, rest),
+        ],
+      ),
+      top: 2,
+      bottom: 8,
+    ),
     for (final e in shown) _ShareRow(cat: c.m.catOf(e.key), amount: e.value, total: total, c: c),
-    if (rest > 0) _ShareRow(cat: MCat(id: '_rest', name: '${byCat.length - top} more', emoji: '…', color: '#71717a'), amount: rest, total: total, c: c),
+    if (rest > 0)
+      _ShareRow(
+        cat: MCat(id: '_rest', name: '${byCat.length - top} more', emoji: '…', color: '#71717a'),
+        amount: rest,
+        total: total,
+        c: c,
+      ),
   ];
 }
 
@@ -769,17 +1018,34 @@ class _ShareRow extends StatelessWidget {
       onTap: cat.id == '_rest' ? null : () => openTxnList(context, cat: cat.id, month: c.month),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 7, 20, 7),
-        child: Row(children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: hexColor(cat.color), shape: BoxShape.circle)),
-          const SizedBox(width: 12),
-          Text(cat.emoji, style: const TextStyle(fontSize: 15)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(cat.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w600, color: pal.text))),
-          const SizedBox(width: 8),
-          Text('$pct%', textAlign: TextAlign.right, style: cond(16, FontWeight.w800, color: pal.sub)),
-          const SizedBox(width: 12),
-          Text(c.cash(amount), textAlign: TextAlign.right, style: _num(18, pal.text)),
-        ]),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: hexColor(cat.color), shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 12),
+            Text(cat.emoji, style: const TextStyle(fontSize: 15)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                cat.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: inter(15, FontWeight.w600, color: pal.text),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '$pct%',
+              textAlign: TextAlign.right,
+              style: cond(16, FontWeight.w800, color: pal.sub),
+            ),
+            const SizedBox(width: 12),
+            Text(c.cash(amount), textAlign: TextAlign.right, style: _num(18, pal.text)),
+          ],
+        ),
       ),
     );
   }
@@ -795,7 +1061,11 @@ List<Widget> _moons(BuildContext context, MoneyCtx c, bool first) {
   final big = daily.indexOf(peak);
   final bigDay = addDays(c.from, big);
   return [
-    GroupHead('DAILY MOONS', first: first, trailing: peak > 0 ? HeadSum('FULLEST ${monthDay(bigDay).toUpperCase()} · ${c.cash(peak, compact: true)}') : null),
+    GroupHead(
+      'DAILY MOONS',
+      first: first,
+      trailing: peak > 0 ? HeadSum('FULLEST ${monthDay(bigDay).toUpperCase()} · ${c.cash(peak, compact: true)}') : null,
+    ),
     _pad(
       MoonGrid(
         daily: daily,
@@ -807,7 +1077,9 @@ List<Widget> _moons(BuildContext context, MoneyCtx c, bool first) {
         onTap: (d) {
           final day0 = addDays(c.from, d);
           final n = c.m.txns.where((t) => t.isSpend && dstr(t.at) == dstr(day0)).length;
-          c.app.showToast('${weekdayShort(day0)}, ${monthDay(day0)} · ${daily[d] == 0 ? 'nothing spent' : '${c.cash(daily[d])} · $n spend${n == 1 ? '' : 's'}'}');
+          c.app.showToast(
+            '${weekdayShort(day0)}, ${monthDay(day0)} · ${daily[d] == 0 ? 'nothing spent' : '${c.cash(daily[d])} · $n spend${n == 1 ? '' : 's'}'}',
+          );
         },
       ),
       top: 2,
@@ -822,7 +1094,11 @@ List<Widget> _networth(BuildContext context, MoneyCtx c, bool first) {
   if (c.m.accounts.isEmpty) return const [];
   return [
     GroupHead('NET WORTH', first: first, trailing: HeadAction('ACCOUNTS', () => openAccountsList(context))),
-    _pad(c.app.s.settings.hideNet ? const HiddenNetCard() : NetWorthCard(m: c.m, money: c.cash, showTotal: false), top: 0, bottom: 14),
+    _pad(
+      c.app.s.settings.hideNet ? const HiddenNetCard() : NetWorthCard(m: c.m, money: c.cash, showTotal: false),
+      top: 0,
+      bottom: 14,
+    ),
   ];
 }
 
@@ -834,11 +1110,18 @@ class HiddenNetCard extends StatelessWidget {
     final pal = Pal.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
-      child: Row(children: [
-        Expanded(child: Text('Hidden. Tap the eye to show it.', style: inter(14, FontWeight.w500, color: pal.sub))),
-        NetEye(hidden: true, color: pal.sub),
-      ]),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: pal.rule, width: 1.4),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text('Hidden. Tap the eye to show it.', style: inter(14, FontWeight.w500, color: pal.sub)),
+          ),
+          NetEye(hidden: true, color: pal.sub),
+        ],
+      ),
     );
   }
 }
@@ -849,7 +1132,12 @@ List<Widget> _activity(BuildContext context, MoneyCtx c, bool first) {
   final from = c.from, to = c.to;
   final txns = c.m.txns.where((t) => t.at >= from && t.at < to).toList()..sort((a, b) => b.at.compareTo(a.at));
   final out = <Widget>[
-    GroupHead('TRANSACTIONS', count: txns.isEmpty ? null : txns.length, first: first, trailing: HeadAction('SEARCH', () => openTxnList(context, month: c.month))),
+    GroupHead(
+      'TRANSACTIONS',
+      count: txns.isEmpty ? null : txns.length,
+      first: first,
+      trailing: HeadAction('SEARCH', () => openTxnList(context, month: c.month)),
+    ),
   ];
   if (txns.isEmpty) {
     out.add(MoneyHint(c.current ? 'Nothing logged yet. Tap + and type “Lunch 180”.' : 'Nothing logged this month.'));
@@ -881,7 +1169,11 @@ class DayLine extends StatelessWidget {
   factory DayLine.of(BuildContext context, String label, Iterable<Txn> day) {
     final app = context.read<AppState>();
     final d = dayNet(day, app.s.money);
-    return DayLine(label: label, total: d.any ? app.cash(d.net, sign: d.net > 0) : '', net: d.net);
+    return DayLine(
+      label: label,
+      total: d.any ? app.cash(d.net, sign: d.net > 0) : '',
+      net: d.net,
+    );
   }
 
   @override
@@ -889,16 +1181,20 @@ class DayLine extends StatelessWidget {
     final pal = Pal.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.rule))),
-      child: Row(children: [
-        Text(label, style: cond(13, FontWeight.w800, ls: .1, color: pal.sub)),
-        const Spacer(),
-        Semantics(
-          label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
-          excludeSemantics: true,
-          child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? pal.green : pal.sub)),
-        ),
-      ]),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: pal.rule)),
+      ),
+      child: Row(
+        children: [
+          Text(label, style: cond(13, FontWeight.w800, ls: .1, color: pal.sub)),
+          const Spacer(),
+          Semantics(
+            label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
+            excludeSemantics: true,
+            child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? pal.green : pal.sub)),
+          ),
+        ],
+      ),
     );
   }
 }

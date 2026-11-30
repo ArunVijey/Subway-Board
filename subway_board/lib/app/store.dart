@@ -98,6 +98,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// The last relayed add, so the window can wait for it before closing.
   Future<void> relayed = Future.value();
   AppData s = AppData();
+
   /// Shared month/draft fields used across navigation and mixins.
   int moneyMonth = monthStart(nowMs());
   Event? draft;
@@ -114,7 +115,16 @@ abstract class _AppStateBase extends ChangeNotifier {
   void _syncMoneyCache(int now) {
     final day = dstr(now);
     final m = s.money;
-    final sig = Object.hash(_moneyRev, m.txns.length, m.accounts.length, m.cats.length, m.budget, m.currency, s.tasks.length, budgetStartDay);
+    final sig = Object.hash(
+      _moneyRev,
+      m.txns.length,
+      m.accounts.length,
+      m.cats.length,
+      m.budget,
+      m.currency,
+      s.tasks.length,
+      budgetStartDay,
+    );
     if (day != _cacheDay || sig != _cacheSig) {
       _cacheDay = day;
       _cacheSig = sig;
@@ -150,10 +160,10 @@ abstract class _AppStateBase extends ChangeNotifier {
 
   /// Whether times are formatted in 24-hour clock (honours the Calendar setting override).
   bool get use24h => switch (timeFormatFromSettings(s.settings)) {
-        '24h' => true,
-        '12h' => false,
-        _ => _systemUse24h,
-      };
+    '24h' => true,
+    '12h' => false,
+    _ => _systemUse24h,
+  };
   set use24h(bool v) => _systemUse24h = v;
 
   /// True for the frame a widget tap lands on: the screen appears without the
@@ -348,13 +358,13 @@ abstract class _AppStateBase extends ChangeNotifier {
   }
 
   String snap() => jsonEncode({
-        'events': s.events.map((e) => e.toJson()).toList(),
-        'lines': s.lines.map((l) => l.toJson()).toList(),
-        'hidden': s.hidden,
-        'pendingDeletes': s.pendingDeletes,
-        'tasks': s.tasks.map((t) => t.toJson()).toList(),
-        'money': s.money.toJson(),
-      });
+    'events': s.events.map((e) => e.toJson()).toList(),
+    'lines': s.lines.map((l) => l.toJson()).toList(),
+    'hidden': s.hidden,
+    'pendingDeletes': s.pendingDeletes,
+    'tasks': s.tasks.map((t) => t.toJson()).toList(),
+    'money': s.money.toJson(),
+  });
 
   /// Saves, redraws, and offers UNDO back to [snapshot]. An edit updates the
   /// screen in place: no epoch bump, so the tab doesn't blank out and replay
@@ -485,7 +495,6 @@ abstract class _AppStateBase extends ChangeNotifier {
     drainWidget();
   }
 
-
   // Cross-mixin contracts resolved on AppState.
   String get clientId;
   Line lineOf(String id);
@@ -521,6 +530,15 @@ abstract class _AppStateBase extends ChangeNotifier {
 }
 
 /// Application state composed of cohesive domain mixins.
-class AppState extends _AppStateBase with _StoreWidget, _StoreSync, _StoreEvents, _StoreTasks, _StorePrefsCalendar, _StorePrefsTasks, _StoreMoney, _StorePrefsMoney {
+class AppState extends _AppStateBase
+    with
+        _StoreWidget,
+        _StoreSync,
+        _StoreEvents,
+        _StoreTasks,
+        _StorePrefsCalendar,
+        _StorePrefsTasks,
+        _StoreMoney,
+        _StorePrefsMoney {
   AppState(super.alerts, super.google);
 }
