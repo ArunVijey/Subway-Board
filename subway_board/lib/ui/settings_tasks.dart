@@ -1,4 +1,4 @@
-// Tasks settings sub-page: sort order, alerts, and completed tasks cleanup.
+// Tasks settings sub-page: sort order, completed tasks cleanup, and reminder/auto-clear/Today preferences.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

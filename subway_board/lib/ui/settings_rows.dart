@@ -230,7 +230,7 @@ class SettingsSwitchRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
+                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
                       if (subtitle != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -300,7 +300,7 @@ class SettingsValueRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
+                        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder)),
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -393,7 +393,7 @@ class SettingsLinkRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
+                        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -471,7 +471,7 @@ class SettingsActionRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg)),
+                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg)),
                       if (subtitle != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),

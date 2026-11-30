@@ -797,6 +797,7 @@ List<Widget> _moons(BuildContext context, MoneyCtx c, bool first) {
         month0: c.month,
         startMs: c.from,
         startDay: c.startDay,
+        weekStart: c.app.weekStart,
         today: c.todayIndex,
         onTap: (d) {
           final day0 = addDays(c.from, d);

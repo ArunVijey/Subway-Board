@@ -39,7 +39,8 @@ mixin _StoreTasks on _AppStateBase {
       t
         ..remind = null
         ..remindTime = null;
-    } else if (before == null || before.due.isEmpty) {
+    } else if (before == null || before.due.isEmpty || t.remind != null) {
+      // New dates get the default reminder; chosen reminders get the default time.
       applyDefaultTaskReminder(t);
     }
     if (i < 0) {

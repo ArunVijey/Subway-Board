@@ -124,6 +124,27 @@ void main() {
     app.dispose();
   });
 
+  test('A failed screen-lock check keeps the app locked and App lock on', () async {
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'canLock') throw PlatformException(code: 'boom');
+      if (call.method == 'authenticate') return false;
+      return null;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(appChannel, null));
+    final app = AppState(Alerts(), GoogleAuth());
+    app.s.settings.extra['appLock'] = true;
+    app.applyColdStartLock();
+
+    expect(await app.unlock(), isFalse);
+    expect(app.locked, isTrue);
+    expect(app.appLock, isTrue);
+    expect(calls, contains('authenticate'), reason: 'falls back to asking for the screen lock');
+
+    app.dispose();
+  });
+
   test('Backup restore does not turn app lock on and keeps device lock setting', () {
     final app = AppState(Alerts(), GoogleAuth());
     expect(app.appLock, isFalse);

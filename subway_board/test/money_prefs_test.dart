@@ -17,6 +17,7 @@ import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/services/platform.dart';
 import 'package:subwayboard/ui/money.dart';
+import 'package:subwayboard/ui/money_charts.dart';
 import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/settings_money.dart';
 import 'package:subwayboard/ui/theme.dart';
@@ -354,6 +355,31 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 1));
     });
+  });
+
+  testWidgets('Daily Moons grid starts its weeks on the Calendar week-start day', (tester) async {
+    // 1 Nov 2026 is a Sunday.
+    final nov = DateTime(2026, 11).millisecondsSinceEpoch;
+    Future<double> dayOneX(int weekStart) async {
+      await tester.pumpWidget(MaterialApp(
+        home: PalScope(
+          pal: Pal.dark,
+          child: Scaffold(
+            body: SizedBox(
+              width: 350,
+              child: MoonGrid(daily: List.filled(30, 0), month0: nov, today: -1, weekStart: weekStart),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      return tester.getCenter(find.text('1')).dx;
+    }
+
+    final sunday = await dayOneX(DateTime.sunday);
+    final monday = await dayOneX(DateTime.monday);
+    expect(sunday, lessThan(60), reason: 'Sunday start: the 1st sits in the first column');
+    expect(monday, greaterThan(290), reason: 'Monday start: Sunday the 1st sits in the last column');
   });
 
   group('hide amounts by default', () {

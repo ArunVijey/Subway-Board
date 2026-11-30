@@ -59,14 +59,15 @@ mixin _StorePrefsTasks on _AppStateBase {
     notifyListeners();
   }
 
-  /// Applies [taskRemindTime] when [t] has a due date, no time, and no explicit reminder.
+  /// For a dated task with no time: gives it an on-the-day reminder when it has
+  /// none chosen yet, and times its reminders at [taskRemindTime] (instead of
+  /// 9:00) when they have no time of their own.
   @override
   void applyDefaultTaskReminder(Task t) {
     final rt = taskRemindTime;
-    if (rt == null || t.due.isEmpty || t.time != null || t.remind != null) return;
-    t
-      ..remind = [0]
-      ..remindTime = rt;
+    if (rt == null || t.due.isEmpty || t.time != null) return;
+    t.remind ??= [0];
+    if (t.remind!.isNotEmpty) t.remindTime ??= rt;
   }
 
   /// Removes tasks completed longer ago than [taskAutoClearDays].

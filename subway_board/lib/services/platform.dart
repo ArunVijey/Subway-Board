@@ -17,8 +17,9 @@ abstract final class AppPlatform {
       if (_android) {
         _docs = await _ch.invokeMethod<String>('docsDir');
       } else {
-        // Tests and desktop runs: a folder of their own.
-        _docs = '${Directory.systemTemp.path}/subwayboard';
+        // Tests and desktop runs: a folder of their own, one per process so
+        // test files running side by side don't share a data file.
+        _docs = '${Directory.systemTemp.path}/subwayboard-$pid';
       }
     }
     return Directory(_docs!).create(recursive: true);
@@ -44,15 +45,14 @@ abstract final class AppPlatform {
     }
   }
 
-  /// Returns whether the device has a secure screen lock, or null when no
-  /// platform channel handler is attached (e.g. unmocked unit tests).
+  /// Returns whether the device has a secure screen lock, or null when that
+  /// can't be told (no channel handler in unit tests, or the call failed).
+  /// Only a definite false means the screen lock is gone.
   static Future<bool?> checkCanLock() async {
     try {
-      return await _ch.invokeMethod<bool>('canLock') ?? false;
-    } on MissingPluginException {
-      return null;
+      return await _ch.invokeMethod<bool>('canLock');
     } catch (_) {
-      return false;
+      return null;
     }
   }
 

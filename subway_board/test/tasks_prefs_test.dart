@@ -138,14 +138,16 @@ void main() {
     expect(scheduled, hasLength(1));
     expect(scheduled.single.at, dms('2026-11-22') + 630 * kMin);
 
-    // 2) Explicit reminder is preserved.
+    // 2) Explicit reminder is preserved, and comes at the default time rather than 9:00.
     app.addTask(Task(id: 'exp1', title: 'Explicit task', cat: 'A', due: '2026-11-22', remind: [1440]));
     expect(app.taskById('exp1')!.remind, [1440]);
-    expect(app.taskById('exp1')!.remindTime, isNull);
+    expect(app.taskById('exp1')!.remindTime, 630);
+    expect(app.taskById('exp1')!.remindAt(1440), dms('2026-11-21') + 630 * kMin);
 
     // 3) Explicit empty reminder (user cleared) is preserved.
     app.addTask(Task(id: 'none1', title: 'Muted task', cat: 'A', due: '2026-11-22', remind: const []));
     expect(app.taskById('none1')!.remind, isEmpty);
+    expect(app.taskById('none1')!.remindTime, isNull);
 
     // 4) Timed task keeps its due time reminder, not overwritten by default day reminder.
     app.addTask(Task(id: 'timed1', title: 'Timed task', cat: 'A', due: '2026-11-22', time: 17 * 60));

@@ -280,24 +280,27 @@ class MoonGrid extends StatelessWidget {
   final int? startMs;
   final int startDay;
 
+  /// First day of the week (ISO weekday), from the Calendar setting.
+  final int weekStart;
+
   /// Index of today, or -1 when the whole cycle is in the past (or [future] = true for all).
   final int today;
   final void Function(int day)? onTap;
-  const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap, this.startMs, this.startDay = 1});
+  const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap, this.startMs, this.startDay = 1, this.weekStart = DateTime.monday});
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final peak = daily.fold(0, math.max);
     final origin = startMs ?? month0;
-    final lead = DateTime.fromMillisecondsSinceEpoch(origin).weekday - 1; // Monday first
+    final lead = (DateTime.fromMillisecondsSinceEpoch(origin).weekday - weekStart + 7) % 7;
     final cells = lead + daily.length;
     final rows = (cells / 7).ceil();
     final head = cond(11, FontWeight.w800, ls: .1, color: pal.sub);
     return DrawIn(
-      token: '$origin-$peak-$startDay',
+      token: '$origin-$peak-$startDay-$weekStart',
       builder: (t) => Column(children: [
-        Row(children: [for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S']) Expanded(child: Center(child: Text(d, style: head)))]),
+        Row(children: [for (final d in weekdayInitials(weekStart)) Expanded(child: Center(child: Text(d, style: head)))]),
         const SizedBox(height: 6),
         for (var r = 0; r < rows; r++)
           Padding(

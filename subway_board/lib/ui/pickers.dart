@@ -503,14 +503,16 @@ class DatePresets extends StatelessWidget {
 
 /// Toggles which reminders a task has. Returns the new list (sorted, largest
 /// offset first), or null when dismissed.
-Future<List<int>?> pickReminders(BuildContext context, List<int> current, {required bool timed}) {
-  return showSheet<List<int>>(context, (_) => _RemindSheet(current: current, timed: timed));
+/// [dayTime]: when untimed reminders fire, as shown to the user (default 9:00).
+Future<List<int>?> pickReminders(BuildContext context, List<int> current, {required bool timed, String dayTime = '9:00'}) {
+  return showSheet<List<int>>(context, (_) => _RemindSheet(current: current, timed: timed, dayTime: dayTime));
 }
 
 class _RemindSheet extends StatefulWidget {
   final List<int> current;
   final bool timed;
-  const _RemindSheet({required this.current, required this.timed});
+  final String dayTime;
+  const _RemindSheet({required this.current, required this.timed, required this.dayTime});
   @override
   State<_RemindSheet> createState() => _RemindSheetState();
 }
@@ -527,7 +529,7 @@ class _RemindSheetState extends State<_RemindSheet> {
       if (!widget.timed)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text('No time set, so reminders come at 9:00.', style: inter(13, FontWeight.w500, color: pal.label)),
+          child: Text('No time set, so reminders come at ${widget.dayTime}.', style: inter(13, FontWeight.w500, color: pal.label)),
         ),
       for (final r in opts)
         InkWell(

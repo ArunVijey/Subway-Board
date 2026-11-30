@@ -566,7 +566,7 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   Future<void> _pickRemind(Quick q) async {
     final timed = _timeOf(q) != null;
-    final x = await pickReminders(context, _remind ?? const [0], timed: timed);
+    final x = await pickReminders(context, _remind ?? const [0], timed: timed, dayTime: minLabel(app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h));
     if (x == null || !mounted) return;
     setState(() {
       _remind = x;

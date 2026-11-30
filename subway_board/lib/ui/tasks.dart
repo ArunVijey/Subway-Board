@@ -884,7 +884,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                   Icon(Icons.notifications_active_rounded, size: 15, color: pal.accentInk),
                   const SizedBox(width: 6),
                   Text(
-                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
+                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
                     style: inter(13.5, FontWeight.w600, color: pal.ink),
                   ),
                   Pressable(
@@ -897,7 +897,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             Pressable(
               scale: .92,
               onTap: () async {
-                final x = await pickReminders(context, reminders, timed: timed);
+                final x = await pickReminders(context, reminders, timed: timed, dayTime: minLabel(t.remindTime ?? app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h));
                 if (x != null) setState(() => t.remind = x);
               },
               child: Container(
