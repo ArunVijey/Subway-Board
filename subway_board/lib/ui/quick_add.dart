@@ -8,6 +8,7 @@
 // you picked for the same title before (your history), then a keyword match,
 // and it never changes once you've picked one yourself.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +22,7 @@ import 'haptics.dart';
 import 'lines.dart' show SheetField;
 import 'motion.dart';
 import 'money.dart';
+import 'money_charts.dart' show kIncomeGreen;
 import 'pickers.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -58,6 +60,15 @@ class _QuickSheetState extends State<_QuickSheet> {
   bool? _star;
   List<int>? _remind;
   RepeatPick? _rep;
+
+  // Money: spend, income or transfer, when picked by hand (null = what the
+  // text says: "+5000" or "salary" reads as income). [_to] is where a
+  // transfer goes; it comes out of [_acct].
+  String? _kind, _to;
+
+  // Event: length in minutes and repeat, when picked by hand.
+  int? _dur;
+  String? _evRep;
 
   // "Also" switches set by hand; null = follow what the text says.
   bool? _alsoCal, _alsoSpend, _alsoTodo;
@@ -111,12 +122,50 @@ class _QuickSheetState extends State<_QuickSheet> {
   String _lineOf(Quick q) => _line ?? q.line ?? app.activeCat ?? app.s.lines.first.id;
   bool _starOf(Quick q) => _star ?? q.star;
   int _prioOf(Quick q) => _prio ?? q.prio;
-  String _repOf(Quick q) => _rep?.repeat ?? q.repeat ?? '';
+  String _repOf(Quick q) => mode == QMode.event ? _evRepOf(q) : (_rep?.repeat ?? q.repeat ?? '');
+  String _evRepOf(Quick q) => _evRep ?? (q.repeat != null && kRepeat.containsKey(q.repeat) ? q.repeat! : '');
+  int _durOf(Quick q) => _dur ?? q.dur ?? 30;
+
+  /// A transfer needs two accounts to move between.
+  bool get _canMove => app.s.money.liveAccounts.length >= 2;
+
+  /// Money mode: 'spend', 'income' or 'transfer'.
+  String _kindOf(Quick q) {
+    if (mode != QMode.spend) return 'spend';
+    final k = _kind ?? (q.income || _usuallyIncome(q.title) ? 'income' : 'spend');
+    return k == 'transfer' && !_canMove ? 'spend' : k;
+  }
+
+  bool _incomeOf(Quick q) => _kindOf(q) == 'income';
+
+  /// A title you've logged as income more often than as spending ("Dharanya"
+  /// last month) comes up as income again.
+  bool _usuallyIncome(String title) {
+    if (title.trim().isEmpty) return false;
+    final inc = _memIncome.guess(title), sp = _memSpend.guess(title);
+    final a = inc.why == CatWhy.history ? inc.times : 0, b = sp.why == CatWhy.history ? sp.times : 0;
+    return a > b;
+  }
+
+  /// A transfer's two accounts: never the same one.
+  ({String from, String to}) _moveOf() {
+    final m = app.s.money;
+    final live = [for (final a in m.liveAccounts) a.id];
+    final from = _acct != null && live.contains(_acct) ? _acct! : (live.contains(m.newAcct) ? m.newAcct : live.first);
+    final to = _to != null && live.contains(_to) && _to != from ? _to! : live.firstWhere((a) => a != from);
+    return (from: from, to: to);
+  }
+
+  void _setKind(String k) {
+    tick();
+    setState(() => _kind = k);
+    _focus.requestFocus();
+  }
 
   /// Spends and income: what money category this is and why.
   ({String cat, CatWhy? why, int times, String key}) _catOf(Quick q) {
     final m = app.s.money;
-    final income = mode == QMode.spend && q.income;
+    final income = _incomeOf(q);
     // A pick made for the other side (spend ↔ income) no longer applies.
     if (_mcat != null && m.cats.any((c) => c.id == _mcat && c.income == income)) return (cat: _mcat!, why: null, times: 0, key: '');
     if (q.has(QKind.mcat) && q.mcat != null && m.catOf(q.mcat!).income == income) return (cat: q.mcat!, why: CatWhy.keyword, times: 0, key: '#');
@@ -133,7 +182,7 @@ class _QuickSheetState extends State<_QuickSheet> {
   String _acctOf(Quick q) {
     final m = app.s.money;
     if (_acct != null && (_acct!.isEmpty || m.acctOf(_acct!) != null)) return _acct!;
-    return _mem(mode == QMode.spend && q.income).acctFor(q.title, _mcatOf(q));
+    return _mem(_incomeOf(q)).acctFor(q.title, _mcatOf(q));
   }
 
   // ---------- "also" ----------
@@ -248,7 +297,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         if (t == null) return;
         final cal = _calOn(q) && t.time != null;
         Navigator.pop(context);
-        app.addLinked(task: t, event: cal ? app.eventFromTask(t, dur: q.dur ?? 30) : null);
+        app.addLinked(task: t, event: cal ? app.eventFromTask(t, dur: _durOf(q)) : null);
       case QMode.event:
         if (title.isEmpty) return _nudge('Name the event first');
         final ev = _event(q, title);
@@ -260,7 +309,13 @@ class _QuickSheetState extends State<_QuickSheet> {
         if (amt == null || amt <= 0) return _nudge('Add an amount, like “Lunch 180”');
         final due = _dueOf(q);
         final at = due == null || due == dstr(now) ? now : dms(due) + 13 * kHour;
-        final txn = Txn(id: uid(), title: title, cat: _mcatOf(q), at: at, amount: amt, income: q.income, acct: _acctOf(q), note: _note.text.trim());
+        final Txn txn;
+        if (_kindOf(q) == 'transfer') {
+          final mv = _moveOf();
+          txn = Txn(id: uid(), title: title, cat: app.s.money.fallbackCat, at: at, amount: amt, type: 'transfer', acct: mv.from, to: mv.to, note: _note.text.trim());
+        } else {
+          txn = Txn(id: uid(), title: title, cat: _mcatOf(q), at: at, amount: amt, income: _incomeOf(q), acct: _acctOf(q), note: _note.text.trim());
+        }
         if (!again) {
           Navigator.pop(context);
           app.saveTxn(txn);
@@ -301,8 +356,8 @@ class _QuickSheetState extends State<_QuickSheet> {
       cat: line,
       catManual: _line != null || q.has(QKind.line),
       start: start,
-      end: start + (q.dur ?? 30) * kMin,
-      repeat: q.repeat != null && kRepeat.containsKey(q.repeat) ? Repeat(q.repeat!) : null,
+      end: start + _durOf(q) * kMin,
+      repeat: _evRepOf(q).isEmpty ? null : Repeat(_evRepOf(q)),
       notes: _note.text.trim(),
     );
   }
@@ -332,6 +387,9 @@ class _QuickSheetState extends State<_QuickSheet> {
           _prio = null;
         case QKind.repeat:
           _rep = null;
+          _evRep = null;
+        case QKind.dur:
+          _dur = null;
         default:
       }
     });
@@ -365,13 +423,13 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 
   Future<void> _pickCat(Quick q) async {
-    final income = mode == QMode.spend && q.income;
+    final income = _incomeOf(q);
     final x = await pickMoneyCat(context, income: income, current: _mcatOf(q), recent: _mem(income).recentCats);
     if (x != null && mounted) setState(() => _mcat = x);
   }
 
   Future<void> _pickAcct(Quick q) async {
-    final x = await pickAccount(context, app.s.money, _acctOf(q), title: mode == QMode.spend && q.income ? 'Into account' : 'Pay from');
+    final x = await pickAccount(context, app.s.money, _acctOf(q), title: _incomeOf(q) ? 'Into account' : 'Pay from');
     if (x != null && mounted) setState(() => _acct = x);
   }
 
@@ -380,6 +438,26 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (x == null || !mounted) return;
     setState(() {
       _rep = x;
+      _ignore.add(QKind.repeat); // the sheet's choice replaces what the text said
+    });
+  }
+
+  Future<void> _pickLength(Quick q) async {
+    const opts = [(15, '15 min'), (30, '30 min'), (45, '45 min'), (60, '1 hr'), (90, '1 hr 30 min'), (120, '2 hr'), (180, '3 hr'), (240, '4 hr')];
+    final cur = _durOf(q);
+    final x = await pickOption<int>(context, 'Length', [...opts, if (!opts.any((o) => o.$1 == cur)) (cur, _durText(cur))], cur);
+    if (x == null || !mounted) return;
+    setState(() {
+      _dur = x;
+      _ignore.remove(QKind.dur);
+    });
+  }
+
+  Future<void> _pickEventRepeat(Quick q) async {
+    final x = await pickOption<String>(context, 'Repeat', [for (final e in kRepeatLabels.entries) (e.key, e.value)], _evRepOf(q));
+    if (x == null || !mounted) return;
+    setState(() {
+      _evRep = x;
       _ignore.add(QKind.repeat); // the sheet's choice replaces what the text said
     });
   }
@@ -439,16 +517,18 @@ class _QuickSheetState extends State<_QuickSheet> {
     final line = app.lineOf(_lineOf(q));
     final prio = _prioOf(q);
     final rep = _repOf(q);
+    final kind = _kindOf(q);
     final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
     final onFg = pal.light ? Colors.white : Colors.black;
 
     // Chips for what was read (or set), each with an ✕.
+    final dur = mode == QMode.spend ? null : (_dur ?? q.dur);
     final chips = <(QKind, String, Widget?)>[];
     if (due != null) chips.add((QKind.date, dueLabel(due, now), SvgIcon('cal', size: 15, color: pal.ink)));
     if (time != null && mode != QMode.spend) chips.add((QKind.time, minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: pal.ink)));
-    if (q.dur != null) chips.add((QKind.dur, _durText(q.dur!), null));
+    if (dur != null) chips.add((QKind.dur, _durText(dur), null));
     if (rep.isNotEmpty && mode != QMode.spend) chips.add((QKind.repeat, repeatLabel(rep), SvgIcon('repeat', size: 15, color: pal.ink)));
-    if (q.amount != null) chips.add((QKind.amount, '${q.income && mode == QMode.spend ? '+' : ''}${app.cash(q.amount!)}', null));
+    if (q.amount != null) chips.add((QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}', null));
     if (mode != QMode.spend && (_line != null || q.has(QKind.line) || (q.line != null && _text.text.isNotEmpty))) {
       chips.add((QKind.line, line.name, LineBadge(line, size: 18, fontSize: 9)));
     }
@@ -458,31 +538,39 @@ class _QuickSheetState extends State<_QuickSheet> {
     final hint = switch (mode) {
       QMode.task => 'Submit HW fri 5pm',
       QMode.event => 'Gym tomorrow 6pm for 1h',
-      QMode.spend => 'Lunch 180',
+      QMode.spend => switch (kind) {
+          'income' => 'Salary 50000',
+          'transfer' => 'Card bill 2000',
+          _ => 'Lunch 180',
+        },
     };
     final cal = _calOn(q), spend = _spendOn(q), todo = _todoOn(q);
     final money = spend ? ' · ${app.cash(q.amount!)}' : '';
-    final income = mode == QMode.spend && q.income;
+    final income = kind == 'income';
     final catInfo = (mode == QMode.spend || spend) ? _catOf(q) : null;
     final cat = catInfo == null ? null : m.catOf(catInfo.cat);
     final acct = (mode == QMode.spend || spend) ? _acctOf(q) : '';
     final acctName = m.acctOf(acct)?.name;
+    final move = mode == QMode.spend && kind == 'transfer' ? _moveOf() : null;
     final cta = switch (mode) {
       QMode.task => cal ? 'Add task + event$money' : (spend ? 'Add bill$money' : 'Add task'),
       QMode.event => 'Add to board${todo ? ' + task' : ''}$money',
+      QMode.spend when move != null => q.amount != null
+          ? 'Move ${app.cash(q.amount!)} · ${m.acctOf(move.from)?.name ?? ''} → ${m.acctOf(move.to)?.name ?? ''}'
+          : 'Log transfer',
       QMode.spend => q.amount != null
           ? '${income ? 'Log income' : 'Log'} ${app.cash(q.amount!)} · ${cat!.name}${acctName != null ? ' · $acctName' : ''}'
           : (income ? 'Log income' : 'Log spend'),
     };
 
     // "Also": what else this line makes, each a switch.
-    final dur = q.dur ?? 30;
+    final len = _durOf(q);
     final also = <Widget>[
       if (mode == QMode.task)
         _AlsoChip(
           key: const ValueKey('also-cal'),
           on: cal,
-          label: cal && time != null ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${dur != 30 ? ' · ${_durText(dur)}' : ''}' : 'Calendar',
+          label: cal && time != null ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != 30 ? ' · ${_durText(len)}' : ''}' : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),
         ),
@@ -504,42 +592,47 @@ class _QuickSheetState extends State<_QuickSheet> {
         ),
     ];
 
-    Widget tool(String label, Widget icon, VoidCallback onTap, {bool on = false}) => Semantics(
+    Color ic(bool on) => on ? onFg : pal.ink;
+
+    // One button of the tool grid: fills its cell, icon and label centred.
+    Widget tool(String label, Widget icon, VoidCallback? onTap, {bool on = false}) => Semantics(
           button: true,
           label: label,
           excludeSemantics: true,
           child: Pressable(
-            scale: .9,
+            scale: .92,
             onTap: onTap,
             child: AnimatedContainer(
               duration: Motion.snappyDur,
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 11),
-              decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(18)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 icon,
                 const SizedBox(width: 6),
-                Text(label, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink))),
               ]),
             ),
           ),
         );
-    Color ic(bool on) => on ? onFg : pal.ink;
 
-    Widget label(String text, {String? action, VoidCallback? onAction}) => Padding(
+    // The tools, three to a row, every cell the same width.
+    Widget grid(List<Widget> tools) => Column(mainAxisSize: MainAxisSize.min, children: [
+          for (var r = 0; r < tools.length; r += 3)
+            Padding(
+              padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
+              child: Row(children: [
+                for (var c = r; c < r + 3; c++) ...[
+                  if (c > r) const SizedBox(width: 8),
+                  Expanded(child: c < tools.length ? tools[c] : const SizedBox.shrink()),
+                ],
+              ]),
+            ),
+        ]);
+
+    Widget label(String text) => Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 4),
-          child: Row(children: [
-            Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-            const Spacer(),
-            if (action != null)
-              Pressable(
-                onTap: onAction,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-                  child: Text(action, style: cond(14, FontWeight.w800, ls: .1, color: pal.light ? kAccentInk : kYellow)),
-                ),
-              ),
-          ]),
+          child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
         );
 
     // Why the category is what it is, in words.
@@ -554,14 +647,249 @@ class _QuickSheetState extends State<_QuickSheet> {
     }
     final tag = catInfo?.why == CatWhy.history ? 'USUAL' : null;
 
-    final suggestions = mode == QMode.spend && _text.text.trim().isNotEmpty
+    final suggestions = mode == QMode.spend && kind != 'transfer' && _text.text.trim().isNotEmpty
         ? _mem(income).complete(q.title).where((s) => s.toLowerCase() != q.title.toLowerCase()).toList()
         : const <String>[];
+
+    final hasAccts = m.accounts.any((a) => !a.archived);
+
+    // ---------- money: kind, category (or the two accounts), date ----------
+    // [ghost] builds a plain spend, never shown: every mode is at least as
+    // tall as it, so switching modes doesn't make the sheet jump.
+    Widget moneyBody({bool ghost = false}) {
+      final k = ghost ? 'spend' : kind;
+      final inc = k == 'income';
+      final top = <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(children: [
+            Segmented<String>(
+              options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
+              value: k,
+              onChanged: ghost ? (_) {} : _setKind,
+              track: pal.field,
+              thumb: inc ? kIncomeGreen : onBg,
+              on: inc ? Colors.black : onFg,
+              off: pal.label,
+              style: cond(13.5, FontWeight.w800, ls: .08),
+              segWidth: _canMove ? 84 : 96,
+              height: 34,
+            ),
+            const Spacer(),
+            if (k != 'transfer')
+              Pressable(
+                onTap: ghost ? null : () => _pickCat(q),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                  child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.light ? kAccentInk : kYellow)),
+                ),
+              ),
+          ]),
+        ),
+      ];
+      if (k == 'transfer') {
+        final mv = move!;
+        top.addAll([
+          label('FROM ACCOUNT'),
+          AcctChips(
+            m: m,
+            selected: mv.from,
+            onPick: (id) => setState(() {
+              if (id == mv.to) _to = mv.from; // the same one both sides: swap them
+              _acct = id;
+            }),
+          ),
+          label('TO ACCOUNT'),
+          AcctChips(
+            m: m,
+            selected: mv.to,
+            onPick: (id) => setState(() {
+              if (id == mv.from) _acct = mv.to;
+              _to = id;
+            }),
+          ),
+        ]);
+      } else {
+        final sel = ghost ? m.fallbackCat : catInfo!.cat;
+        final w = ghost ? null : why;
+        final unsure = !ghost && catInfo!.why == CatWhy.fallback;
+        top.addAll([
+          const SizedBox(height: 10),
+          CatStrip(
+            cats: stripOrder(m, income: inc, selected: sel, recent: _mem(inc).recentCats),
+            selected: sel,
+            tag: ghost ? null : tag,
+            onPick: (id) {
+              if (ghost) return;
+              tick();
+              setState(() => _mcat = id);
+            },
+            onAll: () {
+              if (!ghost) _pickCat(q);
+            },
+          ),
+          // Always takes its line, so the sheet doesn't move as you type.
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(children: [
+              Opacity(
+                opacity: w == null ? 0 : 1,
+                child: Icon(unsure ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: unsure ? kYellow : pal.label),
+              ),
+              const SizedBox(width: 5),
+              Expanded(child: Text(w ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
+            ]),
+          ),
+          if (hasAccts) ...[
+            label(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
+            AcctChips(
+              m: m,
+              selected: ghost ? m.newAcct : acct,
+              onPick: (id) {
+                if (!ghost) setState(() => _acct = id);
+              },
+            ),
+          ],
+        ]);
+      }
+      final tools = [
+        tool(due == null ? 'Today' : dueLabel(due, now), SvgIcon('cal', size: 15, color: ic(due != null)), ghost ? null : () => _pickDate(q), on: due != null),
+        tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), ghost ? null : () => setState(() => _showNote = !_showNote), on: _showNote),
+        if (app.relay == null)
+          tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost
+              ? null
+              : () {
+                  final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
+                  final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
+                  Navigator.pop(context);
+                  if (host.mounted) {
+                    openTxnSheet(host, null,
+                        title: q.title.trim(),
+                        amount: q.amount,
+                        cat: k == 'transfer' ? null : c,
+                        type: k,
+                        acct: move?.from ?? a,
+                        to: move?.to,
+                        note: note,
+                        at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour);
+                  }
+                }),
+      ];
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: top),
+          Padding(padding: const EdgeInsets.only(top: 12), child: grid(tools)),
+        ],
+      );
+    }
+
+    // ---------- task / event: when, the tools, and what else it makes ----------
+    Widget planBody() {
+      final tools = <Widget>[
+        tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q), on: time != null),
+        if (mode == QMode.task) ...[
+          tool(
+            _remind == null ? 'Remind' : (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}'),
+            Icon(_remind?.isNotEmpty == true ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(_remind?.isNotEmpty == true)),
+            () => _pickRemind(q),
+            on: _remind?.isNotEmpty == true,
+          ),
+          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty),
+        ] else ...[
+          tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null),
+          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty),
+        ],
+        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q)),
+        if (mode == QMode.task) ...[
+          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q)),
+          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? kYellow : pal.ink), () {
+            tick();
+            setState(() => _star = !_starOf(q));
+          }),
+          tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
+        ],
+        tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), () => setState(() => _showNote = !_showNote), on: _showNote),
+        // "More" opens the full form, which the widget's quick-add window doesn't have.
+        if (app.relay == null)
+          tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () {
+            if (mode == QMode.task) return _more(q);
+            final ev = _event(q, q.title.trim());
+            final t = _todoOn(q) ? _taskFor(ev, q) : null;
+            Navigator.pop(context);
+            app.openDraft(ev, task: t);
+          }),
+      ];
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: DatePresets(
+              value: due,
+              onPick: (d) => setState(() {
+                _due = due == d ? null : d;
+                if (_due == null) {
+                  _ignore.add(QKind.date);
+                } else {
+                  _ignore.remove(QKind.date);
+                }
+              }),
+              onMore: () => _pickDate(q),
+              oneLine: true,
+            ),
+          ),
+          // Events nearly always need a time: the usual ones, one tap each.
+          if (mode == QMode.event)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _TimePresets(
+                value: time,
+                use24h: app.use24h,
+                onPick: (t) => setState(() {
+                  _time = time == t ? null : t;
+                  if (_time == null) {
+                    _ignore.add(QKind.time);
+                  } else {
+                    _ignore.remove(QKind.time);
+                  }
+                }),
+              ),
+            ),
+          Padding(padding: const EdgeInsets.only(top: 10), child: grid(tools)),
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (also.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  ExcludeSemantics(child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label))),
+                  const SizedBox(width: 10),
+                  Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
+                ]),
+              ),
+            // A bill: which category it's logged under and which account pays.
+            if (spend && cat != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
+                  if (hasAccts) _MiniChip(text: acctText(m, acct, none: 'No account'), onTap: () => _pickAcct(q)),
+                  Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
+                ]),
+              ),
+          ]),
+        ],
+      );
+    }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Segmented<QMode>(
-          options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'SPEND')],
+          options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
           value: mode,
           onChanged: _setMode,
           track: pal.field,
@@ -599,6 +927,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         cursorColor: kYellow,
         decoration: InputDecoration(
           hintText: hint,
+          hintMaxLines: 1,
           hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
           border: InputBorder.none,
           isDense: true,
@@ -647,158 +976,55 @@ class _QuickSheetState extends State<_QuickSheet> {
               ),
       ),
 
-      // ---------- spend: category, account, date ----------
-      if (mode == QMode.spend) ...[
-        label(income ? 'INCOME CATEGORY' : 'CATEGORY', action: 'ALL ›', onAction: () => _pickCat(q)),
-        CatStrip(
-          cats: stripOrder(m, income: income, selected: catInfo!.cat, recent: _mem(income).recentCats),
-          selected: catInfo.cat,
-          tag: tag,
-          onPick: (id) {
-            tick();
-            setState(() => _mcat = id);
-          },
-          onAll: () => _pickCat(q),
-        ),
-        if (why != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(children: [
-              Icon(catInfo.why == CatWhy.fallback ? Icons.help_outline_rounded : Icons.check_rounded, size: 14, color: catInfo.why == CatWhy.fallback ? kYellow : pal.label),
-              const SizedBox(width: 5),
-              Expanded(child: Text(why, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(12, FontWeight.w500, color: pal.label))),
-            ]),
-          ),
-        if (m.accounts.any((a) => !a.archived)) ...[
-          label(income ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
-          AcctChips(m: m, selected: acct, onPick: (id) => setState(() => _acct = id)),
-        ],
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          tool(due == null ? 'Today' : dueLabel(due, now), SvgIcon('cal', size: 15, color: ic(due != null)), () => _pickDate(q), on: due != null),
-          tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), () => setState(() => _showNote = !_showNote), on: _showNote),
-          if (app.relay == null)
-            tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () {
-              final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
-              final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
-              Navigator.pop(context);
-              if (host.mounted) {
-                openTxnSheet(host, null,
-                    title: q.title.trim(), amount: q.amount, cat: c, income: q.income, acct: a, note: note, at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour);
-              }
-            }),
-        ]),
-      ],
+      // The controls: every mode gets a plain spend's height (more only
+      // when it needs it), and the task and event tools spread to fill it.
+      _MatchHeight(
+        ghost: ExcludeFocus(child: TickerMode(enabled: false, child: moneyBody(ghost: true))),
+        child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? moneyBody() : planBody()),
+      ),
 
-      // ---------- task / event: when, and the rest ----------
-      if (mode != QMode.spend) ...[
-        const SizedBox(height: 8),
-        DatePresets(
-          value: due,
-          onPick: (d) => setState(() {
-            _due = due == d ? null : d;
-            if (_due == null) {
-              _ignore.add(QKind.date);
-            } else {
-              _ignore.remove(QKind.date);
-            }
-          }),
-          onMore: () => _pickDate(q),
-        ),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q), on: time != null),
-          if (mode == QMode.task) ...[
-            tool(
-              _remind == null ? 'Remind' : (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}'),
-              Icon(_remind?.isNotEmpty == true ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(_remind?.isNotEmpty == true)),
-              () => _pickRemind(q),
-              on: _remind?.isNotEmpty == true,
-            ),
-            tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty),
-          ],
-          tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q)),
-          if (mode == QMode.task) ...[
-            tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q)),
-            tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? kYellow : pal.ink), () {
-              tick();
-              setState(() => _star = !_starOf(q));
-            }),
-            tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
-          ],
-          tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), () => setState(() => _showNote = !_showNote), on: _showNote),
-          // "More" opens the full form, which the widget's quick-add window doesn't have.
-          if (app.relay == null)
-            tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () {
-              if (mode == QMode.task) return _more(q);
-              final ev = _event(q, q.title.trim());
-              final t = _todoOn(q) ? _taskFor(ev, q) : null;
-              Navigator.pop(context);
-              app.openDraft(ev, task: t);
-            }),
-        ]),
-        if (also.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              ExcludeSemantics(child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label))),
-              const SizedBox(width: 10),
-              Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
-            ]),
-          ),
-        // A bill: which category it's logged under and which account pays.
-        if (spend && cat != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
-              if (m.accounts.any((a) => !a.archived)) _MiniChip(text: acctText(m, acct, none: 'No account'), onTap: () => _pickAcct(q)),
-              Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
-            ]),
-          ),
-        if (_steps.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(children: [
-              for (final (i, (c, f)) in _steps.indexed)
-                Row(children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: hexColor(line.color), width: 2)),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: c,
-                      focusNode: f,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.next,
-                      onSubmitted: (_) => _addStep(),
-                      style: inter(15, FontWeight.w500, color: pal.ink),
-                      cursorColor: kYellow,
-                      decoration: InputDecoration(
-                        hintText: 'Step ${i + 1}',
-                        hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
+      if (mode != QMode.spend && _steps.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Column(children: [
+            for (final (i, (c, f)) in _steps.indexed)
+              Row(children: [
+                Container(
+                  width: 18,
+                  height: 18,
+                  margin: const EdgeInsets.only(right: 10),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: hexColor(line.color), width: 2)),
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: c,
+                    focusNode: f,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => _addStep(),
+                    style: inter(15, FontWeight.w500, color: pal.ink),
+                    cursorColor: kYellow,
+                    decoration: InputDecoration(
+                      hintText: 'Step ${i + 1}',
+                      hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
                     ),
                   ),
-                  Pressable(
-                    scale: .8,
-                    onTap: () => setState(() {
-                      final x = _steps.removeAt(i);
-                      x.$1.dispose();
-                      x.$2.dispose();
-                    }),
-                    child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close, size: 17, color: pal.label)),
-                  ),
-                ]),
-            ]),
-          ),
-      ],
+                ),
+                Pressable(
+                  scale: .8,
+                  onTap: () => setState(() {
+                    final x = _steps.removeAt(i);
+                    x.$1.dispose();
+                    x.$2.dispose();
+                  }),
+                  child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close, size: 17, color: pal.label)),
+                ),
+              ]),
+          ]),
+        ),
       if (_showNote)
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -824,9 +1050,15 @@ class _QuickSheetState extends State<_QuickSheet> {
           child: Text(
             switch (mode) {
               QMode.task => 'Try “Rent ₹15000 1st monthly”, “Gym every 2 days !1”',
-              QMode.event => 'Try “Lab meeting wed 3pm for 90m #work” or “Dinner fri 8pm ₹1200”',
-              QMode.spend => 'Try “Metro 40”, “Groceries 1.2k yesterday”, “+5000 refund”',
+              QMode.event => 'Try “Lab meeting wed 3pm for 90m” or “Dinner fri 8pm ₹1200”',
+              QMode.spend => switch (kind) {
+                  'income' => 'Try “Salary 50000” or “Refund 1.2k yesterday”',
+                  'transfer' => 'Try “Card bill 2000” or “Savings 5k”',
+                  _ => 'Try “Metro 40”, “Groceries 1.2k yesterday”, “+5000 refund”',
+                },
             },
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
           ),
@@ -835,9 +1067,126 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 }
 
+/// Lays out [ghost] only to measure it (never painted, touched or read
+/// out), then gives [child] at least that height. A child Column with
+/// MainAxisSize.min spreads its extra space by its own alignment.
+class _MatchHeight extends MultiChildRenderObjectWidget {
+  _MatchHeight({required Widget ghost, required Widget child}) : super(children: [ghost, child]);
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMatchHeight();
+
+  @override
+  MultiChildRenderObjectElement createElement() => _MatchHeightElement(this);
+}
+
+/// The ghost is offstage, like [Offstage]'s child: finders and inspectors skip it.
+class _MatchHeightElement extends MultiChildRenderObjectElement {
+  _MatchHeightElement(super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {
+    if (children.isNotEmpty) visitor(children.last);
+  }
+}
+
+class _MatchData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderMatchHeight extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _MatchData>, RenderBoxContainerDefaultsMixin<RenderBox, _MatchData> {
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _MatchData) child.parentData = _MatchData();
+  }
+
+  RenderBox get _ghost => firstChild!;
+  RenderBox get _body => lastChild!;
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth;
+    _ghost.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+    _body.layout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: _ghost.size.height), parentUsesSize: true);
+    (_body.parentData! as _MatchData).offset = Offset.zero;
+    size = constraints.constrain(Size(w, _body.size.height));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final w = constraints.maxWidth;
+    final g = _ghost.getDryLayout(BoxConstraints.tightFor(width: w));
+    final b = _body.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: g.height));
+    return constraints.constrain(Size(w, b.height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => context.paintChild(_body, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(offset: Offset.zero, position: position, hitTest: (r, p) => _body.hitTest(r, position: p));
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_body);
+}
+
 String _durText(int m) => m % 60 == 0 ? '${m ~/ 60} hr' : (m > 60 ? '${m ~/ 60} hr ${m % 60} min' : '$m min');
 
 /// A small rounded chip that opens a picker (a bill's category or account).
+/// One line of common start times for an event (scrolls if it must).
+class _TimePresets extends StatelessWidget {
+  static const times = [9 * 60, 12 * 60, 15 * 60, 18 * 60, 20 * 60];
+  final int? value;
+  final bool use24h;
+  final ValueChanged<int> onPick;
+  const _TimePresets({required this.value, required this.use24h, required this.onPick});
+
+  /// "9 AM", "6 PM" (or "09:00" on the 24-hour clock): short enough for one line.
+  String _short(int t) => use24h ? minLabel(t, use24h: true) : '${(t ~/ 60 + 11) % 12 + 1} ${t < 12 * 60 ? 'AM' : 'PM'}';
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final onBg = pal.light ? const Color(0xFF111111) : Colors.white;
+    final onFg = pal.light ? Colors.white : Colors.black;
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: times.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final t = times[i], on = value == t;
+          return Center(
+            child: Semantics(
+              button: true,
+              selected: on,
+              label: 'At ${minLabel(t, use24h: use24h)}',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: .92,
+                onTap: () {
+                  tick();
+                  onPick(t);
+                },
+                child: AnimatedContainer(
+                  duration: Motion.snappyDur,
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(10)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (i == 0) ...[SvgIcon('clock', size: 14, color: on ? onFg : pal.label), const SizedBox(width: 5)],
+                    Text(_short(t), style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _MiniChip extends StatelessWidget {
   final String text;
   final Color? color;

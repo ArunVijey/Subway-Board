@@ -1174,12 +1174,12 @@ class _TxnListPageState extends State<TxnListPage> {
                           itemBuilder: (context, i) {
                             final r = rows[i];
                             if (r is String) {
-                              final sum = list.where((t) => dstr(t.at) == r).fold(0, (a, t) => a + spendOf(t, m));
                               final d = dms(r);
                               final y = DateTime.fromMillisecondsSinceEpoch(d).year;
-                              return DayLine(
-                                label: '${dueLabel(r, nowMs())}${y != DateTime.now().year && !dueLabel(r, nowMs()).contains('$y') ? ', $y' : ''}'.toUpperCase(),
-                                total: sum > 0 ? app.cash(sum) : '',
+                              return DayLine.of(
+                                context,
+                                '${dueLabel(r, nowMs())}${y != DateTime.now().year && !dueLabel(r, nowMs()).contains('$y') ? ', $y' : ''}'.toUpperCase(),
+                                list.where((t) => dstr(t.at) == r),
                               );
                             }
                             return TxnRow(key: ValueKey((r as Txn).id), txn: r);

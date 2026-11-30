@@ -426,7 +426,11 @@ class DatePresets extends StatelessWidget {
   final String? value;
   final ValueChanged<String> onPick;
   final VoidCallback onMore;
-  const DatePresets({super.key, required this.value, required this.onPick, required this.onMore});
+
+  /// One line that scrolls sideways instead of wrapping, so it's always the
+  /// same height (the quick-add sheet keeps one height across its modes).
+  final bool oneLine;
+  const DatePresets({super.key, required this.value, required this.onPick, required this.onMore, this.oneLine = false});
 
   static List<(String, String)> presets(int now) {
     final t0 = DateTime.fromMillisecondsSinceEpoch(sod(now));
@@ -463,10 +467,23 @@ class DatePresets extends StatelessWidget {
             ]),
           ),
         );
-    return Wrap(spacing: 6, runSpacing: 6, children: [
+    final chips = [
       for (final (label, day) in list) chip(label, value == day, () => onPick(day)),
       chip(custom ? dueLabel(value!, now) : 'Pick…', custom, onMore, lead: Icon(Icons.calendar_month_rounded, size: 15, color: custom ? onFg : pal.label)),
-    ]);
+    ];
+    if (oneLine) {
+      return SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          itemCount: chips.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (_, i) => Center(child: chips[i]),
+        ),
+      );
+    }
+    return Wrap(spacing: 6, runSpacing: 6, children: chips);
   }
 }
 

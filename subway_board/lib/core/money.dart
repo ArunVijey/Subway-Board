@@ -749,6 +749,28 @@ int spendOf(Txn t, Money m) {
   return t.type == 'refund' ? -t.amount : t.amount;
 }
 
+/// What [t] did to the day's money: income is plus, spending is minus, and a
+/// refund gives back. Transfers and other moves between your own pots are
+/// zero, and so is anything left out of budgets.
+int netOf(Txn t, Money m) {
+  if (t.excluded) return 0;
+  if (t.income) return m.catOf(t.cat).excluded ? 0 : t.amount;
+  return -spendOf(t, m);
+}
+
+/// A day's net and whether anything on it counts (so a day that comes out
+/// even still says ₹0, while a day of only transfers says nothing).
+({int net, bool any}) dayNet(Iterable<Txn> day, Money m) {
+  var net = 0;
+  var any = false;
+  for (final t in day) {
+    if (t.excluded || !(t.isSpend || t.income) || m.catOf(t.cat).excluded) continue;
+    any = true;
+    net += netOf(t, m);
+  }
+  return (net: net, any: any);
+}
+
 class MonthStats {
   final int spent, income, budget, today, upcoming;
 

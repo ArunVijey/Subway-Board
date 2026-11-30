@@ -632,6 +632,7 @@ void openTxnSheet(
   int? at,
   String? type,
   String? acct,
+  String? to,
   String? plan,
   String note = '',
 }) {
@@ -648,6 +649,7 @@ void openTxnSheet(
         amount: amount ?? 0,
         type: ty,
         acct: acct ?? m.newAcct,
+        to: to ?? '',
         plan: plan ?? '',
         note: note,
       );

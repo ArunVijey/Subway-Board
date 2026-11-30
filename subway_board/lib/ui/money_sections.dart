@@ -848,8 +848,7 @@ List<Widget> _activity(BuildContext context, MoneyCtx c, bool first) {
     final d = dstr(t.at);
     if (d != lastDay) {
       lastDay = d;
-      final daySum = txns.where((x) => dstr(x.at) == d).fold(0, (a, x) => a + spendOf(x, c.m));
-      out.add(DayLine(label: dueLabel(d, c.now).toUpperCase(), total: daySum > 0 ? c.cash(daySum) : ''));
+      out.add(DayLine.of(context, dueLabel(d, c.now).toUpperCase(), txns.where((x) => dstr(x.at) == d)));
     }
     out.add(TxnRow(key: ValueKey(t.id), txn: t));
   }
@@ -857,9 +856,22 @@ List<Widget> _activity(BuildContext context, MoneyCtx c, bool first) {
   return out;
 }
 
+/// A day's heading in a list of transactions, with the day's net on the
+/// right: +₹56 in green when more came in than went out, −₹86 when it didn't.
 class DayLine extends StatelessWidget {
   final String label, total;
-  const DayLine({super.key, required this.label, required this.total});
+
+  /// Positive (more came in), negative, or zero / unknown.
+  final int net;
+  const DayLine({super.key, required this.label, required this.total, this.net = 0});
+
+  /// The heading for [day]'s transactions.
+  factory DayLine.of(BuildContext context, String label, Iterable<Txn> day) {
+    final app = context.read<AppState>();
+    final d = dayNet(day, app.s.money);
+    return DayLine(label: label, total: d.any ? app.cash(d.net, sign: d.net > 0) : '', net: d.net);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -869,7 +881,11 @@ class DayLine extends StatelessWidget {
       child: Row(children: [
         Text(label, style: cond(13, FontWeight.w800, ls: .1, color: pal.sub)),
         const Spacer(),
-        Text(total, style: cond(13, FontWeight.w800, ls: .1, color: pal.sub)),
+        Semantics(
+          label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
+          excludeSemantics: true,
+          child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? kIncomeGreen : pal.sub)),
+        ),
       ]),
     );
   }
