@@ -31,7 +31,7 @@ class SettingsScaffold extends StatelessWidget {
     final pal = Pal.of(context);
     final pad = MediaQuery.paddingOf(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final body = Center(
+    final body = HeadWash(child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: Column(
@@ -61,7 +61,7 @@ class SettingsScaffold extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
     return Scaffold(
       backgroundColor: heroId == null || reduce ? pal.bg : Colors.transparent,
       body: heroId == null

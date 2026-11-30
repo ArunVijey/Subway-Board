@@ -137,6 +137,97 @@ class CloseCircleBtn extends StatelessWidget {
   }
 }
 
+/// Light mode's header wash: a soft accent gradient pinned to the top of the
+/// screen, so the header stands apart from the paper list the way the black
+/// header does in dark mode. Every header piece paints the same screen-fixed
+/// gradient, so the top bar, the collapsing title and the sub-header read as
+/// one band however far the page has scrolled. Dark mode paints plain [Pal.bg].
+class HeadWash extends SingleChildRenderObjectWidget {
+  const HeadWash({super.key, super.child});
+
+  /// How far down the screen the wash reaches before it settles into [Pal.bg].
+  static double reach(BuildContext context) => MediaQuery.paddingOf(context).top + 400;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderHeadWash(Pal.of(context), kYellow, reach(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderHeadWash renderObject) => renderObject
+    ..pal = Pal.of(context)
+    ..accent = kYellow
+    ..reach = reach(context);
+}
+
+class RenderHeadWash extends RenderProxyBox {
+  RenderHeadWash(this._pal, this._accent, this._reach);
+  Pal _pal;
+  Color _accent;
+  double _reach;
+  set pal(Pal v) {
+    if (identical(v, _pal)) return;
+    _pal = v;
+    markNeedsPaint();
+  }
+
+  set accent(Color v) {
+    if (v == _accent) return;
+    _accent = v;
+    markNeedsPaint();
+  }
+
+  set reach(double v) {
+    if (v == _reach) return;
+    _reach = v;
+    markNeedsPaint();
+  }
+
+  /// This box's top on screen once transitions settle: page slides and tab
+  /// scale/rise animations are skipped. A route paints once mid-slide and keeps
+  /// that layer, so measuring the animated position would leave the wash
+  /// shifted after the slide ends.
+  double _restingTop() {
+    var dy = 0.0;
+    RenderObject child = this;
+    var p = parent;
+    while (p != null && p is! RenderView) {
+      if (p is! RenderFractionalTranslation && p is! RenderTransform) {
+        final m = Matrix4.identity();
+        p.applyPaintTransform(child, m);
+        dy += m.getTranslation().y;
+      }
+      child = p;
+      p = p.parent;
+    }
+    return dy;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final rect = offset & size;
+    final paint = Paint();
+    if (!_pal.light) {
+      paint.color = _pal.bg;
+    } else {
+      // Where the top of the screen sits in this layer's coordinates.
+      final top = offset.dy - _restingTop();
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.lerp(_pal.bg, _accent, .46)!,
+          Color.lerp(_pal.bg, _accent, .24)!,
+          Color.lerp(_pal.bg, _accent, .08)!,
+          _pal.bg,
+        ],
+        stops: const [0, .45, .8, 1],
+      ).createShader(Rect.fromLTWH(rect.left, top, rect.width, _reach));
+    }
+    context.canvas.drawRect(rect, paint);
+    super.paint(context, offset);
+  }
+}
+
 /// Shared page title block across Today, Board, Tasks, Money and sub-pages.
 class PageHead extends StatelessWidget {
   final String title;
@@ -339,8 +430,7 @@ class CollapsingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    Widget frame(Widget child) => ColoredBox(
-          color: pal.bg,
+    Widget frame(Widget child) => HeadWash(
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
         );
     final range = _HeadRange();

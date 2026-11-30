@@ -92,6 +92,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         backgroundColor: pal.bg,
         bottomNavigationBar: keyboard ? null : const _Tabs(),
         body: Stack(children: [
+          const Positioned.fill(child: HeadWash()),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),

@@ -477,7 +477,7 @@ class LineChips extends StatelessWidget {
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: pal.bg,
+                            color: Colors.transparent,
                             border: Border.all(color: active == l.id ? pal.text : Colors.transparent, width: 2),
                           ),
                           child: LineBadge(l, size: 34, fontSize: 15),
