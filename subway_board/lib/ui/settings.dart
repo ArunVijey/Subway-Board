@@ -22,9 +22,10 @@ const kAppVersion = '2.6.0';
 void openSettings(BuildContext context) {
   final pal = Pal.of(context);
   final hasOuterPal = Navigator.of(context).context.dependOnInheritedWidgetOfExactType<PalScope>() != null;
+  final reduce = MediaQuery.disableAnimationsOf(context);
   Navigator.of(context).push(PageRouteBuilder<void>(
-    transitionDuration: Motion.smoothDur,
-    reverseTransitionDuration: const Duration(milliseconds: 320),
+    transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
+    reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 320),
     pageBuilder: (ctx, _, _) {
       if (hasOuterPal) return const SettingsPage();
       final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);

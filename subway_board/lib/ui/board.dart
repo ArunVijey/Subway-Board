@@ -58,10 +58,11 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         week ? 0 : occurrences(app.s, d0, addDays(d0, 1)).where((e) => e.allDay && (app.activeCat == null || e.cat == app.activeCat)).length;
     final showAllDay = !week && app.showAllDay && allDayCount > 0;
     final thisMonth = monthKey(d0) == monthKey(nowMs());
+    final thisWeek = weekStartOf(d0, app.weekStart) == weekStartOf(nowMs(), app.weekStart);
     final label = month
         ? (thisMonth ? 'THIS MONTH' : 'MONTH')
         : week
-            ? (app.sel == todayStr() ? 'THIS WEEK' : 'WEEK')
+            ? (thisWeek ? 'THIS WEEK' : 'WEEK')
             : showAllDay
                 ? 'ALL-DAY'
                 : 'DEPARTURES';
@@ -389,9 +390,11 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     top = monthLong(d);
     bottom = '${DateTime.fromMillisecondsSinceEpoch(d).year}';
   } else if (app.boardView == 'week') {
-    final end = addDays(d, 6);
-    top = isToday ? 'THIS WEEK' : 'WEEK';
-    bottom = rangeLabel(d, end);
+    final w0 = weekStartOf(d, app.weekStart);
+    final end = addDays(w0, 6);
+    final thisWeek = w0 == weekStartOf(nowMs(), app.weekStart);
+    top = thisWeek ? 'THIS WEEK' : 'WEEK';
+    bottom = rangeLabel(w0, end);
   } else {
     top = weekdayLong(d);
     bottom = shortDate(d);
@@ -869,15 +872,16 @@ class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin 
 }
 
 // ---------------------------------------------------------------------------
-// Week view: a 7-day agenda starting at the selected day.
+// Week view: a 7-day agenda for the week containing the selected day.
 
 List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0, required Animation<double> intro}) {
   final items = <Widget>[];
   var k = 0;
   Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
+  final w0 = weekStartOf(day0, app.weekStart);
 
   for (var i = 0; i < 7; i++) {
-    final d = addDays(day0, i), d1 = addDays(d, 1);
+    final d = addDays(w0, i), d1 = addDays(d, 1);
     final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
     final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
     final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
@@ -917,7 +921,8 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
   final d = DateTime.fromMillisecondsSinceEpoch(day0);
   final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
   final days = DateTime(d.year, d.month + 1, 0).day;
-  final lead = DateTime(d.year, d.month).weekday - 1; // Monday first
+  final ws = app.weekStart;
+  final lead = (DateTime(d.year, d.month).weekday - ws + 7) % 7;
   final today = todayStr();
 
   // Each day's line colors (distinct, in board order) and open tasks due.
@@ -1003,7 +1008,7 @@ List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {require
   final grid = Padding(
     padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
     child: Column(children: [
-      Row(children: [for (final w in const ['M', 'T', 'W', 'T', 'F', 'S', 'S']) Expanded(child: Center(child: Text(w, style: headStyle)))]),
+      Row(children: [for (final w in weekdayInitials(ws)) Expanded(child: Center(child: Text(w, style: headStyle)))]),
       const SizedBox(height: 4),
       for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
     ]),

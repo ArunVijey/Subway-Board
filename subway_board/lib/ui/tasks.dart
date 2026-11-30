@@ -641,6 +641,12 @@ class _TaskSheetState extends State<_TaskSheet> {
   static String _plain(int minor) => minor % 100 == 0 ? '${minor ~/ 100}' : (minor / 100).toStringAsFixed(2);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.isNew) app.applyDefaultTaskReminder(t);
+  }
+
+  @override
   void dispose() {
     _title.dispose();
     _notes.dispose();
@@ -687,7 +693,8 @@ class _TaskSheetState extends State<_TaskSheet> {
     if (out.due.isEmpty) {
       out
         ..time = null
-        ..remind = null;
+        ..remind = null
+        ..remindTime = null;
     }
     // A bill is logged under a set category, so what you see is what you get.
     if (out.amount > 0 && out.mcat.isEmpty) out.mcat = _billCat();
@@ -724,10 +731,18 @@ class _TaskSheetState extends State<_TaskSheet> {
     app.deleteTask(t.id, withEvent: withEvent);
   }
 
+  void _setDue(String d) {
+    final hadDue = t.due.isNotEmpty;
+    setState(() {
+      t.due = d;
+      if (!hadDue && d.isNotEmpty) app.applyDefaultTaskReminder(t);
+    });
+  }
+
   Future<void> _pickDue() async {
     final now = nowMs();
     final d = await pickDate(context, t.due.isEmpty ? DateTime.fromMillisecondsSinceEpoch(sod(now)) : DateTime.fromMillisecondsSinceEpoch(dms(t.due)));
-    if (d != null) setState(() => t.due = dstr(d.millisecondsSinceEpoch));
+    if (d != null) _setDue(dstr(d.millisecondsSinceEpoch));
   }
 
   @override
@@ -813,7 +828,7 @@ class _TaskSheetState extends State<_TaskSheet> {
         padding: const EdgeInsets.only(top: 8, bottom: 4),
         child: DatePresets(
           value: t.due.isEmpty ? null : t.due,
-          onPick: (d) => setState(() => t.due = d),
+          onPick: _setDue,
           onMore: _pickDue,
         ),
       ),
@@ -823,7 +838,7 @@ class _TaskSheetState extends State<_TaskSheet> {
           t.due.isEmpty ? 'No date' : dueLong(t.due, now),
           _pickDue,
           lead: SvgIcon('cal', size: 16, color: pal.label),
-          onClear: t.due.isEmpty ? null : () => setState(() => t..due = ''..time = null..repeat = ''..remind = null),
+          onClear: t.due.isEmpty ? null : () => setState(() => t..due = ''..time = null..repeat = ''..remind = null..remindTime = null),
         ),
       ),
       if (t.due.isNotEmpty) ...[
@@ -869,7 +884,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                   Icon(Icons.notifications_active_rounded, size: 15, color: pal.accentInk),
                   const SizedBox(width: 6),
                   Text(
-                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(kTaskDayBase, use24h: app.use24h)}' : ''}',
+                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
                     style: inter(13.5, FontWeight.w600, color: pal.ink),
                   ),
                   Pressable(

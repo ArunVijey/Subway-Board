@@ -245,6 +245,7 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
     final scaler = MediaQuery.textScalerOf(context);
     final style = cond(14, FontWeight.w800, ls: .06);
     final (thumb, onFg) = switch (tone) {
@@ -289,8 +290,8 @@ class Segmented<T> extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
             child: AnimatedAlign(
-              duration: Motion.snappyDur,
-              curve: Motion.snappy,
+              duration: reduce ? const Duration(milliseconds: 100) : Motion.snappyDur,
+              curve: reduce ? Curves.linear : Motion.snappy,
               alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
               child: Container(
                 width: segW,
@@ -328,7 +329,7 @@ class Segmented<T> extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 220),
+                              duration: Duration(milliseconds: reduce ? 100 : 220),
                               style: style.copyWith(color: v == value ? onFg : offFg),
                               child: Text(label, maxLines: 1),
                             ),

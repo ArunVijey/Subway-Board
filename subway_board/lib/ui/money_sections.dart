@@ -23,24 +23,25 @@ import 'theme.dart';
 class MoneyCtx {
   final AppState app;
   final Money m;
-  final int month, now;
+  final int month, now, startDay, from, to;
   final bool current;
   final MonthStats st;
   final NetWorthSummary nw;
   Map<String, int> get bal => nw.bal;
 
-  /// [month] defaults to the month the Money tab is showing.
-  factory MoneyCtx(AppState app, {int? month}) => MoneyCtx._(app, month ?? app.moneyMonth, nowMs());
+  /// [month] defaults to the cycle the Money tab is showing.
+  factory MoneyCtx(AppState app, {int? month}) => MoneyCtx._(app, month ?? app.moneyMonth, nowMs(), app.budgetStartDay);
 
-  MoneyCtx._(this.app, this.month, this.now)
+  MoneyCtx._(this.app, this.month, this.now, this.startDay)
       : m = app.s.money,
-        current = monthStart(now) == month,
+        current = cycleMonth(now, startDay: startDay) == month,
+        from = cycleRange(month, startDay: startDay).$1,
+        to = cycleRange(month, startDay: startDay).$2,
         st = app.stats(month),
         nw = app.netWorthSummaryFor(month);
 
   String cash(int v, {bool sign = false, bool compact = false}) => app.cash(v, sign: sign, compact: compact);
-  int get to => monthEnd(month);
-  int get todayIndex => current ? DateTime.fromMillisecondsSinceEpoch(now).day - 1 : -1;
+  int get todayIndex => current ? ((sod(now) - from) / kDay).round() : -1;
 }
 
 typedef SectionBuilder = List<Widget> Function(BuildContext context, MoneyCtx c, bool first);
@@ -312,10 +313,10 @@ class CatRow extends StatelessWidget {
 // Spending pace
 
 List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
-  final daily = dailySpend(c.m, c.month);
+  final daily = dailySpend(c.m, c.month, startDay: c.startDay);
   final cum = cumulative(daily);
   if (cum.isEmpty || (cum.last == 0 && c.st.budget == 0)) return const [];
-  final last = cumulative(dailySpend(c.m, addMonths(c.month, -1)));
+  final last = cumulative(dailySpend(c.m, addMonths(c.month, -1), startDay: c.startDay));
   final i = c.todayIndex;
   String? status;
   if (c.st.budget > 0) {
@@ -328,7 +329,7 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
   final pal = Pal.of(context);
   return [
     GroupHead('SPENDING PACE', first: first, trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? pal.amber : null)),
-    _pad(PaceChart(cum: cum, lastCum: last, budget: c.st.budget, today: i, money: (v) => c.cash(v, compact: true))),
+    _pad(PaceChart(cum: cum, lastCum: last, budget: c.st.budget, today: i, fromMs: c.from, startDay: c.startDay, money: (v) => c.cash(v, compact: true))),
     _pad(
       Row(children: [
         _Key(color: pal.light ? kAccentDeep : kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
@@ -402,7 +403,7 @@ class _AccountCardsState extends State<_AccountCards> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
-    final from = c.month, to = c.nw.until;
+    final from = c.from, to = c.nw.until;
     final count = widget.accounts.length;
     final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
     return Column(children: [
@@ -707,7 +708,7 @@ class LoanRow extends StatelessWidget {
 
 List<Widget> _cashflow(BuildContext context, MoneyCtx c, bool first) {
   final pal = Pal.of(context);
-  final months = cashflow(c.m, c.month, 6);
+  final months = cashflow(c.m, c.month, 6, startDay: c.startDay);
   if (months.every((x) => x.income == 0 && x.spent == 0)) return const [];
   final net = months.last.net;
   return [
@@ -783,19 +784,22 @@ class _ShareRow extends StatelessWidget {
 // Daily moons
 
 List<Widget> _moons(BuildContext context, MoneyCtx c, bool first) {
-  final daily = dailySpend(c.m, c.month);
+  final daily = dailySpend(c.m, c.month, startDay: c.startDay);
   final peak = daily.fold(0, math.max);
   if (peak == 0 && !c.current) return const [];
   final big = daily.indexOf(peak);
+  final bigDay = addDays(c.from, big);
   return [
-    GroupHead('DAILY MOONS', first: first, trailing: peak > 0 ? HeadSum('FULLEST ${monthShort(c.month).toUpperCase()} ${big + 1} · ${c.cash(peak, compact: true)}') : null),
+    GroupHead('DAILY MOONS', first: first, trailing: peak > 0 ? HeadSum('FULLEST ${monthDay(bigDay).toUpperCase()} · ${c.cash(peak, compact: true)}') : null),
     _pad(
       MoonGrid(
         daily: daily,
         month0: c.month,
+        startMs: c.from,
+        startDay: c.startDay,
         today: c.todayIndex,
         onTap: (d) {
-          final day0 = DateTime.fromMillisecondsSinceEpoch(c.month).add(Duration(days: d)).millisecondsSinceEpoch;
+          final day0 = addDays(c.from, d);
           final n = c.m.txns.where((t) => t.isSpend && dstr(t.at) == dstr(day0)).length;
           c.app.showToast('${weekdayShort(day0)}, ${monthDay(day0)} · ${daily[d] == 0 ? 'nothing spent' : '${c.cash(daily[d])} · $n spend${n == 1 ? '' : 's'}'}');
         },
@@ -836,7 +840,7 @@ class HiddenNetCard extends StatelessWidget {
 // This month's transactions
 
 List<Widget> _activity(BuildContext context, MoneyCtx c, bool first) {
-  final from = c.month, to = c.to;
+  final from = c.from, to = c.to;
   final txns = c.m.txns.where((t) => t.at >= from && t.at < to).toList()..sort((a, b) => b.at.compareTo(a.at));
   final out = <Widget>[
     GroupHead('TRANSACTIONS', count: txns.isEmpty ? null : txns.length, first: first, trailing: HeadAction('SEARCH', () => openTxnList(context, month: c.month))),

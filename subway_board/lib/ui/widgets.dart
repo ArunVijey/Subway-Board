@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:provider/provider.dart';
 
+import '../app/store.dart';
 import '../core/model.dart';
 import '../core/util.dart';
 import 'haptics.dart';
@@ -45,6 +47,7 @@ class PillSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
     // Disabled (e.g. alerts while notifications are off) shows as off: the
     // choice is kept, but it isn't doing anything right now.
     final on = value && onChanged != null;
@@ -59,15 +62,15 @@ class PillSwitch extends StatelessWidget {
           child: Opacity(
             opacity: onChanged == null ? .4 : 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
+              duration: Duration(milliseconds: reduce ? 100 : 250),
+              curve: reduce ? Curves.linear : Curves.easeOutCubic,
               width: 50,
               height: 30,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(color: on ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
               child: AnimatedAlign(
-                duration: Motion.bouncyDur,
-                curve: Motion.bouncy,
+                duration: reduce ? const Duration(milliseconds: 100) : Motion.bouncyDur,
+                curve: reduce ? Curves.linear : Motion.bouncy,
                 alignment: on ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
                   width: 24,
@@ -195,6 +198,7 @@ class PageHead extends StatelessWidget {
       ),
     );
 
+    final reduce = MediaQuery.disableAnimationsOf(context);
     Widget heading = FittedBox(
       key: titleKey,
       fit: BoxFit.scaleDown,
@@ -203,7 +207,7 @@ class PageHead extends StatelessWidget {
     );
     if (titleKey != null) {
       heading = AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
+        duration: Duration(milliseconds: reduce ? 100 : 180),
         layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
         child: heading,
       );
@@ -217,19 +221,43 @@ class PageHead extends StatelessWidget {
       );
     }
     if (titleHeroTag != null) {
-      final reduce = MediaQuery.disableAnimationsOf(context);
       heading = HeroMode(
         enabled: !reduce,
         child: Hero(
           tag: titleHeroTag!,
           flightShuttleBuilder: (_, anim, dir, fromCtx, toCtx) {
-            final to = dir == HeroFlightDirection.push ? toCtx.widget : fromCtx.widget;
-            return Material(
-              type: MaterialType.transparency,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: to),
-              ),
+            Widget unwrap(BuildContext c) => c.widget is Hero ? (c.widget as Hero).child : c.widget;
+            final card = unwrap(dir == HeroFlightDirection.push ? fromCtx : toCtx);
+            final page = unwrap(dir == HeroFlightDirection.push ? toCtx : fromCtx);
+            return AnimatedBuilder(
+              animation: anim,
+              builder: (_, _) {
+                final t = Curves.easeInOutCubic.transform(anim.value);
+                return Material(
+                  type: MaterialType.transparency,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      if (t < 1)
+                        Opacity(
+                          opacity: 1 - t,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: card),
+                          ),
+                        ),
+                      if (t > 0)
+                        Opacity(
+                          opacity: t,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: page),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             );
           },
           child: Material(type: MaterialType.transparency, child: heading),
@@ -611,6 +639,7 @@ class _RenderCrossfade extends RenderBox
 /// Opens a bottom sheet with the web app's look.
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   final pal = Pal.of(context);
+  final reduce = MediaQuery.disableAnimationsOf(context);
   // The status bar's height from the window itself: the page's MediaQuery
   // (inside a Scaffold) and the sheet's own both have it removed.
   final topSafe = MediaQueryData.fromView(View.of(context)).viewPadding.top;
@@ -620,9 +649,9 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
     backgroundColor: Colors.transparent,
     barrierColor: pal.scrim,
     sheetAnimationStyle: AnimationStyle(
-      duration: Motion.smoothDur,
-      reverseDuration: const Duration(milliseconds: 280),
-      curve: Motion.smooth,
+      duration: reduce ? const Duration(milliseconds: 120) : Motion.smoothDur,
+      reverseDuration: Duration(milliseconds: reduce ? 100 : 280),
+      curve: reduce ? Curves.linear : Motion.smooth,
     ),
     builder: (ctx) => PalScope(
       pal: pal,
@@ -772,24 +801,66 @@ Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> o
   });
 }
 
+AppState? _maybeApp(BuildContext context) {
+  try {
+    return Provider.of<AppState>(context, listen: false);
+  } catch (_) {
+    return null;
+  }
+}
+
+class _WeekStartMaterialLocalizations extends DefaultMaterialLocalizations {
+  final int _firstDay;
+  const _WeekStartMaterialLocalizations(this._firstDay);
+  @override
+  int get firstDayOfWeekIndex => _firstDay;
+}
+
+class _WeekStartLocalizationsDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+  final int firstDayIndex;
+  const _WeekStartLocalizationsDelegate(this.firstDayIndex);
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async => _WeekStartMaterialLocalizations(firstDayIndex);
+  @override
+  bool shouldReload(_WeekStartLocalizationsDelegate old) => old.firstDayIndex != firstDayIndex;
+}
+
 /// Date picker themed to match.
-Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
+Future<DateTime?> pickDate(BuildContext context, DateTime initial, {int? weekStart}) {
   final pal = Pal.of(context);
+  final ws = normalizeWeekStart(weekStart ?? _maybeApp(context)?.weekStart);
   return showDatePicker(
     context: context,
     initialDate: initial,
     firstDate: DateTime(2000),
     lastDate: DateTime(2100),
-    builder: (ctx, child) => Theme(data: pickerTheme(pal), child: child!),
+    builder: (ctx, child) => Theme(
+      data: pickerTheme(pal),
+      child: Localizations.override(
+        context: ctx,
+        delegates: [_WeekStartLocalizationsDelegate(ws % 7)],
+        child: child!,
+      ),
+    ),
   );
 }
 
-Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) {
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial, {bool? use24h}) {
   final pal = Pal.of(context);
+  final u24 = use24h ?? _maybeApp(context)?.use24h;
   return showTimePicker(
     context: context,
     initialTime: initial,
-    builder: (ctx, child) => Theme(data: pickerTheme(pal), child: child!),
+    builder: (ctx, child) {
+      final themed = Theme(data: pickerTheme(pal), child: child!);
+      if (u24 == null) return themed;
+      return MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: u24),
+        child: themed,
+      );
+    },
   );
 }
 

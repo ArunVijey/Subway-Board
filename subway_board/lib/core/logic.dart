@@ -161,3 +161,47 @@ String feedName(String url) {
     return 'Calendar link';
   }
 }
+
+// ---------- calendar preferences (stored in Settings.extra) ----------
+
+const kWeekStarts = <(int, String)>[
+  (DateTime.monday, 'Monday'),
+  (DateTime.sunday, 'Sunday'),
+  (DateTime.saturday, 'Saturday'),
+];
+
+String weekStartKey(int day) => switch (normalizeWeekStart(day)) {
+      DateTime.sunday => 'sun',
+      DateTime.saturday => 'sat',
+      _ => 'mon',
+    };
+
+int weekStartFromSettings(Settings st) => normalizeWeekStart(st.extra['weekStart']);
+
+const kTimeFormats = <(String, String)>[
+  ('system', 'System'),
+  ('12h', '12-hour'),
+  ('24h', '24-hour'),
+];
+
+String timeFormatFromSettings(Settings st) {
+  final v = st.extra['timeFormat'];
+  return v == '12h' || v == '24h' ? v as String : 'system';
+}
+
+const kDefaultEventLengths = [15, 30, 45, 60, 90, 120];
+
+int defaultEventLengthFromSettings(Settings st) {
+  final v = st.extra['defaultEventLength'];
+  final n = v is num ? v.round() : (v is String ? int.tryParse(v.trim()) : null);
+  return n != null && kDefaultEventLengths.contains(n) ? n : 30;
+}
+
+String eventLengthLabel(int minutes) =>
+    minutes < 60 ? '$minutes min' : (minutes % 60 != 0 ? '${minutes ~/ 60} hr ${minutes % 60} min' : '${minutes ~/ 60} hr');
+
+String defaultEventLineFromData(AppData s) {
+  final v = s.settings.extra['defaultEventLine'];
+  if (v is String && s.lines.any((l) => l.id == v)) return v;
+  return s.lines.first.id;
+}

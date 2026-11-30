@@ -297,7 +297,8 @@ class _AccountsList extends StatelessWidget {
     final pal = Pal.of(context);
     final m = app.s.money;
     final now = nowMs();
-    final nw = netWorthSummary(m, month0: monthStart(now), now: now);
+    final startDay = app.budgetStartDay;
+    final nw = netWorthSummary(m, month0: cycleMonth(now, startDay: startDay), now: now, startDay: startDay);
     final bal = nw.bal;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SheetHead('Accounts'),
@@ -433,7 +434,9 @@ class _AccountSheetState extends State<_AccountSheet> {
     final bal = existing ? (app.balancesNow()[a.id] ?? 0) : 0;
     final recent = existing ? (m.txns.where((t) => t.acct == a.id || t.to == a.id).toList()..sort((x, y) => y.at.compareTo(x.at))) : <Txn>[];
     final now = nowMs();
-    final monthChange = existing ? acctChange(m, a.id, monthStart(now), asOfDayEnd(now)) : 0;
+    final startDay = app.budgetStartDay;
+    final (cycleFrom, _) = cycleRange(cycleMonth(now, startDay: startDay), startDay: startDay);
+    final monthChange = existing ? acctChange(m, a.id, cycleFrom, asOfDayEnd(now)) : 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SheetHead(existing ? a.name : 'New account'),
       if (existing) ...[
@@ -978,7 +981,7 @@ class _TxnListPageState extends State<TxnListPage> {
   final _q = TextEditingController();
 
   /// `month:MS` | `30` | `90` | `year` | `all`
-  late String _period = widget.month != null ? 'month:${widget.month}' : (widget.review || widget.acct != null || widget.plan != null ? 'all' : 'month:${monthStart(nowMs())}');
+  late String _period = widget.month != null ? 'month:${widget.month}' : (widget.review || widget.acct != null || widget.plan != null ? 'all' : 'month:${cycleMonth(nowMs(), startDay: context.read<AppState>().budgetStartDay)}');
   String _type = 'all';
   late String? _cat = widget.cat, _acct = widget.acct;
   String? _tag;
@@ -997,11 +1000,11 @@ class _TxnListPageState extends State<TxnListPage> {
     super.dispose();
   }
 
-  (int, int) _range() {
+  (int, int) _range(int startDay) {
     final now = nowMs();
     if (_period.startsWith('month:')) {
       final m0 = int.parse(_period.substring(6));
-      return (m0, monthEnd(m0));
+      return cycleRange(m0, startDay: startDay);
     }
     return switch (_period) {
       '30' => (addDays(sod(now), -29), addDays(sod(now), 1)),
@@ -1011,10 +1014,10 @@ class _TxnListPageState extends State<TxnListPage> {
     };
   }
 
-  String _periodLabel() {
+  String _periodLabel(int startDay) {
     if (_period.startsWith('month:')) {
       final m0 = int.parse(_period.substring(6));
-      return '${monthLong(m0)} ${DateTime.fromMillisecondsSinceEpoch(m0).year}';
+      return startDay > 1 ? cycleLabel(m0, startDay: startDay) : '${monthLong(m0)} ${DateTime.fromMillisecondsSinceEpoch(m0).year}';
     }
     return const {'30': 'Last 30 days', '90': 'Last 90 days', 'year': 'This year', 'all': 'All time'}[_period]!;
   }
@@ -1024,8 +1027,9 @@ class _TxnListPageState extends State<TxnListPage> {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
+    final startDay = app.budgetStartDay;
     final pad = MediaQuery.paddingOf(context);
-    final (from, to) = _range();
+    final (from, to) = _range(startDay);
     final q = _q.text.trim().toLowerCase();
     final plan = m.planOf(_plan ?? '');
     final base = plan != null ? planTxns(m, plan, nowMs()) : m.txns;
@@ -1120,11 +1124,12 @@ class _TxnListPageState extends State<TxnListPage> {
                 height: 40,
                 child: ListView(scrollDirection: Axis.horizontal, children: [
                   if (plan == null)
-                    filter(_periodLabel().toUpperCase(), true, () async {
-                      final cur = monthStart(nowMs());
+                    filter(_periodLabel(startDay).toUpperCase(), true, () async {
+                      final cur = cycleMonth(nowMs(), startDay: startDay);
+                      final prev = addMonths(cur, -1);
                       final x = await pickOption<String>(context, 'Period', [
-                        ('month:$cur', 'This month'),
-                        ('month:${addMonths(cur, -1)}', 'Last month'),
+                        ('month:$cur', startDay > 1 ? 'This cycle (${cycleLabel(cur, startDay: startDay)})' : 'This month'),
+                        ('month:$prev', startDay > 1 ? 'Last cycle (${cycleLabel(prev, startDay: startDay)})' : 'Last month'),
                         ('30', 'Last 30 days'),
                         ('90', 'Last 90 days'),
                         ('year', 'This year'),

@@ -76,6 +76,8 @@ class WTxn(val id: String, val title: String, val emoji: String, val cat: String
 /** What the app last pushed: events overlapping [from, to), tasks, money, lines, theme setting. */
 class Snapshot(
     val theme: String,
+    val weekStart: Int = 1,
+    val timeFormat: String = "system",
     val from: Long,
     val to: Long,
     val lines: List<WLine>,
@@ -102,6 +104,8 @@ class Snapshot(
             YELLOW_HI = o.optString("accentHi").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFFFFDC3D.toInt()
             return Snapshot(
                 theme = o.optString("theme", "system"),
+                weekStart = o.optInt("weekStart", 1).let { if (it == 1 || it == 6 || it == 7) it else 1 },
+                timeFormat = o.optString("timeFormat", "system"),
                 from = o.getLong("from"),
                 to = o.getLong("to"),
                 lines = (0 until ls.length()).map {
@@ -252,12 +256,14 @@ fun blend(a: Int, b: Int, t: Double): Int {
 object Time {
     const val DAY = 86_400_000L
     private val hm = DateTimeFormatter.ofPattern("HH:mm")
+    private val h12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     private val md = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 
     val zone: ZoneId get() = ZoneId.systemDefault()
     fun today(): LocalDate = LocalDate.now(zone)
     fun ms(d: LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
     fun date(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+    fun weekStart(d: LocalDate, startDay: Int): LocalDate = d.minusDays(((d.dayOfWeek.value - startDay + 7) % 7).toLong())
 
     /** HH:MM, 24-hour (the board's SCHED / UNTIL numbers). */
     fun hm(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(hm)
@@ -265,6 +271,10 @@ object Time {
     /** "Oct 20" */
     fun monthDay(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(md)
 
-    /** Time of day in the phone's 12/24-hour preference, like the app's fmtT. */
-    fun clock(c: Context, ms: Long): String = android.text.format.DateFormat.getTimeFormat(c).format(Date(ms))
+    /** Time of day in the app's 12/24-hour preference (or phone default for "system"), like fmtT. */
+    fun clock(c: Context, ms: Long, timeFormat: String = "system"): String = when (timeFormat) {
+        "24h" -> Instant.ofEpochMilli(ms).atZone(zone).format(hm)
+        "12h" -> Instant.ofEpochMilli(ms).atZone(zone).format(h12)
+        else -> android.text.format.DateFormat.getTimeFormat(c).format(Date(ms))
+    }
 }

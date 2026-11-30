@@ -738,6 +738,50 @@ int daysInMonth(int ms) {
 String monthLong(int ms) => const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][DateTime.fromMillisecondsSinceEpoch(ms).month - 1];
 
 // ---------------------------------------------------------------------------
+// Budget cycles
+//
+// Budgets and saved monthly limits are stored by calendar month
+// (`monthIndex = year * 12 + month0`, keyed as `'YYYY-MM'`). When the budget
+// month starts on day `d` (1..28), each cycle maps onto the calendar month M
+// in which it ends:
+//   - d = 1:  [1st of M, 1st of M+1)
+//   - d > 1:  [d of M-1, d of M)   (e.g. d = 25 -> "Nov" cycle = 25 Oct – 24 Nov)
+
+/// Canonical `month0` (local midnight on the 1st of month M) for the budget
+/// cycle containing [ms] when each budget month starts on [startDay] (1..28).
+int cycleMonth(int ms, {int startDay = 1}) {
+  final day = startDay.clamp(1, 28);
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  if (day == 1 || d.day < day) return DateTime(d.year, d.month).millisecondsSinceEpoch;
+  return DateTime(d.year, d.month + 1).millisecondsSinceEpoch;
+}
+
+/// Exclusive `[from, to)` epoch-ms bounds for the budget cycle stored under [month0].
+(int, int) cycleRange(int month0, {int startDay = 1}) {
+  final day = startDay.clamp(1, 28);
+  final d = DateTime.fromMillisecondsSinceEpoch(month0);
+  if (day == 1) {
+    return (DateTime(d.year, d.month).millisecondsSinceEpoch, DateTime(d.year, d.month + 1).millisecondsSinceEpoch);
+  }
+  return (DateTime(d.year, d.month - 1, day).millisecondsSinceEpoch, DateTime(d.year, d.month, day).millisecondsSinceEpoch);
+}
+
+/// Number of calendar days in the budget cycle stored under [month0].
+int cycleDays(int month0, {int startDay = 1}) {
+  final (from, to) = cycleRange(month0, startDay: startDay);
+  return ((to - from) / kDay).round();
+}
+
+/// Date span label for the budget cycle stored under [month0], e.g. `"25 Oct – 24 Nov"`.
+String cycleLabel(int month0, {int startDay = 1}) {
+  final (from, to) = cycleRange(month0, startDay: startDay);
+  final a = DateTime.fromMillisecondsSinceEpoch(from);
+  final bMs = addDays(to, -1);
+  final b = DateTime.fromMillisecondsSinceEpoch(bMs);
+  return '${a.day} ${monthShort(from)} – ${b.day} ${monthShort(bMs)}';
+}
+
+// ---------------------------------------------------------------------------
 // The month
 
 /// How much a transaction adds to its category's spending (refunds take away).
@@ -822,9 +866,9 @@ Map<String, int> spendByCat(Money m, int from, int to) {
   return out;
 }
 
-/// A category's limit in [month0] plus what rolled over from earlier months
+/// A category's limit in [month0] plus what rolled over from earlier cycles
 /// (only for rollover categories; looks back at most a year).
-int limitWithRollover(Money m, MCat c, int month0, {Map<int, Map<String, int>>? cache}) {
+int limitWithRollover(Money m, MCat c, int month0, {Map<int, Map<String, int>>? cache, int startDay = 1}) {
   final base = m.limitIn(c, month0);
   if (!c.rollover) return base;
   var carry = 0;
@@ -832,15 +876,17 @@ int limitWithRollover(Money m, MCat c, int month0, {Map<int, Map<String, int>>? 
     final mm = addMonths(month0, -i);
     final lim = m.limitIn(c, mm);
     if (lim <= 0 && carry == 0) continue;
-    final byCat = cache == null ? spendByCat(m, mm, monthEnd(mm)) : (cache[mm] ??= spendByCat(m, mm, monthEnd(mm)));
+    final (from, to) = cycleRange(mm, startDay: startDay);
+    final byCat = cache == null ? spendByCat(m, from, to) : (cache[mm] ??= spendByCat(m, from, to));
     final spent = byCat[c.id] ?? 0;
     carry += lim - spent;
   }
   return math.max(0, base + carry);
 }
 
-MonthStats monthStats(Money m, List<Task> tasks, int month0, int now) {
-  final from = monthStart(month0), to = monthEnd(month0);
+MonthStats monthStats(Money m, List<Task> tasks, int month0, int now, {int startDay = 1}) {
+  final m0 = monthStart(month0);
+  final (from, to) = cycleRange(m0, startDay: startDay);
   final t0 = sod(now), t1 = addDays(t0, 1);
   var spent = 0, income = 0, today = 0, before = 0;
   final byCat = <String, int>{};
@@ -861,7 +907,7 @@ MonthStats monthStats(Money m, List<Task> tasks, int month0, int now) {
     }
   }
   final current = now >= from && now < to;
-  // Unpaid bills due from today to the end of the month (overdue ones included).
+  // Unpaid bills due from today to the end of the cycle (overdue ones included).
   var upcoming = 0;
   if (current) {
     final end = dstr(to - 1);
@@ -872,7 +918,7 @@ MonthStats monthStats(Money m, List<Task> tasks, int month0, int now) {
   final cache = <int, Map<String, int>>{};
   final limit = <String, int>{
     for (final c in m.spendCats)
-      if (!c.excluded) c.id: limitWithRollover(m, c, from, cache: cache),
+      if (!c.excluded) c.id: limitWithRollover(m, c, m0, cache: cache, startDay: startDay),
   };
   final catSum = limit.values.fold(0, (a, b) => a + b);
   final daysLeft = current ? ((to - t0) / kDay).round() : 0;
@@ -1019,11 +1065,15 @@ class TitleMemory {
     return CatGuess(income ? m.fallbackIncome : m.fallbackCat, CatWhy.fallback);
   }
 
-  /// The account to start on: the one last used for this title, then for
-  /// this category, then the default.
-  String acctFor(String title, String cat) {
+  /// The account to start on: the one last used for this title, then (unless an
+  /// explicit [fallbackAcct] is set) the one last used for this category, then
+  /// [fallbackAcct] or [Money.newAcct].
+  String acctFor(String title, String cat, {String? fallbackAcct}) {
     final e = _find(title)?.$2;
     if (e != null && e.acct.isNotEmpty) return e.acct;
+    if (fallbackAcct != null && fallbackAcct.isNotEmpty && m.acctOf(fallbackAcct)?.archived == false) {
+      return fallbackAcct;
+    }
     return _acctByCat[cat] ?? m.newAcct;
   }
 

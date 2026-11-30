@@ -140,7 +140,7 @@ abstract final class WidgetBridge {
   /// ones), tasks ticked off in it, and what was spent or earned up to today.
   static String snapshot(AppData s) {
     final now = nowMs();
-    final today = sod(now), from = addDays(today, -8), to = addDays(today, 38);
+    final today = sod(now), from = addDays(today, -14), to = addDays(today, 38);
     final m = s.money;
     String cash(int minor, {bool sign = false}) => fmtMoney(minor, m.currency, sign: sign);
     final tasks = {for (final t in s.tasks) t.id: t};
@@ -181,9 +181,13 @@ abstract final class WidgetBridge {
       };
     }
 
+    final tf = timeFormatFromSettings(s.settings);
     return jsonEncode({
       'v': 2,
       'theme': s.settings.theme,
+      'weekStart': weekStartFromSettings(s.settings),
+      'timeFormat': tf,
+      if (tf != 'system') 'use24h': tf == '24h',
       'accent': accentHex(kYellow),
       'accentHi': accentHex(kYellowHi),
       'from': from,

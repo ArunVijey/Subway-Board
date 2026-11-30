@@ -1,6 +1,7 @@
 package com.arunvijey.subwayboard
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -20,7 +21,7 @@ import io.flutter.plugin.common.MethodChannel
  * Hosts the Flutter app and bridges the home-screen widget: Dart pushes a
  * snapshot of upcoming events, and widget taps come back as launch requests.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterActivity(), AppAuthHost {
     private var channel: MethodChannel? = null
 
     /** The widget tap that started the app, until Dart asks for it. */
@@ -106,8 +107,39 @@ class MainActivity : FlutterActivity() {
     }
 
     private var backupPick: MethodChannel.Result? = null
+    private var authCallback: ((Boolean) -> Unit)? = null
+
+    override fun requestDeviceAuth(title: String?, description: String?, callback: (Boolean) -> Unit) {
+        authCallback?.invoke(false)
+        authCallback = null
+        val km = getSystemService(KeyguardManager::class.java)
+        val secure = km != null && (if (Build.VERSION.SDK_INT >= 23) km.isDeviceSecure else @Suppress("DEPRECATION") km.isKeyguardSecure)
+        if (!secure) {
+            callback(false)
+            return
+        }
+        @Suppress("DEPRECATION")
+        val intent = km.createConfirmDeviceCredentialIntent(
+            title ?: "Unlock Subway Board",
+            description ?: "Confirm your screen lock to continue",
+        )
+        if (intent == null) {
+            callback(false)
+            return
+        }
+        authCallback = callback
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, CONFIRM_DEVICE_CREDENTIAL)
+        } catch (_: Exception) {
+            authCallback = null
+            callback(false)
+        }
+    }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        authCallback?.invoke(false)
+        authCallback = null
         if (WidgetActions.main === channel) WidgetActions.main = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -116,6 +148,12 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CONFIRM_DEVICE_CREDENTIAL) {
+            val cb = authCallback
+            authCallback = null
+            cb?.invoke(resultCode == Activity.RESULT_OK)
+            return
+        }
         if (requestCode != PICK_BACKUP) return
         val r = backupPick
         backupPick = null
@@ -138,6 +176,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val PICK_BACKUP = 4711
+        private const val CONFIRM_DEVICE_CREDENTIAL = 4712
     }
 
     /**

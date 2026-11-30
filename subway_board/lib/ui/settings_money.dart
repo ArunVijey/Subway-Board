@@ -12,6 +12,8 @@ import '../core/tasks.dart';
 import '../core/util.dart';
 import 'money.dart';
 import 'money_pages.dart';
+import 'settings_lock_extra.dart';
+import 'settings_money_extra.dart';
 import 'settings_rows.dart';
 import 'widgets.dart';
 
@@ -134,6 +136,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
             ),
           ],
         ),
+        const MoneyExtraSettings(),
         SettingsGroup(
           title: 'Alerts',
           children: [
@@ -198,6 +201,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
             ),
           ],
         ),
+        const SettingsLockGroup(),
       ],
     );
   }

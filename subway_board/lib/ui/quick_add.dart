@@ -164,12 +164,12 @@ class _QuickSheetState extends State<_QuickSheet> {
   // ---------- resolved values ----------
   String? _dueOf(Quick q) => _due ?? q.due;
   int? _timeOf(Quick q) => _time ?? q.time;
-  String _lineOf(Quick q) => _line ?? q.line ?? app.activeCat ?? app.s.lines.first.id;
+  String _lineOf(Quick q) => _line ?? (mode == QMode.event ? quickEventLine(q, app.s, activeCat: app.activeCat) : (q.line ?? app.activeCat ?? app.s.lines.first.id));
   bool _starOf(Quick q) => _star ?? q.star;
   int _prioOf(Quick q) => _prio ?? q.prio;
   String _repOf(Quick q) => mode == QMode.event ? _evRepOf(q) : (_rep?.repeat ?? q.repeat ?? '');
   String _evRepOf(Quick q) => _evRep ?? (q.repeat != null && kRepeat.containsKey(q.repeat) ? q.repeat! : '');
-  int _durOf(Quick q) => _dur ?? q.dur ?? 30;
+  int _durOf(Quick q) => _dur ?? quickEventDur(q, app.s);
 
   /// A transfer needs two accounts to move between.
   bool get _canMove => app.s.money.liveAccounts.length >= 2;
@@ -279,7 +279,8 @@ class _QuickSheetState extends State<_QuickSheet> {
     // An account named in the text ("Lunch 180 cash") beats history.
     final said = _saidAccounts();
     if (said.isNotEmpty) return said.first.$1;
-    return _mem(_incomeOf(q)).acctFor(q.title, _mcatOf(q));
+    final inc = _incomeOf(q);
+    return _mem(inc).acctFor(q.title, _mcatOf(q), fallbackAcct: inc ? null : app.defaultSpendAcct);
   }
 
   // ---------- "also" ----------
@@ -360,7 +361,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (due.isEmpty && time != null) due = sod(now) + time * kMin > now ? dstr(now) : dstr(addDays(sod(now), 1));
     if (due.isEmpty && (repeat.isNotEmpty || _remind != null)) due = dstr(now);
     final spend = _spendOn(q);
-    return Task(
+    final task = Task(
       id: uid(),
       title: title,
       notes: clip(_note.text.trim(), 2000),
@@ -379,6 +380,8 @@ class _QuickSheetState extends State<_QuickSheet> {
       acct: spend ? _acctOf(q) : '',
       subs: _subs(),
     );
+    app.applyDefaultTaskReminder(task);
+    return task;
   }
 
   /// How many spends this sheet has logged with "add another".
@@ -663,7 +666,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         _AlsoChip(
           key: const ValueKey('also-cal'),
           on: cal,
-          label: cal && time != null ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != 30 ? ' · ${_durText(len)}' : ''}' : 'Calendar',
+          label: cal && time != null ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.defaultEventLength ? ' · ${_durText(len)}' : ''}' : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),
         ),
@@ -922,7 +925,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             label(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
             AcctChips(
               m: m,
-              selected: ghost ? m.newAcct : acct,
+              selected: ghost ? app.effectiveSpendAcct : acct,
               onPick: (id) {
                 if (!ghost) setState(() => _acct = id);
               },
@@ -970,13 +973,21 @@ class _QuickSheetState extends State<_QuickSheet> {
         if (mode == QMode.task) ...[
           tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q),
               on: time != null, onClear: () => _drop(QKind.time)),
-          tool(
-            _remind == null ? 'Remind' : (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}'),
-            Icon(_remind?.isNotEmpty == true ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(_remind?.isNotEmpty == true)),
-            () => _pickRemind(q),
-            on: _remind?.isNotEmpty == true,
-            onClear: () => setState(() => _remind = null),
-          ),
+          Builder(builder: (_) {
+            final defRt = app.taskRemindTime;
+            final defActive = _remind == null && due != null && time == null && defRt != null;
+            final remindOn = defActive || (_remind?.isNotEmpty == true);
+            final remindText = _remind != null
+                ? (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}')
+                : (defActive ? minLabel(defRt, use24h: app.use24h) : 'Remind');
+            return tool(
+              remindText,
+              Icon(remindOn ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(remindOn)),
+              () => _pickRemind(q),
+              on: remindOn,
+              onClear: () => setState(() => _remind = (due != null && time == null && defRt != null) ? const [] : null),
+            );
+          }),
           tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
         ] else ...[
           tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null, onClear: () => _drop(QKind.dur)),

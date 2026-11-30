@@ -54,11 +54,14 @@ class SettingsScaffold extends StatelessWidget {
       ),
     );
     return Scaffold(
-      backgroundColor: heroId == null ? pal.bg : Colors.transparent,
+      backgroundColor: heroId == null || reduce ? pal.bg : Colors.transparent,
       body: heroId == null
           ? body
           : Stack(
               children: [
+                Positioned.fill(
+                  child: DecoratedBox(decoration: BoxDecoration(color: pal.bg)),
+                ),
                 Positioned.fill(
                   child: HeroMode(
                     enabled: !reduce,
@@ -69,16 +72,20 @@ class SettingsScaffold extends StatelessWidget {
                         animation: anim,
                         builder: (_, _) {
                           final t = Curves.easeOutCubic.transform(anim.value);
-                          return DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Color.lerp(pal.panel, pal.bg, t),
-                              borderRadius: BorderRadius.circular(16 * (1 - t)),
-                              border: Border.all(color: pal.panelRule.withValues(alpha: 1 - t)),
+                          final shuttleOpacity = 1.0 - const Interval(0.35, 0.75, curve: Curves.easeOut).transform(anim.value);
+                          return Opacity(
+                            opacity: shuttleOpacity,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color.lerp(pal.panel, pal.bg, t),
+                                borderRadius: BorderRadius.circular(16 * (1 - t)),
+                                border: Border.all(color: pal.panelRule.withValues(alpha: pal.panelRule.a * (1 - t))),
+                              ),
                             ),
                           );
                         },
                       ),
-                      child: DecoratedBox(decoration: BoxDecoration(color: pal.bg)),
+                      child: const SizedBox.expand(),
                     ),
                   ),
                 ),
@@ -97,7 +104,6 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
   final hasOuterPal = Navigator.of(context).context.dependOnInheritedWidgetOfExactType<PalScope>() != null;
   final reduce = MediaQuery.disableAnimationsOf(context);
   return PageRouteBuilder<T>(
-    opaque: heroId == null,
     transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
     reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 340),
     pageBuilder: (ctx, _, _) {
@@ -111,7 +117,11 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
         return FadeTransition(opacity: anim, child: child);
       }
       if (heroId != null) {
-        final fade = CurvedAnimation(parent: anim, curve: const Interval(0.15, 0.85, curve: Curves.easeOut), reverseCurve: const Interval(0.0, 0.65, curve: Curves.easeIn));
+        final fade = CurvedAnimation(
+          parent: anim,
+          curve: const Interval(0.25, 0.75, curve: Curves.easeOut),
+          reverseCurve: const Interval(0.25, 0.75, curve: Curves.easeIn),
+        );
         return FadeTransition(opacity: fade, child: child);
       }
       return SlideTransition(
@@ -285,7 +295,16 @@ class SettingsValueRow extends StatelessWidget {
                         if (subtitle != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(subtitle!, style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder)),
+                            child: AnimatedSwitcher(
+                              duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
+                              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                              child: Text(
+                                subtitle!,
+                                key: ValueKey(subtitle),
+                                style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder),
+                              ),
+                            ),
                           ),
                       ],
                     ),

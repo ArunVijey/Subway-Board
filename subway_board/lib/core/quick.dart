@@ -298,3 +298,9 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
 }
 
 String? _orNull(String s) => s.isEmpty ? null : s;
+
+/// Resolved event duration in minutes: parsed duration or the user's default.
+int quickEventDur(Quick q, AppData s) => q.dur ?? defaultEventLengthFromSettings(s.settings);
+
+/// Resolved event line id: parsed #line/keyword, [activeCat], or the user's default.
+String quickEventLine(Quick q, AppData s, {String? activeCat}) => q.line ?? activeCat ?? defaultEventLineFromData(s);

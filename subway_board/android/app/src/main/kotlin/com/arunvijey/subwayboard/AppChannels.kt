@@ -1,13 +1,21 @@
 package com.arunvijey.subwayboard
 
+import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
+import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+
+/** Implemented by an Activity capable of launching the system credential lock screen. */
+interface AppAuthHost {
+    fun requestDeviceAuth(title: String?, description: String?, callback: (Boolean) -> Unit)
+}
 
 /**
  * Small platform calls every engine needs (the app, the widget's quick add
@@ -26,9 +34,33 @@ object AppChannels {
                     Chime.play(app, call.arguments == true)
                     result.success(null)
                 }
+                "canLock" -> result.success(isDeviceSecure(app))
+                "setSecure" -> {
+                    val secure = call.arguments == true
+                    (c as? Activity)?.window?.let { w ->
+                        if (secure) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(null)
+                }
+                "authenticate" -> {
+                    val host = c as? AppAuthHost
+                    if (host == null) {
+                        result.success(false)
+                    } else {
+                        host.requestDeviceAuth(call.argument<String>("title"), call.argument<String>("reason")) { ok ->
+                            result.success(ok)
+                        }
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun isDeviceSecure(c: Context): Boolean {
+        val km = c.getSystemService(KeyguardManager::class.java) ?: return false
+        return if (Build.VERSION.SDK_INT >= 23) km.isDeviceSecure else @Suppress("DEPRECATION") km.isKeyguardSecure
     }
 }
 

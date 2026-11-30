@@ -82,6 +82,57 @@ String rangeLabel(int from, int to) {
   return '${monthDay(from)} – ${monthDay(to)}';
 }
 
+/// Normalizes a stored week-start preference to ISO weekday (1 = Monday,
+/// 6 = Saturday, 7 = Sunday). Defaults to Monday.
+int normalizeWeekStart(Object? raw) {
+  if (raw is int) {
+    if (raw == DateTime.sunday || raw == DateTime.saturday || raw == DateTime.monday) return raw;
+  } else if (raw is num) {
+    final n = raw.round();
+    if (n == DateTime.sunday || n == DateTime.saturday || n == DateTime.monday) return n;
+  } else if (raw is String) {
+    switch (raw.trim().toLowerCase()) {
+      case 'sun':
+      case 'sunday':
+      case '7':
+      case '0':
+        return DateTime.sunday;
+      case 'sat':
+      case 'saturday':
+      case '6':
+        return DateTime.saturday;
+      case 'mon':
+      case 'monday':
+      case '1':
+        return DateTime.monday;
+    }
+  }
+  return DateTime.monday;
+}
+
+/// Local midnight of the first day of the week containing [ms] when weeks start
+/// on ISO weekday [startDay] (1 = Monday, 6 = Saturday, 7 = Sunday).
+int weekStartOf(int ms, [int startDay = DateTime.monday]) {
+  final s = normalizeWeekStart(startDay);
+  final d = _local(ms);
+  final diff = (d.weekday - s + 7) % 7;
+  return DateTime(d.year, d.month, d.day - diff).millisecondsSinceEpoch;
+}
+
+/// The 7 ISO weekdays (1..7) starting on [startDay].
+List<int> weekOrder([int startDay = DateTime.monday]) {
+  final s = normalizeWeekStart(startDay);
+  return [for (var i = 0; i < 7; i++) ((s - 1 + i) % 7) + 1];
+}
+
+/// Single-letter weekday headers starting on [startDay].
+List<String> weekdayInitials([int startDay = DateTime.monday]) => [
+      for (final w in weekOrder(startDay)) _wd[w - 1][0],
+    ];
+
+/// Full English name for an ISO weekday (1 = Monday .. 7 = Sunday).
+String weekdayName(int isoWeekday) => _wd[(isoWeekday - 1).clamp(0, 6)];
+
 /// Time of day in the phone's preferred format.
 String fmtT(int ms, {bool use24h = false}) {
   final d = _local(ms);

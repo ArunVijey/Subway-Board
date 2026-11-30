@@ -120,18 +120,21 @@ class _Customise extends StatelessWidget {
 PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required int month, required bool current, required MoneyCtx c}) {
   final pal = Pal.of(context);
   final year = DateTime.fromMillisecondsSinceEpoch(month).year;
+  final startDay = app.budgetStartDay;
   final over = c.st.budget > 0 && c.st.left < 0;
   return PageHeadConfig(
     title: monthLong(month),
     titleMuted: '$year',
-    titleKey: ValueKey(month),
+    sub: startDay > 1 ? cycleLabel(month, startDay: startDay).toUpperCase() : null,
+    titleKey: ValueKey('$month-$startDay'),
     titleLabel: 'Pick a month',
     onTitleTap: () async {
+      final cur = cycleMonth(nowMs(), startDay: startDay);
       final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
-      final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);
-      final opts = [for (var i = -back; i <= 1; i++) addMonths(monthStart(nowMs()), i)].reversed.toList();
+      final back = ((cur - cycleMonth(first, startDay: startDay)) / (30.44 * kDay)).round().clamp(12, 120);
+      final opts = [for (var i = -back; i <= 1; i++) addMonths(cur, i)].reversed.toList();
       final x = await pickOption<int>(context, 'Month', [
-        for (final o in opts) (o, monthYearLabel(o)),
+        for (final o in opts) (o, startDay > 1 ? '${monthYearLabel(o)} · ${cycleLabel(o, startDay: startDay)}' : monthYearLabel(o)),
       ], month);
       if (x != null) app.setMoneyMonth(x);
     },
@@ -187,6 +190,8 @@ class MoneyHero extends StatelessWidget {
     final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
     final num = const [FontFeature.tabularFigures()];
 
+    final maskToday = today && app.todayAmountsHidden;
+
     // No accounts yet: spending is the headline, with a way to add one.
     if (m.accounts.isEmpty) {
       return Padding(
@@ -195,23 +200,37 @@ class MoneyHero extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('SPENT', style: small),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: RollingText(
-                      app.cash(st.spent),
-                      style: cond(54, FontWeight.w800, ls: -.01, height: .95, color: pal.text).copyWith(fontFeatures: num),
-                      animate: !reduce,
+              child: Pressable(
+                scale: .99,
+                onTap: maskToday
+                    ? () {
+                        tick();
+                        app.revealTodayAmounts();
+                      }
+                    : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SPENT', style: small),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: RollingText(
+                        maskToday ? app.maskedCash : app.cash(st.spent),
+                        style: cond(54, FontWeight.w800, ls: -.01, height: .95, color: pal.text).copyWith(fontFeatures: num),
+                        animate: !reduce,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 9),
-                  Text(st.income > 0 ? 'IN ${app.cash(st.income)}' : 'ADD AN ACCOUNT TO SEE NET WORTH', style: small),
-                ],
+                    const SizedBox(height: 9),
+                    Text(
+                      maskToday
+                          ? 'TAP TO REVEAL'
+                          : (st.income > 0 ? 'IN ${app.cash(st.income)}' : 'ADD AN ACCOUNT TO SEE NET WORTH'),
+                      style: small,
+                    ),
+                  ],
+                ),
               ),
             ),
             Pressable(
@@ -237,7 +256,7 @@ class MoneyHero extends StatelessWidget {
     final debts = nw.debts;
     final hasBudget = st.budget > 0;
     final over = hasBudget && st.left < 0;
-    final hidden = !today && app.s.settings.hideNet;
+    final hidden = today ? app.todayAmountsHidden : app.s.settings.hideNet;
 
     // Today tab, folded: one slim line, the arrow to open it and the month's spending.
     if (today && app.s.settings.foldTodayNet) {
@@ -247,7 +266,20 @@ class MoneyHero extends StatelessWidget {
           const TodayNetFold(),
           const Spacer(),
           ExcludeSemantics(child: Text('SPENT ', style: small)),
-          RollingText(app.cash(st.spent ~/ 100 * 100), style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk).copyWith(fontFeatures: num), animate: !reduce),
+          Pressable(
+            scale: .95,
+            onTap: maskToday
+                ? () {
+                    tick();
+                    app.revealTodayAmounts();
+                  }
+                : null,
+            child: RollingText(
+              maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
+              style: cond(15, FontWeight.w800, ls: .06, color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).copyWith(fontFeatures: num),
+              animate: !reduce,
+            ),
+          ),
         ]),
       );
     }
@@ -255,12 +287,17 @@ class MoneyHero extends StatelessWidget {
     return Semantics(
       button: true,
       label: hidden
-          ? 'Net worth hidden. Spent ${app.cash(st.spent)}.'
+          ? (maskToday ? 'Amounts hidden. Tap to reveal.' : 'Net worth hidden. Spent ${app.cash(st.spent)}.')
           : 'Net worth ${app.cash(net)}, ${app.cash(change, sign: true)} this month. Spent ${app.cash(st.spent)}.',
       // Its texts are summed up in the label; only the eye inside stays a button of its own.
       child: Pressable(
         scale: .99,
-        onTap: () => openAccountsList(context),
+        onTap: maskToday
+            ? () {
+                tick();
+                app.revealTodayAmounts();
+              }
+            : () => openAccountsList(context),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Column(
@@ -286,7 +323,11 @@ class MoneyHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (today) const TodayNetFold(compact: true) else NetEye(hidden: hidden),
+                            if (today) ...[
+                              if (maskToday) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub)),
+                              const TodayNetFold(compact: true),
+                            ] else
+                              NetEye(hidden: hidden),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -295,7 +336,7 @@ class MoneyHero extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: RollingText(
-                              hidden ? app.netCash(net) : app.cash(net),
+                              hidden ? app.maskedCash : app.cash(net),
                               style: cond(
                                 54,
                                 FontWeight.w800,
@@ -318,8 +359,8 @@ class MoneyHero extends StatelessWidget {
                         Text('SPENT', style: small),
                         const SizedBox(height: 4),
                         RollingText(
-                          app.cash(st.spent ~/ 100 * 100),
-                          style: cond(30, FontWeight.w800, color: over ? pal.red : pal.accentInk).copyWith(fontFeatures: num),
+                          maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
+                          style: cond(30, FontWeight.w800, color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).copyWith(fontFeatures: num),
                           animate: !reduce,
                         ),
                       ],
@@ -358,10 +399,12 @@ class MoneyHero extends StatelessWidget {
                       ),
                       if (hasBudget || st.income > 0)
                         Text(
-                          hasBudget
-                              ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
-                              : 'IN ${app.cash(st.income, compact: true)}',
-                          style: small.copyWith(color: over ? pal.red : pal.sub),
+                          maskToday
+                              ? '••••'
+                              : (hasBudget
+                                  ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
+                                  : 'IN ${app.cash(st.income, compact: true)}'),
+                          style: small.copyWith(color: !maskToday && over ? pal.red : pal.sub),
                         ),
                     ],
                   ),
@@ -609,6 +652,7 @@ void openTxnSheet(
   final app = context.read<AppState>();
   final m = app.s.money;
   final ty = type ?? (income ? 'income' : 'spend');
+  final initAcct = (ty == 'spend' || ty == 'refund') ? app.effectiveSpendAcct : m.newAcct;
   final t =
       txn?.copy() ??
       Txn(
@@ -618,7 +662,7 @@ void openTxnSheet(
         at: at ?? nowMs(),
         amount: amount ?? 0,
         type: ty,
-        acct: acct ?? m.newAcct,
+        acct: acct ?? initAcct,
         to: to ?? '',
         plan: plan ?? '',
         note: note,
@@ -627,7 +671,7 @@ void openTxnSheet(
     context,
     (_) => ChangeNotifierProvider.value(
       value: app,
-      child: _TxnSheet(t, isNew: txn == null),
+      child: _TxnSheet(t, isNew: txn == null, acctPreset: acct != null),
     ),
   );
 }
@@ -635,7 +679,8 @@ void openTxnSheet(
 class _TxnSheet extends StatefulWidget {
   final Txn t;
   final bool isNew;
-  const _TxnSheet(this.t, {required this.isNew});
+  final bool acctPreset;
+  const _TxnSheet(this.t, {required this.isNew, this.acctPreset = false});
   @override
   State<_TxnSheet> createState() => _TxnSheetState();
 }
@@ -664,12 +709,14 @@ class _TxnSheetState extends State<_TxnSheet> {
   void initState() {
     super.initState();
     _catTouched = !isNew;
-    _acctTouched = !isNew || widget.t.acct != app.s.money.newAcct;
+    _acctTouched = !isNew || widget.acctPreset;
     _title.addListener(() {
       if (!(t.isSpend || t.income)) return;
       final g = _mem.guess(_title.text);
       final c = _catTouched || g.why == CatWhy.fallback ? null : g.cat;
-      final a = _acctTouched || _title.text.trim().isEmpty ? null : _mem.acctFor(_title.text, c ?? t.cat);
+      final a = _acctTouched || _title.text.trim().isEmpty
+          ? null
+          : _mem.acctFor(_title.text, c ?? t.cat, fallbackAcct: t.isSpend ? app.defaultSpendAcct : null);
       if ((c != null && c != t.cat) || (a != null && a != t.acct)) {
         setState(() {
           if (c != null) t.cat = c;
@@ -694,6 +741,10 @@ class _TxnSheetState extends State<_TxnSheet> {
       t.type = ty;
       if (ty == 'income' && !m.catOf(t.cat).income) t.cat = matchMCat(m, _title.text, income: true) ?? m.fallbackIncome;
       if ((ty == 'spend' || ty == 'refund') && m.catOf(t.cat).income) t.cat = matchMCat(m, _title.text) ?? m.fallbackCat;
+      if (!_acctTouched && _title.text.trim().isEmpty) {
+        if (ty == 'spend' || ty == 'refund') t.acct = app.effectiveSpendAcct;
+        if (ty == 'income') t.acct = m.newAcct;
+      }
       if (ty == 'transfer') {
         final live = m.liveAccounts.toList();
         if (t.acct.isEmpty && live.isNotEmpty) t.acct = live.first.id;
@@ -1031,7 +1082,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final m = app.s.money;
-    final st = app.stats(monthStart(nowMs()));
+    final st = app.stats(cycleMonth(nowMs(), startDay: app.budgetStartDay));
     final catSum = st.limit.values.fold(0, (a, b) => a + b);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1097,7 +1148,7 @@ class _CatList extends StatelessWidget {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
-    final month = monthStart(nowMs());
+    final month = cycleMonth(nowMs(), startDay: app.budgetStartDay);
     Widget row(MCat c) {
       final lim = m.limitIn(c, month);
       final flags = [if (c.rollover) '↻', if (c.excluded) 'not in budget', if (c.archived) 'hidden'].join(' · ');
@@ -1205,7 +1256,7 @@ class _CatSheetState extends State<_CatSheet> {
       );
   late final _name = TextEditingController(text: c.name);
   late final _emoji = TextEditingController(text: c.emoji);
-  late final int _lim = widget.cat == null ? 0 : app.s.money.limitIn(widget.cat!, monthStart(nowMs()));
+  late final int _lim = widget.cat == null ? 0 : app.s.money.limitIn(widget.cat!, cycleMonth(nowMs(), startDay: app.budgetStartDay));
   late final _limit = TextEditingController(text: _lim > 0 ? plainAmount(_lim) : '');
   late final _kw = TextEditingController(text: c.kw);
 

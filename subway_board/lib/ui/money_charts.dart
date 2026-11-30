@@ -39,10 +39,12 @@ class PaceChart extends StatelessWidget {
   final List<int> cum, lastCum;
   final int budget;
 
-  /// Index of today (0-based day of month), or -1 for a past month (draws all days).
+  /// Index of today (0-based day of cycle), or -1 for a past cycle (draws all days).
   final int today;
+  final int? fromMs;
+  final int startDay;
   final String Function(int) money;
-  const PaceChart({super.key, required this.cum, required this.lastCum, required this.budget, required this.today, required this.money});
+  const PaceChart({super.key, required this.cum, required this.lastCum, required this.budget, required this.today, required this.money, this.fromMs, this.startDay = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,7 @@ class PaceChart extends StatelessWidget {
     return SizedBox(
       height: 168,
       child: DrawIn(
-        token: '${cum.length}-$budget-${cum.lastOrNull}',
+        token: '${cum.length}-$budget-${cum.lastOrNull}-$fromMs-$startDay',
         builder: (t) => CustomPaint(painter: _PacePainter(this, pal, t), size: Size.infinite),
       ),
     );
@@ -152,7 +154,8 @@ class _PacePainter extends CustomPainter {
 
     // Day labels along the bottom.
     for (final i in [0, (n - 1) ~/ 2, n - 1]) {
-      final lab = _label('${i + 1}', small);
+      final text = c.startDay > 1 && c.fromMs != null ? monthDay(addDays(c.fromMs!, i)) : '${i + 1}';
+      final lab = _label(text, small);
       final lx = (x(i) - lab.width / 2).clamp(0.0, w - lab.width);
       lab.paint(canvas, Offset(lx, size.height - lab.height));
     }
@@ -274,22 +277,25 @@ class ShareBar extends StatelessWidget {
 class MoonGrid extends StatelessWidget {
   final List<int> daily;
   final int month0;
+  final int? startMs;
+  final int startDay;
 
-  /// Index of today, or -1 when the whole month is in the past (or [future] = true for all).
+  /// Index of today, or -1 when the whole cycle is in the past (or [future] = true for all).
   final int today;
   final void Function(int day)? onTap;
-  const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap});
+  const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap, this.startMs, this.startDay = 1});
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final peak = daily.fold(0, math.max);
-    final lead = DateTime.fromMillisecondsSinceEpoch(month0).weekday - 1; // Monday first
+    final origin = startMs ?? month0;
+    final lead = DateTime.fromMillisecondsSinceEpoch(origin).weekday - 1; // Monday first
     final cells = lead + daily.length;
     final rows = (cells / 7).ceil();
     final head = cond(11, FontWeight.w800, ls: .1, color: pal.sub);
     return DrawIn(
-      token: '$month0-$peak',
+      token: '$origin-$peak-$startDay',
       builder: (t) => Column(children: [
         Row(children: [for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S']) Expanded(child: Center(child: Text(d, style: head)))]),
         const SizedBox(height: 6),
@@ -298,21 +304,23 @@ class MoonGrid extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 4),
             child: Row(children: [
               for (var c = 0; c < 7; c++)
-                Expanded(child: _moonCell(context, pal, r * 7 + c - lead, peak, t)),
+                Expanded(child: _moonCell(context, pal, r * 7 + c - lead, peak, t, origin)),
             ]),
           ),
       ]),
     );
   }
 
-  Widget _moonCell(BuildContext context, Pal pal, int i, int peak, double t) {
+  Widget _moonCell(BuildContext context, Pal pal, int i, int peak, double t, int origin) {
     if (i < 0 || i >= daily.length) return const SizedBox(height: 46);
     final future = today >= 0 && i > today;
     final f = future || peak <= 0 ? 0.0 : daily[i] / peak;
     final isToday = i == today;
+    final dayMs = addDays(origin, i);
+    final dayNum = startDay > 1 ? DateTime.fromMillisecondsSinceEpoch(dayMs).day : i + 1;
     return Semantics(
       button: onTap != null && !future,
-      label: 'Day ${i + 1}',
+      label: startDay > 1 ? monthDay(dayMs) : 'Day ${i + 1}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap == null || future ? null : () => onTap!(i),
@@ -325,7 +333,7 @@ class MoonGrid extends StatelessWidget {
               child: CustomPaint(painter: _MoonPainter(f * t, pal, future: future, today: isToday)),
             ),
             const SizedBox(height: 2),
-            Text('${i + 1}', style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub))),
+            Text('$dayNum', style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub))),
           ]),
         ),
       ),

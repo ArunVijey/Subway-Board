@@ -24,6 +24,7 @@ mixin _StoreTasks on _AppStateBase {
 
   void addTask(Task t) {
     final sn = snap();
+    applyDefaultTaskReminder(t);
     s.tasks.add(t);
     commit(sn, t.due.isEmpty ? 'Task added' : 'Task added · ${dueLabel(t.due, nowMs())}');
   }
@@ -34,6 +35,13 @@ mixin _StoreTasks on _AppStateBase {
     final sn = snap();
     final i = s.tasks.indexWhere((x) => x.id == t.id);
     final before = i < 0 ? null : s.tasks[i];
+    if (t.due.isEmpty) {
+      t
+        ..remind = null
+        ..remindTime = null;
+    } else if (before == null || before.due.isEmpty) {
+      applyDefaultTaskReminder(t);
+    }
     if (i < 0) {
       s.tasks.add(t);
     } else {
@@ -110,7 +118,8 @@ mixin _StoreTasks on _AppStateBase {
 
   /// A new event in the task's slot: its day and time (all day without a
   /// time), [dur] minutes long, repeating the same way when the board can.
-  Event eventFromTask(Task t, {int dur = 30}) {
+  Event eventFromTask(Task t, {int? dur}) {
+    final len = dur ?? defaultEventLengthFromSettings(s.settings);
     final d = DateTime.fromMillisecondsSinceEpoch(dms(t.due));
     final allDay = t.time == null;
     final start = allDay ? d.millisecondsSinceEpoch : DateTime(d.year, d.month, d.day, t.time! ~/ 60, t.time! % 60).millisecondsSinceEpoch;
@@ -120,7 +129,7 @@ mixin _StoreTasks on _AppStateBase {
       cat: t.cat,
       catManual: true,
       start: start,
-      end: allDay ? addDays(start, 1) : start + dur * kMin,
+      end: allDay ? addDays(start, 1) : start + len * kMin,
       allDay: allDay,
       repeat: kRepeat.containsKey(t.repeat) ? Repeat(t.repeat) : null,
       task: t.id,
@@ -130,6 +139,7 @@ mixin _StoreTasks on _AppStateBase {
   /// Quick add with "Also": a task and/or an event, linked when both.
   void addLinked({Task? task, Event? event}) {
     if (task == null && event == null) return;
+    if (task != null) applyDefaultTaskReminder(task);
     if (relay != null) {
       if (task != null && event != null) event.task = task.id;
       relayed = relay!({'type': 'add', if (task != null) 'task': task.toJson(), if (event != null) 'event': event.toJson()});
@@ -204,7 +214,7 @@ mixin _StoreTasks on _AppStateBase {
         ..start = base.millisecondsSinceEpoch
         ..end = addDays(base.millisecondsSinceEpoch, days);
     } else {
-      final len = ev.allDay ? 30 * kMin : ev.end - ev.start;
+      final len = ev.allDay ? defaultEventLengthFromSettings(s.settings) * kMin : ev.end - ev.start;
       ev
         ..allDay = false
         ..start = DateTime(base.year, base.month, base.day, t.time! ~/ 60, t.time! % 60).millisecondsSinceEpoch
@@ -256,7 +266,7 @@ mixin _StoreTasks on _AppStateBase {
         final m = s.money;
         var cat = t.mcat.isNotEmpty ? t.mcat : (matchMCat(m, t.title) ?? 'bills');
         if (!m.cats.any((c) => c.id == cat && !c.income)) cat = m.fallbackCat;
-        final acct = m.acctOf(t.acct) != null ? t.acct : m.newAcct;
+        final acct = m.acctOf(t.acct) != null ? t.acct : effectiveSpendAcct;
         final x = Txn(id: uid(), title: t.title, cat: cat, at: now, amount: t.amount, task: t.id, acct: acct);
         s.money.txns.add(x);
         txnId = x.id;

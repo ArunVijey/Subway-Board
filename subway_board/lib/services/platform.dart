@@ -43,4 +43,39 @@ abstract final class AppPlatform {
       debugPrint('chime failed: $e');
     }
   }
+
+  /// Returns whether the device has a secure screen lock, or null when no
+  /// platform channel handler is attached (e.g. unmocked unit tests).
+  static Future<bool?> checkCanLock() async {
+    try {
+      return await _ch.invokeMethod<bool>('canLock') ?? false;
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> canLock() async => await checkCanLock() ?? false;
+
+  static Future<bool> authenticate({
+    String title = 'Unlock Subway Board',
+    String reason = 'Confirm your screen lock to continue',
+  }) async {
+    try {
+      return await _ch.invokeMethod<bool>('authenticate', {'title': title, 'reason': reason}) ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setSecure(bool secure) async {
+    try {
+      await _ch.invokeMethod('setSecure', secure);
+    } on MissingPluginException {
+      // Unmocked tests and non-Android hosts have no Android window flag.
+    } catch (_) {}
+  }
 }

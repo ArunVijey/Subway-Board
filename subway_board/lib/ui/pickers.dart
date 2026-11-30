@@ -434,22 +434,31 @@ class DatePresets extends StatelessWidget {
   final bool oneLine;
   const DatePresets({super.key, required this.value, required this.onPick, required this.onMore, this.oneLine = false});
 
-  static List<(String, String)> presets(int now) {
+  static List<(String, String)> presets(int now, {int weekStart = DateTime.monday}) {
     final t0 = DateTime.fromMillisecondsSinceEpoch(sod(now));
     String d(int add) => dstr(DateTime(t0.year, t0.month, t0.day + add).millisecondsSinceEpoch);
     final toSat = (6 - t0.weekday) % 7;
-    final toMon = (8 - t0.weekday) % 7 == 0 ? 7 : (8 - t0.weekday) % 7;
+    final nextWk = (normalizeWeekStart(weekStart) - t0.weekday + 7) % 7;
+    final toNext = nextWk == 0 ? 7 : nextWk;
     final out = <(String, String)>[('Today', d(0)), ('Tomorrow', d(1))];
-    if (toSat > 1) out.add(('Sat', d(toSat)));
-    if (toMon > 1) out.add(('Next week', d(toMon)));
+    if (toSat > 1 && toSat != toNext) out.add(('Sat', d(toSat)));
+    if (toNext > 1) out.add(('Next week', d(toNext)));
     return out;
+  }
+
+  static int _weekStartOf(BuildContext context) {
+    try {
+      return context.watch<AppState>().weekStart;
+    } catch (_) {
+      return DateTime.monday;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final now = nowMs();
-    final list = presets(now);
+    final list = presets(now, weekStart: _weekStartOf(context));
     final custom = value != null && value!.isNotEmpty && !list.any((p) => p.$2 == value);
     Widget chip(String label, bool on, VoidCallback tap, {Widget? lead}) => Pressable(
           scale: .92,
@@ -659,12 +668,12 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             if (unit == 'w') ...[
               head('ON (OPTIONAL)'),
               Row(children: [
-                for (var d = 1; d <= 7; d++)
+                for (final d in weekOrder(DatePresets._weekStartOf(context)))
                   Expanded(
                     child: Semantics(
                       button: true,
                       selected: days.contains(d),
-                      label: const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1],
+                      label: weekdayName(d),
                       excludeSemantics: true,
                       child: Pressable(
                         scale: .88,

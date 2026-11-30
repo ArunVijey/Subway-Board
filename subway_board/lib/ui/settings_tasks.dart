@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import 'settings_rows.dart';
+import 'settings_tasks_extra.dart';
 import 'widgets.dart';
 
 void openTasksSettings(BuildContext context) {
@@ -63,6 +64,7 @@ class _TasksSettingsPageState extends State<TasksSettingsPage> {
               ),
           ],
         ),
+        const TasksExtraSettings(),
         SettingsGroup(
           title: 'Alerts',
           children: [

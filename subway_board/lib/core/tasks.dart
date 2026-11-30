@@ -44,6 +44,9 @@ class Task {
   /// due time when there is one.
   List<int>? remind;
 
+  /// Minutes after midnight for reminders on an untimed task (null = 9:00).
+  int? remindTime;
+
   /// Bill amount in minor units (paise/cents); 0 = not a bill.
   int amount;
 
@@ -74,6 +77,7 @@ class Task {
     this.repLeft,
     this.prio = 0,
     this.remind,
+    this.remindTime,
     this.amount = 0,
     this.mcat = '',
     this.acct = '',
@@ -85,7 +89,7 @@ class Task {
   Task copy() => Task(
         id: id, title: title, notes: notes, cat: cat, due: due, time: time, star: star, done: done,
         doneAt: doneAt, created: created, repeat: repeat, repFromDone: repFromDone, repUntil: repUntil, repLeft: repLeft,
-        prio: prio, remind: remind == null ? null : List.of(remind!), amount: amount, mcat: mcat, acct: acct,
+        prio: prio, remind: remind == null ? null : List.of(remind!), remindTime: remindTime, amount: amount, mcat: mcat, acct: acct,
         subs: subs.map((s) => s.copy()).toList(), txn: txn,
       );
 
@@ -97,7 +101,7 @@ class Task {
   /// Moment a reminder [before] minutes ahead fires, or null without a date.
   int? remindAt(int before) {
     if (due.isEmpty) return null;
-    final base = time == null ? dms(due) + kTaskDayBase * kMin : dueMs!;
+    final base = time == null ? dms(due) + (remindTime ?? kTaskDayBase) * kMin : dueMs!;
     return base - before * kMin;
   }
 
@@ -131,6 +135,7 @@ class Task {
         'repLeft': ?repLeft,
         if (prio > 0) 'prio': prio,
         'remind': ?remind,
+        'remindTime': ?remindTime,
         if (amount > 0) 'amount': amount,
         if (mcat.isNotEmpty) 'mcat': mcat,
         if (acct.isNotEmpty) 'acct': acct,
@@ -239,6 +244,7 @@ Task? taskFromJson(dynamic raw, Set<String> lineIds, String fallbackCat) {
   final title = raw['title'];
   if (title is! String) return null;
   final t = _n(raw['time'])?.round();
+  final rt = _n(raw['remindTime'])?.round();
   return Task(
     id: raw['id']?.toString() ?? uid(),
     title: title,
@@ -256,6 +262,7 @@ Task? taskFromJson(dynamic raw, Set<String> lineIds, String fallbackCat) {
     repLeft: _n(raw['repLeft'])?.round().clamp(0, 9999),
     prio: (_n(raw['prio'])?.round() ?? 0).clamp(0, 3),
     remind: raw['remind'] is List ? [for (final r in raw['remind']) if (r is num && r >= 0 && r <= 60 * 1440) r.round()] : null,
+    remindTime: rt != null && rt >= 0 && rt < 1440 ? rt : null,
     amount: (_n(raw['amount'])?.round() ?? 0).clamp(0, 1 << 50),
     mcat: raw['mcat'] is String ? raw['mcat'] : '',
     acct: raw['acct'] is String ? raw['acct'] : '',

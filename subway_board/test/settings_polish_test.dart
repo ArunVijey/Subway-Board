@@ -1,7 +1,10 @@
 // Settings hub + sub-pages tests & copy polish tests:
 // - Settings hub: Calendar, Tasks, Money area cards with live summaries, General group, About
 // - Calendar, Tasks, Money, Backup sub-pages: all settings moved, NotificationsOffBanner, sticky sync bar
+// - Settings motion: Hero container-transform, summary & row crossfades, sticky sync bar slide/spinner/✓, reduce-motion
 // - Copy polish: HRS, THIS MONTH, MARK ALL REVIEWED
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -101,17 +104,26 @@ void main() {
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(find.byType(CalendarSettingsPage), findsNothing);
 
-    // Hub summary updates cleanly when tasks sort changes.
+    // Hub summary updates cleanly when tasks sort or money budget changes.
     app.taskSort = 'prio';
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     expect(find.textContaining('Sorted by priority'), findsOneWidget);
     await tester.pumpAndSettle();
 
+    app.s.money.budget = 250000;
+    app.notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.textContaining('budget ₹2,500'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no budget'), findsNothing);
+
     // With disableAnimations: plain short fade without Hero flight.
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: app,
       child: MaterialApp(
+        key: const ValueKey('reduce'),
         builder: (context, w) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: PalScope(pal: Pal.dark, child: w!),
@@ -121,12 +133,181 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tasks'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 160));
     expect(find.byType(TasksSettingsPage), findsOneWidget);
+    expect(find.byType(SettingsPage), findsNothing);
 
     app.dispose();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('Sticky sync bar slides up when dirty, slides down when clean, shows spinner -> checkmark, and fades under reduce motion', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final app = _FakeSyncApp();
+    Widget wrap(Widget child, {bool reduce = false}) => ChangeNotifierProvider<AppState>.value(
+          value: app,
+          child: MaterialApp(
+            builder: (context, w) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+              child: PalScope(pal: Pal.dark, child: w!),
+            ),
+            home: child,
+          ),
+        );
+
+    await tester.pumpWidget(wrap(const CalendarSettingsPage()));
+    await tester.pumpAndSettle();
+
+    // Clean 'none' mode: sticky sync bar is absent.
+    expect(find.text('APPLY SYNC SETTINGS'), findsNothing);
+    expect(find.text('SYNC NOW'), findsNothing);
+
+    // Dirty -> bar slides up.
+    await tester.tap(find.text('Method'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('iCal links (read-only)').last);
+    await tester.pumpAndSettle();
+    expect(find.text('APPLY & SYNC NOW'), findsOneWidget);
+
+    // Revert back to 'This device only' -> bar slides down and settles out of tree.
+    await tester.tap(find.text('Method'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This device only').last);
+    await tester.pumpAndSettle();
+    expect(find.text('APPLY SYNC SETTINGS'), findsNothing);
+    expect(find.text('SYNC NOW'), findsNothing);
+
+    // Switch to iCal, enter a feed URL, tap APPLY & SYNC NOW -> spinner -> checkmark -> settles.
+    await tester.tap(find.text('Method'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('iCal links (read-only)').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'https://example.com/cal.ics');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('APPLY & SYNC NOW'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('SYNCING…'), findsOneWidget);
+
+    app.completeSync();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('SYNCED'), findsOneWidget);
+
+    // After 950ms settle timer, checkmark settles back to SYNC NOW.
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pumpAndSettle();
+    expect(find.text('SYNC NOW'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
+
+    // Reduce-motion path: switching back to clean 'none' fades out cleanly in ~140ms.
+    await tester.pumpWidget(wrap(const CalendarSettingsPage(), reduce: true));
+    await tester.pumpAndSettle();
+    expect(find.text('SYNC NOW'), findsOneWidget);
+    await tester.tap(find.text('Method'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This device only').last);
+    await tester.pumpAndSettle();
+    expect(find.text('APPLY SYNC SETTINGS'), findsOneWidget);
+    await tester.tap(find.text('APPLY SYNC SETTINGS'));
+    await tester.pump();
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('SAVED'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 140));
+    await tester.pumpAndSettle();
+    expect(find.text('SYNC NOW'), findsNothing);
+    expect(find.text('SAVED'), findsNothing);
+
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('SettingsValueRow and SettingsSwitchRow crossfade on value/subtitle change', (tester) async {
+    var val = 'Due date';
+    var on = true;
+    late StateSetter setStateFn;
+
+    await tester.pumpWidget(MaterialApp(
+      home: PalScope(
+        pal: Pal.dark,
+        child: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setStateFn = setState;
+              return SettingsGroup(
+                children: [
+                  SettingsValueRow(label: 'Default sort', value: val, onTap: () {}),
+                  SettingsSwitchRow(
+                    label: 'Notifications',
+                    subtitle: on ? 'All alerts active' : 'All alerts paused',
+                    value: on,
+                    onChanged: (v) => setState(() => on = v),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ));
+
+    expect(find.text('Due date'), findsOneWidget);
+    expect(find.text('All alerts active'), findsOneWidget);
+
+    setStateFn(() {
+      val = 'Priority';
+      on = false;
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.text('Priority'), findsOneWidget);
+    expect(find.text('All alerts paused'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Reduce-motion crossfade finishes within 120ms.
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, w) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: PalScope(pal: Pal.dark, child: w!),
+      ),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) {
+            setStateFn = setState;
+            return SettingsGroup(
+              children: [
+                SettingsValueRow(label: 'Default sort', value: val, onTap: () {}),
+                SettingsSwitchRow(
+                  label: 'Notifications',
+                  subtitle: on ? 'All alerts active' : 'All alerts paused',
+                  value: on,
+                  onChanged: (v) => setState(() => on = v),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ));
+    setStateFn(() {
+      val = 'Due date';
+      on = true;
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(find.text('Due date'), findsOneWidget);
+    expect(find.text('Priority'), findsNothing);
+    expect(find.text('All alerts active'), findsOneWidget);
+    expect(find.text('All alerts paused'), findsNothing);
   });
 
   testWidgets('Calendar, Tasks, Money and Backup sub-pages show moved settings, banner, and sticky sync bar', (tester) async {
@@ -207,60 +388,6 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   });
 
-  testWidgets('Settings hub card transitions to sub-page, reverses, and respects disableAnimations', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(412, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final app = AppState(Alerts(), GoogleAuth());
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
-      ),
-    ));
-    await tester.pumpAndSettle();
-
-    // Tap Calendar hub card -> opens CalendarSettingsPage via container-transform Hero route.
-    await tester.tap(find.text('Calendar'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-    expect(find.byType(CalendarSettingsPage), findsOneWidget);
-
-    // Pop back -> reverses cleanly to SettingsPage.
-    await tester.tap(find.bySemanticsLabel('Close'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsPage), findsOneWidget);
-    expect(find.byType(CalendarSettingsPage), findsNothing);
-
-    // Hub summary updates cleanly when tasks sort changes.
-    app.taskSort = 'prio';
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    expect(find.textContaining('Sorted by priority'), findsOneWidget);
-    await tester.pumpAndSettle();
-
-    // With disableAnimations: plain short fade without Hero flight.
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        builder: (context, w) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: PalScope(pal: Pal.dark, child: w!),
-        ),
-        home: const SettingsPage(),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tasks'));
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(find.byType(TasksSettingsPage), findsOneWidget);
-
-    app.dispose();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 1));
-  });
-
   testWidgets('Copy polish: BoardRow uses HRS and Money shows THIS MONTH and MARK ALL REVIEWED', (tester) async {
     await tester.binding.setSurfaceSize(const Size(380, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -299,58 +426,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });
+}
 
-  testWidgets('Settings hub card transitions to sub-page, reverses, and respects disableAnimations', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(412, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+class _FakeSyncApp extends AppState {
+  _FakeSyncApp() : super(Alerts(), GoogleAuth());
+  Completer<void>? _pending;
 
-    final app = AppState(Alerts(), GoogleAuth());
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
-      ),
-    ));
-    await tester.pumpAndSettle();
+  @override
+  Future<void> runSync({bool manual = false}) async {
+    syncing = true;
+    notifyListeners();
+    _pending = Completer<void>();
+    await _pending!.future;
+    s.settings
+      ..lastSync = nowMs()
+      ..lastSyncMsg = '0 new, 0 updated, 0 removed'
+      ..lastSyncError = '';
+    syncing = false;
+    notifyListeners();
+  }
 
-    // Tap Calendar hub card -> opens CalendarSettingsPage via container-transform Hero route.
-    await tester.tap(find.text('Calendar'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-    expect(find.byType(CalendarSettingsPage), findsOneWidget);
-
-    // Pop back -> reverses cleanly to SettingsPage.
-    await tester.tap(find.bySemanticsLabel('Close'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsPage), findsOneWidget);
-    expect(find.byType(CalendarSettingsPage), findsNothing);
-
-    // Hub summary updates cleanly when tasks sort changes.
-    app.taskSort = 'prio';
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    expect(find.textContaining('Sorted by priority'), findsOneWidget);
-    await tester.pumpAndSettle();
-
-    // With disableAnimations: plain short fade without Hero flight.
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: app,
-      child: MaterialApp(
-        builder: (context, w) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: PalScope(pal: Pal.dark, child: w!),
-        ),
-        home: const SettingsPage(),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tasks'));
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(find.byType(TasksSettingsPage), findsOneWidget);
-
-    app.dispose();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 1));
-  });
+  void completeSync() {
+    _pending?.complete();
+    _pending = null;
+  }
 }

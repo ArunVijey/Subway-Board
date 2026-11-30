@@ -66,8 +66,12 @@ int netWorth(Money m, Map<String, int> bal, {int? until}) {
 int asOfDayEnd(int now) => addDays(sod(now), 1);
 
 /// Exclusive upper bound for [month0] relative to [now]:
-/// end of today for the current (or future) month, else end of [month0].
-int monthAsOf(int month0, int now) => month0 >= monthStart(now) ? asOfDayEnd(now) : monthEnd(month0);
+/// end of today for the current (or future) cycle, else end of [month0]'s cycle.
+int monthAsOf(int month0, int now, {int startDay = 1}) {
+  final cur = cycleMonth(now, startDay: startDay);
+  final (_, to) = cycleRange(month0, startDay: startDay);
+  return monthStart(month0) >= cur ? asOfDayEnd(now) : to;
+}
 
 /// Canonical snapshot of net worth and month-over-month change, used across
 /// MoneyHero, Today, Account Cards, and Accounts sheet so every screen agrees.
@@ -86,14 +90,15 @@ class NetWorthSummary {
   });
 }
 
-/// Computes net worth, assets, debts, and change since [month0] using one
-/// canonical [monthAsOf] boundary.
-NetWorthSummary netWorthSummary(Money m, {required int month0, required int now}) {
-  final until = monthAsOf(month0, now);
+/// Computes net worth, assets, debts, and change since the start of [month0]'s
+/// budget cycle using one canonical [monthAsOf] boundary.
+NetWorthSummary netWorthSummary(Money m, {required int month0, required int now, int startDay = 1}) {
+  final (from, _) = cycleRange(month0, startDay: startDay);
+  final until = monthAsOf(month0, now, startDay: startDay);
   final bal = balances(m, until: until);
   final net = netWorth(m, bal, until: until);
-  final start = balances(m, until: month0);
-  final startNet = netWorth(m, start, until: month0);
+  final start = balances(m, until: from);
+  final startNet = netWorth(m, start, until: from);
   final live = m.liveAccounts;
   // Everything net worth counts, split so that assets + debts == net:
   // account balances, money lent / borrowed, and money set aside in goals.
@@ -120,14 +125,15 @@ NetWorthSummary netWorthSummary(Money m, {required int month0, required int now}
   );
 }
 
-/// Net worth at the end of each of the last [months] months (oldest first).
-/// The current month's point uses [asOfDayEnd].
-List<(int, int)> netWorthSeries(Money m, int months, int now) {
+/// Net worth at the end of each of the last [months] cycles (oldest first).
+/// The current cycle's point uses [asOfDayEnd].
+List<(int, int)> netWorthSeries(Money m, int months, int now, {int startDay = 1}) {
   final out = <(int, int)>[];
-  final cur = monthStart(now);
+  final cur = cycleMonth(now, startDay: startDay);
   for (var i = months - 1; i >= 0; i--) {
     final m0 = addMonths(cur, -i);
-    final until = i == 0 ? asOfDayEnd(now) : monthEnd(m0);
+    final (_, to) = cycleRange(m0, startDay: startDay);
+    final until = i == 0 ? asOfDayEnd(now) : to;
     out.add((m0, netWorth(m, balances(m, until: until), until: until)));
   }
   return out;
@@ -312,12 +318,14 @@ class FlowMonth {
   int get net => income - spent;
 }
 
-/// Income and spending for the last [months] months ending with [lastMonth0], oldest first.
-List<FlowMonth> cashflow(Money m, int lastMonth0, int months) {
-  final first = addMonths(lastMonth0, -(months - 1));
+/// Income and spending for the last [months] cycles ending with [lastMonth0], oldest first.
+List<FlowMonth> cashflow(Money m, int lastMonth0, int months, {int startDay = 1}) {
+  final last = monthStart(lastMonth0);
+  final monthList = [for (var i = 0; i < months; i++) addMonths(last, i - (months - 1))];
+  final starts = [for (final m0 in monthList) cycleRange(m0, startDay: startDay).$1];
+  final first = starts.first;
+  final (_, end) = cycleRange(last, startDay: startDay);
   final inc = List.filled(months, 0), out = List.filled(months, 0);
-  final end = monthEnd(lastMonth0);
-  final starts = [for (var i = 0; i < months; i++) addMonths(first, i)];
   for (final t in m.txns) {
     if (t.at < first || t.at >= end) continue;
     var i = months - 1;
@@ -330,18 +338,19 @@ List<FlowMonth> cashflow(Money m, int lastMonth0, int months) {
       out[i] += spendOf(t, m);
     }
   }
-  return [for (var i = 0; i < months; i++) FlowMonth(starts[i], inc[i], math.max(0, out[i]))];
+  return [for (var i = 0; i < months; i++) FlowMonth(monthList[i], inc[i], math.max(0, out[i]))];
 }
 
-/// Spending on each day of the month (index 0 = the 1st).
-List<int> dailySpend(Money m, int month0) {
-  final from = monthStart(month0), to = monthEnd(month0);
-  final days = List.filled(daysInMonth(month0), 0);
+/// Spending on each day of the budget cycle for [month0] (index 0 = first day of cycle).
+List<int> dailySpend(Money m, int month0, {int startDay = 1}) {
+  final (from, to) = cycleRange(month0, startDay: startDay);
+  final n = ((to - from) / kDay).round();
+  final days = List.filled(n, 0);
   for (final t in m.txns) {
     if (t.at < from || t.at >= to) continue;
     final v = spendOf(t, m);
     if (v == 0) continue;
-    final d = DateTime.fromMillisecondsSinceEpoch(t.at).day - 1;
+    final d = ((sod(t.at) - from) / kDay).round().clamp(0, n - 1);
     days[d] += v;
   }
   return days;

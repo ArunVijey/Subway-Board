@@ -30,8 +30,12 @@ import 'demo.dart';
 
 part 'store_events.dart';
 part 'store_money.dart';
+part 'store_prefs_calendar.dart';
+part 'store_prefs_money.dart';
 part 'store_sync.dart';
 part 'store_tasks.dart';
+part 'store_prefs_tasks.dart';
+part 'store_prefs_lock.dart';
 part 'store_widget.dart';
 
 class ToastAction {
@@ -108,7 +112,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   void _syncMoneyCache(int now) {
     final day = dstr(now);
     final m = s.money;
-    final sig = Object.hash(_moneyRev, m.txns.length, m.accounts.length, m.cats.length, m.budget, m.currency, s.tasks.length);
+    final sig = Object.hash(_moneyRev, m.txns.length, m.accounts.length, m.cats.length, m.budget, m.currency, s.tasks.length, budgetStartDay);
     if (day != _cacheDay || sig != _cacheSig) {
       _cacheDay = day;
       _cacheSig = sig;
@@ -140,7 +144,15 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// Bumped each time the form is opened, so it reloads its fields.
   int formSeq = 0;
   bool syncing = false;
-  bool use24h = false;
+  bool _systemUse24h = false;
+
+  /// Whether times are formatted in 24-hour clock (honours the Calendar setting override).
+  bool get use24h => switch (timeFormatFromSettings(s.settings)) {
+        '24h' => true,
+        '12h' => false,
+        _ => _systemUse24h,
+      };
+  set use24h(bool v) => _systemUse24h = v;
 
   /// True for the frame a widget tap lands on: the screen appears without the
   /// tab cross-fade, since the system is already zooming out of the widget.
@@ -183,7 +195,11 @@ abstract class _AppStateBase extends ChangeNotifier {
         await _file!.copy('${_file!.path}.corrupt-${nowMs()}');
       } catch (_) {}
     }
+    applyMoneyLaunchPrefs();
+    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     if (this.headless) return;
+    (this as AppState)._onLockLoad();
+    autoClearCompleted();
     // Saves the repaired/migrated data shortly, off the launch path.
     _scheduleWrite();
     _tz = FlutterTimezone.getLocalTimezone().then((t) => localTz = t.identifier, onError: (_) => localTz).then((_) {});
@@ -231,6 +247,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   void paused() {
     if (!_foreground) return;
     _foreground = false;
+    (this as AppState)._onLockPaused();
     _tick?.cancel();
     _syncTimer?.cancel();
     unawaited(flush());
@@ -447,13 +464,17 @@ abstract class _AppStateBase extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _notify() => notifyListeners();
+
   /// Called when the app comes back to the foreground.
   void resumed() {
     _foreground = true;
+    (this as AppState)._onLockResumed();
     _startClock();
     _onTick();
     unawaited(refreshNotify());
     _scheduleAlerts();
+    autoClearCompleted();
     _maybeAutoBackup();
     WidgetBridge.push(() => s);
     if (nowMs() - s.settings.lastSync > 120000) runSync();
@@ -488,9 +509,14 @@ abstract class _AppStateBase extends ChangeNotifier {
   Map<String, int> balancesNow();
   NetWorthSummary netWorthSummaryFor([int? month]);
   void saveTxn(Txn t);
+  void applyDefaultTaskReminder(Task t);
+  int autoClearCompleted();
+  int get budgetStartDay;
+  String get effectiveSpendAcct;
+  void applyMoneyLaunchPrefs();
 }
 
 /// Application state composed of cohesive domain mixins.
-class AppState extends _AppStateBase with _StoreWidget, _StoreSync, _StoreEvents, _StoreTasks, _StoreMoney {
+class AppState extends _AppStateBase with _StoreWidget, _StoreSync, _StoreEvents, _StoreTasks, _StorePrefsCalendar, _StorePrefsTasks, _StoreMoney, _StorePrefsMoney {
   AppState(super.alerts, super.google);
 }

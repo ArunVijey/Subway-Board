@@ -14,6 +14,7 @@ import '../services/google_auth.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'motion.dart';
+import 'settings_calendar_extra.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -253,6 +254,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
               ),
           ],
         ),
+        const CalendarExtraSettings(),
         SettingsGroup(
           title: 'Alerts',
           children: [
@@ -402,7 +404,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
   }
 }
 
-class _StickySyncBar extends StatelessWidget {
+class _StickySyncBar extends StatefulWidget {
   final bool visible, enabled, syncing, done, reduce;
   final String label;
   final double padBottom;
@@ -419,47 +421,82 @@ class _StickySyncBar extends StatelessWidget {
   });
 
   @override
+  State<_StickySyncBar> createState() => _StickySyncBarState();
+}
+
+class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    value: widget.visible ? 1 : 0,
+    duration: _forwardDur,
+    reverseDuration: _reverseDur,
+  );
+
+  Duration get _forwardDur => widget.reduce ? const Duration(milliseconds: 140) : Motion.snappyDur;
+  Duration get _reverseDur => widget.reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 260);
+
+  @override
+  void didUpdateWidget(_StickySyncBar old) {
+    super.didUpdateWidget(old);
+    _c.duration = _forwardDur;
+    _c.reverseDuration = _reverseDur;
+    if (widget.visible != old.visible) {
+      if (widget.visible) {
+        _c.forward();
+      } else {
+        _c.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final activeBg = done ? pal.green : ((enabled || syncing) ? kYellow : pal.field);
-    final activeFg = done ? onColor(pal.green) : ((enabled || syncing) ? pal.onAccent : pal.sub);
+    final activeBg = widget.done ? pal.green : ((widget.enabled || widget.syncing) ? kYellow : pal.field);
+    final activeFg = widget.done ? onColor(pal.green) : ((widget.enabled || widget.syncing) ? pal.onAccent : pal.sub);
     final content = Container(
-      padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + padBottom),
+      padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + widget.padBottom),
       decoration: BoxDecoration(
         color: pal.bg,
         border: Border(top: BorderSide(color: pal.panelRule)),
       ),
       child: Opacity(
-        opacity: (enabled || syncing || done) ? 1 : .45,
+        opacity: (widget.enabled || widget.syncing || widget.done) ? 1 : .45,
         child: Material(
           color: activeBg,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
-            onTap: enabled ? tapped(onTap) : null,
+            onTap: widget.enabled ? tapped(widget.onTap) : null,
             child: Container(
               constraints: const BoxConstraints(minHeight: 50),
               padding: const EdgeInsets.all(14),
               alignment: Alignment.center,
               child: AnimatedSwitcher(
-                duration: Duration(milliseconds: reduce ? 120 : 220),
+                duration: Duration(milliseconds: widget.reduce ? 120 : 220),
                 transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                 child: Row(
-                  key: ValueKey('$syncing-$done-$label'),
+                  key: ValueKey('${widget.syncing}-${widget.done}-${widget.label}'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (syncing) ...[
+                    if (widget.syncing) ...[
                       SizedBox(
                         width: 17,
                         height: 17,
                         child: CircularProgressIndicator(strokeWidth: 2.2, color: activeFg),
                       ),
                       const SizedBox(width: 10),
-                    ] else if (done) ...[
+                    ] else if (widget.done) ...[
                       Icon(Icons.check_rounded, size: 20, color: activeFg),
                       const SizedBox(width: 8),
                     ],
-                    Text(label, style: cond(15, FontWeight.w800, ls: .06, color: activeFg)),
+                    Text(widget.label, style: cond(15, FontWeight.w800, ls: .06, color: activeFg)),
                   ],
                 ),
               ),
@@ -469,37 +506,40 @@ class _StickySyncBar extends StatelessWidget {
       ),
     );
 
-    if (reduce) {
-      return IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 140),
-          opacity: visible ? 1 : 0,
-          child: visible ? content : const SizedBox.shrink(),
-        ),
-      );
-    }
-
-    return IgnorePointer(
-      ignoring: !visible,
-      child: ClipRect(
-        child: AnimatedAlign(
-          alignment: Alignment.topCenter,
-          heightFactor: visible ? 1 : 0,
-          duration: Motion.snappyDur,
-          curve: Motion.snappy,
-          child: AnimatedSlide(
-            offset: visible ? Offset.zero : const Offset(0, 1),
-            duration: Motion.snappyDur,
-            curve: Motion.snappy,
-            child: AnimatedOpacity(
-              opacity: visible ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: content,
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) {
+        if (_c.isDismissed && !widget.visible) return const SizedBox.shrink();
+        if (widget.reduce) {
+          return IgnorePointer(
+            ignoring: !widget.visible,
+            child: ExcludeSemantics(
+              excluding: !widget.visible,
+              child: Opacity(opacity: _c.value.clamp(0.0, 1.0), child: content),
+            ),
+          );
+        }
+        final slideT = (_c.status == AnimationStatus.reverse ? Curves.easeInCubic : Motion.snappy)
+            .transform(_c.value)
+            .clamp(0.0, 1.0);
+        final fadeT = Curves.easeOut.transform(_c.value).clamp(0.0, 1.0);
+        return IgnorePointer(
+          ignoring: !widget.visible,
+          child: ExcludeSemantics(
+            excluding: !widget.visible,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: slideT,
+                child: FractionalTranslation(
+                  translation: Offset(0, 1 - slideT),
+                  child: Opacity(opacity: fadeT, child: content),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

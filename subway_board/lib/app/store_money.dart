@@ -7,7 +7,7 @@ mixin _StoreMoney on _AppStateBase {
   void shiftMonth(int n) => setMoneyMonth(addMonths(moneyMonth, n));
 
   void setMoneyMonth(int ms) {
-    final m = monthStart(ms);
+    final m = cycleMonth(ms, startDay: budgetStartDay);
     if (m == moneyMonth) return;
     moneyMonth = m;
     boardEpoch++;
@@ -22,7 +22,7 @@ mixin _StoreMoney on _AppStateBase {
     final now = nowMs();
     _syncMoneyCache(now);
     final m = month ?? moneyMonth;
-    return _statsCache.putIfAbsent(m, () => monthStats(s.money, s.tasks, m, now));
+    return _statsCache.putIfAbsent(m, () => monthStats(s.money, s.tasks, m, now, startDay: budgetStartDay));
   }
 
   @override
@@ -32,7 +32,7 @@ mixin _StoreMoney on _AppStateBase {
     final m = month ?? moneyMonth;
     final cur = _nwCache;
     if (cur != null && cur.$1 == m) return cur.$2;
-    final res = netWorthSummary(s.money, month0: m, now: now);
+    final res = netWorthSummary(s.money, month0: m, now: now, startDay: budgetStartDay);
     _nwCache = (m, res);
     return res;
   }
@@ -59,7 +59,7 @@ mixin _StoreMoney on _AppStateBase {
     }
     final sn = snap();
     final i = s.money.txns.indexWhere((x) => x.id == t.id);
-    final before = t.isSpend && !t.excluded ? stats(monthStart(t.at)) : null;
+    final before = t.isSpend && !t.excluded ? stats(cycleMonth(t.at, startDay: budgetStartDay)) : null;
     if (i < 0) {
       s.money.txns.add(t);
     } else {
@@ -71,7 +71,7 @@ mixin _StoreMoney on _AppStateBase {
 
   /// A heads-up when a spend takes a category (or the month) past 80% or 100%.
   void _budgetAlert(Txn t, MonthStats before) {
-    final after = stats(monthStart(t.at));
+    final after = stats(cycleMonth(t.at, startDay: budgetStartDay));
     String? msg;
     final lim = after.limit[t.cat] ?? 0;
     if (lim > 0) {
@@ -138,7 +138,7 @@ mixin _StoreMoney on _AppStateBase {
       m.cats[i] = c;
     }
     // With saved monthly limits (from an import), the new limit applies from this month on.
-    if (m.limits.isNotEmpty && !c.income) (m.limits[monthKey(nowMs())] ??= {})[c.id] = c.budget;
+    if (m.limits.isNotEmpty && !c.income) (m.limits[monthKey(cycleMonth(nowMs(), startDay: budgetStartDay))] ??= {})[c.id] = c.budget;
     commit(sn, i < 0 ? 'Category added' : 'Category saved');
   }
 
@@ -415,12 +415,13 @@ mixin _StoreMoney on _AppStateBase {
       m.defaultAcct = top?.key ?? m.liveAccounts.firstOrNull?.id ?? '';
     }
     tab = 'money';
-    moneyMonth = monthStart(nowMs());
+    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     commit(sn, replaced > 0 ? 'Refreshed · ${r.txns.length} transactions' : 'Imported ${r.txns.length} transactions');
   }
-  /// Bills not yet paid: overdue, or due by the end of the viewed month.
+  /// Bills not yet paid: overdue, or due by the end of the viewed cycle.
   List<Task> unpaidBills([int? month]) {
-    final end = dstr(monthEnd(month ?? moneyMonth) - 1);
+    final (_, to) = cycleRange(month ?? moneyMonth, startDay: budgetStartDay);
+    final end = dstr(to - 1);
     return s.tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()..sort(compareTasks);
   }
 

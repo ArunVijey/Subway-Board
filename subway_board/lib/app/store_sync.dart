@@ -313,7 +313,13 @@ mixin _StoreSync on _AppStateBase {
   }
 
   void restoreBackup(Map<String, dynamic> st) {
+    final prevLock = s.settings.extra['appLock'] == true;
     s = normalize(st['lines'] is List ? st : fromV2(st));
+    if (prevLock) {
+      s.settings.extra['appLock'] = true;
+    } else {
+      s.settings.extra.remove('appLock');
+    }
     // The preview build never writes the real app's backup file.
     if (kDemo) {
       s.settings
@@ -322,6 +328,8 @@ mixin _StoreSync on _AppStateBase {
         ..backupName = '';
     }
     setAccent(accentFromHex(s.settings.extra['accent']));
+    applyMoneyLaunchPrefs();
+    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     rebuildAll();
     _alerted.clear();
     activeCat = null;

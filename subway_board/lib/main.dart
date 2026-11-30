@@ -7,6 +7,7 @@ import 'core/quick.dart';
 import 'services/alerts.dart';
 import 'services/google_auth.dart';
 import 'services/widget_bridge.dart';
+import 'ui/lock_screen.dart';
 import 'ui/quick_add.dart';
 import 'ui/theme.dart';
 import 'ui/welcome.dart';
@@ -148,7 +149,7 @@ class SubwayApp extends StatelessWidget {
       theme: appTheme(pal),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyleFor(pal),
-        child: PalScope(pal: pal, child: child!),
+        child: PalScope(pal: pal, child: LockGate(child: child!)),
       ),
       home: const AppRoot(),
     );

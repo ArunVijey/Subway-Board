@@ -73,7 +73,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
     fun build(sel: LocalDate, week: Boolean): List<Item> {
         val s = snap ?: return listOf(Item.Msg("OPEN SUBWAY BOARD ONCE TO LOAD YOUR DAY"))
         val today = Time.today()
-        return if (week) week(s, sel, today) else day(s, sel, today)
+        return if (week) week(s, Time.weekStart(sel, s.weekStart), today) else day(s, sel, today)
     }
 
     // Same rules as the board: today hides what has ended; yellow = first live, highlighted = next.
@@ -280,7 +280,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
         val whenText = when {
             ev.allDay -> "All day"
             ev.start < d0 -> "Since ${Time.monthDay(ev.start)}"
-            else -> Time.clock(c, ev.start)
+            else -> Time.clock(c, ev.start, s.timeFormat)
         }
         val bill = if (ev.amt != null) " · ${ev.amt}${if (ticked) " paid" else ""}" else ""
         Ink.text(rv, R.id.row_when, c, (if (ev.repeating) "↻ " else "") + whenText + bill, sWhen, sub, textMax)
@@ -355,8 +355,8 @@ class WidgetRows(private val c: Context, widthDp: Int) {
                 if (ev.loc.isNotEmpty()) "$w · ${ev.loc}" else w
             }
             else -> {
-                val w = if (ev.start < d0) "Until ${Time.clock(c, ev.end)}" else Time.clock(c, ev.start)
-                if (ev.loc.isNotEmpty()) "$w at ${ev.loc}" else if (ev.start < d0) w else "$w – ${Time.clock(c, ev.end)}"
+                val w = if (ev.start < d0) "Until ${Time.clock(c, ev.end, snap!!.timeFormat)}" else Time.clock(c, ev.start, snap!!.timeFormat)
+                if (ev.loc.isNotEmpty()) "$w at ${ev.loc}" else if (ev.start < d0) w else "$w – ${Time.clock(c, ev.end, snap!!.timeFormat)}"
             }
         } + (if (ev.amt != null) " · ${ev.amt}${if (ticked) " paid" else ""}" else "")
 
@@ -436,7 +436,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
         val whenText = when {
             done -> "Done"
             it.overdue -> overdueLabel(t)
-            t.time != null -> Time.clock(c, Time.ms(it.day) + t.time * 60_000L)
+            t.time != null -> Time.clock(c, Time.ms(it.day) + t.time * 60_000L, s.timeFormat)
             else -> ""
         }
         if (whenText.isNotEmpty()) parts += whenText
@@ -466,7 +466,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
             days < 7 -> due.format(DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH))
             else -> due.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH))
         }
-        return if (t.time != null) "$d ${Time.clock(c, Time.ms(due) + t.time * 60_000L)}" else d
+        return if (t.time != null) "$d ${Time.clock(c, Time.ms(due) + t.time * 60_000L, snap?.timeFormat ?: "system")}" else d
     }
 
     private fun txn(it: Item.Txn): RemoteViews {
@@ -479,7 +479,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
         val amtW = Ink.width(c, x.amt, sAmt) + dp(10)
         val textMax = widthPx - dp(16 + 34 + 12 + 16) - amtW
         Ink.text(rv, R.id.txn_title, c, x.title, sTaskTitle, pal.text, textMax)
-        Ink.text(rv, R.id.txn_meta, c, "${x.cat}  ·  ${Time.clock(c, x.at)}", sMeta, pal.sub, textMax)
+        Ink.text(rv, R.id.txn_meta, c, "${x.cat}  ·  ${Time.clock(c, x.at, snap?.timeFormat ?: "system")}", sMeta, pal.sub, textMax)
         Ink.text(rv, R.id.txn_amt, c, x.amt, sAmt, if (x.plus) pal.green else pal.text)
         rv.setOnClickFillInIntent(R.id.row_root, open("money", x.id, Time.date(x.at)))
         return rv

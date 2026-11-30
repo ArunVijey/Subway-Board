@@ -56,7 +56,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final pal = Pal.of(context);
     final week = app.todayView == 'week';
     final d0 = dms(app.sel);
-    final c = MoneyCtx(app, month: monthStart(nowMs()));
+    final c = MoneyCtx(app, month: cycleMonth(nowMs(), startDay: app.budgetStartDay));
 
     final items = <Widget>[];
     var k = 0;
@@ -67,26 +67,90 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       items.add(enter(w));
     }
     if (c.m.accounts.isNotEmpty) {
+      final masked = app.todayAmountsHidden;
       if (app.s.settings.foldTodayNet) {
         final over = c.st.budget > 0 && c.st.left < 0;
         items.add(enter(Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
           child: Row(children: [
             const TodayNetFold(),
-            const Spacer(),
-            Text('SPENT ${app.cash(c.st.spent ~/ 100 * 100)}', style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: masked
+                      ? Semantics(
+                          button: true,
+                          label: 'Spent hidden, tap to reveal',
+                          excludeSemantics: true,
+                          child: Pressable(
+                            scale: .95,
+                            onTap: () {
+                              tick();
+                              app.revealTodayAmounts();
+                            },
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                              const SizedBox(width: 6),
+                              Text('SPENT ${app.maskedCash}', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
+                            ]),
+                          ),
+                        )
+                      : Text('SPENT ${app.cash(c.st.spent ~/ 100 * 100)}', style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk)),
+                ),
+              ),
+            ),
           ]),
         )));
       } else {
         items.add(enter(GroupHead(
           'NET WORTH',
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (c.startDay > 1) ...[
+              Text(cycleLabel(c.month, startDay: c.startDay).toUpperCase(), style: cond(12, FontWeight.w800, ls: .08, color: pal.sub)),
+              const SizedBox(width: 6),
+            ],
             const TodayNetFold(compact: true),
             const SizedBox(width: 4),
             HeadAction('ACCOUNTS', () => openAccountsList(context)),
           ]),
         )));
-        items.add(enter(Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 6), child: NetWorthCard(m: c.m, money: c.cash))));
+        if (masked) {
+          items.add(enter(Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+            child: Semantics(
+              button: true,
+              label: 'Net worth hidden, tap to reveal',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: .98,
+                onTap: () {
+                  tick();
+                  app.revealTodayAmounts();
+                },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: pal.rule, width: 1.4)),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
+                        const SizedBox(height: 6),
+                        Text('Hidden by default · tap to reveal', style: inter(13, FontWeight.w500, color: pal.sub)),
+                      ]),
+                    ),
+                    Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
+                  ]),
+                ),
+              ),
+            ),
+          )));
+        } else {
+          items.add(enter(Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 6), child: NetWorthCard(m: c.m, money: c.cash))));
+        }
       }
     }
 
@@ -186,8 +250,11 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     // that's a departure today ticks on its row above instead.
     final open = app.tasksFor(day, filtered: false);
     final riding = {for (final e in evs) ?e.task};
-    final done = app.s.tasks.where((t) => t.done && t.doneAt > 0 && dstr(t.doneAt) == day && !riding.contains(t.id)).toList()
-      ..sort((a, b) => b.doneAt.compareTo(a.doneAt));
+    final done = [
+      if (app.showDoneOnToday)
+        ...(app.s.tasks.where((t) => t.done && t.doneAt > 0 && dstr(t.doneAt) == day && !riding.contains(t.id)).toList()
+          ..sort((a, b) => b.doneAt.compareTo(a.doneAt))),
+    ];
     out.add(GroupHead('TO DO', count: open.isEmpty ? null : open.length));
     if (open.isEmpty && done.isEmpty) out.add(const MoneyHint('Nothing due.'));
     for (final t in open) {
@@ -217,9 +284,10 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final pal = Pal.of(context);
     final m = app.s.money;
     final out = <Widget>[];
+    final w0 = weekStartOf(d0, app.weekStart);
     Widget pad(Widget w, {double bottom = 8}) => Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, bottom), child: w);
     for (var i = 0; i < 7; i++) {
-      final d = addDays(d0, i), d1 = addDays(d, 1), day = dstr(d);
+      final d = addDays(w0, i), d1 = addDays(d, 1), day = dstr(d);
       final evs = occurrences(app.s, d, d1);
       final sorted = [
         ...evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start)),
@@ -276,9 +344,11 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
   final isToday = app.sel == todayStr();
   final String main, rest;
   if (week) {
-    final end = addDays(d, 6);
-    main = isToday ? 'THIS WEEK' : 'WEEK';
-    rest = rangeLabel(d, end);
+    final w0 = weekStartOf(d, app.weekStart);
+    final end = addDays(w0, 6);
+    final thisWeek = w0 == weekStartOf(nowMs(), app.weekStart);
+    main = thisWeek ? 'THIS WEEK' : 'WEEK';
+    rest = rangeLabel(w0, end);
   } else {
     main = isToday ? 'TODAY' : weekdayShort(d);
     rest = shortDate(d);
