@@ -288,6 +288,8 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
     titleMuted: rest,
     titleKey: ValueKey('$week|${app.sel}'),
     titleLabel: 'Pick a date',
+    actionActive: !isToday,
+    actionLabel: 'TODAY',
     onTitleTap: () async {
       final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
       if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));

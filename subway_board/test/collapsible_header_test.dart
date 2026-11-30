@@ -17,6 +17,7 @@ import 'package:subwayboard/ui/money.dart';
 import 'package:subwayboard/ui/tasks.dart';
 import 'package:subwayboard/ui/theme.dart';
 import 'package:subwayboard/ui/today.dart';
+import 'package:subwayboard/ui/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -82,6 +83,8 @@ void main() {
         final scrollable = Scrollable.of(tester.element(find.byType(SliverPersistentHeader)));
         double headerH() => (tester.renderObject(find.byType(SliverPersistentHeader)) as RenderSliver).geometry!.paintExtent;
         final expandedH = headerH();
+        final pageHeadRect = tester.getRect(find.byType(PageHead));
+        expect(expandedH, closeTo(pageHeadRect.height, 2.0));
 
         scrollable.position.jumpTo(300);
         await tester.pump(const Duration(milliseconds: 50));
@@ -89,6 +92,8 @@ void main() {
         final collapsedH = headerH();
         expect(collapsedH, lessThan(expandedH));
         expect(find.byType(GearButton), findsOneWidget);
+        final gearRect = tester.getRect(find.byType(GearButton));
+        expect(gearRect.right, closeTo(360.0 - 18.0, 1.0));
 
         scrollable.position.jumpTo(0);
         await tester.pump(const Duration(milliseconds: 50));

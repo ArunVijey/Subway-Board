@@ -2,6 +2,7 @@
 // trip/event budgets and the saved layout.
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/budget_import.dart';
@@ -11,6 +12,8 @@ import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/ui/money_charts.dart';
+import 'package:subwayboard/ui/theme.dart';
 
 int epochDay(DateTime d) => (DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch / kDay).round();
 
@@ -322,5 +325,24 @@ void main() {
     expect(app.balancesNow()['bank'], 75000);
     expect(app.netWorthSummaryFor().net, 75000);
     app.dispose();
+  });
+
+  testWidgets('NetWorthCard uses condensed uppercase range labels (PAST MONTH, ALL)', (tester) async {
+    final m = Money(currency: '₹')..accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
+    m.txns.add(Txn(id: 'x1', title: 'Pay', cat: m.fallbackCat, at: now - 2 * kDay, amount: 25000, income: true, acct: 'bank'));
+    await tester.pumpWidget(MaterialApp(
+      home: PalScope(
+        pal: Pal.dark,
+        child: Scaffold(
+          body: NetWorthCard(m: m, money: (v, {bool sign = false, bool compact = false}) => '${sign && v >= 0 ? '+' : ''}₹${v ~/ 100}'),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(find.textContaining('PAST MONTH'), findsOneWidget);
+    expect(find.text('ALL'), findsOneWidget);
+    expect(find.text('All'), findsNothing);
+    expect(find.textContaining('Past Month'), findsNothing);
   });
 }

@@ -242,6 +242,8 @@ class PageHeadConfig {
   final Key? titleKey;
   final VoidCallback? onTitleTap;
   final Widget? action, compactExtra;
+  final bool actionActive;
+  final String actionLabel;
   final Widget trailing;
   const PageHeadConfig({
     required this.title,
@@ -252,9 +254,92 @@ class PageHeadConfig {
     this.titleLabel,
     this.onTitleTap,
     this.action,
+    this.actionActive = false,
+    this.actionLabel = 'TODAY',
     this.compactExtra,
     required this.trailing,
   });
+}
+
+(double, double) _measureHeadExtents(BuildContext context, PageHeadConfig head, double maxWidth) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final defStyle = DefaultTextStyle.of(context).style;
+  final heightBehavior = DefaultTextHeightBehavior.maybeOf(context);
+  final contentW = math.max(1.0, (maxWidth.isFinite ? maxWidth : 412.0) - 36.0);
+
+  double actionW = 0.0;
+  if (head.actionActive) {
+    final actionTp = TextPainter(
+      text: TextSpan(text: head.actionLabel, style: defStyle.merge(cond(15, FontWeight.w800, ls: .06))),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      textHeightBehavior: heightBehavior,
+      maxLines: 1,
+    )..layout();
+    actionW = math.max(48.0, actionTp.width + 32.0) + 10.0;
+  }
+
+  // Collapsed bar height from actual compact text metrics and 48dp controls.
+  final compactText = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
+  final compactTp = TextPainter(
+    text: TextSpan(text: compactText, style: defStyle.merge(cond(24, FontWeight.w800, ls: .01))),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    textHeightBehavior: heightBehavior,
+    maxLines: 1,
+  )..layout();
+  final compactExtraReserve = head.compactExtra != null ? 80.0 : 0.0;
+  final compactAvailW = math.max(1.0, contentW - 8.0 - 48.0 - actionW - compactExtraReserve);
+  final compactNaturalW = compactTp.width + (head.onTitleTap != null ? 20.0 : 0.0);
+  final compactH = compactNaturalW > compactAvailW ? compactTp.height * (compactAvailW / compactNaturalW) : compactTp.height;
+  final minH = math.max(62.0, math.max(48.0, compactH.ceilToDouble()) + 14.0);
+
+  // Expanded PageHead height from actual title/sub text metrics and FittedBox scaling.
+  final availW = math.max(1.0, contentW - 10.0 - 48.0 - actionW);
+  final muted = head.titleMuted;
+  final hasTap = head.onTitleTap != null;
+  final span = TextSpan(
+    style: defStyle.merge(cond(48, FontWeight.w800, ls: -.01, height: .95)),
+    children: [
+      TextSpan(text: head.title.toUpperCase()),
+      if (muted != null && head.twoLine) ...[
+        if (hasTap) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: SizedBox(width: 30, height: 22)),
+        TextSpan(text: '\n${muted.toUpperCase()}'),
+      ] else ...[
+        if (muted != null) TextSpan(text: ' ${muted.toUpperCase()}'),
+        if (hasTap) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: SizedBox(width: 30, height: 22)),
+      ],
+    ],
+  );
+  final tp = TextPainter(
+    text: span,
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    textHeightBehavior: heightBehavior,
+  );
+  if (hasTap) {
+    tp.setPlaceholderDimensions([
+      const PlaceholderDimensions(size: Size(30, 22), alignment: PlaceholderAlignment.middle),
+    ]);
+  }
+  tp.layout();
+  final fittedTitleH = tp.width > availW && tp.width > 0 ? tp.height * (availW / tp.width) : tp.height;
+  final headingH = hasTap ? math.max(48.0, fittedTitleH) : fittedTitleH;
+
+  var subH = 0.0;
+  if (head.sub != null) {
+    final subTp = TextPainter(
+      text: TextSpan(text: head.sub!, style: defStyle.merge(inter(12, FontWeight.w800, ls: .08))),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      textHeightBehavior: heightBehavior,
+    )..layout(maxWidth: availW);
+    subH = 6.0 + subTp.height;
+  }
+
+  final bodyH = math.max(headingH + subH, 48.0);
+  final maxH = math.max(minH + 16.0, 32.0 + bodyH.ceilToDouble());
+  return (minH, maxH);
 }
 
 /// Shared collapsing scroll layout for Today, Board, Tasks, and Money:
@@ -281,40 +366,37 @@ class CollapsingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.2);
-    final minH = math.max(62.0, 48.0 * scale + 14.0);
-    final titleLines = head.twoLine && head.titleMuted != null ? 2.0 : 1.0;
-    final titleH = math.max(48.0, 48.0 * scale * 1.18 * titleLines + 6.0);
-    final subH = head.sub != null ? (6.0 + 20.0 * scale) : 0.0;
-    final maxH = math.max(minH + 16.0, 32.0 + titleH + subH);
+    return LayoutBuilder(builder: (context, box) {
+      final (minH, maxH) = _measureHeadExtents(context, head, box.maxWidth);
 
-    Widget scroll = CustomScrollView(
-      key: scrollKey,
-      slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _CollapsingHeadDelegate(head: head, minH: minH, maxH: maxH, pal: pal),
-        ),
-        for (final w in subHeader)
-          SliverToBoxAdapter(
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
+      Widget scroll = CustomScrollView(
+        key: scrollKey,
+        slivers: [
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _CollapsingHeadDelegate(head: head, minH: minH, maxH: maxH, pal: pal),
           ),
-        DecoratedSliver(
-          decoration: BoxDecoration(
-            color: pal.board,
-            border: Border(top: BorderSide(color: pal.rule, width: 2)),
+          for (final w in subHeader)
+            SliverToBoxAdapter(
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
+            ),
+          DecoratedSliver(
+            decoration: BoxDecoration(
+              color: pal.board,
+              border: Border(top: BorderSide(color: pal.rule, width: 2)),
+            ),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                ...panelSlivers,
+                SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
+              ],
+            ),
           ),
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              ...panelSlivers,
-              SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
-            ],
-          ),
-        ),
-      ],
-    );
-    if (wrapScroll != null) scroll = wrapScroll!(scroll);
-    return scroll;
+        ],
+      );
+      if (wrapScroll != null) scroll = wrapScroll!(scroll);
+      return scroll;
+    });
   }
 }
 
@@ -356,7 +438,10 @@ class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
         child: Pressable(
           scale: .98,
           onTap: head.onTitleTap,
-          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Align(alignment: Alignment.centerLeft, child: compactHeading)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: compactHeading),
+          ),
         ),
       );
     }
@@ -377,11 +462,20 @@ class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
               child: Opacity(
                 opacity: compactOpacity,
                 child: Row(children: [
-                  Expanded(child: compactHeading),
-                  if (head.compactExtra != null) ...[
-                    const SizedBox(width: 8),
-                    Flexible(fit: FlexFit.loose, child: FittedBox(fit: BoxFit.scaleDown, child: head.compactExtra!)),
-                  ],
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (_, b) => Row(children: [
+                        Flexible(child: compactHeading),
+                        if (head.compactExtra != null) ...[
+                          const SizedBox(width: 10),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra!),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     ?head.action,
@@ -419,6 +513,7 @@ class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
       old.head.sub != head.sub ||
       old.head.twoLine != head.twoLine ||
       old.head.action != head.action ||
+      old.head.actionActive != head.actionActive ||
       old.head.compactExtra != head.compactExtra ||
       old.minH != minH ||
       old.maxH != maxH ||

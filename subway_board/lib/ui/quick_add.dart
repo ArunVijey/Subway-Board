@@ -678,12 +678,15 @@ class _QuickSheetState extends State<_QuickSheet> {
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Row(children: [
-            Flexible(
-              child: Segmented<String>(
-                options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
-                value: k,
-                onChanged: ghost ? (_) {} : _setKind,
-                tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<String>(
+                  options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
+                  value: k,
+                  onChanged: ghost ? (_) {} : _setKind,
+                  tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+                ),
               ),
             ),
             if (k != 'transfer') ...[
@@ -696,9 +699,11 @@ class _QuickSheetState extends State<_QuickSheet> {
                   onTap: ghost ? null : () => _pickCat(q),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    child: Center(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      widthFactor: 1,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.only(left: 6),
                         child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
                       ),
                     ),

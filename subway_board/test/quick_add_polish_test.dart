@@ -12,6 +12,7 @@ import 'package:subwayboard/core/quick.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/ui/motion.dart';
 import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/theme.dart';
 
@@ -107,6 +108,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Default category · tap to change'), findsOneWidget);
+
+    final allRect = tester.getRect(find.bySemanticsLabel('All categories'));
+    final segRect = tester.getRect(find.byType(Segmented<String>).last);
+    expect(allRect.right, closeTo(412.0 - 18.0, 2.0));
+    expect(allRect.left, greaterThanOrEqualTo(segRect.right + 4.0));
 
     await tester.enterText(find.byType(TextField).first, 'Transfer 1000');
     await tester.pumpAndSettle();

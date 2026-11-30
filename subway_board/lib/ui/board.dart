@@ -75,15 +75,23 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: LayoutBuilder(builder: (context, box) {
-            final allDayBtn = week ? null : _AllDayBtn(count: allDayCount, on: showAllDay, onTap: allDayCount == 0 ? null : app.toggleAllDay);
-            if (allDayBtn == null) return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-            final chipsNeed = app.s.lines.length * 48.0 + 8;
-            final btnNeed = 112.0 * textScale.clamp(1.0, 1.8);
-            if (chipsNeed + 10 + btnNeed <= box.maxWidth) {
+            if (week || allDayCount == 0) {
+              return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+            }
+            final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
+            final scaler = MediaQuery.textScalerOf(context);
+            final btnTp = TextPainter(
+              text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
+              textDirection: TextDirection.ltr,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            final chipsNeed = math.max(0.0, app.s.lines.length * 48.0 - 4.0);
+            final btnNeed = math.max(48.0, btnTp.width + 20.0);
+            if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
               return Row(children: [
                 Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
                 allDayBtn,
               ]);
             }
@@ -394,6 +402,8 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     twoLine: true,
     titleKey: ValueKey('${app.boardView}|${app.sel}'),
     titleLabel: 'Pick a date',
+    actionActive: !isToday,
+    actionLabel: 'TODAY',
     onTitleTap: () async {
       final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
       if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
@@ -436,7 +446,7 @@ class LineChips extends StatelessWidget {
     final pal = Pal.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(children: [
         for (final l in lines)
           Tooltip(
@@ -508,11 +518,11 @@ class _AllDayBtn extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
                 decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 260),
-                  style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+                  style: cond(14, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
                   child: Text('◆ $count ALL-DAY'),
                 ),
               ),

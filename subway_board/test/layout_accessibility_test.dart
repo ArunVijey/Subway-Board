@@ -121,12 +121,43 @@ void main() {
     final allBtnSize = tester.getSize(find.bySemanticsLabel('All categories'));
     expect(allBtnSize.width, greaterThanOrEqualTo(48));
     expect(allBtnSize.height, greaterThanOrEqualTo(48));
+    final allBtnRect = tester.getRect(find.bySemanticsLabel('All categories'));
+    final segRect = tester.getRect(find.byType(Segmented<String>).last);
+    expect(allBtnRect.right, greaterThanOrEqualTo(360.0 - 18.0 - 2.0));
+    expect(allBtnRect.left, greaterThanOrEqualTo(segRect.right));
 
     await tester.tap(find.text('TRANSFER'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('TASK'));
     await tester.pumpAndSettle();
+
+    await disposeApp(tester, app);
+  });
+
+  testWidgets('Board ALL-DAY pill stays inline when room fits, wraps at 1.5x, and hides when count is 0', (tester) async {
+    final app = seedApp();
+    // In tests Ahem uses 1em square glyphs, so give 520dp to fit 6 chips + pill inline at 1.0x.
+    await tester.binding.setSurfaceSize(const Size(520, 800));
+    await tester.pumpWidget(wrap(app, const BoardView(), scale: 1.0, size: const Size(520, 800)));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final chipsRect1 = tester.getRect(find.byType(LineChips));
+    final allDayRect1 = tester.getRect(find.text('◆ 1 ALL-DAY'));
+    expect(allDayRect1.top, lessThan(chipsRect1.bottom));
+
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    await tester.pumpWidget(wrap(app, const BoardView(), scale: 1.5, size: const Size(360, 800)));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final chipsRect15 = tester.getRect(find.byType(LineChips));
+    final allDayRect15 = tester.getRect(find.text('◆ 1 ALL-DAY'));
+    expect(allDayRect15.top, greaterThanOrEqualTo(chipsRect15.bottom));
+
+    app.s.events.removeWhere((e) => e.allDay);
+    app.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('ALL-DAY'), findsNothing);
 
     await disposeApp(tester, app);
   });

@@ -396,7 +396,7 @@ class _MoonPainter extends CustomPainter {
 // along the bottom, and 1M / 3M / 6M / 1Y / All. Drag along the line to read
 // any day.
 
-const _kRanges = [('1M', 1, 'Past Month'), ('3M', 3, 'Past 3 Months'), ('6M', 6, 'Past 6 Months'), ('1Y', 12, 'Past Year'), ('All', 0, 'All Time')];
+const _kRanges = [('1M', 1, 'PAST MONTH'), ('3M', 3, 'PAST 3 MONTHS'), ('6M', 6, 'PAST 6 MONTHS'), ('1Y', 12, 'PAST YEAR'), ('ALL', 0, 'ALL TIME')];
 
 /// The range picked last, kept while the app is open.
 int _nwRange = 0;
@@ -448,7 +448,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
     final change = shown - first;
     final pct = first == 0 ? null : (change * 100 / first.abs());
     int whole(int v) => (v / 100).round() * 100;
-    final label = i == null ? _kRanges[_nwRange].$3 : _dayLabel(s[i].$1);
+    final label = (i == null ? _kRanges[_nwRange].$3 : _dayLabel(s[i].$1)).toUpperCase();
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.showTotal || i != null) ...[
@@ -463,7 +463,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
           ),
           TextSpan(text: '  $label', style: TextStyle(color: pal.sub)),
         ]),
-        style: inter(15, FontWeight.w600),
+        style: cond(15, FontWeight.w800, ls: .06).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
       ),
       const SizedBox(height: 14),
       LayoutBuilder(
