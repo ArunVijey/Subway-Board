@@ -17,7 +17,6 @@ void openLinesPage(BuildContext context) {
   final pal = Pal.of(context);
   Navigator.of(context).push(PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 520),
-    reverseTransitionDuration: const Duration(milliseconds: 300),
     pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
       value: app,
       child: PalScope(
@@ -78,7 +77,6 @@ class LinesView extends StatelessWidget {
                 scale: 1 + .03 * t,
                 child: Material(
                   color: Color.lerp(pal.bg, pal.rowNext, t),
-                  elevation: 0,
                   borderRadius: BorderRadius.circular(12),
                   shadowColor: Colors.transparent,
                   child: DecoratedBox(
@@ -251,8 +249,6 @@ class _LineSheetState extends State<_LineSheet> {
           padding: const EdgeInsets.only(bottom: 2),
           child: LineBadge(
             Line(id: widget.id ?? app.nextLineId, name: '', color: _color, kw: '', label: _badge.text),
-            size: 40,
-            fontSize: 17,
           ),
         ),
       ]),

@@ -178,7 +178,6 @@ class Pal {
     rule: Color(0xFF232328),
     text: Colors.white,
     sub: Color(0xFFA1A1AA),
-    nextNum: null,
     progTrack: Color(0x1FFFFFFF),
     panel: Color(0xFF141416),
     ink: Colors.white,

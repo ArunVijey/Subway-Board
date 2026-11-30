@@ -36,7 +36,7 @@ void main() {
         'transactions': [
           {'id': 's1', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 3)), 'timeMinutes': 600, 'amountCents': -25000, 'merchant': 'Dominos', 'categoryId': 'food', 'type': 'REGULAR', 'reviewed': true, 'tags': 'friends, weekend'},
           {'id': 's2', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 4)), 'amountCents': 4000, 'merchant': 'Refund', 'categoryId': 'food', 'type': 'REGULAR', 'reviewed': false},
-          {'id': 'i1', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 1)), 'amountCents': 5000000, 'merchant': 'Stipend', 'type': 'INCOME', 'reviewed': true},
+          {'id': 'i1', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11)), 'amountCents': 5000000, 'merchant': 'Stipend', 'type': 'INCOME', 'reviewed': true},
           {'id': 't-out', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 10)), 'amountCents': -21000, 'merchant': 'Card bill', 'type': 'TRANSFER', 'transferPairId': 't-in', 'reviewed': true},
           {'id': 't-in', 'accountId': 'card', 'date': epochDay(DateTime(2026, 11, 10)), 'amountCents': 21000, 'merchant': 'Card bill', 'type': 'TRANSFER', 'transferPairId': 't-out', 'reviewed': true},
           {'id': 'adj', 'accountId': 'bank', 'date': epochDay(DateTime(2026, 11, 12)), 'amountCents': -900, 'merchant': 'Balance update', 'categoryId': 'fix', 'type': 'ADJUSTMENT', 'reviewed': true},
@@ -50,14 +50,14 @@ void main() {
         ],
         'recurrings': [
           {'id': 'emi', 'name': 'Ather EMI', 'amountCents': 972600, 'cadence': 'MONTHLY', 'anchorDate': epochDay(DateTime(2026, 8, 5)), 'categoryId': 'food', 'accountId': 'bank', 'isActive': true},
-          {'id': 'yt', 'name': 'YouTube', 'amountCents': 5000, 'cadence': 'QUARTERLY', 'anchorDate': epochDay(DateTime(2026, 9, 1)), 'isActive': true},
+          {'id': 'yt', 'name': 'YouTube', 'amountCents': 5000, 'cadence': 'QUARTERLY', 'anchorDate': epochDay(DateTime(2026, 9)), 'isActive': true},
         ],
         'goals': [
           {'id': 'g-sam', 'name': 'Sam', 'kind': 'LENT', 'targetCents': 0, 'startDate': epochDay(DateTime(2026, 11, 2)), 'offsetCents': 0, 'isArchived': false},
-          {'id': 'g-trip', 'name': 'Goa', 'kind': 'SAVE', 'targetCents': 3000000, 'startDate': epochDay(DateTime(2026, 9, 1)), 'endDate': epochDay(DateTime(2027, 3, 1)), 'offsetCents': 500000},
+          {'id': 'g-trip', 'name': 'Goa', 'kind': 'SAVE', 'targetCents': 3000000, 'startDate': epochDay(DateTime(2026, 9)), 'endDate': epochDay(DateTime(2027, 3)), 'offsetCents': 500000},
         ],
         'customBudgets': [
-          {'id': 'cb', 'name': 'Diwali', 'amountCents': 800000, 'period': 'CUSTOM', 'startDate': epochDay(DateTime(2026, 11, 1)), 'endDate': epochDay(DateTime(2026, 11, 7)), 'mode': 'ALL', 'categoryIds': 'food', 'pinned': true},
+          {'id': 'cb', 'name': 'Diwali', 'amountCents': 800000, 'period': 'CUSTOM', 'startDate': epochDay(DateTime(2026, 11)), 'endDate': epochDay(DateTime(2026, 11, 7)), 'mode': 'ALL', 'categoryIds': 'food', 'pinned': true},
         ],
         'nameRules': [
           {'merchantKey': 'dominos', 'categoryId': 'food', 'type': 'REGULAR'},

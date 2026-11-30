@@ -56,7 +56,7 @@ void seedDemoMoney(AppData s) {
   int ago(int daysAgo, int h) => addDays(t0, -daysAgo) + h * kHour;
 
   m.accounts.addAll([
-    Account(id: 'demo-a1', name: 'SBI Savings', type: 'checking', color: '#1d6cf2', opening: 4200000),
+    Account(id: 'demo-a1', name: 'SBI Savings', color: '#1d6cf2', opening: 4200000),
     Account(id: 'demo-a2', name: 'HDFC Credit', type: 'credit', color: '#f87171'),
     Account(id: 'demo-a3', name: 'Cash', type: 'cash', color: '#22c55e', opening: 300000),
   ]);
@@ -67,7 +67,7 @@ void seedDemoMoney(AppData s) {
     Goal(id: 'demo-l1', name: 'Sam', emoji: '🤝', color: '#ff8a00', kind: 'lent', start: ago(12, 10)),
     Goal(id: 'demo-l2', name: 'Bike loan', emoji: '🛵', color: '#1d6cf2', kind: 'borrowed', longTerm: true, target: 12000000, end: addMonths(month0, 30), start: ago(150, 10)),
   ]);
-  m.plans.add(Plan(id: 'demo-p1', name: 'Goa trip', emoji: '🏖️', color: '#ff5a1f', amount: 2500000, start: addDays(t0, -3), end: addDays(t0, 4), cats: const [], mode: 'added'));
+  m.plans.add(Plan(id: 'demo-p1', name: 'Goa trip', emoji: '🏖️', color: '#ff5a1f', amount: 2500000, start: addDays(t0, -3), end: addDays(t0, 4), cats: const []));
 
   Txn x(String id, String title, String cat, int at, int amount, {String type = 'spend', String acct = 'demo-a2', String to = '', String goal = '', String plan = '', bool review = false}) =>
       Txn(id: 'demo-$id', title: title, cat: cat, at: at, amount: amount, type: type, acct: acct, to: to, goal: goal, plan: plan, review: review);

@@ -2,10 +2,9 @@
 // reference that test/expand_ff_test.dart checks the faster one against.
 // iCalendar parsing, RRULE expansion and export — a direct port of the web
 // app's parseIcs / expand / toReal so imports produce identical events.
-import 'package:timezone/timezone.dart' as tz;
-
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/util.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 /// Wall-clock components (month is 1-based).
 class Wall {
@@ -36,7 +35,7 @@ int toReal(Wall w, String? zone, bool allDay) {
   try {
     final loc = tz.getLocation(zone);
     return tz.TZDateTime(loc, w.y, w.mo, w.d, w.h, w.mi, w.s).millisecondsSinceEpoch;
-  } catch (_) {
+  } on tz.LocationNotFoundException catch (_) {
     // Unknown zone (e.g. Windows names from Outlook): fall back to device time, like the web app.
     return _localMs(w);
   }

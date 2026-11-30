@@ -1,5 +1,7 @@
 // Accessibility and large-font layout verification for v2.5.0:
 // verifies >= 48x48dp interactive hit targets and zero overflow errors at 1.5x text scale.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +30,6 @@ void main() {
       ..s.events = [
         Event(
           id: 'e1',
-          source: 'local',
           title: 'Design Critique with Platform Team',
           cat: 'A',
           start: nowMs() - 10 * kMin,
@@ -37,7 +38,6 @@ void main() {
         ),
         Event(
           id: 'e2',
-          source: 'local',
           title: 'Offsite Day',
           cat: 'B',
           start: sod(nowMs()),
@@ -61,7 +61,7 @@ void main() {
   }
 
   Widget wrap(AppState app, Widget child, {double scale = 1.5, Size size = const Size(360, 800)}) {
-    final pal = Pal.dark;
+    const pal = Pal.dark;
     return ChangeNotifierProvider.value(
       value: app,
       child: MaterialApp(
@@ -116,7 +116,7 @@ void main() {
     })));
     await tester.pump();
 
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
 
     final allBtnSize = tester.getSize(find.bySemanticsLabel('All categories'));
@@ -148,7 +148,7 @@ void main() {
     expect(allDayRect1.top, lessThan(chipsRect1.bottom));
 
     await tester.binding.setSurfaceSize(const Size(360, 800));
-    await tester.pumpWidget(wrap(app, const BoardView(), scale: 1.5, size: const Size(360, 800)));
+    await tester.pumpWidget(wrap(app, const BoardView()));
     await tester.pump(const Duration(milliseconds: 600));
 
     final chipsRect15 = tester.getRect(find.byType(LineChips));

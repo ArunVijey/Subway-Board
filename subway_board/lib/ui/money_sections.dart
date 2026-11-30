@@ -500,7 +500,6 @@ class _Card extends StatelessWidget {
               if (change != 0) ...[
                 const SizedBox(width: 8),
                 Flexible(
-                  fit: FlexFit.loose,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,

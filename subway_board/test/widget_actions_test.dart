@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/app/store.dart';
+import 'package:subwayboard/core/json.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/tasks.dart';
 import 'package:subwayboard/core/util.dart';
@@ -105,7 +106,7 @@ void main() {
     app.s.tasks.addAll([
       t,
       Task(id: 'hw', title: 'Submit HW', cat: cat, due: '2026-11-20'),
-      Task(id: 'old', title: 'Long done', cat: cat, due: '2026-10-01', done: true, doneAt: DateTime(2026, 10, 1).millisecondsSinceEpoch),
+      Task(id: 'old', title: 'Long done', cat: cat, due: '2026-10-01', done: true, doneAt: DateTime(2026, 10).millisecondsSinceEpoch),
     ]);
     app.s.events = [app.eventFromTask(t)];
     final food = app.s.money.spendCats.first;
@@ -116,21 +117,21 @@ void main() {
     ]);
     final snap = jsonDecode(WidgetBridge.snapshot(app.s)) as Map<String, dynamic>;
     expect(snap['v'], 2);
-    final tasks = {for (final t in snap['tasks'] as List) t['id']: t};
+    final tasks = {for (final t in snap.maps('tasks')) t['id']: t};
     expect(tasks.keys, containsAll(['lap', 'hw']));
     expect(tasks.containsKey('old'), isFalse, reason: 'done before the window');
-    expect(tasks['lap']['amt'], '₹3,700');
-    final ev = (snap['events'] as List).single;
+    expect(tasks['lap']?['amt'], '₹3,700');
+    final ev = snap.maps('events').single;
     expect(ev['task'], 'lap');
     expect(ev['done'], false);
     expect(ev['amt'], '₹3,700');
-    final txns = {for (final x in snap['txns'] as List) x['id']: x};
-    expect(txns['m']['title'], food.name, reason: 'untitled spends show their category');
-    expect(txns['p']['amt'], '+₹50,000');
-    expect(txns['p']['plus'], true);
-    expect(snap['days']['2026-11-21']['spent'], '₹180');
-    expect(snap['days']['2026-11-21']['in'], '+₹50,000');
-    expect(snap['days']['2026-11-20']['spent'], '₹389');
+    final txns = {for (final x in snap.maps('txns')) x['id']: x};
+    expect(txns['m']?['title'], food.name, reason: 'untitled spends show their category');
+    expect(txns['p']?['amt'], '+₹50,000');
+    expect(txns['p']?['plus'], true);
+    expect(snap.obj('days')?.obj('2026-11-21')?['spent'], '₹180');
+    expect(snap.obj('days')?.obj('2026-11-21')?['in'], '+₹50,000');
+    expect(snap.obj('days')?.obj('2026-11-20')?['spent'], '₹389');
     await settle(tester, app);
   });
 }

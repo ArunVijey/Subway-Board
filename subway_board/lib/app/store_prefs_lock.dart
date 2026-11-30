@@ -48,7 +48,7 @@ extension AppLockPrefs on AppState {
   bool get authenticating => _lock.authenticating;
 
   @visibleForTesting
-  void setLockClock(int Function() clock) => _lock.clock = clock;
+  set lockClock(int Function() clock) => _lock.clock = clock;
 
   void _setLocked(bool value, {bool notify = true}) {
     final st = _lock;

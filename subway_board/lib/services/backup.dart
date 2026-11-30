@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/errors.dart';
 import 'platform.dart';
 
 abstract final class BackupFile {
@@ -19,7 +20,7 @@ abstract final class BackupFile {
   /// Asks where to keep the backup. Returns (uri, display name), or null if cancelled.
   static Future<(String, String)?> pick(String suggestedName) async {
     if (!supported) return null;
-    final m = await _ch.invokeMethod<Map>('pick', {'name': suggestedName});
+    final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('pick', {'name': suggestedName});
     if (m == null) return null;
     return (m['uri'] as String, (m['name'] as String?) ?? 'backup');
   }
@@ -29,7 +30,7 @@ abstract final class BackupFile {
     try {
       await _ch.invokeMethod('write', {'uri': uri, 'text': text});
     } on PlatformException catch (e) {
-      throw e.message ?? 'could not write the backup';
+      throw UserFacingError(e.message ?? 'could not write the backup');
     }
   }
 
@@ -38,7 +39,7 @@ abstract final class BackupFile {
     if (!supported || uri.isEmpty) return false;
     try {
       return await _ch.invokeMethod<bool>('check', {'uri': uri}) ?? false;
-    } catch (_) {
+    } on PlatformException catch (_) {
       return false;
     }
   }
@@ -56,13 +57,13 @@ abstract final class BackupFile {
       final dir = await _localDir();
       final out = <LocalBackup>[];
       for (final (d, before) in [(dir, false), (Directory('${dir.path}/before-restore'), true)]) {
-        if (!await d.exists()) continue;
+        if (!d.existsSync()) continue;
         for (final f in d.listSync().whereType<File>()) {
           if (f.path.endsWith('.json')) out.add(LocalBackup(f, f.lastModifiedSync().millisecondsSinceEpoch, beforeRestore: before));
         }
       }
       return out..sort((a, b) => b.at.compareTo(a.at));
-    } catch (e) {
+    } on FileSystemException catch (e) {
       debugPrint('list local backups: $e');
       return const [];
     }
@@ -79,7 +80,7 @@ abstract final class BackupFile {
       for (final x in old.skip(keep)) {
         await x.delete();
       }
-    } catch (e) {
+    } on FileSystemException catch (e) {
       debugPrint('before-restore copy: $e');
     }
   }
@@ -96,7 +97,7 @@ abstract final class BackupFile {
         await x.delete();
       }
       return dir.path;
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('local backup: $e');
       return null;
     }

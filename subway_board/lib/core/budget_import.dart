@@ -62,7 +62,7 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
   dynamic root;
   try {
     root = jsonDecode(text);
-  } catch (_) {
+  } on FormatException catch (_) {
     return null;
   }
   final txRows = _findList(root, const ['transactions', 'txns', 'transaction']);
@@ -342,7 +342,7 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
   );
 }
 
-List? _findList(dynamic v, List<String> keys, [int depth = 0]) {
+List<dynamic>? _findList(dynamic v, List<String> keys, [int depth = 0]) {
   if (depth > 4) return null;
   final want = keys.map((k) => k.toLowerCase()).toSet();
   if (v is Map) {

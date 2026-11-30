@@ -1,5 +1,7 @@
 // The new sheets open and work: quick add (spend and task), the category
 // grid, the task editor from a draft, and the repeat sheet.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -62,7 +64,7 @@ void main() {
   testWidgets('spend: history picks Dining and Cash; logging saves both', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 180');
     await tester.pumpAndSettle();
@@ -77,7 +79,7 @@ void main() {
   testWidgets('spend: log and add another keeps the sheet open', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 120');
     await tester.pumpAndSettle();
@@ -94,7 +96,7 @@ void main() {
   testWidgets('spend: the grid picks a category, and it sticks', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 180');
     await tester.pumpAndSettle();
@@ -114,7 +116,7 @@ void main() {
   testWidgets('task: More opens the full editor with everything filled in', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.task);
+    unawaited(openQuickAdd(ctx, mode: QMode.task));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Pay electricity bill 1st monthly 1200 !1');
     await tester.pumpAndSettle();
@@ -154,7 +156,7 @@ void main() {
     final app = fresh();
     final ctx = await host(tester, app);
     String? got;
-    pickMoneyCat(ctx, income: false, current: 'food', recent: const ['dining']).then((v) => got = v);
+    unawaited(pickMoneyCat(ctx, income: false, current: 'food', recent: const ['dining']).then((v) => got = v));
     await tester.pumpAndSettle();
     expect(find.text('RECENT'), findsOneWidget);
     await tester.tap(find.text('Dining').first);
@@ -169,7 +171,7 @@ void main() {
     app.relay = (a) async => sent.add(a);
     final before = app.s.money.txns.length;
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 220');
     await tester.pumpAndSettle();

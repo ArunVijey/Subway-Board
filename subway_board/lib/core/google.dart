@@ -1,5 +1,6 @@
 // Google Calendar event <-> board event mapping (port of fromGoogle/toGoogle).
 import 'ics.dart';
+import 'json.dart';
 import 'model.dart';
 import 'util.dart';
 
@@ -10,14 +11,13 @@ final _br = RegExp(r'<br\s*/?>', caseSensitive: false);
 IcsItem? fromGoogle(Map<String, dynamic> ge, String calId) {
   final st = ge['start'];
   if (ge['status'] == 'cancelled' || st is! Map) return null;
-  final en = ge['end'] is Map ? ge['end'] as Map : const {};
+  final en = ge.obj('end') ?? const <dynamic, dynamic>{};
   final allDay = st['date'] != null;
   int parse(dynamic dateTime) => DateTime.parse(dateTime as String).millisecondsSinceEpoch;
-  final start = allDay ? dms(st['date']) : parse(st['dateTime']);
+  final start = allDay ? dms(st['date'] as String) : parse(st['dateTime']);
   var end = allDay ? dms((en['date'] ?? st['date']) as String) : parse(en['dateTime'] ?? st['dateTime']);
   if (end <= start) end = allDay ? addDays(start, 1) : start + kHour;
-  final entry = ((ge['conferenceData'] is Map ? ge['conferenceData']['entryPoints'] : null) as List? ?? const [])
-      .whereType<Map>()
+  final entry = (ge.obj('conferenceData')?.maps('entryPoints') ?? const <Map<dynamic, dynamic>>[])
       .where((p) => p['entryPointType'] == 'video')
       .firstOrNull;
   final id = ge['id'] as String;

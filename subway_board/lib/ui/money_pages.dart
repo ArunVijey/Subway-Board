@@ -324,7 +324,7 @@ class _AccountsList extends StatelessWidget {
         itemBuilder: (context, i) {
           final a = m.accounts[i];
           final b = bal[a.id] ?? 0;
-          return Container(
+          return DecoratedBox(
             key: ValueKey(a.id),
             decoration: BoxDecoration(color: pal.panel, border: Border(bottom: BorderSide(color: pal.panelRule))),
             child: Row(children: [
@@ -1221,7 +1221,7 @@ class SectionsPage extends StatelessWidget {
                 trailing: const CloseCircleBtn(),
               ),
               Expanded(
-                child: Container(
+                child: DecoratedBox(
                   decoration: BoxDecoration(color: pal.panel, borderRadius: const BorderRadius.vertical(top: Radius.circular(16))),
                   child: ReorderableListView.builder(
                     padding: EdgeInsets.fromLTRB(14, 8, 14, 28 + pad.bottom),

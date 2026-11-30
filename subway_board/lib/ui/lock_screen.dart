@@ -10,7 +10,7 @@ import '../main.dart' show overlayStyleFor;
 import 'motion.dart';
 import 'theme.dart';
 
-/// Covers the main app UI when [AppState.locked] is true and blanks the
+/// Covers the main app UI when `AppState.locked` is true and blanks the
 /// underlying content while keeping its navigation and scroll state intact.
 class LockGate extends StatefulWidget {
   final Widget child;

@@ -8,8 +8,8 @@ import '../app/store.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
-import 'lines.dart';
 import 'haptics.dart';
+import 'lines.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -244,7 +244,6 @@ class _EventFormState extends State<EventForm> {
         );
 
     Widget chip(String text, VoidCallback? onTap) => Pressable(
-          scale: .96,
           onTap: onTap,
           child: Opacity(
             opacity: onTap == null ? .5 : 1,
@@ -279,11 +278,11 @@ class _EventFormState extends State<EventForm> {
       PageHead(
         title: v == null ? 'Add Event' : (ro ? 'Synced Event' : 'Edit Event'),
         trailing: v == null
-            ? CircleBtn(label: 'Reset', onTap: () => app.openForm(null), child: const SvgIcon('reset', size: 22))
+            ? CircleBtn(label: 'Reset', onTap: () => app.openForm(null), child: const SvgIcon('reset'))
             : CloseCircleBtn(onTap: () => app.switchTab('board')),
       ),
       Expanded(
-        child: Container(
+        child: DecoratedBox(
           decoration: BoxDecoration(color: pal.panel, borderRadius: const BorderRadius.vertical(top: Radius.circular(16))),
           child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(18, 4, 18, 28), children: [
             Container(

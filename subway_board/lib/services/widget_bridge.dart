@@ -35,9 +35,9 @@ abstract final class WidgetBridge {
     if (!_on) return null;
     listen(onLaunch: onLaunch, onKick: onKick);
     try {
-      final m = await _ch.invokeMethod<Map>('takeLaunch');
+      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('takeLaunch');
       return m == null ? null : Map<String, String?>.from(m);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('widget launch: $e');
       return null;
     }
@@ -73,7 +73,7 @@ abstract final class WidgetBridge {
     try {
       await _ch.invokeMethod('update', snap);
       _last = snap;
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('widget update: $e');
     }
   }
@@ -84,12 +84,12 @@ abstract final class WidgetBridge {
   static Future<List<Map<String, dynamic>>> peekActions() async {
     if (!_on) return const [];
     try {
-      final raw = await _ch.invokeMethod<List>('peekActions') ?? const [];
+      final raw = await _ch.invokeMethod<List<dynamic>>('peekActions') ?? const <dynamic>[];
       return [
         for (final r in raw)
           if (r is String) jsonDecode(r) as Map<String, dynamic>,
       ];
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('widget actions: $e');
       return const [];
     }
@@ -100,7 +100,7 @@ abstract final class WidgetBridge {
     if (!_on || ids.isEmpty) return;
     try {
       await _ch.invokeMethod('ackActions', ids);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('widget ack: $e');
     }
   }
@@ -110,7 +110,7 @@ abstract final class WidgetBridge {
     if (!_on) return;
     try {
       await _ch.invokeMethod('enqueue', jsonEncode(action));
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('widget enqueue: $e');
     }
   }
@@ -120,7 +120,7 @@ abstract final class WidgetBridge {
     if (!_on) return null;
     try {
       return await _ch.invokeMethod<String>('quickMode');
-    } catch (_) {
+    } on Exception catch (_) {
       return null;
     }
   }
@@ -130,7 +130,7 @@ abstract final class WidgetBridge {
     if (!_on) return;
     try {
       await _ch.invokeMethod('idle');
-    } catch (_) {}
+    } on Exception catch (_) {}
   }
 
   // ---------- snapshot ----------
@@ -248,7 +248,7 @@ abstract final class WidgetBridge {
     if (!_on) return false;
     try {
       return await _ch.invokeMethod<bool>('pin') ?? false;
-    } catch (_) {
+    } on Exception catch (_) {
       return false;
     }
   }

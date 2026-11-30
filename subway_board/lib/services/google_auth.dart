@@ -6,21 +6,16 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
-const kExpired = 'Google session expired. Tap the top bar to reconnect';
+import '../core/errors.dart';
+import '../core/json.dart';
 
 /// The app's own Web OAuth client (Subway Board's Google Cloud project), used
 /// as the server client id for sign-in. Override per build with
 /// --dart-define=GOOGLE_CLIENT_ID=...; empty brings back the paste-your-own field.
-const kGoogleClientId = String.fromEnvironment(
-  'GOOGLE_CLIENT_ID',
-  defaultValue: '899717942419-fnd38l9r7ljaqu8jrkjluirilsa629j5.apps.googleusercontent.com',
-);
+const kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID', defaultValue: '899717942419-fnd38l9r7ljaqu8jrkjluirilsa629j5.apps.googleusercontent.com');
 
 class GoogleAuth {
-  static const scopes = [
-    'https://www.googleapis.com/auth/calendar.events',
-    'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  ];
+  static const scopes = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
 
   String? _initFor;
   GoogleSignInAccount? _account;
@@ -35,10 +30,10 @@ class GoogleAuth {
   GoogleSignInAuthorizationClient get _client => _account?.authorizationClient ?? GoogleSignIn.instance.authorizationClient;
 
   Future<void> _init(String clientId) async {
-    if (clientId.isEmpty) throw 'Paste your OAuth Client ID first';
+    if (clientId.isEmpty) throw const UserFacingError('Paste your OAuth Client ID first');
     if (_initFor == clientId) return;
     // The sign-in library can only be set up once per launch.
-    if (_initFor != null) throw 'Restart the app to use the new Client ID';
+    if (_initFor != null) throw const UserFacingError('Restart the app to use the new Client ID');
     await GoogleSignIn.instance.initialize(serverClientId: clientId);
     _initFor = clientId;
   }
@@ -55,7 +50,7 @@ class GoogleAuth {
       if (_token != null) return true;
       _account = await GoogleSignIn.instance.attemptLightweightAuthentication();
       _token = (await _account?.authorizationClient.authorizationForScopes(scopes))?.accessToken;
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('google restore: $e');
       _token = null;
     }
@@ -70,14 +65,13 @@ class GoogleAuth {
       _token = (await _account!.authorizationClient.authorizeScopes(scopes)).accessToken;
     } on GoogleSignInException catch (e) {
       _token = null;
-      throw switch (e.code) {
+      throw UserFacingError(switch (e.code) {
         GoogleSignInExceptionCode.canceled => 'Sign-in was closed (if you did pick an account, check the Android client in Google Cloud)',
-        GoogleSignInExceptionCode.clientConfigurationError ||
-        GoogleSignInExceptionCode.providerConfigurationError =>
+        GoogleSignInExceptionCode.clientConfigurationError || GoogleSignInExceptionCode.providerConfigurationError =>
           "Google sign-in isn't set up for this app. Check the Client ID and the Android client in Google Cloud",
         GoogleSignInExceptionCode.uiUnavailable => 'Google sign-in is not available on this phone',
         _ => 'Google sign-in failed${e.description != null ? ': ${e.description}' : ''}',
-      };
+      });
     }
   }
 
@@ -88,7 +82,7 @@ class GoogleAuth {
     if (had) {
       try {
         await GoogleSignIn.instance.disconnect();
-      } catch (e) {
+      } on Exception catch (e) {
         debugPrint('google disconnect: $e');
       }
     }
@@ -96,11 +90,11 @@ class GoogleAuth {
 
   /// A current access token (refreshed silently when it has expired).
   Future<String> _fresh() async {
-    if (_token == null) throw kExpired;
+    if (_token == null) throw const GoogleSessionExpired();
     final auth = await _client.authorizationForScopes(scopes);
     if (auth == null) {
       _token = null;
-      throw kExpired;
+      throw const GoogleSessionExpired();
     }
     return _token = auth.accessToken;
   }
@@ -117,21 +111,22 @@ class GoogleAuth {
     try {
       r = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 30)));
     } on TimeoutException {
-      throw 'Google timed out';
-    } catch (_) {
-      throw 'Could not reach Google';
+      throw const UserFacingError('Google timed out');
+    } on Exception catch (_) {
+      throw const UserFacingError('Could not reach Google');
     }
     if (r.statusCode == 401) {
       _token = null;
-      throw kExpired;
+      throw const GoogleSessionExpired();
     }
     if ((r.statusCode == 404 || r.statusCode == 410) && missingOk) return null;
     if (r.statusCode < 200 || r.statusCode >= 300) {
       var m = 'Google error ${r.statusCode}';
       try {
-        m = (jsonDecode(r.body)['error']['message'] as String?) ?? m;
-      } catch (_) {}
-      throw m;
+        final body = jsonDecode(r.body);
+        if (body is Map) m = body.obj('error')?.str('message') ?? m;
+      } on FormatException catch (_) {}
+      throw UserFacingError(m);
     }
     if (r.statusCode == 204 || r.body.isEmpty) return null;
     return jsonDecode(r.body) as Map<String, dynamic>;

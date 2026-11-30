@@ -6,15 +6,15 @@ import '../app/store.dart';
 import '../core/util.dart';
 import 'board.dart';
 import 'form.dart';
+import 'haptics.dart';
 import 'money.dart';
+import 'motion.dart';
 import 'quick_add.dart';
 import 'search.dart';
-import 'tasks.dart';
-import 'today.dart';
 import 'settings.dart';
-import 'haptics.dart';
-import 'motion.dart';
+import 'tasks.dart';
 import 'theme.dart';
+import 'today.dart';
 import 'widgets.dart';
 
 class Shell extends StatefulWidget {
@@ -162,7 +162,7 @@ class _TopBar extends StatelessWidget {
                     try {
                       await app.connectGoogle();
                       app.showToast('Reconnected');
-                    } catch (e) {
+                    } on Exception catch (e) {
                       debugPrint('reconnect failed: $e');
                       app.showToast('Could not reconnect to Google');
                     }
@@ -255,7 +255,7 @@ class _Tabs extends StatelessWidget {
                       duration: Motion.bouncyDur,
                       curve: Motion.bouncy,
                       scale: on ? 1.08 : 1,
-                      child: SvgIcon(icon, size: 26, color: color!),
+                      child: SvgIcon(icon, size: 26, color: color),
                     ),
                     Positioned(
                       right: -11,

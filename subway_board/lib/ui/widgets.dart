@@ -31,7 +31,7 @@ class LineBadge extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: outline ? Colors.transparent : bg,
-        border: outline ? Border.all(color: Colors.black, width: 2.5) : null,
+        border: outline ? Border.all(width: 2.5) : null,
       ),
       child: Text(line.label,
           style: cond(fontSize, FontWeight.w800, color: outline ? Colors.black : (darkTextOn(line.color) ? Colors.black : Colors.white))),
@@ -270,7 +270,7 @@ class PageHead extends StatelessWidget {
                 alignment: PlaceholderAlignment.middle,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: SvgIcon('chev', size: 22, color: pal.sub),
+                  child: SvgIcon('chev', color: pal.sub),
                 ),
               ),
             TextSpan(text: '\n${muted.toUpperCase()}'),
@@ -281,7 +281,7 @@ class PageHead extends StatelessWidget {
                 alignment: PlaceholderAlignment.middle,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: SvgIcon('chev', size: 22, color: pal.sub),
+                  child: SvgIcon('chev', color: pal.sub),
                 ),
               ),
           ],
@@ -552,7 +552,7 @@ class _CompactHead extends StatelessWidget {
                   const SizedBox(width: 10),
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra!),
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra),
                   ),
                 ],
               ]),
@@ -894,7 +894,7 @@ Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> o
 AppState? _maybeApp(BuildContext context) {
   try {
     return Provider.of<AppState>(context, listen: false);
-  } catch (_) {
+  } on ProviderNotFoundException catch (_) {
     return null;
   }
 }
@@ -931,7 +931,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial, {int? weekSta
       child: Localizations.override(
         context: ctx,
         delegates: [_WeekStartLocalizationsDelegate(ws % 7)],
-        child: child!,
+        child: child,
       ),
     ),
   );

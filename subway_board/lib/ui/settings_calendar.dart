@@ -125,7 +125,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     try {
       await app.connectGoogle();
       app.showToast('Connected to Google');
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('Google connect error: $e');
       app.showToast('Could not connect to Google. Try again.');
     } finally {
@@ -160,7 +160,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     try {
       final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
       if (uri != null) app.showToast(done);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('Calendar export error: $e');
       app.showToast('Could not save the file');
     }
@@ -576,7 +576,8 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
     try {
       final r = await app.importFromUrl(url);
       if (mounted) Navigator.pop(context, r);
-    } catch (e) {
+    } on Object catch (e) {
+      // A malformed calendar can throw any error while parsing; show it as a failed import.
       debugPrint('Google iCal import error: $e');
       if (mounted) {
         setState(() {

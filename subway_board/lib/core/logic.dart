@@ -76,7 +76,7 @@ class MergeResult {
 /// event with the same title and start is adopted instead of duplicated.
 /// Hidden keys are skipped. With [reconcile], events from this source/feed
 /// that are no longer present are removed.
-MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, bool reconcile) {
+MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {required bool reconcile}) {
   final seen = <String>{};
   final byKey = <String, int>{};
   for (var i = 0; i < s.events.length; i++) {
@@ -118,7 +118,7 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, bo
     } else {
       // A repeating event created on this device keeps its line once Google expands it.
       final hint = it.gid != null ? s.seriesProps[it.gid!.split('_').first] : null;
-      final h = hint is Map ? hint : const {};
+      final h = hint is Map ? hint : const <dynamic, dynamic>{};
       final hintCat = h['cat'] is String && s.lines.any((l) => l.id == h['cat']) ? h['cat'] as String : null;
       s.events.add(Event(
         id: uid(),
@@ -157,7 +157,7 @@ String feedName(String url) {
     final u = Uri.parse(url.replaceFirst(RegExp(r'^webcal:', caseSensitive: false), 'https:'));
     final m = RegExp(r'/ical/([^/]+)').firstMatch(u.path);
     return m != null ? Uri.decodeComponent(m[1]!) : u.host;
-  } catch (_) {
+  } on FormatException catch (_) {
     return 'Calendar link';
   }
 }

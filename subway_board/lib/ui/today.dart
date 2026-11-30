@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/logic.dart';
+import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
 import '../core/util.dart';
@@ -215,7 +216,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
     // Today: what's over folds away (the arrow by DEPARTURES brings it back,
     // marked ENDED, like the board); the rest counts down.
-    final ended = isToday ? timed.where((e) => e.end < now).toList() : const [];
+    final ended = isToday ? timed.where((e) => e.end < now).toList() : const <Event>[];
     final ahead = isToday ? timed.where((e) => e.end >= now).toList() : timed;
     final liveIdx = isToday ? ahead.indexWhere((e) => now >= e.start && now <= e.end) : -1;
     final nextIdx = isToday ? (liveIdx == 0 ? 1 : 0) : -1;
@@ -224,7 +225,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       GroupHead('DEPARTURES', count: evs.isEmpty ? null : evs.length, first: first, trailing: ended.isEmpty ? null : _EndedFold(count: ended.length)),
     ];
     if (evs.isEmpty) out.add(MoneyHint(isToday ? 'Nothing on the board today.' : 'Nothing on the board.'));
-    BoardRow row(e, {bool done = false, bool live = false, bool next = false}) => BoardRow(
+    BoardRow row(Event e, {bool done = false, bool live = false, bool next = false}) => BoardRow(
           key: ValueKey('today-ev-${e.id}'),
           ev: e,
           day0: d0,

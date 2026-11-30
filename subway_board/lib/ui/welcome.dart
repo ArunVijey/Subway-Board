@@ -138,7 +138,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                     maxWidth: box.maxWidth + 36,
                     alignment: Alignment.topCenter,
                     child: IgnorePointer(
-                      child: Container(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(color: pal.board, border: Border(top: BorderSide(color: pal.rule, width: 2))),
                         child: ClipRect(
                           child: SingleChildScrollView(

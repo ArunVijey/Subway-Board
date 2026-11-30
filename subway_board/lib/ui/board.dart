@@ -125,7 +125,6 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                         label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
                         excludeSemantics: true,
                         child: Pressable(
-                          scale: .96,
                           onTap: () {
                             tick();
                             app.toggleDone();
@@ -279,7 +278,7 @@ List<Widget> _daySlivers(BuildContext context, AppState app, Pal pal, {required 
         );
 
   // Tasks due this day (and overdue ones, today) ride below the departures.
-  final tasks = showAllDay ? const [] : app.tasksFor(dstr(d0));
+  final tasks = showAllDay ? const <Task>[] : app.tasksFor(dstr(d0));
   final todo = <Widget>[
     if (tasks.isNotEmpty) GroupHead('TO DO', count: tasks.length),
     for (final t in tasks) TaskRow(key: ValueKey('todo-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
@@ -613,7 +612,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
       n = hm(ev.end);
       u = 'ENDED';
     } else if (widget.isToday) {
-      final m = math.max(1, ((((live ? ev.end : ev.start) - now) / kMin)).ceil());
+      final m = math.max(1, (((live ? ev.end : ev.start) - now) / kMin).ceil());
       n = m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m';
       u = live ? (m >= 60 ? 'HRS LEFT' : 'MIN LEFT') : (m >= 60 ? 'HRS' : 'MIN');
     } else if (ev.start < d0) {
@@ -638,7 +637,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
 
     final numStyle = cond(52, FontWeight.w800, ls: -.01, height: .9, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-    Widget content = Padding(
+    final Widget content = Padding(
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
       child: LayoutBuilder(builder: (context, box) {
         final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
@@ -1327,6 +1326,6 @@ class GearButton extends StatelessWidget {
   Widget build(BuildContext context) => CircleBtn(
         label: 'Settings',
         onTap: () => openSettings(context),
-        child: const SvgIcon('gear', size: 22),
+        child: const SvgIcon('gear'),
       );
 }

@@ -43,9 +43,9 @@ void main() {
       MCat(id: 'transit', name: 'Transit', emoji: '🚌', color: '#1d6cf2'),
     ]);
     m.accounts.addAll([
-      Account(id: 'slice', name: 'Slice', type: 'credit', color: '#f87171', opening: 0),
+      Account(id: 'slice', name: 'Slice', type: 'credit', color: '#f87171'),
       Account(id: 'cash', name: 'Cash', type: 'cash', color: '#22c55e', opening: 50000),
-      Account(id: 'sbi', name: 'SBI', type: 'checking', color: '#1d6cf2', opening: 100000),
+      Account(id: 'sbi', name: 'SBI', color: '#1d6cf2', opening: 100000),
     ]);
     m.defaultAcct = 'sbi';
     m.txns.addAll([
@@ -88,7 +88,7 @@ void main() {
       expect(restored.s.settings.hideNet, isTrue);
       expect(restored.todayAmountsHidden, isTrue);
       // Nov 27 with startDay 25 belongs to Dec 2026 cycle (25 Nov – 24 Dec).
-      expect(restored.moneyMonth, DateTime(2026, 12, 1).millisecondsSinceEpoch);
+      expect(restored.moneyMonth, DateTime(2026, 12).millisecondsSinceEpoch);
 
       // Deleted or archived account falls back cleanly to Learned from history.
       restored.s.money.accounts.first.archived = true;
@@ -99,23 +99,23 @@ void main() {
   group('budget cycle date math', () {
     test('start day 1 matches calendar months exactly', () {
       for (final dt in [
-        DateTime(2026, 1, 1),
+        DateTime(2026),
         DateTime(2026, 2, 28, 23, 59),
         DateTime(2024, 2, 29, 12),
         DateTime(2026, 11, 21, 15),
         DateTime(2026, 12, 31, 23, 59),
       ]) {
         final ms = dt.millisecondsSinceEpoch;
-        expect(cycleMonth(ms, startDay: 1), monthStart(ms));
-        final (from, to) = cycleRange(monthStart(ms), startDay: 1);
+        expect(cycleMonth(ms), monthStart(ms));
+        final (from, to) = cycleRange(monthStart(ms));
         expect(from, monthStart(ms));
         expect(to, monthEnd(ms));
-        expect(cycleDays(monthStart(ms), startDay: 1), daysInMonth(ms));
+        expect(cycleDays(monthStart(ms)), daysInMonth(ms));
       }
     });
 
     test('start day 25 maps cycle ending in month M to month M and handles boundaries', () {
-      final nov = DateTime(2026, 11, 1).millisecondsSinceEpoch;
+      final nov = DateTime(2026, 11).millisecondsSinceEpoch;
       final (from, to) = cycleRange(nov, startDay: 25);
       expect(from, DateTime(2026, 10, 25).millisecondsSinceEpoch);
       expect(to, DateTime(2026, 11, 25).millisecondsSinceEpoch);
@@ -125,33 +125,33 @@ void main() {
       // Just before boundary -> Oct cycle.
       expect(
         cycleMonth(DateTime(2026, 10, 24, 23, 59, 59, 999).millisecondsSinceEpoch, startDay: 25),
-        DateTime(2026, 10, 1).millisecondsSinceEpoch,
+        DateTime(2026, 10).millisecondsSinceEpoch,
       );
       // Exactly on boundary (00:00:00.000) -> Nov cycle.
       expect(
-        cycleMonth(DateTime(2026, 10, 25, 0, 0, 0, 0).millisecondsSinceEpoch, startDay: 25),
-        DateTime(2026, 11, 1).millisecondsSinceEpoch,
+        cycleMonth(DateTime(2026, 10, 25).millisecondsSinceEpoch, startDay: 25),
+        DateTime(2026, 11).millisecondsSinceEpoch,
       );
       // Just before next boundary -> Nov cycle.
       expect(
         cycleMonth(DateTime(2026, 11, 24, 23, 59, 59, 999).millisecondsSinceEpoch, startDay: 25),
-        DateTime(2026, 11, 1).millisecondsSinceEpoch,
+        DateTime(2026, 11).millisecondsSinceEpoch,
       );
       // Exactly on next boundary -> Dec cycle.
       expect(
-        cycleMonth(DateTime(2026, 11, 25, 0, 0, 0, 0).millisecondsSinceEpoch, startDay: 25),
-        DateTime(2026, 12, 1).millisecondsSinceEpoch,
+        cycleMonth(DateTime(2026, 11, 25).millisecondsSinceEpoch, startDay: 25),
+        DateTime(2026, 12).millisecondsSinceEpoch,
       );
     });
 
     test('year rollover Dec -> Jan with start day 25', () {
       expect(
         cycleMonth(DateTime(2026, 12, 24, 23, 59).millisecondsSinceEpoch, startDay: 25),
-        DateTime(2026, 12, 1).millisecondsSinceEpoch,
+        DateTime(2026, 12).millisecondsSinceEpoch,
       );
-      final jan27 = DateTime(2027, 1, 1).millisecondsSinceEpoch;
+      final jan27 = DateTime(2027).millisecondsSinceEpoch;
       expect(
-        cycleMonth(DateTime(2026, 12, 25, 0, 0).millisecondsSinceEpoch, startDay: 25),
+        cycleMonth(DateTime(2026, 12, 25).millisecondsSinceEpoch, startDay: 25),
         jan27,
       );
       final (from, to) = cycleRange(jan27, startDay: 25);
@@ -162,20 +162,20 @@ void main() {
 
     test('start day 28 handles February (non-leap and leap year)', () {
       // Feb 2026 cycle: 28 Jan – 27 Feb (31 days).
-      final feb26 = DateTime(2026, 2, 1).millisecondsSinceEpoch;
+      final feb26 = DateTime(2026, 2).millisecondsSinceEpoch;
       expect(cycleLabel(feb26, startDay: 28), '28 Jan – 27 Feb');
       expect(cycleDays(feb26, startDay: 28), 31);
       expect(cycleMonth(DateTime(2026, 1, 28).millisecondsSinceEpoch, startDay: 28), feb26);
       expect(cycleMonth(DateTime(2026, 2, 27, 23, 59).millisecondsSinceEpoch, startDay: 28), feb26);
 
       // Mar 2026 cycle (non-leap): 28 Feb – 27 Mar (28 days).
-      final mar26 = DateTime(2026, 3, 1).millisecondsSinceEpoch;
+      final mar26 = DateTime(2026, 3).millisecondsSinceEpoch;
       expect(cycleLabel(mar26, startDay: 28), '28 Feb – 27 Mar');
       expect(cycleDays(mar26, startDay: 28), 28);
       expect(cycleMonth(DateTime(2026, 2, 28).millisecondsSinceEpoch, startDay: 28), mar26);
 
       // Mar 2024 cycle (leap year): 28 Feb – 27 Mar (29 days); 29 Feb lands in Mar cycle.
-      final mar24 = DateTime(2024, 3, 1).millisecondsSinceEpoch;
+      final mar24 = DateTime(2024, 3).millisecondsSinceEpoch;
       expect(cycleDays(mar24, startDay: 28), 29);
       expect(cycleMonth(DateTime(2024, 2, 29, 12).millisecondsSinceEpoch, startDay: 28), mar24);
     });
@@ -198,13 +198,13 @@ void main() {
         // Oct cycle (25 Sep – 24 Oct): 500 spent on boundary 24 Oct -> 1500 rolls into Nov!
         Txn(id: 'oct-end', title: 'Dinner', cat: 'food', at: DateTime(2026, 10, 24, 23, 59).millisecondsSinceEpoch, amount: 50000, acct: 'bank'),
         // Nov cycle (25 Oct – 24 Nov): 300 on exact boundary 25 Oct + 200 on 10 Nov = 500 spent.
-        Txn(id: 'nov-start', title: 'Breakfast', cat: 'food', at: DateTime(2026, 10, 25, 0, 0).millisecondsSinceEpoch, amount: 30000, acct: 'bank'),
+        Txn(id: 'nov-start', title: 'Breakfast', cat: 'food', at: DateTime(2026, 10, 25).millisecondsSinceEpoch, amount: 30000, acct: 'bank'),
         Txn(id: 'nov-mid', title: 'Lunch', cat: 'food', at: now, amount: 20000, acct: 'bank'),
         // Dec cycle (25 Nov – 24 Dec): 900 on 25 Nov -> excluded from Nov cycle.
-        Txn(id: 'dec-start', title: 'Future', cat: 'food', at: DateTime(2026, 11, 25, 0, 0).millisecondsSinceEpoch, amount: 90000, acct: 'bank'),
+        Txn(id: 'dec-start', title: 'Future', cat: 'food', at: DateTime(2026, 11, 25).millisecondsSinceEpoch, amount: 90000, acct: 'bank'),
       ]);
 
-      final nov = DateTime(2026, 11, 1).millisecondsSinceEpoch;
+      final nov = DateTime(2026, 11).millisecondsSinceEpoch;
       expect(app.moneyMonth, nov);
 
       final st = app.stats(nov);
@@ -225,7 +225,7 @@ void main() {
 
       // Cashflow buckets Oct cycle and Nov cycle cleanly.
       final flow = cashflow(m, nov, 2, startDay: 25);
-      expect(flow[0].month0, DateTime(2026, 10, 1).millisecondsSinceEpoch);
+      expect(flow[0].month0, DateTime(2026, 10).millisecondsSinceEpoch);
       expect(flow[0].spent, 50000);
       expect(flow[1].month0, nov);
       expect(flow[1].spent, 50000);
@@ -387,11 +387,11 @@ void main() {
     test('load() sets hideNet and todayAmountsHidden when hideAmountsByDefault is true', () async {
       final dir = await AppPlatform.docsDir();
       final f = File('${dir.path}/subway3.json');
-      final backup = await f.exists() ? await f.readAsString() : null;
+      final backup = f.existsSync() ? await f.readAsString() : null;
       addTearDown(() async {
         if (backup != null) {
           await f.writeAsString(backup);
-        } else if (await f.exists()) {
+        } else if (f.existsSync()) {
           await f.delete();
         }
       });

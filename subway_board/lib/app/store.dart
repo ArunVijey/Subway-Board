@@ -10,11 +10,13 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/budget_import.dart';
+import '../core/errors.dart';
 import '../core/google.dart';
 import '../core/ics.dart';
-import '../core/logic.dart';
-import '../core/budget_import.dart';
+import '../core/json.dart';
 import '../core/ledger.dart';
+import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
@@ -31,11 +33,11 @@ import 'demo.dart';
 part 'store_events.dart';
 part 'store_money.dart';
 part 'store_prefs_calendar.dart';
+part 'store_prefs_lock.dart';
 part 'store_prefs_money.dart';
+part 'store_prefs_tasks.dart';
 part 'store_sync.dart';
 part 'store_tasks.dart';
-part 'store_prefs_tasks.dart';
-part 'store_prefs_lock.dart';
 part 'store_widget.dart';
 
 class ToastAction {
@@ -170,16 +172,16 @@ abstract class _AppStateBase extends ChangeNotifier {
     try {
       final loc = Platform.localeName;
       defaultCurrency = () => currencyForLocale(loc);
-    } catch (_) {}
+    } on UnsupportedError catch (_) {}
     final dir = await AppPlatform.docsDir();
     _file = File('${dir.path}/subway3.json');
     try {
-      if (await _file!.exists()) {
+      if (_file!.existsSync()) {
         final raw = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         // First run after the upgrade that added tasks and money: keep the old file as it was.
         if (!raw.containsKey('tasks')) {
           final keep = File('${dir.path}/subway3.pre-v2.json');
-          if (!await keep.exists()) await _file!.copy(keep.path);
+          if (!keep.existsSync()) await _file!.copy(keep.path);
         }
         s = normalize(raw);
         setAccent(accentFromHex(s.settings.extra['accent']));
@@ -188,12 +190,13 @@ abstract class _AppStateBase extends ChangeNotifier {
       } else if (kDemo) {
         seedDemo(s);
       }
-    } catch (e) {
+    } on Object catch (e) {
+      // Saved data can be broken in any way; keep the app usable and the file for recovery.
       debugPrint('could not read saved data: $e');
       // Keep the unreadable file for recovery instead of overwriting it.
       try {
         await _file!.copy('${_file!.path}.corrupt-${nowMs()}');
-      } catch (_) {}
+      } on FileSystemException catch (_) {}
     }
     applyMoneyLaunchPrefs();
     moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
@@ -294,7 +297,7 @@ abstract class _AppStateBase extends ChangeNotifier {
         final tmp = File('${f.path}.tmp');
         await tmp.writeAsString(text, flush: true);
         await tmp.rename(f.path);
-      } catch (e) {
+      } on FileSystemException catch (e) {
         debugPrint('save failed: $e');
         showToast('Could not save');
       }

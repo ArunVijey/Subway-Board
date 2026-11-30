@@ -130,7 +130,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.black, width: 2.5),
+                          border: Border.all(width: 2.5),
                         ),
                         child: Text('A', style: cond(17, FontWeight.w800, color: Colors.black)),
                       ),

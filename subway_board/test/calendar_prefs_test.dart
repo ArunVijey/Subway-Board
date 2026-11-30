@@ -1,5 +1,7 @@
 // Calendar preferences: defaults, backup round-trip, week-start date math & views,
 // 12/24-hour clock override, default event length + line in quick add and form.
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -105,34 +107,34 @@ void main() {
     test('weekStartOf computes containing week across start days and year boundaries', () {
       // Wed 25 Nov 2026
       final wed = dms('2026-11-25');
-      expect(dstr(weekStartOf(wed, DateTime.monday)), '2026-11-23');
+      expect(dstr(weekStartOf(wed)), '2026-11-23');
       expect(dstr(weekStartOf(wed, DateTime.sunday)), '2026-11-22');
       expect(dstr(weekStartOf(wed, DateTime.saturday)), '2026-11-21');
 
       // Exact start day stays on itself
-      expect(dstr(weekStartOf(dms('2026-11-23'), DateTime.monday)), '2026-11-23');
+      expect(dstr(weekStartOf(dms('2026-11-23'))), '2026-11-23');
       expect(dstr(weekStartOf(dms('2026-11-22'), DateTime.sunday)), '2026-11-22');
       expect(dstr(weekStartOf(dms('2026-11-21'), DateTime.saturday)), '2026-11-21');
 
       // Year boundary: Fri 1 Jan 2027
       final jan1_27 = DateTime(2027, 1, 1, 23, 30).millisecondsSinceEpoch;
-      expect(dstr(weekStartOf(jan1_27, DateTime.monday)), '2026-12-28');
+      expect(dstr(weekStartOf(jan1_27)), '2026-12-28');
       expect(dstr(weekStartOf(jan1_27, DateTime.sunday)), '2026-12-27');
       expect(dstr(weekStartOf(jan1_27, DateTime.saturday)), '2026-12-26');
 
       // Year boundary: Thu 1 Jan 2026
       final jan1_26 = dms('2026-01-01');
-      expect(dstr(weekStartOf(jan1_26, DateTime.monday)), '2025-12-29');
+      expect(dstr(weekStartOf(jan1_26)), '2025-12-29');
       expect(dstr(weekStartOf(jan1_26, DateTime.sunday)), '2025-12-28');
       expect(dstr(weekStartOf(jan1_26, DateTime.saturday)), '2025-12-27');
 
       // Year boundary: Sun 3 Jan 2027 (end of Mon-start week, start of Sun-start week)
       final jan3_27 = dms('2027-01-03');
-      expect(dstr(weekStartOf(jan3_27, DateTime.monday)), '2026-12-28');
+      expect(dstr(weekStartOf(jan3_27)), '2026-12-28');
       expect(dstr(weekStartOf(jan3_27, DateTime.sunday)), '2027-01-03');
       expect(dstr(weekStartOf(jan3_27, DateTime.saturday)), '2027-01-02');
 
-      expect(weekdayInitials(DateTime.monday), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+      expect(weekdayInitials(), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
       expect(weekdayInitials(DateTime.sunday), ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
       expect(weekdayInitials(DateTime.saturday), ['S', 'S', 'M', 'T', 'W', 'T', 'F']);
     });
@@ -197,7 +199,7 @@ void main() {
           ),
         ),
       ));
-      pickDate(ctx, DateTime(2026, 11, 25));
+      unawaited(pickDate(ctx, DateTime(2026, 11, 25)));
       await tester.pumpAndSettle();
       // In Saturday-first CalendarDatePicker, Nov 1 2026 (Sunday) is column 1 (second column), Nov 2 (Monday) is column 2.
       final nov1X = tester.getCenter(find.text('1').last).dx;
@@ -281,7 +283,7 @@ void main() {
         ),
       ));
 
-      openQuickAdd(ctx, mode: QMode.event);
+      unawaited(openQuickAdd(ctx, mode: QMode.event));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Dentist checkup tomorrow 3pm');
       await tester.pumpAndSettle();

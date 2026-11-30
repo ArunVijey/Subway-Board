@@ -46,7 +46,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
     try {
       final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
       if (uri != null) app.showToast(done);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('Money export error: $e');
       app.showToast('Could not save the file');
     }

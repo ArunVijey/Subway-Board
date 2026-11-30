@@ -3,6 +3,7 @@
 // are kept in `extra` and written back out untouched.
 import 'package:characters/characters.dart';
 
+import 'json.dart';
 import 'money.dart';
 import 'tasks.dart';
 import 'util.dart';
@@ -343,10 +344,10 @@ AppData normalize(Map<String, dynamic>? s) {
     final out = <Line>[];
     var i = 0;
     for (final l in ls) {
-      if (l is Map && l['id'] is String && kLetters.contains(l['id']) && (l['id'] as String).length == 1) {
-        final name = _truthy(l['name']) ? l['name'].toString() : 'Line ${l['id']}';
-        final color = l['color'] is String && _hex.hasMatch(l['color']) ? l['color'] as String : kPalette[i % 8];
-        out.add(Line(id: l['id'], name: clip(name, 24), color: color, kw: _truthy(l['kw']) ? l['kw'].toString() : '', label: l['label'] is String ? l['label'] : null));
+      if (l case {'id': final String id} when id.length == 1 && kLetters.contains(id)) {
+        final name = _truthy(l['name']) ? l['name'].toString() : 'Line $id';
+        final color = switch (l['color']) { final String c when _hex.hasMatch(c) => c, _ => kPalette[i % 8] };
+        out.add(Line(id: id, name: clip(name, 24), color: color, kw: _truthy(l['kw']) ? l['kw'].toString() : '', label: l.str('label')));
       }
       i++;
     }
@@ -357,9 +358,9 @@ AppData normalize(Map<String, dynamic>? s) {
   if (evs is List) d.events = evs.map((e) => normEvent(e, ids, d.lines.first.id)).whereType<Event>().toList();
   final h = s['hidden'];
   if (h is Map) d.hidden = h.map((k, v) => MapEntry(k.toString(), 1));
-  if (s['pendingDeletes'] is List) d.pendingDeletes = List.of(s['pendingDeletes']);
-  if (s['seriesProps'] is Map) d.seriesProps = Map<String, dynamic>.from(s['seriesProps']);
-  if (s['tasks'] is List) d.tasks = (s['tasks'] as List).map((t) => taskFromJson(t, ids, d.lines.first.id)).whereType<Task>().toList();
+  if (s['pendingDeletes'] is List) d.pendingDeletes = List.of(s.list('pendingDeletes'));
+  if (s.obj('seriesProps') case final sp?) d.seriesProps = Map<String, dynamic>.from(sp);
+  if (s['tasks'] is List) d.tasks = s.list('tasks').map((t) => taskFromJson(t, ids, d.lines.first.id)).whereType<Task>().toList();
   if (s.containsKey('money')) d.money = moneyFromJson(s['money']);
 
   final st = d.settings;
@@ -367,40 +368,40 @@ AppData normalize(Map<String, dynamic>? s) {
   if (os is Map) {
     st.extra = Map<String, dynamic>.from(os)
       ..removeWhere((k, _) => const {'mode', 'feeds', 'clientId', 'calendars', 'defaultCalId', 'sound', 'notify', 'remindDefault', 'lastSync', 'lastSyncMsg', 'lastSyncError', 'theme', 'haptics', 'view', 'welcomed', 'autoBackup', 'backupUri', 'backupName', 'lastBackup', 'lastBackupTxns', 'billReminders', 'logReminder', 'budgetAlerts', 'billTime', 'logTime', 'hideNet', 'foldTodayNet'}.contains(k));
-    st.mode = const ['ical', 'api'].contains(os['mode']) ? os['mode'] as String : 'none';
+    st.mode = os.oneOf('mode', const ['ical', 'api'], 'none');
     st.clientId = _str(os['clientId'], '').trim();
     if (os['calendars'] is List) {
       st.calendars = [
-        for (final c in os['calendars'])
-          if (c is Map && c['id'] is String)
-            GCal(id: c['id'], name: _str(c['name'], c['id']), primary: c['primary'] == true, writable: c['writable'] == true, enabled: c['enabled'] == true)
+        for (final c in os.maps('calendars'))
+          if (c['id'] case final String id)
+            GCal(id: id, name: _str(c['name'], id), primary: c['primary'] == true, writable: c['writable'] == true, enabled: c['enabled'] == true),
       ];
     }
-    if (os['defaultCalId'] is String && (os['defaultCalId'] as String).isNotEmpty) st.defaultCalId = os['defaultCalId'];
+    if (os.str('defaultCalId') case final id? when id.isNotEmpty) st.defaultCalId = id;
     if (os['feeds'] is List) {
       st.feeds = [
-        for (final f in os['feeds'])
-          if (f is Map && f['url'] is String) Feed(_str(f['id'], 'f${uid()}'), f['url'])
+        for (final f in os.maps('feeds'))
+          if (f['url'] case final String url) Feed(_str(f['id'], 'f${uid()}'), url),
       ];
     }
-    if (os['sound'] is bool) st.sound = os['sound'];
-    if (os['notify'] is bool) st.notify = os['notify'];
+    st.sound = os.flag('sound') ?? st.sound;
+    st.notify = os.flag('notify') ?? st.notify;
     final rd = _num(os['remindDefault']);
     if (rd != null && kRemind.containsKey(rd.round())) st.remindDefault = rd.round();
     st.lastSync = _num(os['lastSync'])?.round() ?? 0;
     st.lastSyncMsg = _str(os['lastSyncMsg'], '');
     st.lastSyncError = _str(os['lastSyncError'], '');
-    if (const ['system', 'dark', 'light'].contains(os['theme'])) st.theme = os['theme'];
-    if (os['haptics'] is bool) st.haptics = os['haptics'];
-    if (const ['day', 'week', 'month'].contains(os['view'])) st.view = os['view'];
-    if (os['autoBackup'] is bool) st.autoBackup = os['autoBackup'];
+    st.theme = os.oneOf('theme', const ['system', 'dark', 'light'], st.theme);
+    st.haptics = os.flag('haptics') ?? st.haptics;
+    st.view = os.oneOf('view', const ['day', 'week', 'month'], st.view);
+    st.autoBackup = os.flag('autoBackup') ?? st.autoBackup;
     st.backupUri = _str(os['backupUri'], '');
     st.backupName = _str(os['backupName'], '');
     st.lastBackup = _num(os['lastBackup'])?.round() ?? 0;
     st.lastBackupTxns = _num(os['lastBackupTxns'])?.round() ?? 0;
-    if (os['billReminders'] is bool) st.billReminders = os['billReminders'];
-    if (os['logReminder'] is bool) st.logReminder = os['logReminder'];
-    if (os['budgetAlerts'] is bool) st.budgetAlerts = os['budgetAlerts'];
+    st.billReminders = os.flag('billReminders') ?? st.billReminders;
+    st.logReminder = os.flag('logReminder') ?? st.logReminder;
+    st.budgetAlerts = os.flag('budgetAlerts') ?? st.budgetAlerts;
     final bt = _num(os['billTime'])?.round(), lt = _num(os['logTime'])?.round();
     if (bt != null && bt >= 0 && bt < 1440) st.billTime = bt;
     if (lt != null && lt >= 0 && lt < 1440) st.logTime = lt;
@@ -408,15 +409,15 @@ AppData normalize(Map<String, dynamic>? s) {
     st.foldTodayNet = os['foldTodayNet'] == true;
   }
   // Saved data (older installs, web backups) predates the welcome: don't show it again.
-  st.welcomed = os is Map && os['welcomed'] is bool ? os['welcomed'] as bool : true;
+  st.welcomed = os is Map ? os.flag('welcomed') ?? true : true;
   return d;
 }
 
 /// Older web backups (v2) stored lines as {A: 'name'} and keywords in settings.
 Map<String, dynamic> fromV2(Map<String, dynamic> o) {
   final defs = defaultLines();
-  final names = o['lines'] is Map ? o['lines'] as Map : const {};
-  final kw = (o['settings'] is Map && o['settings']['keywords'] is Map) ? o['settings']['keywords'] as Map : const {};
+  final names = o.obj('lines') ?? const <dynamic, dynamic>{};
+  final kw = o.obj('settings')?.obj('keywords') ?? const <dynamic, dynamic>{};
   return {
     ...o,
     'lines': [

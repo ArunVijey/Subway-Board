@@ -1,5 +1,6 @@
 // Backup & restore settings sub-page: automatic daily backup, manual save, and restore.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -7,8 +8,8 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/tasks.dart';
-import '../services/backup.dart';
 import '../core/util.dart';
+import '../services/backup.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -36,7 +37,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     try {
       final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
       if (uri != null) app.showToast(done);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('Backup file save error: $e');
       app.showToast('Could not save the file');
     }
@@ -68,7 +69,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     String text;
     try {
       text = await pick.file.readAsString();
-    } catch (_) {
+    } on FileSystemException catch (_) {
       app.showToast('Could not read that copy');
       return;
     }

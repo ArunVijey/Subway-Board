@@ -77,7 +77,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
       items.add(enter(_CompletedHead(count: done.length, open: app.showCompleted)));
       items.add(_FoldList(
         open: app.showCompleted,
-        children: [for (final t in done.take(60)) TaskRow(key: ValueKey('done-${t.id}'), task: t, showDue: true)],
+        children: [for (final t in done.take(60)) TaskRow(key: ValueKey('done-${t.id}'), task: t)],
       ));
     }
 
@@ -227,7 +227,7 @@ class GroupHead extends StatelessWidget {
           const SizedBox(width: 8),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: box.maxWidth * .58),
-            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: trailing!),
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: trailing),
           ),
         ],
       ])),
@@ -505,7 +505,7 @@ class _TaskRowState extends State<TaskRow> {
     Widget row = Container(
       decoration: BoxDecoration(color: pal.row, border: Border(bottom: BorderSide(color: pal.rule))),
       padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      child: Row(children: [
         TaskCheck(done: done, color: color, onTap: _toggle, label: done ? 'Mark ${t.title} not done' : 'Complete ${t.title}'),
         const SizedBox(width: 4),
         if (t.prio > 0 && !t.done) Padding(padding: const EdgeInsets.only(right: 4), child: PrioFlag(t.prio, size: 17)),
@@ -547,7 +547,7 @@ class _TaskRowState extends State<TaskRow> {
                     duration: Motion.bouncyDur,
                     switchInCurve: Motion.bouncy,
                     transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                    child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), size: 22, color: t.star ? pal.accentInk : pal.sub),
+                    child: SvgIcon(t.star ? 'star-on' : 'star', key: ValueKey(t.star), color: t.star ? pal.accentInk : pal.sub),
                   ),
                 ),
               ),
@@ -571,7 +571,7 @@ class _TaskRowState extends State<TaskRow> {
       secondaryBackground: _SwipeBg(left: false, label: 'TOMORROW', color: pal.blue),
       dismissThresholds: const {DismissDirection.startToEnd: .3, DismissDirection.endToStart: .3},
       confirmDismiss: (dir) async {
-        HapticFeedback.mediumImpact();
+        await HapticFeedback.mediumImpact();
         if (dir == DismissDirection.startToEnd) {
           app.setTaskDone(t.id, true);
         } else {
@@ -595,7 +595,7 @@ class _SwipeBg extends StatelessWidget {
         alignment: left ? Alignment.centerLeft : Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (left) const SvgIcon('check', size: 22),
+          if (left) const SvgIcon('check'),
           if (left) const SizedBox(width: 8),
           Text(label, style: cond(17, FontWeight.w800, ls: .08, color: Colors.white)),
           if (!left) const SizedBox(width: 8),

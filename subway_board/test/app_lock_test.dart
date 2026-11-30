@@ -88,9 +88,9 @@ void main() {
   });
 
   test('AppState lifecycle locks on cold start and >60s background, not <60s', () async {
-    final mock = mockAppChannel(canLock: true, authResult: true);
+    final mock = mockAppChannel();
     var now = 1_000_000;
-    final app = AppState(Alerts(), GoogleAuth())..setLockClock(() => now);
+    final app = AppState(Alerts(), GoogleAuth())..lockClock = () => now;
     app.s.settings.extra['appLock'] = true;
 
     // Cold start locks and enables FLAG_SECURE.
@@ -169,7 +169,7 @@ void main() {
   });
 
   test('Setting cannot be enabled when canLock is false, and requires auth when true', () async {
-    final mock = mockAppChannel(canLock: false, authResult: true);
+    final mock = mockAppChannel(canLock: false);
     final app = AppState(Alerts(), GoogleAuth());
 
     expect(await app.setAppLock(true), isFalse);
@@ -195,7 +195,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final mock = mockAppChannel(canLock: false, authResult: true);
+    final mock = mockAppChannel(canLock: false);
     final app = AppState(Alerts(), GoogleAuth());
 
     Widget wrap(Pal pal, double textScale) => ChangeNotifierProvider.value(
@@ -262,7 +262,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final mock = mockAppChannel(canLock: true, authResult: false);
+    final mock = mockAppChannel(authResult: false);
     final app = AppState(Alerts(), GoogleAuth());
     app.s.settings.extra['appLock'] = true;
     app.applyColdStartLock();

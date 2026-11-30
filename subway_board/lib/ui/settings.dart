@@ -268,7 +268,7 @@ class _AreaCard extends StatelessWidget {
                         color: pal.field,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: SvgIcon(icon, size: 22, color: pal.accentInk),
+                      child: SvgIcon(icon, color: pal.accentInk),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

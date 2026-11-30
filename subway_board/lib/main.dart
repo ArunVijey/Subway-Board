@@ -93,7 +93,7 @@ class _QuickHostState extends State<_QuickHost> {
       final app = context.read<AppState>();
       await openQuickAdd(context, mode: widget.mode);
       await app.relayed;
-      SystemNavigator.pop();
+      await SystemNavigator.pop();
     });
   }
 
@@ -115,7 +115,7 @@ SystemUiOverlayStyle overlayStyleFor(Pal pal) => SystemUiOverlayStyle(
 ThemeData appTheme(Pal pal) {
   final scheme = pal.light
       ? ColorScheme.light(primary: pal.onBg, onPrimary: pal.onFg, surface: pal.panel, onSurface: pal.ink)
-      : ColorScheme.dark(primary: kYellow, onPrimary: Colors.black, surface: pal.panel, onSurface: pal.ink);
+      : ColorScheme.dark(primary: kYellow, surface: pal.panel, onSurface: pal.ink);
   return ThemeData(
     brightness: pal.light ? Brightness.light : Brightness.dark,
     scaffoldBackgroundColor: pal.bg,

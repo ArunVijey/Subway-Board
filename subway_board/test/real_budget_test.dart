@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/core/budget_import.dart';
+import 'package:subwayboard/core/json.dart';
 import 'package:subwayboard/core/ledger.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
@@ -29,7 +30,7 @@ void main() {
 
     // Every row is accounted for: transfers are two rows each, merged into one.
     // (Some transfers have only one side, money to or from outside; those stay as they are.)
-    final all = raw['transactions'] as List;
+    final all = raw.maps('transactions').toList();
     final rows = all.length;
     final ids = {for (final t in all) t['id']};
     final pairs = all.where((t) => t['type'] == 'TRANSFER' && ids.contains(t['transferPairId']) && (t['amountCents'] as num) > 0).length;
@@ -46,10 +47,10 @@ void main() {
 
     // Balances equal the Budget app's: opening balance plus the sum of the account's rows.
     final want = <String, int>{};
-    for (final a in raw['accounts'] as List) {
+    for (final a in raw.maps('accounts')) {
       want['bud-a-${a['id']}'] = (a['openingBalanceCents'] as num).round();
     }
-    for (final t in raw['transactions'] as List) {
+    for (final t in raw.maps('transactions')) {
       final k = 'bud-a-${t['accountId']}';
       if (want.containsKey(k)) want[k] = want[k]! + (t['amountCents'] as num).round();
     }

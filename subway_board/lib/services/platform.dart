@@ -31,7 +31,7 @@ abstract final class AppPlatform {
     try {
       final p = await _ch.invokeMethod<String>('externalDir');
       return p == null ? null : Directory(p);
-    } catch (_) {
+    } on Exception catch (_) {
       return null;
     }
   }
@@ -40,7 +40,7 @@ abstract final class AppPlatform {
     if (!_android) return;
     try {
       await _ch.invokeMethod('chime', boarding);
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('chime failed: $e');
     }
   }
@@ -51,7 +51,7 @@ abstract final class AppPlatform {
   static Future<bool?> checkCanLock() async {
     try {
       return await _ch.invokeMethod<bool>('canLock');
-    } catch (_) {
+    } on Exception catch (_) {
       return null;
     }
   }
@@ -66,7 +66,7 @@ abstract final class AppPlatform {
       return await _ch.invokeMethod<bool>('authenticate', {'title': title, 'reason': reason}) ?? false;
     } on MissingPluginException {
       return false;
-    } catch (_) {
+    } on PlatformException catch (_) {
       return false;
     }
   }
@@ -76,6 +76,6 @@ abstract final class AppPlatform {
       await _ch.invokeMethod('setSecure', secure);
     } on MissingPluginException {
       // Unmocked tests and non-Android hosts have no Android window flag.
-    } catch (_) {}
+    } on PlatformException catch (_) {}
   }
 }

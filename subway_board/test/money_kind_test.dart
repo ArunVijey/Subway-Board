@@ -1,5 +1,7 @@
 // v2.4.1: a day's net in the Money list, Spend / Income / Transfer right in
 // the + sheet, and the sheet keeping one height across Task, Event and Money.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -95,7 +97,7 @@ void main() {
   testWidgets('income straight from +: one tap on INCOME, no editing afterwards', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Dharanya 1000');
     await tester.pumpAndSettle();
@@ -110,7 +112,7 @@ void main() {
   testWidgets('"+5000 refund" reads as income, and SPEND turns it back', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '+5000 refund');
     await tester.pumpAndSettle();
@@ -124,7 +126,7 @@ void main() {
   testWidgets('transfer from +: two accounts, never the same one', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Card bill 2000');
     await tester.pumpAndSettle();
@@ -145,7 +147,7 @@ void main() {
     final m = app.s.money;
     m.txns.add(Txn(id: 'd1', title: 'Dharanya', cat: m.fallbackIncome, at: nowMs() - kDay, amount: 100000, income: true, acct: 'cash'));
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Dharanya 1000');
     await tester.pumpAndSettle();
@@ -159,7 +161,7 @@ void main() {
   testWidgets('an account named in the text is used, for spends and transfers', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 180 cash');
     await tester.pumpAndSettle();
@@ -177,7 +179,7 @@ void main() {
   testWidgets('the account word is saved as the account, not in the title', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 180 from cash');
     await tester.pumpAndSettle();
@@ -191,7 +193,7 @@ void main() {
     final app = fresh();
     app.s.money.accounts.removeLast();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.spend);
+    unawaited(openQuickAdd(ctx, mode: QMode.spend));
     await tester.pumpAndSettle();
     expect(find.text('TRANSFER'), findsNothing);
     expect(find.text('INCOME'), findsOneWidget);
@@ -201,7 +203,7 @@ void main() {
   testWidgets('Task, Event and every kind of Money are the same height', (tester) async {
     final app = fresh();
     final ctx = await host(tester, app);
-    openQuickAdd(ctx, mode: QMode.task);
+    unawaited(openQuickAdd(ctx, mode: QMode.task));
     await tester.pumpAndSettle();
     double gap() => tester.getTopLeft(find.byType(SheetBtn)).dy - tester.getTopLeft(find.text('TASK')).dy;
     final heights = <String, double>{'task': gap()};

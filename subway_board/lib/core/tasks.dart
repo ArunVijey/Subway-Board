@@ -1,5 +1,6 @@
 // Tasks: to-dos with an optional due date/time, line, repeat, subtasks and an
 // optional amount (a bill: ticking it off logs the payment in Money).
+import 'json.dart';
 import 'util.dart';
 
 class SubTask {
@@ -242,43 +243,43 @@ String remindLabel(int before, {required bool timed}) {
 const kRemindTimed = [0, 10, 30, 60, 180, 1440];
 const kRemindDay = [0, 1440, 2880, 10080];
 
-num? _n(dynamic v) => v is num ? v : (v is String ? num.tryParse(v) : null);
 final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-Task? taskFromJson(dynamic raw, Set<String> lineIds, String fallbackCat) {
+String _dayOr(Map<dynamic, dynamic> m, String key) => switch (m[key]) { final String v when _day.hasMatch(v) => v, _ => '' };
+
+Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
   if (raw is! Map) return null;
-  final title = raw['title'];
-  if (title is! String) return null;
-  final t = _n(raw['time'])?.round();
-  final rt = _n(raw['remindTime'])?.round();
+  final title = raw.str('title');
+  if (title == null) return null;
+  final t = raw.integer('time');
+  final rt = raw.integer('remindTime');
   return Task(
     id: raw['id']?.toString() ?? uid(),
     title: title,
-    notes: raw['notes'] is String ? raw['notes'] : '',
-    cat: lineIds.contains(raw['cat']) ? raw['cat'] as String : fallbackCat,
-    due: raw['due'] is String && _day.hasMatch(raw['due']) ? raw['due'] : '',
+    notes: raw.str('notes') ?? '',
+    cat: raw.oneOf('cat', lineIds, fallbackCat),
+    due: _dayOr(raw, 'due'),
     time: t != null && t >= 0 && t < 1440 ? t : null,
     star: raw['star'] == true,
     done: raw['done'] == true,
-    doneAt: _n(raw['doneAt'])?.round() ?? 0,
-    created: _n(raw['created'])?.round(),
-    repeat: raw['repeat'] is String && isTaskRepeat(raw['repeat']) ? raw['repeat'] : '',
+    doneAt: raw.integer('doneAt') ?? 0,
+    created: raw.integer('created'),
+    repeat: switch (raw['repeat']) { final String r when isTaskRepeat(r) => r, _ => '' },
     repFromDone: raw['repFromDone'] == true,
-    repUntil: raw['repUntil'] is String && _day.hasMatch(raw['repUntil']) ? raw['repUntil'] : '',
-    repLeft: _n(raw['repLeft'])?.round().clamp(0, 9999),
-    repDay: switch (_n(raw['repDay'])?.round()) { final int d when d >= 29 && d <= 31 => d, _ => null },
-    prio: (_n(raw['prio'])?.round() ?? 0).clamp(0, 3),
-    remind: raw['remind'] is List ? [for (final r in raw['remind']) if (r is num && r >= 0 && r <= 60 * 1440) r.round()] : null,
+    repUntil: _dayOr(raw, 'repUntil'),
+    repLeft: raw.integer('repLeft')?.clamp(0, 9999),
+    repDay: switch (raw.integer('repDay')) { final int d when d >= 29 && d <= 31 => d, _ => null },
+    prio: (raw.integer('prio') ?? 0).clamp(0, 3),
+    remind: raw['remind'] is List ? [for (final r in raw.list('remind')) if (r is num && r >= 0 && r <= 60 * 1440) r.round()] : null,
     remindTime: rt != null && rt >= 0 && rt < 1440 ? rt : null,
-    amount: (_n(raw['amount'])?.round() ?? 0).clamp(0, 1 << 50),
-    mcat: raw['mcat'] is String ? raw['mcat'] : '',
-    acct: raw['acct'] is String ? raw['acct'] : '',
+    amount: (raw.integer('amount') ?? 0).clamp(0, 1 << 50),
+    mcat: raw.str('mcat') ?? '',
+    acct: raw.str('acct') ?? '',
     subs: [
-      if (raw['subs'] is List)
-        for (final s in raw['subs'])
-          if (s is Map && s['t'] is String) SubTask(id: s['id']?.toString() ?? uid(), title: s['t'], done: s['d'] == true),
+      for (final s in raw.maps('subs'))
+        if (s['t'] case final String t) SubTask(id: s['id']?.toString() ?? uid(), title: t, done: s['d'] == true),
     ],
-    txn: raw['txn'] is String ? raw['txn'] : null,
+    txn: raw.str('txn'),
   );
 }
 

@@ -7,6 +7,7 @@
 // updates, money lent/borrowed, goals, custom budgets and past months' limits.
 import 'dart:math' as math;
 
+import 'json.dart';
 import 'tasks.dart';
 import 'util.dart';
 
@@ -496,115 +497,109 @@ const kPaletteMoney = ['#ff8a00', '#1d6cf2', '#e85ad8', '#14b8a6', '#8b5cf6', '#
 // ---------------------------------------------------------------------------
 // Reading saved data
 
-num? _n(dynamic v) => v is num ? v : (v is String ? num.tryParse(v) : null);
 final _hex = RegExp(r'^#[0-9a-f]{6}$', caseSensitive: false);
-String _s(dynamic v) => v is String ? v : '';
-String _color(dynamic v, String fallback) => v is String && _hex.hasMatch(v) ? v : fallback;
-List<String> _strs(dynamic v) => [if (v is List) for (final x in v) if (x is String && x.isNotEmpty) x];
+final _monthKey = RegExp(r'^\d{4}-\d{2}$');
 
-Money moneyFromJson(dynamic raw) {
+String _color(Map<dynamic, dynamic> m, String key, String fallback) => switch (m[key]) {
+      final String v when _hex.hasMatch(v) => v,
+      _ => fallback,
+    };
+
+Money moneyFromJson(Object? raw) {
   if (raw is! Map) return Money();
   final cats = <MCat>[
-    if (raw['cats'] is List)
-      for (final c in raw['cats'])
-        if (c is Map && c['id'] is String && c['name'] is String)
-          MCat(
-            id: c['id'],
-            name: clip(c['name'], 24),
-            emoji: c['emoji'] is String && (c['emoji'] as String).isNotEmpty ? c['emoji'] : '•',
-            color: _color(c['color'], '#71717a'),
-            kw: _s(c['kw']),
-            budget: (_n(c['budget'])?.round() ?? 0).clamp(0, 1 << 50),
-            rollover: c['rollover'] == true,
-            rollFrom: c['rollFrom'] is String && RegExp(r'^\d{4}-\d{2}$').hasMatch(c['rollFrom']) ? c['rollFrom'] : '',
-            excluded: c['excluded'] == true,
-            income: c['income'] == true,
-            archived: c['archived'] == true,
-          ),
+    for (final c in raw.maps('cats'))
+      if (c case {'id': final String id, 'name': final String name})
+        MCat(
+          id: id,
+          name: clip(name, 24),
+          emoji: c.text('emoji', '•'),
+          color: _color(c, 'color', '#71717a'),
+          kw: c.str('kw') ?? '',
+          budget: (c.integer('budget') ?? 0).clamp(0, 1 << 50),
+          rollover: c['rollover'] == true,
+          rollFrom: switch (c['rollFrom']) { final String v when _monthKey.hasMatch(v) => v, _ => '' },
+          excluded: c['excluded'] == true,
+          income: c['income'] == true,
+          archived: c['archived'] == true,
+        ),
   ];
   // Saved before income categories existed: add the defaults after the spending ones.
   if (cats.isNotEmpty && !cats.any((c) => c.income)) cats.addAll(defaultIncomeCats().where((d) => !cats.any((c) => c.id == d.id)));
 
   final m = Money(
-    currency: raw['currency'] is String && (raw['currency'] as String).isNotEmpty ? raw['currency'] : null,
-    budget: (_n(raw['budget'])?.round() ?? 0).clamp(0, 1 << 50),
+    currency: switch (raw['currency']) { final String v when v.isNotEmpty => v, _ => null },
+    budget: (raw.integer('budget') ?? 0).clamp(0, 1 << 50),
     cats: cats.isEmpty ? null : cats,
-    defaultAcct: _s(raw['defaultAcct']),
+    defaultAcct: raw.str('defaultAcct') ?? '',
   );
 
-  if (raw['accounts'] is List) {
-    for (final a in raw['accounts']) {
-      if (a is! Map || a['id'] is! String) continue;
+  for (final a in raw.maps('accounts')) {
+    if (a['id'] case final String id) {
       m.accounts.add(Account(
-        id: a['id'],
-        name: clip(_s(a['name']).isEmpty ? 'Account' : a['name'], 28),
-        type: kAcctTypes.containsKey(a['type']) ? a['type'] : 'other',
-        color: _color(a['color'], '#1d6cf2'),
-        opening: _n(a['opening'])?.round() ?? 0,
+        id: id,
+        name: clip(a.text('name', 'Account'), 28),
+        type: a.oneOf('type', kAcctTypes.keys, 'other'),
+        color: _color(a, 'color', '#1d6cf2'),
+        opening: a.integer('opening') ?? 0,
         archived: a['archived'] == true,
-        created: _n(a['created'])?.round(),
+        created: a.integer('created'),
       ));
     }
   }
-  if (raw['goals'] is List) {
-    for (final g in raw['goals']) {
-      if (g is! Map || g['id'] is! String) continue;
+  for (final g in raw.maps('goals')) {
+    if (g['id'] case final String id) {
       m.goals.add(Goal(
-        id: g['id'],
-        name: clip(_s(g['name']).isEmpty ? 'Goal' : g['name'], 32),
-        emoji: _s(g['emoji']).isEmpty ? '🎯' : g['emoji'],
-        color: _color(g['color'], '#22c55e'),
-        kind: const ['save', 'lent', 'borrowed'].contains(g['kind']) ? g['kind'] : 'save',
-        target: (_n(g['target'])?.round() ?? 0).abs(),
-        offset: _n(g['offset'])?.round() ?? 0,
-        end: _n(g['end'])?.round() ?? 0,
-        start: _n(g['start'])?.round(),
+        id: id,
+        name: clip(g.text('name', 'Goal'), 32),
+        emoji: g.text('emoji', '🎯'),
+        color: _color(g, 'color', '#22c55e'),
+        kind: g.oneOf('kind', const ['save', 'lent', 'borrowed'], 'save'),
+        target: (g.integer('target') ?? 0).abs(),
+        offset: g.integer('offset') ?? 0,
+        end: g.integer('end') ?? 0,
+        start: g.integer('start'),
         longTerm: g['longTerm'] == true,
         archived: g['archived'] == true,
       ));
     }
   }
-  if (raw['plans'] is List) {
-    for (final p in raw['plans']) {
-      if (p is! Map || p['id'] is! String) continue;
-      final start = _n(p['start'])?.round();
-      if (start == null) continue;
+  for (final p in raw.maps('plans')) {
+    if ((p['id'], p.integer('start')) case (final String id, final int start)) {
       m.plans.add(Plan(
-        id: p['id'],
-        name: clip(_s(p['name']).isEmpty ? 'Budget' : p['name'], 32),
-        emoji: _s(p['emoji']).isEmpty ? '🧳' : p['emoji'],
-        color: _color(p['color'], '#1d6cf2'),
-        period: const ['custom', 'daily', 'weekly', 'monthly', 'yearly'].contains(p['period']) ? p['period'] : 'custom',
+        id: id,
+        name: clip(p.text('name', 'Budget'), 32),
+        emoji: p.text('emoji', '🧳'),
+        color: _color(p, 'color', '#1d6cf2'),
+        period: p.oneOf('period', const ['custom', 'daily', 'weekly', 'monthly', 'yearly'], 'custom'),
         mode: p['mode'] == 'all' ? 'all' : 'added',
-        amount: (_n(p['amount'])?.round() ?? 0).abs(),
+        amount: (p.integer('amount') ?? 0).abs(),
         start: start,
-        end: _n(p['end'])?.round() ?? 0,
-        cats: _strs(p['cats']),
-        accts: _strs(p['accts']),
+        end: p.integer('end') ?? 0,
+        cats: p.strs('cats'),
+        accts: p.strs('accts'),
         pinned: p['pinned'] == true,
         archived: p['archived'] == true,
       ));
     }
   }
-  if (raw['limits'] is Map) {
-    (raw['limits'] as Map).forEach((k, v) {
-      if (k is! String || v is! Map) return;
-      m.limits[k] = {
-        for (final e in v.entries)
-          if (e.key is String && _n(e.value) != null) e.key as String: _n(e.value)!.round().abs(),
-      };
-    });
-  }
+  raw.obj('limits')?.forEach((k, v) {
+    if (k is! String || v is! Map) return;
+    m.limits[k] = {
+      for (final MapEntry(:key, :value) in v.entries)
+        if ((key, toNum(value)) case (final String cat, final num n)) cat: n.round().abs(),
+    };
+  });
   if (raw['sections'] is List) {
     final seen = <String>{};
     final list = <MoneySection>[
-      for (final s in raw['sections'])
-        if (s is Map && kMoneySections.containsKey(s['id']) && seen.add(s['id'])) MoneySection(s['id'], s['on'] != false),
+      for (final s in raw.maps('sections'))
+        if (s['id'] case final String id when kMoneySections.containsKey(id) && seen.add(id)) MoneySection(id, s['on'] != false),
     ];
     // Sections added in a later version join at their default spot.
     for (final id in kMoneySections.keys) {
       if (seen.contains(id)) continue;
-      final after = kMoneySections.keys.takeWhile((k) => k != id).lastWhere((k) => seen.contains(k), orElse: () => '');
+      final after = kMoneySections.keys.takeWhile((k) => k != id).lastWhere(seen.contains, orElse: () => '');
       final at = after.isEmpty ? 0 : list.indexWhere((s) => s.id == after) + 1;
       list.insert(at, MoneySection(id, true));
       seen.add(id);
@@ -612,42 +607,39 @@ Money moneyFromJson(dynamic raw) {
     m.sections = list;
   }
 
-  if (raw['txns'] is List) {
-    for (final t in raw['txns']) {
-      final x = txnFromJson(t, m);
-      if (x != null) m.txns.add(x);
-    }
+  for (final t in raw.list('txns')) {
+    final x = txnFromJson(t, m);
+    if (x != null) m.txns.add(x);
   }
   return m;
 }
 
 /// One saved transaction, checked against [m]'s categories and accounts.
-Txn? txnFromJson(dynamic t, Money m) {
+Txn? txnFromJson(Object? t, Money m) {
   if (t is! Map) return null;
-  final at = _n(t['at']), amt = _n(t['amount']);
+  final at = t.number('at'), amt = t.number('amount');
   if (at == null || amt == null) return null;
   final ids = m.cats.map((c) => c.id).toSet();
   final acctIds = m.accounts.map((a) => a.id).toSet();
-  final type = t['income'] == true ? 'income' : (kTxnTypes.contains(t['type']) ? t['type'] as String : 'spend');
-  final cat = t['cat'];
+  final type = t['income'] == true ? 'income' : t.oneOf('type', kTxnTypes, 'spend');
   return Txn(
-        id: t['id']?.toString() ?? uid(),
-        title: _s(t['title']),
-        cat: ids.contains(cat) ? cat : (type == 'income' ? m.fallbackIncome : m.fallbackCat),
-        note: _s(t['note']),
-        at: at.round(),
-        amount: type == 'adjust' ? amt.round() : amt.round().abs(),
-        type: type,
-        acct: acctIds.contains(t['acct']) ? t['acct'] : '',
-        to: acctIds.contains(t['to']) ? t['to'] : '',
-        tags: _strs(t['tags']),
-        review: t['review'] == true,
-        excluded: t['excluded'] == true,
-        goal: _s(t['goal']),
-        plan: _s(t['plan']),
-        task: t['task'] is String ? t['task'] : null,
-        src: _s(t['src']),
-      );
+    id: t['id']?.toString() ?? uid(),
+    title: t.str('title') ?? '',
+    cat: t.oneOf('cat', ids, type == 'income' ? m.fallbackIncome : m.fallbackCat),
+    note: t.str('note') ?? '',
+    at: at.round(),
+    amount: type == 'adjust' ? amt.round() : amt.round().abs(),
+    type: type,
+    acct: t.oneOf('acct', acctIds, ''),
+    to: t.oneOf('to', acctIds, ''),
+    tags: t.strs('tags'),
+    review: t['review'] == true,
+    excluded: t['excluded'] == true,
+    goal: t.str('goal') ?? '',
+    plan: t.str('plan') ?? '',
+    task: t.str('task'),
+    src: t.str('src') ?? '',
+  );
 }
 
 // ---------------------------------------------------------------------------

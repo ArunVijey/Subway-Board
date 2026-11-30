@@ -142,7 +142,7 @@ class _SearchPageState extends State<SearchPage> {
       ],
       if (tasks.isNotEmpty) ...[
         head('TASKS', tasks.length),
-        for (final t in tasks.take(30)) TaskRow(key: ValueKey('s-${t.id}'), task: t, showDue: true),
+        for (final t in tasks.take(30)) TaskRow(key: ValueKey('s-${t.id}'), task: t),
         more(tasks.length - 30),
       ],
       if (txns.isNotEmpty) ...[

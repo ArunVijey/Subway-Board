@@ -22,8 +22,8 @@ import '../core/tasks.dart';
 import '../core/util.dart';
 import 'haptics.dart';
 import 'lines.dart' show SheetField;
-import 'motion.dart';
 import 'money.dart';
+import 'motion.dart';
 import 'pickers.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -1084,7 +1084,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             if (also.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                child: Row(children: [
                   ExcludeSemantics(child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label))),
                   const SizedBox(width: 10),
                   Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
@@ -1096,7 +1096,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
-                  if (hasAccts) _MiniChip(text: acctText(m, acct, none: 'No account'), onTap: () => _pickAcct(q)),
+                  if (hasAccts) _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
                   Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
                 ]),
               ),
@@ -1319,8 +1319,8 @@ class _QuickSheetState extends State<_QuickSheet> {
   }
 }
 
-/// Lays out [ghost] only to measure it (never painted, touched or read
-/// out), then gives [child] at least that height. A child Column with
+/// Lays out `ghost` only to measure it (never painted, touched or read
+/// out), then gives `child` at least that height. A child Column with
 /// MainAxisSize.min spreads its extra space by its own alignment.
 class _MatchHeight extends MultiChildRenderObjectWidget {
   _MatchHeight({required Widget ghost, required Widget child}) : super(children: [ghost, child]);

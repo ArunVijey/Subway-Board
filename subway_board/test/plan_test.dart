@@ -164,7 +164,7 @@ void main() {
       m.txns.addAll([
         Txn(id: '1', title: 'Lunch', cat: 'food', at: now - kHour, amount: 20000),
         Txn(id: '2', title: 'Metro', cat: 'travel', at: DateTime(2026, 11, 3).millisecondsSinceEpoch, amount: 980000),
-        Txn(id: '3', title: 'Salary', cat: 'other', at: DateTime(2026, 11, 1).millisecondsSinceEpoch, amount: 5000000, income: true),
+        Txn(id: '3', title: 'Salary', cat: 'other', at: DateTime(2026, 11).millisecondsSinceEpoch, amount: 5000000, income: true),
         Txn(id: '4', title: 'Old', cat: 'food', at: DateTime(2026, 10, 30).millisecondsSinceEpoch, amount: 99999),
       ]);
       final bill = Task(id: 'b', title: 'Wifi', cat: 'A', due: '2026-11-28', amount: 100000);
@@ -199,7 +199,7 @@ void main() {
   });
 
   test('an older backup without tasks or money still loads', () {
-    final d = normalize({'lines': [], 'events': []});
+    final d = normalize({'lines': <dynamic>[], 'events': <dynamic>[]});
     expect(d.tasks, isEmpty);
     expect(d.money.cats, isNotEmpty);
   });
@@ -216,8 +216,8 @@ void main() {
         'transactions': [
           {'id': 'a', 'accountId': 'x', 'date': DateTime(2026, 11, 2).millisecondsSinceEpoch, 'amountCents': -25000, 'merchant': 'Dominos', 'categoryId': 'c1', 'type': 'EXPENSE', 'notes': ''},
           {'id': 'b', 'accountId': 'x', 'date': 20400, 'amountCents': 9000, 'merchant': 'Blue Tokai', 'categoryId': 'c2', 'type': 'EXPENSE', 'notes': 'latte'},
-          {'id': 'c', 'accountId': 'x', 'date': DateTime(2026, 11, 1).millisecondsSinceEpoch, 'amountCents': 5000000, 'merchant': 'Salary', 'type': 'INCOME', 'notes': ''},
-          {'id': 'd', 'accountId': 'x', 'date': DateTime(2026, 11, 1).millisecondsSinceEpoch, 'amountCents': 100, 'merchant': 'Move', 'type': 'TRANSFER', 'notes': ''},
+          {'id': 'c', 'accountId': 'x', 'date': DateTime(2026, 11).millisecondsSinceEpoch, 'amountCents': 5000000, 'merchant': 'Salary', 'type': 'INCOME', 'notes': ''},
+          {'id': 'd', 'accountId': 'x', 'date': DateTime(2026, 11).millisecondsSinceEpoch, 'amountCents': 100, 'merchant': 'Move', 'type': 'TRANSFER', 'notes': ''},
         ],
       },
     });

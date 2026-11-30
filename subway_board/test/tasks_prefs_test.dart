@@ -262,7 +262,7 @@ void main() {
       Task(id: 'old-1', title: 'Old done', cat: cat, done: true, doneAt: t0 - 7 * kDay - 1),
       Task(id: 'bound', title: 'Exact 7d', cat: cat, done: true, doneAt: t0 - 7 * kDay),
       Task(id: 'recent', title: 'Recent 6d', cat: cat, done: true, doneAt: t0 - 6 * kDay),
-      Task(id: 'undone', title: 'Still open', cat: cat, done: false, doneAt: t0 - 30 * kDay),
+      Task(id: 'undone', title: 'Still open', cat: cat, doneAt: t0 - 30 * kDay),
       Task(id: 'rep-master', title: 'Daily habit', cat: cat, done: true, doneAt: t0 - 30 * kDay, repeat: 'daily'),
       Task(id: 'linked-old', title: 'Linked old', cat: cat, done: true, doneAt: t0 - 10 * kDay),
       Task(id: 'bill-old', title: 'Internet', cat: cat, done: true, doneAt: t0 - 10 * kDay, amount: 99900, txn: 'tx-bill'),
@@ -287,7 +287,7 @@ void main() {
     await tester.runAsync(() async {
       final dir = await AppPlatform.docsDir();
       final f = File('${dir.path}/subway3.json');
-      final prev = await f.exists() ? await f.readAsString() : null;
+      final prev = f.existsSync() ? await f.readAsString() : null;
       try {
         final startData = AppData()
           ..tasks = [
@@ -305,7 +305,7 @@ void main() {
       } finally {
         if (prev != null) {
           await f.writeAsString(prev);
-        } else if (await f.exists()) {
+        } else if (f.existsSync()) {
           await f.delete();
         }
       }
@@ -355,7 +355,7 @@ void main() {
     final app = fresh();
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: app,
-      child: MaterialApp(home: PalScope(pal: Pal.dark, child: const TasksSettingsPage())),
+      child: const MaterialApp(home: PalScope(pal: Pal.dark, child: TasksSettingsPage())),
     ));
     await tester.pumpAndSettle();
 

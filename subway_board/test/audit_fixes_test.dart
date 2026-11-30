@@ -192,7 +192,7 @@ void main() {
       m.txns.add(Txn(id: 't', title: 'Movie', cat: 'fun', at: DateTime(2026, 6, 10).millisecondsSinceEpoch, amount: 100000));
       m.cats.last.rollFrom = '2026-12';
       expect(limitWithRollover(m, m.cats.last, DateTime(2026, 12).millisecondsSinceEpoch), 150000);
-      expect(limitWithRollover(m, m.cats.last, DateTime(2027, 1).millisecondsSinceEpoch), 150000 + 150000);
+      expect(limitWithRollover(m, m.cats.last, DateTime(2027).millisecondsSinceEpoch), 150000 + 150000);
     });
 
     test('turning rollover on records the month', () {

@@ -6,25 +6,25 @@ mixin _StoreSync on _AppStateBase {
   @override
   void _schedulePush() {
     _pushTimer?.cancel();
-    _pushTimer = Timer(const Duration(seconds: 6), () => runSync());
+    _pushTimer = Timer(const Duration(seconds: 6), runSync);
   }
 
   // ---------- iCal sync ----------
   Future<String> fetchIcal(String raw) async {
     final url = raw.trim().replaceFirst(RegExp(r'^webcal:', caseSensitive: false), 'https:');
-    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(url)) throw 'not a calendar URL';
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(url)) throw const UserFacingError('not a calendar URL');
     final http.Response r;
     try {
       r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 30));
     } on TimeoutException {
-      throw 'timed out';
-    } catch (_) {
-      throw 'could not connect';
+      throw const UserFacingError('timed out');
+    } on Exception catch (_) {
+      throw const UserFacingError('could not connect');
     }
-    if (r.statusCode == 404) throw 'link not found (check that it is the secret iCal address)';
-    if (r.statusCode != 200) throw 'error ${r.statusCode}';
+    if (r.statusCode == 404) throw const UserFacingError('link not found (check that it is the secret iCal address)');
+    if (r.statusCode != 200) throw UserFacingError('error ${r.statusCode}');
     final text = utf8.decode(r.bodyBytes, allowMalformed: true);
-    if (!RegExp('BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) throw "didn't return calendar data";
+    if (!RegExp('BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) throw const UserFacingError("didn't return calendar data");
     return text;
   }
 
@@ -36,17 +36,18 @@ mixin _StoreSync on _AppStateBase {
     syncing = true;
     notifyListeners();
     try {
-      if (st.feeds.isEmpty) throw 'Add an iCal link';
+      if (st.feeds.isEmpty) throw const UserFacingError('Add an iCal link');
       var a = 0, u = 0, r = 0;
       final errs = <String>[];
       for (final f in List.of(st.feeds)) {
         try {
           final items = parseIcs(await fetchIcal(f.url)).map((it) => it.withKey('${f.id}:${it.key}')).toList();
-          final m = merge(s, items, 'ical', f.id, true);
+          final m = merge(s, items, 'ical', f.id, reconcile: true);
           a += m.added;
           u += m.updated;
           r += m.removed;
-        } catch (e) {
+        } on Object catch (e) {
+          // A malformed feed can throw any error while parsing; report it and go on to the next feed.
           errs.add('${feedName(f.url)}: $e');
         }
       }
@@ -58,7 +59,7 @@ mixin _StoreSync on _AppStateBase {
         ..lastSync = nowMs()
         ..lastSyncMsg = '$a new, $u updated, $r removed'
         ..lastSyncError = errs.join(' · ');
-    } catch (e) {
+    } on Exception catch (e) {
       st.lastSyncError = e.toString();
     } finally {
       syncing = false;
@@ -80,7 +81,7 @@ mixin _StoreSync on _AppStateBase {
     notifyListeners();
     try {
       await _gCalendarList();
-    } catch (_) {}
+    } on Exception catch (_) {}
     await runSync(manual: true);
   }
 
@@ -156,11 +157,11 @@ mixin _StoreSync on _AppStateBase {
     final st = s.settings;
     final prev = {for (final c in st.calendars) c.id: c};
     st.calendars = [
-      for (final c in (d?['items'] as List? ?? const []))
-        if (c is Map && c['id'] is String)
+      for (final c in d?.maps('items') ?? const <Map<dynamic, dynamic>>[])
+        if (c['id'] case final String id)
           GCal(
-            id: c['id'],
-            name: (c['summaryOverride'] ?? c['summary'] ?? c['id']) as String,
+            id: id,
+            name: c.str('summaryOverride') ?? c.str('summary') ?? id,
             primary: c['primary'] == true,
             writable: c['accessRole'] == 'owner' || c['accessRole'] == 'writer',
             enabled: prev[c['id']]?.enabled ?? c['primary'] == true,
@@ -238,26 +239,26 @@ mixin _StoreSync on _AppStateBase {
     notifyListeners();
     try {
       if (!google.connected) {
-        if (!manual) throw 'Not connected. Tap the top bar to reconnect';
+        if (!manual) throw const UserFacingError('Not connected. Tap the top bar to reconnect');
         await google.connect(clientId);
       }
       await _flushPending();
       if (st.calendars.isEmpty) {
         try {
           await _gCalendarList();
-        } catch (_) {}
+        } on Exception catch (_) {}
       }
       var a = 0, u = 0, r = 0;
       final errs = <String>[];
       final cals = _enabledCals();
       for (final c in cals) {
         try {
-          final m = merge(s, await _gPull(c.id), 'gapi', c.id, true);
+          final m = merge(s, await _gPull(c.id), 'gapi', c.id, reconcile: true);
           a += m.added;
           u += m.updated;
           r += m.removed;
         } catch (e) {
-          if (e == kExpired) rethrow;
+          if (e is GoogleSessionExpired) rethrow;
           errs.add('${c.name}: $e');
         }
       }
@@ -269,7 +270,7 @@ mixin _StoreSync on _AppStateBase {
         ..lastSync = nowMs()
         ..lastSyncMsg = '$a new, $u updated, $r removed'
         ..lastSyncError = errs.join(' · ');
-    } catch (e) {
+    } on Exception catch (e) {
       st.lastSyncError = e.toString();
     } finally {
       syncing = false;
@@ -280,7 +281,7 @@ mixin _StoreSync on _AppStateBase {
 
   // ---------- import / export ----------
   MergeResult importIcs(String text) {
-    final r = merge(s, parseIcs(text).map((it) => it.withKey('file:${it.key}')).toList(), 'file', 'file', false);
+    final r = merge(s, parseIcs(text).map((it) => it.withKey('file:${it.key}')).toList(), 'file', 'file', reconcile: false);
     save();
     boardEpoch++;
     notifyListeners();
@@ -307,7 +308,7 @@ mixin _StoreSync on _AppStateBase {
       final st = data['state'] is Map ? data['state'] : data;
       if (st is! Map || st['events'] is! List) return null;
       return (Map<String, dynamic>.from(st), data['exportedAt'] as String?);
-    } catch (_) {
+    } on FormatException catch (_) {
       return null;
     }
   }
@@ -392,9 +393,9 @@ mixin _StoreSync on _AppStateBase {
         ..lastBackup = nowMs()
         ..lastBackupTxns = n;
       backupError = '';
-      _write();
+      await _write();
       return true;
-    } catch (e) {
+    } on Exception catch (e) {
       backupError = '$e';
       return false;
     } finally {

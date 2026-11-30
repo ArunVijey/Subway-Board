@@ -194,7 +194,7 @@ class MoneyHero extends StatelessWidget {
     final st = c.st;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
-    final num = const [FontFeature.tabularFigures()];
+    const num = [FontFeature.tabularFigures()];
 
     final maskToday = today && app.todayAmountsHidden;
 

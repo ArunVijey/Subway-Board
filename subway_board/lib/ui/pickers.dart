@@ -501,7 +501,7 @@ class DatePresets extends StatefulWidget {
 int _weekStartOf(BuildContext context) {
   try {
     return context.watch<AppState>().weekStart;
-  } catch (_) {
+  } on ProviderNotFoundException catch (_) {
     return DateTime.monday;
   }
 }
@@ -729,7 +729,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           },
           child: Container(width: 48, height: 48, alignment: Alignment.center, child: Icon(i, size: 18, color: pal.ink)),
         );
-    Widget stepper(int v, String suffix, ValueChanged<int> set, {int min = 1, int max = 365}) => Container(
+    Widget stepper(int v, String suffix, ValueChanged<int> set, {int min = 1, int max = 365}) => DecoratedBox(
           decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             step(Icons.remove, () => set((v - 1).clamp(min, max))),

@@ -51,8 +51,8 @@ void main() {
 
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: app,
-      child: MaterialApp(
-        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
+      child: const MaterialApp(
+        home: PalScope(pal: Pal.dark, child: SettingsPage()),
       ),
     ));
     await tester.pumpAndSettle();
@@ -85,8 +85,8 @@ void main() {
     final app = AppState(Alerts(), GoogleAuth());
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: app,
-      child: MaterialApp(
-        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
+      child: const MaterialApp(
+        home: PalScope(pal: Pal.dark, child: SettingsPage()),
       ),
     ));
     await tester.pumpAndSettle();
@@ -408,7 +408,7 @@ void main() {
           child: Scaffold(
             body: Builder(
               builder: (ctx) => ListView(children: [
-                BoardRow(ev: ev, isToday: true, day0: sod(now), primaryLive: false, next: false, done: false, onTap: () {}),
+                BoardRow(ev: ev, isToday: true, day0: sod(now), primaryLive: false, next: false, onTap: () {}),
                 ...kSectionBuilders['review']!(ctx, MoneyCtx(app), true),
                 ...kSectionBuilders['accounts']!(ctx, MoneyCtx(app), false),
               ]),

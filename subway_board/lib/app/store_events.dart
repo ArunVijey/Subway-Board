@@ -129,7 +129,6 @@ mixin _StoreEvents on _AppStateBase {
     } else {
       ev = Event(
         id: uid(),
-        source: 'local',
         title: f.title,
         cat: f.cat,
         loc: f.loc,
@@ -404,8 +403,8 @@ mixin _StoreEvents on _AppStateBase {
         if (r < 0) continue;
         final where = ev.loc.isNotEmpty ? ' · ${ev.loc}' : '';
         final t = ev.start - r * kMin;
-        if (r > 0 && t > now) list.add(Alert(t, 'Now boarding: ${ev.title}', 'Departs ${fmtT(ev.start, use24h: use24h)}$where', true));
-        if (ev.start > now) list.add(Alert(ev.start, 'Now departing: ${ev.title}', '${lineOf(ev.cat).name} · until ${fmtT(ev.end, use24h: use24h)}', false));
+        if (r > 0 && t > now) list.add(Alert(t, 'Now boarding: ${ev.title}', 'Departs ${fmtT(ev.start, use24h: use24h)}$where', boarding: true));
+        if (ev.start > now) list.add(Alert(ev.start, 'Now departing: ${ev.title}', '${lineOf(ev.cat).name} · until ${fmtT(ev.end, use24h: use24h)}'));
       }
       for (final t in s.tasks) {
         if (t.done || t.due.isEmpty) continue;
@@ -417,7 +416,7 @@ mixin _StoreEvents on _AppStateBase {
               ? (r == 0 ? 'Due today' : (r == 1440 ? 'Due tomorrow' : 'Due ${dueLabel(t.due, at).toLowerCase()}'))
               : (r == 0 ? 'Due now' : 'Due ${r >= 1440 ? dueLabel(t.due, at).toLowerCase() : 'in ${remindLabel(r, timed: true).replaceAll(' before', '')}'}');
           final prio = t.prio == 1 ? '⚑ ' : '';
-          list.add(Alert(at, '$when: $prio${t.title}', '${lineOf(t.cat).name}$bill${t.time != null && r > 0 ? ' · ${minLabel(t.time!, use24h: use24h)}' : ''}', r > 0));
+          list.add(Alert(at, '$when: $prio${t.title}', '${lineOf(t.cat).name}$bill${t.time != null && r > 0 ? ' · ${minLabel(t.time!, use24h: use24h)}' : ''}', boarding: r > 0));
         }
       }
       final st = s.settings;
@@ -430,7 +429,7 @@ mixin _StoreEvents on _AppStateBase {
             final at = day + st.billTime * kMin;
             if (at <= now || at > now + 7 * kDay) continue;
             list.add(Alert(at, 'Bill due $word: ${t.title}', '${fmtMoney(t.amount, s.money.currency)}${t.repeat.isNotEmpty ? ' · repeats' : ''} · tick it off in Tasks to log it',
-                false, kind: 'money'));
+                kind: 'money'));
           }
         }
       }
@@ -441,7 +440,7 @@ mixin _StoreEvents on _AppStateBase {
           final at = day + st.logTime * kMin;
           if (at <= now) continue;
           if (i == 0 && s.money.txns.any((t) => t.isSpend && t.at >= day && t.at < addDays(day, 1) && t.src.isEmpty)) continue;
-          list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', false, kind: 'money'));
+          list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', kind: 'money'));
         }
       }
       list.sort((a, b) => a.at.compareTo(b.at));

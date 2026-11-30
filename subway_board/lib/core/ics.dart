@@ -43,7 +43,7 @@ int toReal(Wall w, String? zone, bool allDay) {
     }
     final loc = tz.getLocation(zone);
     return tz.TZDateTime(loc, w.y, w.mo, w.d, w.h, w.mi, w.s).millisecondsSinceEpoch;
-  } catch (_) {
+  } on tz.LocationNotFoundException catch (_) {
     // Unknown zone (e.g. Windows names from Outlook): fall back to device time, like the web app.
     return _localMs(w);
   }

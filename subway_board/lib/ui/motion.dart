@@ -9,7 +9,7 @@ import 'package:flutter/physics.dart';
 import 'haptics.dart';
 import 'theme.dart';
 
-/// A spring as a [Curve], so implicit animations can use it. [span] is how
+/// A spring as a [Curve], so implicit animations can use it. `span` is how
 /// long the spring takes to settle; give the animation that duration.
 class SpringCurve extends Curve {
   final SpringSimulation _sim;
@@ -274,7 +274,7 @@ class Segmented<T> extends StatelessWidget {
     final touchH = math.max(48.0, visualH);
 
     return LayoutBuilder(builder: (context, box) {
-      final segPad = 18.0;
+      const segPad = 18.0;
       final desiredW = (maxTextW + segPad) * n + 6;
       final maxW = box.hasBoundedWidth ? box.maxWidth : desiredW;
       final totalW = expand ? maxW : math.min(maxW, desiredW);

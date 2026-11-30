@@ -283,7 +283,7 @@ class MoonGrid extends StatelessWidget {
   /// First day of the week (ISO weekday), from the Calendar setting.
   final int weekStart;
 
-  /// Index of today, or -1 when the whole cycle is in the past (or [future] = true for all).
+  /// Index of today, or -1 when the whole cycle is in the past (or `future` = true for all).
   final int today;
   final void Function(int day)? onTap;
   const MoonGrid({super.key, required this.daily, required this.month0, required this.today, this.onTap, this.startMs, this.startDay = 1, this.weekStart = DateTime.monday});
@@ -375,7 +375,7 @@ class _MoonPainter extends CustomPainter {
         final rx = r * (1 - 2 * lit).abs();
         final path = Path()
           ..moveTo(c.dx, c.dy - r)
-          ..arcToPoint(Offset(c.dx, c.dy + r), radius: Radius.circular(r), clockwise: true);
+          ..arcToPoint(Offset(c.dx, c.dy + r), radius: Radius.circular(r));
         if (rx < .5) {
           path.lineTo(c.dx, c.dy - r);
         } else {

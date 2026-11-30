@@ -14,7 +14,7 @@ class Alert {
 
   /// 'board' (event and task reminders) or 'money' (bills due, the evening log nudge).
   final String kind;
-  const Alert(this.at, this.title, this.body, this.boarding, {this.kind = 'board'});
+  const Alert(this.at, this.title, this.body, {this.boarding = false, this.kind = 'board'});
 }
 
 class Alerts {
@@ -37,7 +37,7 @@ class Alerts {
         ),
       );
       _ready = true;
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('notifications unavailable: $e');
     }
   }
@@ -67,7 +67,7 @@ class Alerts {
     'money': ('Money', 'Bills due, the evening log reminder and budget alerts', null),
   };
 
-  NotificationDetails _details(Alert a, bool sound) {
+  NotificationDetails _details(Alert a, {required bool sound}) {
     final ch = a.kind == 'money' ? 'money' : (!sound ? 'silent' : (a.boarding ? 'boarding' : 'departing'));
     final (name, desc, raw) = _channels[ch]!;
     return NotificationDetails(
@@ -108,14 +108,14 @@ class Alerts {
         await _plugin.zonedSchedule(
           id: id++,
           scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, a.at),
-          notificationDetails: _details(a, sound),
+          notificationDetails: _details(a, sound: sound),
           androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
           title: a.title,
           body: a.body,
         );
       }
       _scheduled = sig;
-    } catch (e) {
+    } on Exception catch (e) {
       debugPrint('scheduling failed: $e');
     }
   }
@@ -125,8 +125,8 @@ class Alerts {
     await _starting;
     if (!_ready) return;
     try {
-      await _plugin.show(id: id, title: title, body: body, notificationDetails: _details(Alert(0, title, body, false, kind: 'money'), true));
-    } catch (e) {
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: _details(Alert(0, title, body, kind: 'money'), sound: true));
+    } on Exception catch (e) {
       debugPrint('notify failed: $e');
     }
   }
