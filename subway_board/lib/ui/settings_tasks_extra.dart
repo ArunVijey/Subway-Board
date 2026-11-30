@@ -54,6 +54,7 @@ class TasksExtraSettings extends StatelessWidget {
     return SettingsGroup(
       title: 'Behaviour',
       children: [
+        if (!app.notifyOn && rt != null) const NotificationsOffBanner(),
         SettingsValueRow(
           label: 'Default reminder',
           subtitle: 'Time for dated tasks without a time',

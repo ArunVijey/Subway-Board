@@ -29,7 +29,6 @@ class _TasksSettingsPageState extends State<TasksSettingsPage> {
     final app = context.watch<AppState>();
     const sorts = [('due', 'Due date'), ('prio', 'Priority')];
     final doneTasks = app.s.tasks.where((t) => t.done).length;
-    final notifyOn = app.notifyOn;
 
     return SettingsScaffold(
       title: 'Tasks',
@@ -65,16 +64,6 @@ class _TasksSettingsPageState extends State<TasksSettingsPage> {
           ],
         ),
         const TasksExtraSettings(),
-        SettingsGroup(
-          title: 'Alerts',
-          children: [
-            if (!notifyOn) const NotificationsOffBanner(),
-            if (notifyOn)
-              const SettingsInlineRow(
-                child: Text('Task reminders follow your notification preferences.'),
-              ),
-          ],
-        ),
       ],
     );
   }

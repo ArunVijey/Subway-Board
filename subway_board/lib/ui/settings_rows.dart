@@ -15,12 +15,15 @@ class SettingsScaffold extends StatelessWidget {
   final List<Widget> children;
   final Widget? bottomBar;
   final String? heroId;
+  /// The hub closes Settings (✕); sub-pages go back one level (‹).
+  final bool hub;
   const SettingsScaffold({
     super.key,
     required this.title,
     required this.children,
     this.bottomBar,
     this.heroId,
+    this.hub = false,
   });
 
   @override
@@ -39,7 +42,13 @@ class SettingsScaffold extends StatelessWidget {
               child: PageHead(
                 title: title,
                 titleHeroTag: heroId == null ? null : 'settings-title-$heroId',
-                trailing: const CloseCircleBtn(),
+                trailing: hub
+                    ? const CloseCircleBtn()
+                    : CircleBtn(
+                        label: 'Back',
+                        onTap: () => Navigator.pop(context),
+                        child: Icon(Icons.arrow_back_rounded, size: 20, color: pal.text),
+                      ),
               ),
             ),
             Expanded(

@@ -99,7 +99,7 @@ void main() {
     expect(find.byType(CalendarSettingsPage), findsOneWidget);
 
     // Pop back -> reverses cleanly to SettingsPage.
-    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(find.byType(CalendarSettingsPage), findsNothing);
@@ -345,7 +345,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Default sort'), findsOneWidget);
     expect(find.text('Clear 1 completed task'), findsOneWidget);
-    expect(find.byType(NotificationsOffBanner), findsOneWidget);
+    // No reminder set -> no banner; Tasks has no alerts of its own until a default reminder exists.
+    expect(find.byType(NotificationsOffBanner), findsNothing);
 
     // Money page.
     await tester.pumpWidget(wrap(const MoneySettingsPage()));

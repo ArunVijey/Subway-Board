@@ -105,6 +105,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return SettingsScaffold(
       title: 'Settings',
+      hub: true,
       children: [
         _AreaCard(
           heroId: 'calendar',
@@ -295,7 +296,7 @@ class _AreaCard extends StatelessWidget {
                             child: Text(
                               summary,
                               key: ValueKey(summary),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: inter(13, FontWeight.w500, color: pal.label),
                             ),
