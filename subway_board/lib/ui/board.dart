@@ -402,8 +402,6 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     twoLine: true,
     titleKey: ValueKey('${app.boardView}|${app.sel}'),
     titleLabel: 'Pick a date',
-    actionActive: !isToday,
-    actionLabel: 'TODAY',
     onTitleTap: () async {
       final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
       if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));

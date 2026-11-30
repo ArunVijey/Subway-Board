@@ -7,13 +7,14 @@
 // Spends always show their category and account. The category starts on what
 // you picked for the same title before (your history), then a keyword match,
 // and it never changes once you've picked one yourself.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
-import '../core/ledger.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
@@ -605,41 +606,70 @@ class _QuickSheetState extends State<_QuickSheet> {
     Color ic(bool on) => on ? onFg : pal.ink;
 
     // One button of the tool grid: fills its cell, icon and label centred.
-    Widget tool(String label, Widget icon, VoidCallback? onTap, {bool on = false}) => Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .92,
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: Motion.snappyDur,
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                icon,
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
-                  ),
+    // When it holds a value and [onClear] is given, its right end is a ✕ that
+    // drops the value (what used to be the parsed chip's ✕).
+    Widget tool(String label, Widget icon, VoidCallback? onTap, {bool on = false, VoidCallback? onClear}) {
+      final clearable = on && onClear != null;
+      final main = Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .92,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: Motion.snappyDur,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: EdgeInsets.fromLTRB(8, 6, clearable ? 40 : 8, 6),
+            decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              icon,
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
                 ),
-              ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+      if (!clearable) return main;
+      return Stack(children: [
+        main,
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 48,
+          child: Semantics(
+            button: true,
+            label: 'Clear $label',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tick();
+                onClear();
+              },
+              child: Center(child: Icon(Icons.close_rounded, size: 16, color: onFg.withValues(alpha: .7))),
             ),
           ),
-        );
+        ),
+      ]);
+    }
 
-    // The tools, three to a row, every cell the same width.
+    // The tools, three to a row; a shorter last row stretches across, so
+    // there's never a hole (event mode, the widget's window without More).
     Widget grid(List<Widget> tools) => Column(mainAxisSize: MainAxisSize.min, children: [
           for (var r = 0; r < tools.length; r += 3)
             Padding(
               padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
               child: Row(children: [
-                for (var c = r; c < r + 3; c++) ...[
+                for (var c = r; c < math.min(r + 3, tools.length); c++) ...[
                   if (c > r) const SizedBox(width: 8),
-                  Expanded(child: c < tools.length ? tools[c] : const SizedBox.shrink()),
+                  Expanded(child: tools[c]),
                 ],
               ]),
             ),
@@ -657,7 +687,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         null => 'Your pick',
         CatWhy.history => catInfo.times > 1 ? 'What you picked for “${catInfo.key}” · ${catInfo.times} times' : 'What you picked for “${catInfo.key}” last time',
         CatWhy.keyword => catInfo.key == '#' ? 'From the #tag' : 'Matched a keyword of ${cat!.name}',
-        CatWhy.fallback => 'Default category · tap to change',
+        CatWhy.fallback => q.title.isEmpty ? null : 'Default category · tap to change',
       };
     }
     final tag = catInfo?.why == CatWhy.history ? 'USUAL' : null;
@@ -716,7 +746,7 @@ class _QuickSheetState extends State<_QuickSheet> {
       ];
       if (k == 'transfer') {
         final mv = move!;
-        final bal = ghost ? const <String, int>{} : balances(m, until: asOfDayEnd(now));
+        final bal = ghost ? const <String, int>{} : app.balancesNow();
         final fromAcct = m.acctOf(mv.from);
         final toAcct = m.acctOf(mv.to);
         final fromBal = bal[mv.from] ?? 0;
@@ -819,7 +849,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         ]);
       }
       final tools = [
-        tool(due == null ? 'Today' : dueLabel(due, now), SvgIcon('cal', size: 15, color: ic(due != null)), ghost ? null : () => _pickDate(q), on: due != null),
+        tool(due == null ? 'Today' : dueLabel(due, now), SvgIcon('cal', size: 15, color: ic(due != null)), ghost ? null : () => _pickDate(q), on: due != null, onClear: ghost ? null : () => _drop(QKind.date)),
         tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), ghost ? null : () => setState(() => _showNote = !_showNote), on: _showNote),
         if (app.relay == null)
           tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost
@@ -855,22 +885,24 @@ class _QuickSheetState extends State<_QuickSheet> {
     // ---------- task / event: when, the tools, and what else it makes ----------
     Widget planBody() {
       final tools = <Widget>[
-        tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q), on: time != null),
         if (mode == QMode.task) ...[
+          tool(time == null ? 'Time' : minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: ic(time != null)), () => _pickTime(q),
+              on: time != null, onClear: () => _drop(QKind.time)),
           tool(
             _remind == null ? 'Remind' : (_remind!.isEmpty ? 'No reminder' : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}'),
             Icon(_remind?.isNotEmpty == true ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 16, color: ic(_remind?.isNotEmpty == true)),
             () => _pickRemind(q),
             on: _remind?.isNotEmpty == true,
+            onClear: () => setState(() => _remind = null),
           ),
-          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty),
+          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
         ] else ...[
-          tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null),
-          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty),
+          tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null, onClear: () => _drop(QKind.dur)),
+          tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty, onClear: () => _drop(QKind.repeat)),
         ],
-        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q), on: _line != null || q.has(QKind.line)),
+        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q), on: _line != null || q.has(QKind.line), onClear: () => _drop(QKind.line)),
         if (mode == QMode.task) ...[
-          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q), on: prio > 0),
+          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q), on: prio > 0, onClear: () => _drop(QKind.prio)),
           tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.onFg : pal.ink), () {
             tick();
             setState(() => _star = !_starOf(q));
@@ -916,6 +948,7 @@ class _QuickSheetState extends State<_QuickSheet> {
               child: _TimePresets(
                 value: time,
                 use24h: app.use24h,
+                onOther: () => _pickTime(q),
                 onPick: (t) => setState(() {
                   _time = time == t ? null : t;
                   if (_time == null) {
@@ -1237,7 +1270,10 @@ class _TimePresets extends StatelessWidget {
   final int? value;
   final bool use24h;
   final ValueChanged<int> onPick;
-  const _TimePresets({required this.value, required this.use24h, required this.onPick});
+
+  /// Opens the clock for a time that isn't one of [times].
+  final VoidCallback onOther;
+  const _TimePresets({required this.value, required this.use24h, required this.onPick, required this.onOther});
 
   /// "9 AM", "6 PM" (or "09:00" on the 24-hour clock): short enough for one line.
   String _short(int t) => use24h ? minLabel(t, use24h: true) : '${(t ~/ 60 + 11) % 12 + 1} ${t < 12 * 60 ? 'AM' : 'PM'}';
@@ -1245,42 +1281,56 @@ class _TimePresets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: times.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final t = times[i], on = value == t;
-          return Center(
-            child: Semantics(
-              button: true,
-              selected: on,
-              label: 'At ${minLabel(t, use24h: use24h)}',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .92,
-                onTap: () {
-                  tick();
-                  onPick(t);
-                },
+    final v = value;
+    final custom = v != null && !times.contains(v);
+    Widget chip(String text, bool on, String label, VoidCallback onTap, {Widget? lead, Widget? tail}) => Semantics(
+          button: true,
+          selected: on,
+          label: label,
+          excludeSemantics: true,
+          child: Pressable(
+            scale: .92,
+            onTap: () {
+              tick();
+              onTap();
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Center(
                 child: AnimatedContainer(
                   duration: Motion.snappyDur,
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (i == 0) ...[SvgIcon('clock', size: 14, color: on ? pal.onFg : pal.label), const SizedBox(width: 5)],
-                    Text(_short(t), style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
-                  ]),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      ?lead,
+                      Text(text, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+                      ?tail,
+                    ]),
+                  ),
                 ),
               ),
             ),
-          );
-        },
-      ),
-    );
+          ),
+        );
+    final items = <Widget>[
+      for (final t in times)
+        chip(_short(t), v == t, v == t ? 'At ${minLabel(t, use24h: use24h)}, tap to clear' : 'At ${minLabel(t, use24h: use24h)}', () => onPick(t)),
+      // Any other time: shown here once picked, and tapping it clears it.
+      custom
+          ? chip(minLabel(v, use24h: use24h), true, 'At ${minLabel(v, use24h: use24h)}, tap to clear', () => onPick(v),
+              tail: Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.close_rounded, size: 14, color: pal.onFg)))
+          : chip('Other…', false, 'Pick another time', onOther),
+    ];
+    // Six equal cells across the sheet: all visible, nothing to scroll.
+    return Row(children: [
+      for (final (i, w) in items.indexed) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(child: w),
+      ],
+    ]);
   }
 }
 

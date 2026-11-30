@@ -279,8 +279,8 @@ abstract class _AppStateBase extends ChangeNotifier {
   }
 
   void save() {
+    _moneyRev++; // any change makes cached money figures stale, written or not
     if (noWrite) return;
-    _moneyRev++;
     if (headless) {
       _write(); // the widget worker may be stopped any moment: write now
       return; // and it pushes the widget itself once its batch is saved

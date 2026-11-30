@@ -126,8 +126,6 @@ PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required in
     titleMuted: '$year',
     titleKey: ValueKey(month),
     titleLabel: 'Pick a month',
-    actionActive: !current,
-    actionLabel: 'NOW',
     onTitleTap: () async {
       final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
       final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);

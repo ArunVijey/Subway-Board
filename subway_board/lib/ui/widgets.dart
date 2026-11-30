@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../core/model.dart';
 import '../core/util.dart';
@@ -242,8 +243,6 @@ class PageHeadConfig {
   final Key? titleKey;
   final VoidCallback? onTitleTap;
   final Widget? action, compactExtra;
-  final bool actionActive;
-  final String actionLabel;
   final Widget trailing;
   const PageHeadConfig({
     required this.title,
@@ -254,98 +253,19 @@ class PageHeadConfig {
     this.titleLabel,
     this.onTitleTap,
     this.action,
-    this.actionActive = false,
-    this.actionLabel = 'TODAY',
     this.compactExtra,
     required this.trailing,
   });
-}
-
-(double, double) _measureHeadExtents(BuildContext context, PageHeadConfig head, double maxWidth) {
-  final scaler = MediaQuery.textScalerOf(context);
-  final defStyle = DefaultTextStyle.of(context).style;
-  final heightBehavior = DefaultTextHeightBehavior.maybeOf(context);
-  final contentW = math.max(1.0, (maxWidth.isFinite ? maxWidth : 412.0) - 36.0);
-
-  double actionW = 0.0;
-  if (head.actionActive) {
-    final actionTp = TextPainter(
-      text: TextSpan(text: head.actionLabel, style: defStyle.merge(cond(15, FontWeight.w800, ls: .06))),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      textHeightBehavior: heightBehavior,
-      maxLines: 1,
-    )..layout();
-    actionW = math.max(48.0, actionTp.width + 32.0) + 10.0;
-  }
-
-  // Collapsed bar height from actual compact text metrics and 48dp controls.
-  final compactText = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
-  final compactTp = TextPainter(
-    text: TextSpan(text: compactText, style: defStyle.merge(cond(24, FontWeight.w800, ls: .01))),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-    textHeightBehavior: heightBehavior,
-    maxLines: 1,
-  )..layout();
-  final compactExtraReserve = head.compactExtra != null ? 80.0 : 0.0;
-  final compactAvailW = math.max(1.0, contentW - 8.0 - 48.0 - actionW - compactExtraReserve);
-  final compactNaturalW = compactTp.width + (head.onTitleTap != null ? 20.0 : 0.0);
-  final compactH = compactNaturalW > compactAvailW ? compactTp.height * (compactAvailW / compactNaturalW) : compactTp.height;
-  final minH = math.max(62.0, math.max(48.0, compactH.ceilToDouble()) + 14.0);
-
-  // Expanded PageHead height from actual title/sub text metrics and FittedBox scaling.
-  final availW = math.max(1.0, contentW - 10.0 - 48.0 - actionW);
-  final muted = head.titleMuted;
-  final hasTap = head.onTitleTap != null;
-  final span = TextSpan(
-    style: defStyle.merge(cond(48, FontWeight.w800, ls: -.01, height: .95)),
-    children: [
-      TextSpan(text: head.title.toUpperCase()),
-      if (muted != null && head.twoLine) ...[
-        if (hasTap) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: SizedBox(width: 30, height: 22)),
-        TextSpan(text: '\n${muted.toUpperCase()}'),
-      ] else ...[
-        if (muted != null) TextSpan(text: ' ${muted.toUpperCase()}'),
-        if (hasTap) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: SizedBox(width: 30, height: 22)),
-      ],
-    ],
-  );
-  final tp = TextPainter(
-    text: span,
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-    textHeightBehavior: heightBehavior,
-  );
-  if (hasTap) {
-    tp.setPlaceholderDimensions([
-      const PlaceholderDimensions(size: Size(30, 22), alignment: PlaceholderAlignment.middle),
-    ]);
-  }
-  tp.layout();
-  final fittedTitleH = tp.width > availW && tp.width > 0 ? tp.height * (availW / tp.width) : tp.height;
-  final headingH = hasTap ? math.max(48.0, fittedTitleH) : fittedTitleH;
-
-  var subH = 0.0;
-  if (head.sub != null) {
-    final subTp = TextPainter(
-      text: TextSpan(text: head.sub!, style: defStyle.merge(inter(12, FontWeight.w800, ls: .08))),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      textHeightBehavior: heightBehavior,
-    )..layout(maxWidth: availW);
-    subH = 6.0 + subTp.height;
-  }
-
-  final bodyH = math.max(headingH + subH, 48.0);
-  final maxH = math.max(minH + 16.0, 32.0 + bodyH.ceilToDouble());
-  return (minH, maxH);
 }
 
 /// Shared collapsing scroll layout for Today, Board, Tasks, and Money:
 /// collapses the large [PageHead] into a compact pinned bar on scroll,
 /// scrolls optional [subHeader] widgets away, and paints [panelSlivers]
 /// edge-to-edge on [Pal.board].
+///
+/// The header's two heights come from laying out the real expanded and
+/// compact headers ([SliverResizingHeader] prototypes), so they stay right
+/// at any text size and whatever the header holds; nothing is estimated.
 class CollapsingPage extends StatelessWidget {
   final PageHeadConfig head;
   final List<Widget> subHeader;
@@ -366,64 +286,71 @@ class CollapsingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return LayoutBuilder(builder: (context, box) {
-      final (minH, maxH) = _measureHeadExtents(context, head, box.maxWidth);
-
-      Widget scroll = CustomScrollView(
-        key: scrollKey,
-        slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _CollapsingHeadDelegate(head: head, minH: minH, maxH: maxH, pal: pal),
+    Widget frame(Widget child) => ColoredBox(
+          color: pal.bg,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
+        );
+    Widget scroll = CustomScrollView(
+      key: scrollKey,
+      slivers: [
+        SliverResizingHeader(
+          minExtentPrototype: _Prototype(frame(_CompactHead(head))),
+          maxExtentPrototype: _Prototype(frame(_ExpandedHead(head))),
+          child: frame(_CrossfadeByHeight(rule: pal.rule, expanded: _ExpandedHead(head), compact: _CompactHead(head))),
+        ),
+        for (final w in subHeader)
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
           ),
-          for (final w in subHeader)
-            SliverToBoxAdapter(
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
-            ),
-          DecoratedSliver(
-            decoration: BoxDecoration(
-              color: pal.board,
-              border: Border(top: BorderSide(color: pal.rule, width: 2)),
-            ),
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                ...panelSlivers,
-                SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
-              ],
-            ),
+        DecoratedSliver(
+          decoration: BoxDecoration(
+            color: pal.board,
+            border: Border(top: BorderSide(color: pal.rule, width: 2)),
           ),
-        ],
-      );
-      if (wrapScroll != null) scroll = wrapScroll!(scroll);
-      return scroll;
-    });
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              ...panelSlivers,
+              SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (wrapScroll != null) scroll = wrapScroll!(scroll);
+    return scroll;
   }
 }
 
-class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
+class _ExpandedHead extends StatelessWidget {
   final PageHeadConfig head;
-  final double minH, maxH;
-  final Pal pal;
-  _CollapsingHeadDelegate({required this.head, required this.minH, required this.maxH, required this.pal});
-
+  const _ExpandedHead(this.head);
   @override
-  double get minExtent => minH;
-  @override
-  double get maxExtent => maxH;
+  Widget build(BuildContext context) => PageHead(
+        title: head.title,
+        titleMuted: head.titleMuted,
+        twoLine: head.twoLine,
+        titleKey: head.titleKey,
+        titleLabel: head.titleLabel,
+        onTitleTap: head.onTitleTap,
+        sub: head.sub,
+        action: head.action,
+        trailing: head.trailing,
+      );
+}
 
+/// The pinned bar: one-line title (and an optional figure) left, actions right.
+class _CompactHead extends StatelessWidget {
+  final PageHeadConfig head;
+  const _CompactHead(this.head);
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final range = math.max(1.0, maxH - minH);
-    final t = (shrinkOffset / range).clamp(0.0, 1.0);
-    final collapsed = t >= 0.55;
-    final borderAlpha = t > 0.65 ? ((t - 0.65) / 0.35).clamp(0.0, 1.0) : 0.0;
-
-    final compactText = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
-    Widget compactHeading = FittedBox(
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final text = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
+    Widget heading = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(compactText, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
+        Text(text, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
         if (head.onTitleTap != null) ...[
           const SizedBox(width: 6),
           SvgIcon('chev', size: 14, color: pal.sub),
@@ -431,7 +358,7 @@ class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
       ]),
     );
     if (head.onTitleTap != null) {
-      compactHeading = Semantics(
+      heading = Semantics(
         button: true,
         label: head.titleLabel ?? head.title,
         excludeSemantics: true,
@@ -440,84 +367,179 @@ class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
           onTap: head.onTitleTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
-            child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: compactHeading),
+            child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: heading),
           ),
         ),
       );
     }
-
-    final expandedOpacity = (1.0 - t / 0.55).clamp(0.0, 1.0);
-    final compactOpacity = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: pal.bg,
-        border: Border(bottom: BorderSide(color: pal.rule.withValues(alpha: borderAlpha), width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      clipBehavior: Clip.hardEdge,
-      child: collapsed
-          ? SizedBox(
-              height: minH,
-              child: Opacity(
-                opacity: compactOpacity,
-                child: Row(children: [
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (_, b) => Row(children: [
-                        Flexible(child: compactHeading),
-                        if (head.compactExtra != null) ...[
-                          const SizedBox(width: 10),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
-                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra!),
-                          ),
-                        ],
-                      ]),
-                    ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, b) => Row(children: [
+                Flexible(child: heading),
+                if (head.compactExtra != null) ...[
+                  const SizedBox(width: 10),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: head.compactExtra!),
                   ),
-                  const SizedBox(width: 8),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    ?head.action,
-                    head.trailing,
-                  ]),
-                ]),
-              ),
-            )
-          : OverflowBox(
-              minHeight: maxH,
-              maxHeight: maxH,
-              alignment: Alignment.topCenter,
-              child: Opacity(
-                opacity: expandedOpacity,
-                child: PageHead(
-                  title: head.title,
-                  titleMuted: head.titleMuted,
-                  twoLine: head.twoLine,
-                  titleKey: head.titleKey,
-                  titleLabel: head.titleLabel,
-                  onTitleTap: head.onTitleTap,
-                  sub: head.sub,
-                  action: head.action,
-                  trailing: head.trailing,
-                ),
-              ),
+                ],
+              ]),
             ),
+          ),
+          const SizedBox(width: 8),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            ?head.action,
+            head.trailing,
+          ]),
+        ]),
+      ),
     );
+  }
+}
+
+/// Fills the header's current height: the expanded head fades out over the
+/// first 55% of the squeeze and the compact bar fades in over the rest, with
+/// a hairline under it once it's mostly collapsed. Both are laid out at
+/// their natural heights, so the progress is exact; only the one in front
+/// takes taps and is read out.
+class _CrossfadeByHeight extends MultiChildRenderObjectWidget {
+  final Color rule;
+  _CrossfadeByHeight({required this.rule, required Widget expanded, required Widget compact}) : super(children: [expanded, compact]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCrossfade(rule);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCrossfade r) => r.rule = rule;
+
+  @override
+  MultiChildRenderObjectElement createElement() => _CrossfadeElement(this);
+}
+
+/// Only the head in front counts as on screen (for finders and inspectors).
+class _CrossfadeElement extends MultiChildRenderObjectElement {
+  _CrossfadeElement(super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {
+    if (children.length < 2) return;
+    final r = renderObject as _RenderCrossfade;
+    visitor(r._compactInFront ? children.last : children.first);
+  }
+}
+
+/// A header laid out only to size [SliverResizingHeader]; never shown, so
+/// it's offstage for finders and inspectors.
+class _Prototype extends SingleChildRenderObjectWidget {
+  const _Prototype(Widget child) : super(child: child);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderProxyBox();
+
+  @override
+  SingleChildRenderObjectElement createElement() => _PrototypeElement(this);
+}
+
+class _PrototypeElement extends SingleChildRenderObjectElement {
+  _PrototypeElement(super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}
+
+class _CrossfadeData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderCrossfade extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _CrossfadeData>, RenderBoxContainerDefaultsMixin<RenderBox, _CrossfadeData> {
+  _RenderCrossfade(this._rule);
+
+  Color _rule;
+  set rule(Color v) {
+    if (v == _rule) return;
+    _rule = v;
+    markNeedsPaint();
+  }
+
+  /// 0 = fully expanded, 1 = fully collapsed.
+  double _t = 0;
+  final _expandedLayer = LayerHandle<OpacityLayer>();
+  final _compactLayer = LayerHandle<OpacityLayer>();
+  final _clipLayer = LayerHandle<ClipRectLayer>();
+
+  RenderBox get _expanded => firstChild!;
+  RenderBox get _compact => lastChild!;
+  bool get _compactInFront => _t >= .55;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CrossfadeData) child.parentData = _CrossfadeData();
   }
 
   @override
-  bool shouldRebuild(_CollapsingHeadDelegate old) =>
-      old.head.title != head.title ||
-      old.head.titleMuted != head.titleMuted ||
-      old.head.sub != head.sub ||
-      old.head.twoLine != head.twoLine ||
-      old.head.action != head.action ||
-      old.head.actionActive != head.actionActive ||
-      old.head.compactExtra != head.compactExtra ||
-      old.minH != minH ||
-      old.maxH != maxH ||
-      old.pal != pal;
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth;
+    final loose = BoxConstraints(minWidth: w, maxWidth: w);
+    _expanded.layout(loose, parentUsesSize: true);
+    _compact.layout(loose, parentUsesSize: true);
+    final e = _expanded.size.height, c = _compact.size.height;
+    size = constraints.constrain(Size(w, e));
+    final h = size.height;
+    _t = e - c <= 0 ? 0 : ((e - h) / (e - c)).clamp(0.0, 1.0);
+    (_expanded.parentData! as _CrossfadeData).offset = Offset.zero;
+    (_compact.parentData! as _CrossfadeData).offset = Offset(0, math.max(0, (h - c) / 2));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final w = constraints.maxWidth;
+    return constraints.constrain(Size(w, _expanded.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w)).height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final a = (1 - _t / .55).clamp(0.0, 1.0);
+    final b = ((_t - .55) / .45).clamp(0.0, 1.0);
+    _clipLayer.layer = context.pushClipRect(needsCompositing, offset, Offset.zero & size, (context, offset) {
+      _expandedLayer.layer = a <= 0
+          ? null
+          : context.pushOpacity(offset, (a * 255).round(), (c, o) => c.paintChild(_expanded, o + _childOffset(_expanded)), oldLayer: _expandedLayer.layer);
+      _compactLayer.layer = b <= 0
+          ? null
+          : context.pushOpacity(offset, (b * 255).round(), (c, o) => c.paintChild(_compact, o + _childOffset(_compact)), oldLayer: _compactLayer.layer);
+    }, oldLayer: _clipLayer.layer);
+    final line = _t > .65 ? ((_t - .65) / .35).clamp(0.0, 1.0) : 0.0;
+    if (line > 0) {
+      final y = offset.dy + size.height - 1;
+      context.canvas.drawRect(Rect.fromLTWH(offset.dx - 18, y, size.width + 36, 1), Paint()..color = _rule.withValues(alpha: _rule.a * line));
+    }
+  }
+
+  Offset _childOffset(RenderBox child) => (child.parentData! as _CrossfadeData).offset;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = _compactInFront ? _compact : _expanded;
+    return result.addWithPaintOffset(offset: _childOffset(child), position: position, hitTest: (r, p) => child.hitTest(r, position: p));
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_compactInFront ? _compact : _expanded);
+
+  @override
+  void dispose() {
+    _expandedLayer.layer = null;
+    _compactLayer.layer = null;
+    _clipLayer.layer = null;
+    super.dispose();
+  }
 }
 
 /// Opens a bottom sheet with the web app's look.

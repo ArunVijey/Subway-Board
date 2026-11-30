@@ -82,6 +82,52 @@ void main() {
     await done(tester, app);
   });
 
+  testWidgets('a parsed value shown on a control can still be dropped with its ✕', (tester) async {
+    final app = seedApp();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.task);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Pay bill tomorrow 5pm weekly !1');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Clear 5:00 PM'));
+    await tester.pumpAndSettle();
+    expect(find.text('5:00 PM'), findsNothing);
+    expect(find.text('Time'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Clear Weekly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weekly'), findsNothing);
+    expect(find.text('Repeat'), findsOneWidget);
+    // The text still says "5pm weekly"; dropping keeps it dropped.
+    expect(find.text('P1'), findsOneWidget);
+    await done(tester, app);
+  });
+
+  testWidgets('event time lives in one place: the time row (presets or Other…)', (tester) async {
+    final app = seedApp();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.event);
+    await tester.pumpAndSettle();
+    expect(find.text('Time'), findsNothing); // no separate Time tool
+    expect(find.text('Other…'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Gym fri 6pm');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6:00 PM'), findsNothing); // only the "6 PM" preset, highlighted
+    expect(find.bySemanticsLabel('At 6:00 PM, tap to clear'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Gym fri 7:30pm');
+    await tester.pumpAndSettle();
+    expect(find.text('7:30 PM'), findsOneWidget); // a non-preset time takes the Other slot
+    expect(find.text('Other…'), findsNothing);
+    await tester.tap(find.text('7:30 PM'));
+    await tester.pumpAndSettle();
+    expect(find.text('7:30 PM'), findsNothing);
+    expect(find.text('Other…'), findsOneWidget);
+    await done(tester, app);
+  });
+
   testWidgets('switching modes with a weekday word explains when the parsed date shifts', (tester) async {
     final app = seedApp();
     final ctx = await host(tester, app);
@@ -107,6 +153,10 @@ void main() {
     openQuickAdd(ctx, mode: QMode.spend);
     await tester.pumpAndSettle();
 
+    // Nothing typed yet: no note. A title nothing is known about: says it's a default.
+    expect(find.text('Default category · tap to change'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'Zqx 50');
+    await tester.pumpAndSettle();
     expect(find.text('Default category · tap to change'), findsOneWidget);
 
     final allRect = tester.getRect(find.bySemanticsLabel('All categories'));

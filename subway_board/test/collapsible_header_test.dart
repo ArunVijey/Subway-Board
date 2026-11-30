@@ -80,8 +80,8 @@ void main() {
         final scroll = find.byType(CustomScrollView);
         expect(scroll, findsOneWidget);
 
-        final scrollable = Scrollable.of(tester.element(find.byType(SliverPersistentHeader)));
-        double headerH() => (tester.renderObject(find.byType(SliverPersistentHeader)) as RenderSliver).geometry!.paintExtent;
+        final scrollable = Scrollable.of(tester.element(find.byType(SliverResizingHeader)));
+        double headerH() => (tester.renderObject(find.byType(SliverResizingHeader)) as RenderSliver).geometry!.paintExtent;
         final expandedH = headerH();
         final pageHeadRect = tester.getRect(find.byType(PageHead));
         expect(expandedH, closeTo(pageHeadRect.height, 2.0));
