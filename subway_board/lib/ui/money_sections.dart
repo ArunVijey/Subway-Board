@@ -36,7 +36,7 @@ class MoneyCtx {
       : m = app.s.money,
         current = monthStart(now) == month,
         st = app.stats(month),
-        nw = netWorthSummary(app.s.money, month0: month, now: now);
+        nw = app.netWorthSummaryFor(month);
 
   String cash(int v, {bool sign = false, bool compact = false}) => app.cash(v, sign: sign, compact: compact);
   int get to => monthEnd(month);

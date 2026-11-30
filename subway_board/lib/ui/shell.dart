@@ -24,6 +24,13 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  AppState? _app;
+
+  void _syncHaptics() {
+    final a = _app;
+    if (a != null) hapticsOn = a.s.settings.haptics;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +38,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.read<AppState>();
+    if (_app != app) {
+      _app?.removeListener(_syncHaptics);
+      _app = app;
+      app.addListener(_syncHaptics);
+    }
+    app.use24h = MediaQuery.alwaysUse24HourFormatOf(context);
+    hapticsOn = app.s.settings.haptics;
+  }
+
+  @override
   void dispose() {
+    _app?.removeListener(_syncHaptics);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -48,26 +69,24 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    final (tab, instantTab, formSeq) = context.select<AppState, (String, bool, int)>((a) => (a.tab, a.instantTab, a.formSeq));
     final mq = MediaQuery.of(context);
-    app.use24h = mq.alwaysUse24HourFormat;
-    hapticsOn = app.s.settings.haptics;
     final keyboard = mq.viewInsets.bottom > 0;
 
-    final view = switch (app.tab) {
+    final view = switch (tab) {
       'tasks' => const TasksView(),
       'money' => const MoneyView(),
       'today' => const TodayView(),
-      'add' => Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: EventForm(key: ValueKey(app.formSeq))),
+      'add' => Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: EventForm(key: ValueKey(formSeq))),
       _ => const BoardView(),
     };
-    final reduce = mq.disableAnimations || app.instantTab;
+    final reduce = mq.disableAnimations || instantTab;
 
     final pal = Pal.of(context);
     return PopScope(
-      canPop: app.tab == 'today',
+      canPop: tab == 'today',
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) app.switchTab('today');
+        if (!didPop) context.read<AppState>().switchTab('today');
       },
       child: Scaffold(
         backgroundColor: pal.bg,
@@ -95,7 +114,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           child: ScaleTransition(scale: anim.drive(Tween(begin: .985, end: 1)), child: child),
                         ),
                       ),
-                      child: KeyedSubtree(key: ValueKey(app.tab == 'add' ? 'add${app.formSeq}' : app.tab), child: view),
+                      child: KeyedSubtree(key: ValueKey(tab == 'add' ? 'add$formSeq' : tab), child: view),
                     ),
                   ),
                 ]),
@@ -113,21 +132,24 @@ class _TopBar extends StatelessWidget {
   const _TopBar();
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
     final pal = Pal.of(context);
-    final st = app.s.settings;
-    final sample = app.s.events.any((e) => e.sample);
-    final syncError = st.mode != 'none' && st.lastSyncError.isNotEmpty;
-    final reconnect = st.mode == 'api' && !app.gConnected;
-    final left = reconnect
-        ? 'TAP TO RECONNECT GOOGLE'
-        : syncError
-        ? 'SUBWAY BOARD · SYNC ⚠'
-        : sample
-            ? 'SAMPLE DAY'
-            : app.activeCat != null
-                ? 'LINE ${app.lineOf(app.activeCat!).label} · ${app.lineOf(app.activeCat!).name.toUpperCase()}'
-                : 'SUBWAY BOARD';
+    final (sample, syncError, reconnect, left) = context.select<AppState, (bool, bool, bool, String)>((app) {
+      final st = app.s.settings;
+      final isSample = app.s.events.any((e) => e.sample);
+      final hasSyncErr = st.mode != 'none' && st.lastSyncError.isNotEmpty;
+      final needsReconnect = st.mode == 'api' && !app.gConnected;
+      final text = needsReconnect
+          ? 'TAP TO RECONNECT GOOGLE'
+          : hasSyncErr
+              ? 'SUBWAY BOARD · SYNC ⚠'
+              : isSample
+                  ? 'SAMPLE DAY'
+                  : app.activeCat != null
+                      ? 'LINE ${app.lineOf(app.activeCat!).label} · ${app.lineOf(app.activeCat!).name.toUpperCase()}'
+                      : 'SUBWAY BOARD';
+      return (isSample, hasSyncErr, needsReconnect, text);
+    });
+    final app = context.read<AppState>();
     return Container(
       padding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.text, width: 2))),
@@ -181,9 +203,12 @@ class _TopBar extends StatelessWidget {
         else
           Padding(
             padding: const EdgeInsets.only(left: 4),
-            child: RollingText(fmtT(nowMs(), use24h: app.use24h).toUpperCase(),
-                style: cond(12, FontWeight.w800, ls: .06, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                animate: !MediaQuery.disableAnimationsOf(context)),
+            child: Selector<AppState, (int, bool)>(
+              selector: (_, a) => (nowMs() ~/ kMin, a.use24h),
+              builder: (_, v, _) => RollingText(fmtT(nowMs(), use24h: v.$2).toUpperCase(),
+                  style: cond(12, FontWeight.w800, ls: .06, color: pal.text).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  animate: !MediaQuery.disableAnimationsOf(context)),
+            ),
           ),
       ]),
     );
@@ -196,16 +221,19 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final idx = _slots.indexOf(app.tab);
     final today = todayStr();
     // Open tasks due today or overdue, shown as a count on TASKS.
-    final due = app.s.tasks.where((t) => !t.done && t.due.isNotEmpty && t.due.compareTo(today) <= 0).length;
+    final (curTab, due) = context.select<AppState, (String, int)>((a) => (
+          a.tab,
+          a.s.tasks.where((t) => !t.done && t.due.isNotEmpty && t.due.compareTo(today) <= 0).length,
+        ));
+    final app = context.read<AppState>();
+    final idx = _slots.indexOf(curTab);
 
     Widget tab(String id, String icon, String label, {int badge = 0}) {
-      final on = app.tab == id;
+      final on = curTab == id;
       return Expanded(
         child: Semantics(
           button: true,
@@ -332,9 +360,9 @@ class _ToastState extends State<_Toast> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    final t = context.select<AppState, ToastMsg?>((a) => a.toast);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
-    final t = app.toast;
     if (t != null) _last = t;
     final shown = _last;
     final on = t != null;

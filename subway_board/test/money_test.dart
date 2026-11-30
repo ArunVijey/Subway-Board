@@ -3,11 +3,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/budget_import.dart';
 import 'package:subwayboard/core/ledger.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
+import 'package:subwayboard/services/alerts.dart';
+import 'package:subwayboard/services/google_auth.dart';
 
 int epochDay(DateTime d) => (DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch / kDay).round();
 
@@ -297,5 +300,27 @@ void main() {
     expect(acChange, nw.change);
     expect(nw.assets, 150000);
     expect(nw.debts, -35000);
+  });
+
+  test('AppState memoizes stats, balancesNow, and netWorthSummaryFor across ticks and invalidates on mutation', () {
+    final app = AppState(Alerts(), GoogleAuth());
+    app.s.money.accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
+    final st1 = app.stats();
+    final bal1 = app.balancesNow();
+    final nw1 = app.netWorthSummaryFor();
+
+    // Minute tick later on the same day returns identical cached instances.
+    nowMs = () => now + kMin;
+    expect(identical(app.stats(), st1), isTrue);
+    expect(identical(app.balancesNow(), bal1), isTrue);
+    expect(identical(app.netWorthSummaryFor(), nw1), isTrue);
+
+    // Mutating transactions invalidates cached values immediately.
+    app.saveTxn(Txn(id: 'x1', title: 'Lunch', cat: app.s.money.fallbackCat, at: now, amount: 25000, acct: 'bank'));
+    expect(identical(app.stats(), st1), isFalse);
+    expect(app.stats().spent, 25000);
+    expect(app.balancesNow()['bank'], 75000);
+    expect(app.netWorthSummaryFor().net, 75000);
+    app.dispose();
   });
 }

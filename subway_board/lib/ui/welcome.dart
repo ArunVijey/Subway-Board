@@ -64,6 +64,12 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    context.read<AppState>().use24h = MediaQuery.alwaysUse24HourFormatOf(context);
+  }
+
+  @override
   void dispose() {
     _intro.dispose();
     super.dispose();
@@ -85,7 +91,6 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final mq = MediaQuery.of(context);
-    app.use24h = mq.alwaysUse24HourFormat; // the shell isn't built yet to set it
     final evs = _preview(app.s);
     final day0 = sod(nowMs());
 

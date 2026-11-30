@@ -1,0 +1,437 @@
+// Lines, board events, settings toggles, and local notification reminders.
+part of 'store.dart';
+
+mixin _StoreEvents on _AppStateBase {
+  // ---------- lines ----------
+  @override
+  Line lineOf(String id) => s.lineOf(id);
+
+  /// Id the next new line will get ('' when all 8 are used).
+  String get nextLineId => kLetters.split('').firstWhere((L) => !s.lines.any((l) => l.id == L), orElse: () => '');
+
+  void saveLine(String? editId, String name, String color, String kw, String label) {
+    final sn = snap();
+    if (editId != null) {
+      final l = lineOf(editId);
+      l
+        ..name = name
+        ..color = color
+        ..kw = kw
+        ..label = label.trim().isEmpty ? l.id : cleanLabel(label);
+    } else {
+      final id = nextLineId;
+      if (id.isEmpty) return;
+      s.lines.add(Line(id: id, name: name, color: color, kw: kw, label: label));
+    }
+    commit(sn, editId != null ? 'Line updated' : 'Line added');
+  }
+
+  /// Drag-reorder on the Lines tab. The first line is the default for new events
+  /// (and for imports no keyword matches), and the board's chips follow this order.
+  void moveLine(int from, int to) {
+    if (from == to || from < 0 || from >= s.lines.length) return;
+    final l = s.lines.removeAt(from);
+    s.lines.insert(to.clamp(0, s.lines.length), l);
+    save();
+    notifyListeners();
+  }
+
+  void deleteLine(String id) {
+    final others = s.lines.where((x) => x.id != id).toList();
+    if (others.isEmpty) return;
+    final sn = snap();
+    for (final e in s.events) {
+      if (e.cat == id) e.cat = others.first.id;
+    }
+    s.lines = others;
+    if (activeCat == id) activeCat = null;
+    commit(sn, 'Line deleted');
+  }
+
+  // ---------- events ----------
+  @override
+  Event? masterOf(Event view) {
+    final id = view.seriesId ?? view.id;
+    return s.events.where((e) => e.id == id).firstOrNull;
+  }
+
+  @override
+  bool readOnly(Event ev) => isRO(s, ev);
+
+  /// Port of saveForm(). Returns an error message, or null when saved.
+  String? saveEvent(FormValues f) {
+    final view = editing;
+    final master = view != null ? masterOf(view) : null;
+    if (view != null && master == null) {
+      switchTab('board');
+      return null;
+    }
+    if (f.title.isEmpty && !(master != null && isRO(s, master))) return 'Give it a name';
+    final sn = snap();
+    late Event ev;
+    if (master != null && isRO(s, master)) {
+      ev = master.copy()
+        ..cat = f.cat
+        ..catManual = true
+        ..remind = f.remind;
+    } else if (master != null) {
+      ev = master.copy()
+        ..title = f.title
+        ..loc = f.loc
+        ..notes = f.notes
+        ..cat = f.cat
+        ..allDay = f.allDay
+        ..remind = f.remind
+        ..catManual = master.catManual || f.cat != master.cat
+        ..sample = false;
+      if (view!.seriesId != null && f.repeat.isNotEmpty) {
+        // Editing one occurrence moves the whole series by the same amount.
+        final dayShift = ((sod(f.start) - sod(view.start)) / kDay).round();
+        final base = DateTime.fromMillisecondsSinceEpoch(addDays(sod(master.start), dayShift));
+        if (f.allDay) {
+          ev.start = base.millisecondsSinceEpoch;
+          ev.end = addDays(ev.start, ((f.end - f.start) / kDay).round().clamp(1, 1 << 30));
+        } else {
+          final fs = DateTime.fromMillisecondsSinceEpoch(f.start);
+          ev.start = DateTime(base.year, base.month, base.day, fs.hour, fs.minute).millisecondsSinceEpoch;
+          ev.end = ev.start + (f.end - f.start);
+        }
+        final shift = mkey(ev.start) - mkey(master.start);
+        if (ev.exdates != null && shift != 0) ev.exdates = ev.exdates!.map((k) => k + shift).toList();
+      } else {
+        ev.start = f.start;
+        ev.end = f.end;
+      }
+      if (master.source != 'gapi') {
+        if (f.repeat.isNotEmpty) {
+          ev.repeat = Repeat(f.repeat, f.until);
+        } else {
+          ev.repeat = null;
+          ev.exdates = null;
+        }
+      }
+      final changed = master.title != ev.title ||
+          master.loc != ev.loc ||
+          master.notes != ev.notes ||
+          master.start != ev.start ||
+          master.end != ev.end ||
+          master.allDay != ev.allDay;
+      if (s.settings.mode == 'api') {
+        if (master.source == 'gapi' && changed) {
+          ev.dirty = true;
+          if (master.notes != ev.notes) ev.dirtyNotes = true;
+        } else if (master.source != 'gapi' && f.calId.isNotEmpty) {
+          ev
+            ..dirty = true
+            ..calId = f.calId;
+        }
+      }
+    } else {
+      ev = Event(
+        id: uid(),
+        source: 'local',
+        title: f.title,
+        cat: f.cat,
+        loc: f.loc,
+        notes: f.notes,
+        start: f.start,
+        end: f.end,
+        allDay: f.allDay,
+        remind: f.remind,
+        catManual: true,
+        repeat: f.repeat.isNotEmpty ? Repeat(f.repeat, f.until) : null,
+      );
+      if (s.settings.mode == 'api' && f.calId.isNotEmpty) {
+        ev
+          ..dirty = true
+          ..calId = f.calId;
+        s.settings.defaultCalId = f.calId;
+      }
+    }
+    if (ev.dirty && ev.calId != null) {
+      for (final c in s.settings.calendars) {
+        if (c.id == ev.calId) c.enabled = true;
+      }
+    }
+    s.events = master != null ? s.events.map((e) => identical(e, master) ? ev : e).toList() : [...s.events, ev];
+    final linked = ev.task != null ? taskById(ev.task!) : null;
+    if (linked != null && master != null && !isRO(s, master)) _taskFollows(linked, ev, master);
+    final made = master == null ? draftTask : null;
+    if (made != null) {
+      _taskFollows(made, ev);
+      ev.task = made.id;
+      s.tasks.add(made);
+    }
+    draftTask = null;
+    sel = dstr(f.start);
+    tab = 'board';
+    editing = null;
+    commit(sn, master != null ? 'Saved' : (made != null ? 'Added to board + task' : 'Added to board'));
+    if (ev.dirty && google.connected) _schedulePush();
+    return null;
+  }
+
+
+  /// Whether deleting this event should ask "everywhere or just here".
+  @override
+  bool isGoogleEvent(Event ev) => ev.source == 'gapi' && ev.gid != null && s.settings.mode == 'api';
+
+  /// Deletes the event open in the form. [choice] answers the confirmation:
+  /// repeats: 'one' | 'all'; Google events: 'all' (everywhere) | 'hide'.
+  /// [withTask]: also delete the task it was made with (not for 'one').
+  void deleteEvent({String? choice, bool withTask = false}) {
+    final view = editing;
+    if (view == null) return;
+    final master = masterOf(view);
+    if (master == null) {
+      switchTab('board');
+      return;
+    }
+    final sn = snap();
+    if (isRO(s, master)) {
+      if (master.key != null) s.hidden[master.key!] = 1;
+      s.events.remove(master);
+    } else if (view.seriesId != null) {
+      if (choice == 'one') {
+        master.exdates = [...?master.exdates, view.occKey!];
+      } else {
+        s.events.remove(master);
+      }
+    } else if (isGoogleEvent(master)) {
+      if (choice == 'all') s.pendingDeletes.add({'cal': master.calId ?? master.feed, 'gid': master.gid});
+      s.hidden[master.key!] = 1;
+      s.events.remove(master);
+    } else {
+      if (master.key != null) s.hidden[master.key!] = 1;
+      s.events.remove(master);
+    }
+    final tid = master.task;
+    final both = withTask && tid != null && choice != 'one' && s.tasks.any((t) => t.id == tid);
+    if (both) s.tasks.removeWhere((t) => t.id == tid);
+    tab = 'board';
+    editing = null;
+    commit(sn, both ? 'Event and task deleted' : 'Deleted');
+    if (s.pendingDeletes.isNotEmpty && google.connected) _schedulePush();
+  }
+
+  void clearSamples() {
+    final sn = snap();
+    s.events.removeWhere((e) => e.sample);
+    s.tasks.removeWhere((t) => isDemoId(t.id));
+    final m = s.money;
+    m.txns.removeWhere((t) => isDemoId(t.id));
+    m.accounts.removeWhere((a) => isDemoId(a.id));
+    m.goals.removeWhere((g) => isDemoId(g.id));
+    m.plans.removeWhere((p) => isDemoId(p.id));
+    if (isDemoId(m.defaultAcct)) m.defaultAcct = '';
+    commit(sn, 'Samples cleared');
+  }
+
+  // ---------- settings ----------
+  void setSound(bool v) {
+    s.settings.sound = v;
+    save();
+    notifyListeners();
+    if (v) alerts.chime(boarding: false);
+  }
+
+  Future<bool> setNotify(bool v) async {
+    if (v && !await alerts.requestPermission()) {
+      s.settings.notify = false;
+      save();
+      notifyListeners();
+      return false;
+    }
+    s.settings.notify = v;
+    save();
+    notifyListeners();
+    return true;
+  }
+
+  void setRemindDefault(int v) {
+    s.settings.remindDefault = v;
+    save();
+    notifyListeners();
+  }
+
+  void toggleTodayNet() {
+    s.settings.foldTodayNet = !s.settings.foldTodayNet;
+    save();
+    notifyListeners();
+  }
+
+  void toggleHideNet() {
+    s.settings.hideNet = !s.settings.hideNet;
+    save();
+    notifyListeners();
+  }
+
+  /// Net worth as the eye by NET WORTH says: the amount, or dots.
+  String netCash(int minor, {bool sign = false, bool compact = false}) =>
+      s.settings.hideNet ? '${s.money.currency} ••••••' : cash(minor, sign: sign, compact: compact);
+
+  void setHaptics(bool v) {
+    s.settings.haptics = v;
+    save();
+    notifyListeners();
+  }
+
+  /// Money notification switches and times ('bills' | 'log' | 'budget').
+  void setMoneyAlert(String which, {bool? on, int? minutes}) {
+    final st = s.settings;
+    switch (which) {
+      case 'bills':
+        if (on != null) st.billReminders = on;
+        if (minutes != null) st.billTime = minutes;
+      case 'log':
+        if (on != null) st.logReminder = on;
+        if (minutes != null) st.logTime = minutes;
+      case 'budget':
+        if (on != null) st.budgetAlerts = on;
+    }
+    save();
+    notifyListeners();
+  }
+
+  void setTheme(String v) {
+    s.settings.theme = v;
+    save();
+    notifyListeners();
+  }
+
+  /// The accent picked (null = the Subway yellow), as chosen on the wheel.
+  Color? get accentPick => accentFromHex(s.settings.extra['accent']);
+
+  /// Sets the accent everywhere, the widget too. Null resets to yellow.
+  void setAccentColor(Color? c) {
+    final used = setAccent(c);
+    if (c == null) {
+      s.settings.extra.remove('accent');
+    } else {
+      s.settings.extra['accent'] = accentHex(used);
+    }
+    save();
+    notifyListeners();
+  }
+
+  /// Applies the sync section. Returns the number of events that would be
+  /// orphaned by leaving iCal mode (the caller asks before removing them).
+  static const _sourceOf = {'ical': 'ical', 'api': 'gapi'};
+
+  int pendingModeSwitchCount(String mode) {
+    final old = _sourceOf[s.settings.mode];
+    if (mode == s.settings.mode || old == null) return 0;
+    return s.events.where((e) => e.source == old).length;
+  }
+
+  @override
+  void applySync(String mode, List<String> urls, String clientId, {bool removeOld = false}) {
+    final st = s.settings;
+    st.feeds = urls.map((u) => st.feeds.where((f) => f.url == u).firstOrNull ?? Feed('f${uid()}', u)).toList();
+    st.clientId = clientId.trim();
+    if (mode != st.mode) {
+      final old = _sourceOf[st.mode];
+      if (removeOld && old != null) s.events.removeWhere((e) => e.source == old);
+      st
+        ..mode = mode
+        ..lastSync = 0
+        ..lastSyncError = ''
+        ..lastSyncMsg = '';
+    }
+    save();
+    notifyListeners();
+  }
+
+  int get hiddenCount => s.hidden.length - s.pendingDeletes.length;
+
+  void restoreHidden() {
+    // Deletes still waiting to reach Google stay hidden.
+    s.hidden = {
+      for (final p in s.pendingDeletes)
+        if (p is Map) 'g:${p['cal']}|${p['gid']}': 1
+    };
+    save();
+    notifyListeners();
+    if (s.settings.mode != 'none') runSync(manual: true);
+  }
+
+
+  // ---------- reminders ----------
+  int _remindFor(Event ev) => ev.remind ?? s.settings.remindDefault;
+
+  /// Chime while the app is open (when notifications aren't already doing it).
+  @override
+  void _checkAlerts() {
+    if (!s.settings.sound || s.settings.notify) return;
+    final now = nowMs();
+    for (final ev in occurrences(s, now - kDay, now + 2 * kDay)) {
+      if (ev.allDay) continue;
+      final r = _remindFor(ev);
+      if (r < 0) continue;
+      final k1 = '${ev.id}@${ev.start}p', k2 = '${ev.id}@${ev.start}', t = ev.start - r * kMin;
+      if (r > 0 && now >= t && now < ev.start && _alerted.add(k1) && now - t < 120000) alerts.chime(boarding: true);
+      if (now >= ev.start && now <= ev.end && _alerted.add(k2) && now - ev.start < 120000) alerts.chime(boarding: false);
+    }
+  }
+
+  @override
+  void _scheduleAlerts() {
+    _alertsDebounce?.cancel();
+    _alertsDebounce = Timer(const Duration(milliseconds: 800), () async {
+      if (!s.settings.notify || !await alerts.enabled()) {
+        await alerts.cancelAll();
+        return;
+      }
+      final now = nowMs();
+      final list = <Alert>[];
+      for (final ev in occurrences(s, now, now + 7 * kDay)) {
+        if (ev.allDay) continue;
+        final r = _remindFor(ev);
+        if (r < 0) continue;
+        final where = ev.loc.isNotEmpty ? ' · ${ev.loc}' : '';
+        final t = ev.start - r * kMin;
+        if (r > 0 && t > now) list.add(Alert(t, 'Now boarding: ${ev.title}', 'Departs ${fmtT(ev.start, use24h: use24h)}$where', true));
+        if (ev.start > now) list.add(Alert(ev.start, 'Now departing: ${ev.title}', '${lineOf(ev.cat).name} · until ${fmtT(ev.end, use24h: use24h)}', false));
+      }
+      for (final t in s.tasks) {
+        if (t.done || t.due.isEmpty) continue;
+        final bill = t.isBill ? ' · ${fmtMoney(t.amount, s.money.currency)}' : '';
+        for (final r in t.reminders.toSet()) {
+          final at = t.remindAt(r);
+          if (at == null || at <= now || at > now + 7 * kDay) continue;
+          final when = t.time == null
+              ? (r == 0 ? 'Due today' : (r == 1440 ? 'Due tomorrow' : 'Due ${dueLabel(t.due, at).toLowerCase()}'))
+              : (r == 0 ? 'Due now' : 'Due ${r >= 1440 ? dueLabel(t.due, at).toLowerCase() : 'in ${remindLabel(r, timed: true).replaceAll(' before', '')}'}');
+          final prio = t.prio == 1 ? '⚑ ' : '';
+          list.add(Alert(at, '$when: $prio${t.title}', '${lineOf(t.cat).name}$bill${t.time != null && r > 0 ? ' · ${minLabel(t.time!, use24h: use24h)}' : ''}', r > 0));
+        }
+      }
+      final st = s.settings;
+      // Bills: a heads-up the morning before and the morning it's due.
+      if (st.billReminders) {
+        for (final t in s.tasks) {
+          if (t.done || !t.isBill || t.due.isEmpty) continue;
+          final d0 = dms(t.due);
+          for (final (day, word) in [(addDays(d0, -1), 'tomorrow'), (d0, 'today')]) {
+            final at = day + st.billTime * kMin;
+            if (at <= now || at > now + 7 * kDay) continue;
+            list.add(Alert(at, 'Bill due $word: ${t.title}', '${fmtMoney(t.amount, s.money.currency)}${t.repeat.isNotEmpty ? ' · repeats' : ''} · tick it off in Tasks to log it',
+                false, kind: 'money'));
+          }
+        }
+      }
+      // Evening nudge to log the day's spending (skipped today if something's already logged).
+      if (st.logReminder) {
+        for (var i = 0; i < 7; i++) {
+          final day = addDays(sod(now), i);
+          final at = day + st.logTime * kMin;
+          if (at <= now) continue;
+          if (i == 0 && s.money.txns.any((t) => t.isSpend && t.at >= day && t.at < addDays(day, 1) && t.src.isEmpty)) continue;
+          list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', false, kind: 'money'));
+        }
+      }
+      list.sort((a, b) => a.at.compareTo(b.at));
+      await alerts.schedule(list.take(60).toList(), sound: s.settings.sound);
+    });
+  }
+}

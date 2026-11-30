@@ -551,6 +551,28 @@ class BoardRow extends StatefulWidget {
 class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
   AnimationController? _glow;
 
+  void _syncGlow() {
+    final want = widget.primaryLive && !MediaQuery.disableAnimationsOf(context);
+    if (want && _glow == null) {
+      _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
+    } else if (!want && _glow != null) {
+      _glow!.dispose();
+      _glow = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncGlow();
+  }
+
+  @override
+  void didUpdateWidget(BoardRow old) {
+    super.didUpdateWidget(old);
+    if (old.primaryLive != widget.primaryLive) _syncGlow();
+  }
+
   @override
   void dispose() {
     _glow?.dispose();
@@ -598,13 +620,6 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
     final numColor = primary ? pal.onAccent : ticked ? pal.sub : widget.next ? pal.nextNum : pal.text;
-
-    if (primary && !reduce) {
-      _glow ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
-    } else if (_glow != null) {
-      _glow!.dispose();
-      _glow = null;
-    }
 
     final numStyle = cond(52, FontWeight.w800, ls: -.01, height: .9, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
