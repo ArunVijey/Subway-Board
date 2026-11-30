@@ -142,7 +142,11 @@ class _RollingTextState extends State<RollingText> {
   @override
   Widget build(BuildContext context) {
     final t = widget.text;
-    return AnimatedSize(
+    // Read as one string, not character by character.
+    return Semantics(
+      label: t,
+      excludeSemantics: true,
+      child: AnimatedSize(
       duration: Motion.snappyDur,
       curve: Motion.snappy,
       alignment: Alignment.centerRight,
@@ -150,6 +154,7 @@ class _RollingTextState extends State<RollingText> {
         // Keyed from the right so the ones digit stays the ones digit when the length changes.
         for (var i = 0; i < t.length; i++) _RollChar(key: ValueKey(t.length - i), char: t[i], style: widget.style, down: _down, animate: widget.animate),
       ]),
+      ),
     );
   }
 }

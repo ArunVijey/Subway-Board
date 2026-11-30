@@ -95,7 +95,7 @@ class BoardWidgetProvider : AppWidgetProvider() {
         private const val ACTION_ITEM = "com.arunvijey.subwayboard.widget.ITEM"
 
         private val MUTABLE = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-        private val dayFmt = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.ENGLISH)
+        private val dayFmt = DateTimeFormatter.ofPattern("EEEE MMM d", Locale.ENGLISH)
         private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 
         /** One drawing thread: updates land in the order they were asked for. */

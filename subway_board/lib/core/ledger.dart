@@ -95,8 +95,19 @@ NetWorthSummary netWorthSummary(Money m, {required int month0, required int now}
   final start = balances(m, until: month0);
   final startNet = netWorth(m, start, until: month0);
   final live = m.liveAccounts;
-  final assets = live.fold(0, (a, x) => a + math.max(0, bal[x.id] ?? 0));
-  final debts = live.fold(0, (a, x) => a + math.min(0, bal[x.id] ?? 0));
+  // Everything net worth counts, split so that assets + debts == net:
+  // account balances, money lent / borrowed, and money set aside in goals.
+  var assets = live.fold(0, (a, x) => a + math.max(0, bal[x.id] ?? 0));
+  var debts = live.fold(0, (a, x) => a + math.min(0, bal[x.id] ?? 0));
+  for (final g in m.goals) {
+    final v = goalAmount(m, g, until: until);
+    final part = g.isLoan ? (g.archived ? 0 : (g.kind == 'lent' ? v : -v)) : v - g.offset;
+    if (part > 0) {
+      assets += part;
+    } else {
+      debts += part;
+    }
+  }
   return NetWorthSummary(
     net: net,
     startNet: startNet,

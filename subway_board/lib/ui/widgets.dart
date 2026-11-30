@@ -45,8 +45,11 @@ class PillSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    // Disabled (e.g. alerts while notifications are off) shows as off: the
+    // choice is kept, but it isn't doing anything right now.
+    final on = value && onChanged != null;
     return Semantics(
-      toggled: value,
+      toggled: on,
       enabled: onChanged != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -61,11 +64,11 @@ class PillSwitch extends StatelessWidget {
               width: 50,
               height: 30,
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: value ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
+              decoration: BoxDecoration(color: on ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
               child: AnimatedAlign(
                 duration: Motion.bouncyDur,
                 curve: Motion.bouncy,
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
                   width: 24,
                   height: 24,
@@ -290,13 +293,14 @@ class CollapsingPage extends StatelessWidget {
           color: pal.bg,
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
         );
+    final range = _HeadRange();
     Widget scroll = CustomScrollView(
       key: scrollKey,
       slivers: [
         SliverResizingHeader(
-          minExtentPrototype: _Prototype(frame(_CompactHead(head))),
-          maxExtentPrototype: _Prototype(frame(_ExpandedHead(head))),
-          child: frame(_CrossfadeByHeight(rule: pal.rule, expanded: _ExpandedHead(head), compact: _CompactHead(head))),
+          minExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_CompactHead(head)))),
+          maxExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_ExpandedHead(head)))),
+          child: frame(_CrossfadeByHeight(rule: pal.rule, range: range, expanded: _ExpandedHead(head), compact: _CompactHead(head))),
         ),
         for (final w in subHeader)
           SliverToBoxAdapter(
@@ -315,6 +319,29 @@ class CollapsingPage extends StatelessWidget {
           ),
         ),
       ],
+    );
+    // Never rest half-collapsed: let go mid-squeeze and the header settles
+    // open or closed, whichever is nearer (open when the page is too short
+    // to close it all the way).
+    scroll = NotificationListener<ScrollEndNotification>(
+      onNotification: (n) {
+        final m = n.metrics, r = range.value;
+        if (n.depth != 0 || m.axis != Axis.vertical || r <= 0) return false;
+        final off = m.pixels;
+        if (off <= 0 || off >= r) return false;
+        final to = off < r / 2 || m.maxScrollExtent < r ? 0.0 : r;
+        final pos = Scrollable.maybeOf(n.context!)?.position;
+        final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        if (pos != null) {
+          Future.microtask(() {
+            if (pos.hasPixels && (pos.pixels - off).abs() < .5) {
+              reduce ? pos.jumpTo(to) : pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Motion.smooth);
+            }
+          });
+        }
+        return false;
+      },
+      child: scroll,
     );
     if (wrapScroll != null) scroll = wrapScroll!(scroll);
     return scroll;
@@ -409,13 +436,16 @@ class _CompactHead extends StatelessWidget {
 /// takes taps and is read out.
 class _CrossfadeByHeight extends MultiChildRenderObjectWidget {
   final Color rule;
-  _CrossfadeByHeight({required this.rule, required Widget expanded, required Widget compact}) : super(children: [expanded, compact]);
+  final _HeadRange range;
+  _CrossfadeByHeight({required this.rule, required this.range, required Widget expanded, required Widget compact}) : super(children: [expanded, compact]);
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderCrossfade(rule);
+  RenderObject createRenderObject(BuildContext context) => _RenderCrossfade(rule)..range = range;
 
   @override
-  void updateRenderObject(BuildContext context, _RenderCrossfade r) => r.rule = rule;
+  void updateRenderObject(BuildContext context, _RenderCrossfade r) => r
+    ..rule = rule
+    ..range = range;
 
   @override
   MultiChildRenderObjectElement createElement() => _CrossfadeElement(this);
@@ -454,9 +484,21 @@ class _PrototypeElement extends SingleChildRenderObjectElement {
 
 class _CrossfadeData extends ContainerBoxParentData<RenderBox> {}
 
+/// The header's squeeze range, written at layout, read when a scroll ends.
+class _HeadRange {
+  double value = 0;
+}
+
 class _RenderCrossfade extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _CrossfadeData>, RenderBoxContainerDefaultsMixin<RenderBox, _CrossfadeData> {
   _RenderCrossfade(this._rule);
+
+  /// How far the header squeezes (expanded − compact height), for snapping.
+  double _range = 0;
+  _HeadRange? _out;
+  set range(_HeadRange v) {
+    _out = v..value = _range;
+  }
 
   Color _rule;
   set rule(Color v) {
@@ -493,6 +535,8 @@ class _RenderCrossfade extends RenderBox
     size = constraints.constrain(Size(w, e));
     final h = size.height;
     _t = e - c <= 0 ? 0 : ((e - h) / (e - c)).clamp(0.0, 1.0);
+    _range = math.max(0, e - c);
+    _out?.value = _range;
     (_expanded.parentData! as _CrossfadeData).offset = Offset.zero;
     (_compact.parentData! as _CrossfadeData).offset = Offset(0, math.max(0, (h - c) / 2));
   }
@@ -545,6 +589,8 @@ class _RenderCrossfade extends RenderBox
 /// Opens a bottom sheet with the web app's look.
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   final pal = Pal.of(context);
+  // The sheet's own MediaQuery drops the top inset; take it from the page.
+  final topSafe = MediaQuery.viewPaddingOf(context).top;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -560,7 +606,14 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .9),
+          // Never taller than the space between the status bar and the
+          // keyboard, so the top row can't slide under the clock.
+          constraints: BoxConstraints(
+            maxHeight: math.max(
+              0,
+              math.min(MediaQuery.sizeOf(ctx).height * .9, MediaQuery.sizeOf(ctx).height - MediaQuery.viewInsetsOf(ctx).bottom - topSafe - 8),
+            ),
+          ),
           child: Container(
             decoration: BoxDecoration(color: pal.panel, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
             padding: EdgeInsets.fromLTRB(18, 20, 18, 20 + MediaQuery.paddingOf(ctx).bottom),

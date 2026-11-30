@@ -345,4 +345,23 @@ void main() {
     expect(find.text('All'), findsNothing);
     expect(find.textContaining('Past Month'), findsNothing);
   });
+
+  test('assets + debts always equal net worth (loans and goals included)', () {
+    final m = Money();
+    final now = DateTime(2026, 11, 30, 12).millisecondsSinceEpoch;
+    m.accounts.addAll([
+      Account(id: 'sbi', name: 'SBI', type: 'bank', color: '#38bdf8', opening: 33314000),
+      Account(id: 'card', name: 'Card', type: 'credit', color: '#f87171', opening: -2885000),
+    ]);
+    m.goals.addAll([
+      Goal(id: 'bike', name: 'Bike loan', color: '#ff8a00', kind: 'borrowed', offset: 10200000, longTerm: true),
+      Goal(id: 'sam', name: 'Sam', color: '#22c55e', kind: 'lent', offset: 300000),
+      Goal(id: 'laptop', name: 'Laptop', color: '#8b5cf6', offset: 500000),
+    ]);
+    m.txns.add(Txn(id: 's1', title: 'To laptop fund', cat: m.fallbackCat, at: now - 5 * 86400000, amount: 3000000, type: 'save', acct: 'sbi', goal: 'laptop'));
+    final nw = netWorthSummary(m, month0: monthStart(now), now: now);
+    expect(nw.assets + nw.debts, nw.net);
+    expect(nw.debts, -2885000 - 10200000); // the card and the bike loan
+    expect(nw.assets, (33314000 - 3000000) + 300000 + 3000000); // SBI after saving, Sam, the laptop fund
+  });
 }

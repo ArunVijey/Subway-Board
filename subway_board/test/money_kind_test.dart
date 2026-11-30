@@ -128,13 +128,14 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Card bill 2000');
     await tester.pumpAndSettle();
     await tapIt(tester, find.text('TRANSFER'));
-    expect(find.text('MOVE ₹2,000 · SLICE → CASH'), findsOneWidget);
-    // Cash picked as FROM too: the two swap.
-    await tapIt(tester, find.textContaining('Cash').first);
+    // Nothing named: out of cash (not the credit card), into the other one.
     expect(find.text('MOVE ₹2,000 · CASH → SLICE'), findsOneWidget);
-    await tapIt(tester, find.text('MOVE ₹2,000 · CASH → SLICE'));
+    // Slice picked as FROM too: the two swap.
+    await tapIt(tester, find.textContaining('Slice').first);
+    expect(find.text('MOVE ₹2,000 · SLICE → CASH'), findsOneWidget);
+    await tapIt(tester, find.text('MOVE ₹2,000 · SLICE → CASH'));
     final x = app.s.money.txns.single;
-    expect((x.type, x.acct, x.to, x.amount, x.title), ('transfer', 'cash', 'slice', 200000, 'Card bill'));
+    expect((x.type, x.acct, x.to, x.amount, x.title), ('transfer', 'slice', 'cash', 200000, 'Card bill'));
     await done(tester, app);
   });
 
@@ -151,6 +152,24 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Lunch 180');
     await tester.pumpAndSettle();
     expect(find.textContaining('LOG ₹180'), findsOneWidget);
+    await done(tester, app);
+  });
+
+  testWidgets('an account named in the text is used, for spends and transfers', (tester) async {
+    final app = fresh();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.spend);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Lunch 180 cash');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· CASH'), findsOneWidget); // not the default Slice
+    await tapIt(tester, find.text('TRANSFER'));
+    await tester.enterText(find.byType(TextField).first, 'Slice to cash 500');
+    await tester.pumpAndSettle();
+    expect(find.text('MOVE ₹500 · SLICE → CASH'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Top up to slice 500');
+    await tester.pumpAndSettle();
+    expect(find.text('MOVE ₹500 · CASH → SLICE'), findsOneWidget);
     await done(tester, app);
   });
 

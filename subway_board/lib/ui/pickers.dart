@@ -406,9 +406,10 @@ class PrioPicker extends StatelessWidget {
               duration: Motion.snappyDur,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(10)),
-              child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label)),
+              // Centred but sized to the label: a plain `alignment` would make
+              // each button as wide as the Wrap's row.
+              child: Align(widthFactor: 1, heightFactor: 1, child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label))),
             ),
           ),
         ),

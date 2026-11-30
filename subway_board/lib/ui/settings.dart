@@ -254,7 +254,9 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Row(children: [
             Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder))),
             const SizedBox(width: 10),
-            Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: control)),
+            // A switch is small: the label gets the rest of the row instead of
+            // wrapping at a third of it. Pickers keep two thirds.
+            if (control is PillSwitch) control else Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: control)),
           ]),
         );
     Widget chip(String text, VoidCallback? onTap) => Semantics(

@@ -529,16 +529,30 @@ class _NetPainter extends CustomPainter {
       lo -= 100;
     }
     final pad = (hi - lo) * .06;
-    final yMax = hi + pad, yMin = lo - pad;
+    var yMax = hi + pad, yMin = lo - pad;
+    // Labels are compact (₹1.3L, ₹28.2k): a step finer than their last
+    // digit would print two lines with the same label.
+    final mag = math.max(hi.abs(), lo.abs());
+    final minStep = mag >= 1e7 ? 1e6 : (mag >= 1e6 ? 1e4 : 100.0);
+    final step = math.max(_niceStep((yMax - yMin) / 3), minStep);
+    var ticks = [for (var v = (yMin / step).ceil() * step; v <= yMax; v += step) v];
+    if (ticks.length < 2) {
+      // A flat stretch: widen to the round values around it.
+      yMin = math.min(yMin, (lo / step).floor() * step);
+      yMax = math.max(yMax, (hi / step).ceil() * step);
+      if (yMax - yMin < step) yMax = yMin + step;
+      ticks = [for (var v = (yMin / step).ceil() * step; v <= yMax + 1e-6; v += step) v];
+    }
     double x(int i) => s.length == 1 ? 0 : w * i / (s.length - 1);
     double y(num v) => top + h * (1 - (v - yMin) / (yMax - yMin));
 
-    // Scale: top, middle, bottom, with labels on the right.
+    // Scale: round values (steps of 1, 2 or 5 × 10ⁿ) inside the plotted
+    // range, labels on the right; each label is exactly its line's value.
     final rule = Paint()
       ..color = pal.rule
       ..strokeWidth = 1;
     final small = inter(12, FontWeight.w600, color: pal.sub);
-    for (final v in [hi, (hi + lo) / 2, lo]) {
+    for (final v in ticks) {
       final yy = y(v);
       canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);
       final lab = _label(money(v.round()).toUpperCase(), small);
@@ -681,4 +695,12 @@ class MoneyBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The round step (1, 2 or 5 × 10ⁿ) nearest above [raw].
+double _niceStep(double raw) {
+  if (raw <= 0) return 1;
+  final e = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+  final f = raw / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
 }

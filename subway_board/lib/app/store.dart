@@ -210,15 +210,20 @@ abstract class _AppStateBase extends ChangeNotifier {
 
   void _startClock() {
     _tick?.cancel();
-    _syncTimer?.cancel();
-    if (headless || !_foreground) return;
+    if (headless || !_foreground) {
+      _syncTimer?.cancel();
+      _syncTimer = null;
+      return;
+    }
     final now = DateTime.now();
     final toNext = 60000 - (now.second * 1000 + now.millisecond) + 50;
     _tick = Timer(Duration(milliseconds: toNext), () {
       _onTick();
       _startClock();
     });
-    _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => runSync());
+    // Made once, not every minute: re-making it each tick reset its
+    // 10 minutes, so it never fired.
+    if (_syncTimer?.isActive != true) _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => runSync());
   }
 
   /// The app went to the background: stop the clock and sync, save now.

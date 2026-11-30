@@ -218,7 +218,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
             val live = now >= ev.start && now <= ev.end
             val m = max(1, ceil(((if (live) ev.end else ev.start) - now) / 60_000.0).toInt())
             val n = if (m >= 60) "${m / 60}:${(m % 60).toString().padStart(2, '0')}" else "$m"
-            n to (if (live) "MIN LEFT" else if (m >= 60) "HR" else "MIN")
+            n to (if (live) (if (m >= 60) "HRS LEFT" else "MIN LEFT") else if (m >= 60) "HRS" else "MIN")
         }
         ev.start < d0 -> Time.hm(ev.end) to "UNTIL"
         else -> Time.hm(ev.start) to "SCHED"

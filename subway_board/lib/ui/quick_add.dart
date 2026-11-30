@@ -52,6 +52,11 @@ class _QuickSheetState extends State<_QuickSheet> {
   final _focus = FocusNode();
   final _note = TextEditingController();
   final _ignore = <QKind>{};
+
+  /// For each dropped kind, the words it came from when dropped (null: none
+  /// were typed, e.g. a date shortcut untapped). Once those words are gone
+  /// or changed, the text is read again for that kind.
+  final _ignoredAs = <QKind, String?>{};
   final _steps = <(TextEditingController, FocusNode)>[];
   bool _showNote = false;
   String? _modeDateNote;
@@ -88,6 +93,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           if (_text.text != _lastText) {
             _lastText = _text.text;
             _modeDateNote = null;
+            _releaseIgnored();
           }
         }));
     if (app.relay != null) {
@@ -115,12 +121,35 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   Quick get _q => parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore);
 
+  String? _wordsFor(QKind k) => parseQuick(_text.text, mode, app.s, app.s.money).tokens.where((t) => t.kind == k).firstOrNull?.text;
+
+  /// Stops reading [k] from the text (its ✕, or a choice made on the sheet).
+  void _ignoreKind(QKind k) {
+    _ignoredAs[k] = _wordsFor(k);
+    _ignore.add(k);
+  }
+
+  /// After an edit: a dropped value whose words were deleted or changed is
+  /// read from the text again ("5pm" dropped, then "4pm" typed: 4 PM).
+  void _releaseIgnored() {
+    if (_ignore.isEmpty) return;
+    final toks = parseQuick(_text.text, mode, app.s, app.s.money).tokens;
+    for (final k in _ignore.toList()) {
+      final now = toks.where((t) => t.kind == k).firstOrNull?.text;
+      if (now != _ignoredAs[k]) {
+        _ignore.remove(k);
+        _ignoredAs.remove(k);
+      }
+    }
+  }
+
   void _setMode(QMode m) {
     final prev = parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore).due;
     final next = _due == null ? parseQuick(_text.text, m, app.s, app.s.money, ignore: _ignore).due : null;
     setState(() {
       mode = m;
       _ignore.clear();
+      _ignoredAs.clear();
       _alsoCal = _alsoSpend = _alsoTodo = null;
       if (_due == null && prev != null && next != null && prev != next) {
         final label = dueLabel(next, nowMs());
@@ -167,9 +196,43 @@ class _QuickSheetState extends State<_QuickSheet> {
   ({String from, String to}) _moveOf() {
     final m = app.s.money;
     final live = [for (final a in m.liveAccounts) a.id];
-    final from = _acct != null && live.contains(_acct) ? _acct! : (live.contains(m.newAcct) ? m.newAcct : live.first);
-    final to = _to != null && live.contains(_to) && _to != from ? _to! : live.firstWhere((a) => a != from);
+    final said = _saidAccounts();
+    // Named in the text: "SBI to cash 2000" (from, to), "to savings" (to only).
+    String? saidFrom, saidTo;
+    for (final (id, afterTo) in said) {
+      if (afterTo) {
+        saidTo ??= id;
+      } else {
+        saidFrom ??= id;
+      }
+    }
+    if (saidFrom != null && saidTo == null && said.length > 1) saidTo = said.firstWhere((x) => x.$1 != saidFrom).$1;
+    // With nothing said, money usually moves out of a bank or cash, not a card.
+    final notCard = live.where((id) => m.acctOf(id)?.type != 'credit').firstOrNull;
+    final from = _acct != null && live.contains(_acct) ? _acct! : (saidFrom ?? notCard ?? (live.contains(m.newAcct) ? m.newAcct : live.first));
+    final to = _to != null && live.contains(_to) && _to != from ? _to! : (saidTo != null && saidTo != from ? saidTo : live.firstWhere((a) => a != from));
     return (from: from, to: to);
+  }
+
+  /// Accounts named in the text, in order, each marked if it came right
+  /// after "to" ("sbi to cash"). Matches the full name or its first word
+  /// (3+ letters), as a whole word.
+  List<(String, bool)> _saidAccounts() {
+    final text = ' ${_text.text.toLowerCase()} ';
+    final hits = <(int, String, bool)>[];
+    for (final a in app.s.money.liveAccounts) {
+      final name = a.name.toLowerCase().trim();
+      final first = name.split(RegExp(r'\s+')).first;
+      for (final w in {name, if (first.length >= 3) first}) {
+        final m = RegExp('(^|\\W)(to\\s+)?${RegExp.escape(w)}(?=\\W|\$)').firstMatch(text);
+        if (m != null) {
+          hits.add((m.start, a.id, m[2] != null));
+          break;
+        }
+      }
+    }
+    hits.sort((x, y) => x.$1.compareTo(y.$1));
+    return [for (final h in hits) (h.$2, h.$3)];
   }
 
   void _setKind(String k) {
@@ -198,6 +261,9 @@ class _QuickSheetState extends State<_QuickSheet> {
   String _acctOf(Quick q) {
     final m = app.s.money;
     if (_acct != null && (_acct!.isEmpty || m.acctOf(_acct!) != null)) return _acct!;
+    // An account named in the text ("Lunch 180 cash") beats history.
+    final said = _saidAccounts();
+    if (said.isNotEmpty) return said.first.$1;
     return _mem(_incomeOf(q)).acctFor(q.title, _mcatOf(q));
   }
 
@@ -347,6 +413,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           _showNote = false;
           _mcat = null;
           _ignore.clear();
+          _ignoredAs.clear();
         });
         _focus.requestFocus();
     }
@@ -387,7 +454,7 @@ class _QuickSheetState extends State<_QuickSheet> {
   void _drop(QKind k) {
     tick();
     setState(() {
-      _ignore.add(k);
+      _ignoreKind(k);
       switch (k) {
         case QKind.date:
           _due = null;
@@ -455,7 +522,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (x == null || !mounted) return;
     setState(() {
       _rep = x;
-      _ignore.add(QKind.repeat); // the sheet's choice replaces what the text said
+      _ignoreKind(QKind.repeat); // the sheet's choice replaces what the text said
     });
   }
 
@@ -475,7 +542,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (x == null || !mounted) return;
     setState(() {
       _evRep = x;
-      _ignore.add(QKind.repeat); // the sheet's choice replaces what the text said
+      _ignoreKind(QKind.repeat); // the sheet's choice replaces what the text said
     });
   }
 
@@ -494,7 +561,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     if (x != null && mounted) {
       setState(() {
         _prio = x;
-        _ignore.add(QKind.prio);
+        _ignoreKind(QKind.prio);
       });
     }
   }
@@ -932,7 +999,7 @@ class _QuickSheetState extends State<_QuickSheet> {
               onPick: (d) => setState(() {
                 _due = due == d ? null : d;
                 if (_due == null) {
-                  _ignore.add(QKind.date);
+                  _ignoreKind(QKind.date);
                 } else {
                   _ignore.remove(QKind.date);
                 }
@@ -952,7 +1019,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 onPick: (t) => setState(() {
                   _time = time == t ? null : t;
                   if (_time == null) {
-                    _ignore.add(QKind.time);
+                    _ignoreKind(QKind.time);
                   } else {
                     _ignore.remove(QKind.time);
                   }

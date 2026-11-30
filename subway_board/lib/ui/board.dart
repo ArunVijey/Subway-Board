@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -608,7 +609,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     } else if (widget.isToday) {
       final m = math.max(1, ((((live ? ev.end : ev.start) - now) / kMin)).ceil());
       n = m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m';
-      u = live ? 'MIN LEFT' : (m >= 60 ? 'HRS' : 'MIN');
+      u = live ? (m >= 60 ? 'HRS LEFT' : 'MIN LEFT') : (m >= 60 ? 'HRS' : 'MIN');
     } else if (ev.start < d0) {
       n = hm(ev.end);
       u = 'UNTIL';
@@ -743,9 +744,18 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
           )
         : _RowBox(color: rowBg, rule: pal.rule, animate: !reduce, child: row);
 
+    // One announcement for the whole row (the texts inside would repeat it,
+    // digit by digit for the countdown); a linked task's tick stays
+    // reachable as an action on the row.
     return Semantics(
       button: true,
       label: '${ev.title}, $when, $n $u${task == null ? '' : ticked ? ', done' : ', to do'}',
+      excludeSemantics: true,
+      customSemanticsActions: task == null
+          ? null
+          : {
+              CustomSemanticsAction(label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete'): () => app.tickLinked(ev),
+            },
       child: Pressable(scale: .975, onTap: widget.onTap, child: row),
     );
   }
