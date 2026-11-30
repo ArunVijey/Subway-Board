@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/ledger.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
@@ -52,6 +53,8 @@ class _QuickSheetState extends State<_QuickSheet> {
   final _ignore = <QKind>{};
   final _steps = <(TextEditingController, FocusNode)>[];
   bool _showNote = false;
+  String? _modeDateNote;
+  String _lastText = '';
 
   // Set by hand; these win over what the text says.
   String? _due, _line, _mcat, _acct;
@@ -80,7 +83,12 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void initState() {
     super.initState();
-    _text.addListener(() => setState(() {}));
+    _text.addListener(() => setState(() {
+          if (_text.text != _lastText) {
+            _lastText = _text.text;
+            _modeDateNote = null;
+          }
+        }));
     if (app.relay != null) {
       // The widget's window only gets input focus a beat after it opens, so
       // autofocus alone can leave the keyboard down: ask again then.
@@ -107,10 +115,18 @@ class _QuickSheetState extends State<_QuickSheet> {
   Quick get _q => parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore);
 
   void _setMode(QMode m) {
+    final prev = parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore).due;
+    final next = _due == null ? parseQuick(_text.text, m, app.s, app.s.money, ignore: _ignore).due : null;
     setState(() {
       mode = m;
       _ignore.clear();
       _alsoCal = _alsoSpend = _alsoTodo = null;
+      if (_due == null && prev != null && next != null && prev != next) {
+        final label = dueLabel(next, nowMs());
+        _modeDateNote = 'Date shifted to $label (${m == QMode.spend ? 'past for money' : 'upcoming for ${m == QMode.task ? 'tasks' : 'events'}'})';
+      } else {
+        _modeDateNote = null;
+      }
     });
     _focus.requestFocus();
   }
@@ -401,6 +417,7 @@ class _QuickSheetState extends State<_QuickSheet> {
       setState(() {
         _due = dstr(d.millisecondsSinceEpoch);
         _ignore.remove(QKind.date);
+        _modeDateNote = null;
       });
     }
   }
@@ -520,19 +537,13 @@ class _QuickSheetState extends State<_QuickSheet> {
     final onBg = pal.onBg;
     final onFg = pal.onFg;
 
-    // Chips for what was read (or set), each with an ✕.
+    // Show parsed tokens that do not already have a dedicated active state chip
+    // in the sheet controls below (avoiding duplicate chips).
     final dur = mode == QMode.spend ? null : (_dur ?? q.dur);
     final chips = <(QKind, String, Widget?)>[];
-    if (due != null) chips.add((QKind.date, dueLabel(due, now), SvgIcon('cal', size: 15, color: pal.ink)));
-    if (time != null && mode != QMode.spend) chips.add((QKind.time, minLabel(time, use24h: app.use24h), SvgIcon('clock', size: 15, color: pal.ink)));
-    if (dur != null) chips.add((QKind.dur, _durText(dur), null));
-    if (rep.isNotEmpty && mode != QMode.spend) chips.add((QKind.repeat, repeatLabel(rep), SvgIcon('repeat', size: 15, color: pal.ink)));
-    if (q.amount != null) chips.add((QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}', null));
-    if (mode != QMode.spend && (_line != null || q.has(QKind.line) || (q.line != null && _text.text.isNotEmpty))) {
-      chips.add((QKind.line, line.name, LineBadge(line, size: 18, fontSize: 9)));
+    if (mode == QMode.spend && q.amount != null) {
+      chips.add((QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}', null));
     }
-    if (prio > 0 && mode == QMode.task) chips.add((QKind.prio, 'P$prio', PrioFlag(prio)));
-    if (_starOf(q) && mode == QMode.task) chips.add((QKind.star, 'Starred', SvgIcon('star-on', size: 15, color: pal.accentInk)));
 
     final hint = switch (mode) {
       QMode.task => 'Submit HW fri 5pm',
@@ -646,7 +657,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         null => 'Your pick',
         CatWhy.history => catInfo.times > 1 ? 'What you picked for “${catInfo.key}” · ${catInfo.times} times' : 'What you picked for “${catInfo.key}” last time',
         CatWhy.keyword => catInfo.key == '#' ? 'From the #tag' : 'Matched a keyword of ${cat!.name}',
-        CatWhy.fallback => q.title.isEmpty ? null : 'Nothing to go on yet · tap the right one',
+        CatWhy.fallback => 'Default category · tap to change',
       };
     }
     final tag = catInfo?.why == CatWhy.history ? 'USUAL' : null;
@@ -700,6 +711,12 @@ class _QuickSheetState extends State<_QuickSheet> {
       ];
       if (k == 'transfer') {
         final mv = move!;
+        final bal = ghost ? const <String, int>{} : balances(m, until: asOfDayEnd(now));
+        final fromAcct = m.acctOf(mv.from);
+        final toAcct = m.acctOf(mv.to);
+        final fromBal = bal[mv.from] ?? 0;
+        final toBal = bal[mv.to] ?? 0;
+        final amt = q.amount ?? 0;
         top.addAll([
           label('FROM ACCOUNT'),
           AcctChips(
@@ -719,10 +736,43 @@ class _QuickSheetState extends State<_QuickSheet> {
               _to = id;
             }),
           ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(fromAcct?.name.toUpperCase() ?? 'FROM', maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label)),
+                  Text(
+                    amt > 0 ? '${app.cash(fromBal)} → ${app.cash(fromBal - amt)}' : app.cash(fromBal),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: cond(13, FontWeight.w800, color: amt > 0 ? pal.red : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(Icons.arrow_forward_rounded, size: 16, color: pal.accentInk),
+              ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                  Text(toAcct?.name.toUpperCase() ?? 'TO', maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label)),
+                  Text(
+                    amt > 0 ? '${app.cash(toBal)} → ${app.cash(toBal + amt)}' : app.cash(toBal),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: cond(13, FontWeight.w800, color: amt > 0 ? pal.green : pal.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
         ]);
       } else {
         final sel = ghost ? m.fallbackCat : catInfo!.cat;
-        final w = ghost ? null : why;
+        final w = ghost ? 'Default category · tap to change' : why;
         final unsure = !ghost && catInfo!.why == CatWhy.fallback;
         top.addAll([
           const SizedBox(height: 10),
@@ -813,13 +863,13 @@ class _QuickSheetState extends State<_QuickSheet> {
           tool(dur == null ? 'Length' : _durText(dur), Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)), () => _pickLength(q), on: dur != null),
           tool(rep.isEmpty ? 'Repeat' : repeatLabel(rep), SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)), () => _pickEventRepeat(q), on: rep.isNotEmpty),
         ],
-        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q)),
+        tool(line.name, LineBadge(line, size: 20, fontSize: 10), () => _pickLine(q), on: _line != null || q.has(QKind.line)),
         if (mode == QMode.task) ...[
-          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q)),
-          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.accentInk : pal.ink), () {
+          tool(prio == 0 ? 'Priority' : 'P$prio', prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16), () => _pickPrio(q), on: prio > 0),
+          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.onFg : pal.ink), () {
             tick();
             setState(() => _star = !_starOf(q));
-          }),
+          }, on: _starOf(q)),
           tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
         ],
         tool('Note', Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)), () => setState(() => _showNote = !_showNote), on: _showNote),
@@ -1000,6 +1050,15 @@ class _QuickSheetState extends State<_QuickSheet> {
                 ]),
               ),
       ),
+      if (_modeDateNote != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Icon(Icons.swap_horiz_rounded, size: 15, color: pal.accentInk),
+            const SizedBox(width: 6),
+            Expanded(child: Text(_modeDateNote!, style: inter(12.5, FontWeight.w600, color: pal.label))),
+          ]),
+        ),
 
       // The controls: every mode gets a plain spend's height (more only
       // when it needs it), and the task and event tools spread to fill it.

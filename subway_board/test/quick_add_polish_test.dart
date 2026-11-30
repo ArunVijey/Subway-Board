@@ -1,0 +1,121 @@
+// Phase 5 quick-add polish tests:
+// - no duplicate parsed chips alongside active sheet controls
+// - explicit date-shift notice when switching between Task/Event and Money
+// - honest fallback category wording before a keyword/history match
+// - transfer mode shows live FROM -> TO balance summary
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:subwayboard/app/store.dart';
+import 'package:subwayboard/core/money.dart';
+import 'package:subwayboard/core/quick.dart';
+import 'package:subwayboard/core/util.dart';
+import 'package:subwayboard/services/alerts.dart';
+import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/ui/quick_add.dart';
+import 'package:subwayboard/ui/theme.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Wednesday 18 Nov 2026: "fri" is Fri Nov 20 for Task/Event, Fri Nov 13 for Money.
+  final wed = DateTime(2026, 11, 18, 10, 0).millisecondsSinceEpoch;
+  late int Function() origNow;
+  setUp(() {
+    origNow = nowMs;
+    nowMs = () => wed;
+  });
+  tearDown(() => nowMs = origNow);
+
+  AppState seedApp() {
+    final app = AppState(Alerts(), GoogleAuth())..s.events = [];
+    final m = app.s.money;
+    m.accounts.addAll([
+      Account(id: 'bank', name: 'Bank', type: 'bank', color: '#38bdf8', opening: 500000),
+      Account(id: 'cash', name: 'Cash', type: 'cash', color: '#22c55e', opening: 100000),
+    ]);
+    m.defaultAcct = 'bank';
+    return app;
+  }
+
+  Future<BuildContext> host(WidgetTester tester, AppState app) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late BuildContext ctx;
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        home: PalScope(
+          pal: Pal.dark,
+          child: Scaffold(body: Builder(builder: (c) {
+            ctx = c;
+            return const SizedBox.expand();
+          })),
+        ),
+      ),
+    ));
+    return ctx;
+  }
+
+  Future<void> done(WidgetTester tester, AppState app) async {
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  }
+
+  testWidgets('task quick add does not duplicate parsed date, time, repeat, or prio chips', (tester) async {
+    final app = seedApp();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.task);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Pay bill tomorrow 5pm weekly !1');
+    await tester.pumpAndSettle();
+
+    // Shown once in their dedicated controls, never duplicated as an extra chip row.
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.text('5:00 PM'), findsOneWidget);
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.text('P1'), findsOneWidget);
+
+    await done(tester, app);
+  });
+
+  testWidgets('switching modes with a weekday word explains when the parsed date shifts', (tester) async {
+    final app = seedApp();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.task);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Lunch fri 200');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Date shifted'), findsNothing);
+
+    await tester.tap(find.text('MONEY'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Date shifted to'), findsOneWidget);
+    expect(find.textContaining('past for money'), findsOneWidget);
+
+    await done(tester, app);
+  });
+
+  testWidgets('spend shows honest default category label and transfer shows live FROM -> TO balances', (tester) async {
+    final app = seedApp();
+    final ctx = await host(tester, app);
+    openQuickAdd(ctx, mode: QMode.spend);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Default category · tap to change'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Transfer 1000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TRANSFER'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('₹5,000 → ₹4,000'), findsOneWidget);
+    expect(find.text('₹1,000 → ₹2,000'), findsOneWidget);
+
+    await done(tester, app);
+  });
+}
