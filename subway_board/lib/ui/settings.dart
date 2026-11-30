@@ -23,6 +23,8 @@ import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+const kAppVersion = '2.5.0';
+
 void openSettings(BuildContext context) {
   final pal = Pal.of(context);
   Navigator.of(context).push(PageRouteBuilder<void>(
@@ -55,7 +57,13 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
+    _feeds.addListener(_onSyncFieldChanged);
+    _client.addListener(_onSyncFieldChanged);
     _refreshNotify();
+  }
+
+  void _onSyncFieldChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _refreshNotify() async {
@@ -65,12 +73,21 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
+    _feeds.removeListener(_onSyncFieldChanged);
+    _client.removeListener(_onSyncFieldChanged);
     _feeds.dispose();
     _client.dispose();
     super.dispose();
   }
 
   List<String> get _urls => _feeds.text.split(RegExp(r'\s+')).map((u) => u.trim()).where((u) => u.isNotEmpty).toList();
+
+  bool get _syncDirty {
+    final st = app.s.settings;
+    return mode != st.mode ||
+        _urls.join('\n') != st.feeds.map((f) => f.url).join('\n') ||
+        _client.text.trim() != st.clientId;
+  }
 
   Future<void> _saveSync() async {
     var removeOld = false;
@@ -117,7 +134,8 @@ class _SettingsPageState extends State<SettingsPage> {
       await app.connectGoogle();
       app.showToast('Connected to Google');
     } catch (e) {
-      app.showToast('$e');
+      debugPrint('Google connect error: $e');
+      app.showToast('Could not connect to Google. Try again.');
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -151,6 +169,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
       if (uri != null) app.showToast(done);
     } catch (e) {
+      debugPrint('Settings file save error: $e');
       app.showToast('Could not save the file');
     }
   }
@@ -225,32 +244,35 @@ class _SettingsPageState extends State<SettingsPage> {
     final st = app.s.settings;
     final pad = MediaQuery.paddingOf(context);
 
-    Widget sec(String t) => Padding(
-          padding: const EdgeInsets.only(top: 26),
+    Widget sec(String t, {bool first = false}) => Padding(
+          padding: EdgeInsets.only(top: first ? 16 : 28, bottom: 2),
           child: Text(t.toUpperCase(), style: cond(15, FontWeight.w800, ls: .08, color: pal.label)),
         );
-    Widget fr(String label, Widget control) => Container(
+    Widget fr(String label, Widget control, {bool enabled = true}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
           child: Row(children: [
-            Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel))),
+            Expanded(child: Text(label, style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder))),
             const SizedBox(width: 10),
             Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: control)),
           ]),
         );
-    Widget chip(String text, VoidCallback onTap) => Semantics(
-          button: true,
+    Widget chip(String text, VoidCallback? onTap) => Semantics(
+          button: onTap != null,
           label: text,
           excludeSemantics: true,
-          child: Pressable(
-            scale: .96,
-            onTap: onTap,
-            child: Container(
-              constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width * .55),
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
-              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: pal.ink)),
+          child: Opacity(
+            opacity: onTap == null ? .45 : 1,
+            child: Pressable(
+              scale: .96,
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
+                child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(15, FontWeight.w500, color: onTap == null ? pal.placeholder : pal.ink)),
+              ),
             ),
           ),
         );
@@ -293,7 +315,17 @@ class _SettingsPageState extends State<SettingsPage> {
       ('api', 'Google Calendar (two-way)'),
     ];
     const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
+    const sorts = [('due', 'Due date'), ('prio', 'Priority')];
     final hidden = app.hiddenCount;
+    final doneTasks = app.s.tasks.where((t) => t.done).length;
+    final accentName = accentPresetName(app.accentPick);
+    final syncDirty = _syncDirty;
+    final syncCanTap = !app.syncing && (syncDirty || mode != 'none');
+    final syncBtnLabel = app.syncing
+        ? 'SYNCING…'
+        : (syncDirty
+            ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW')
+            : (mode == 'none' ? 'SYNC OFF' : 'SYNC NOW'));
 
     return Scaffold(
       backgroundColor: pal.bg,
@@ -311,79 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Container(
                   decoration: BoxDecoration(color: pal.panel, borderRadius: const BorderRadius.vertical(top: Radius.circular(16))),
                   child: ListView(padding: EdgeInsets.fromLTRB(18, 0, 18, 28 + pad.bottom), children: [
-                    Padding(padding: const EdgeInsets.only(top: 16), child: Text('BOARD', style: cond(15, FontWeight.w800, ls: .08, color: pal.label))),
-                    go('Lines · ${app.s.lines.length}', () => openLinesPage(context)),
-                    sec('Money'),
-                    fr(
-                      'Currency',
-                      chip(app.s.money.currency.trim(), () async {
-                        final cur = app.s.money.currency;
-                        final x = await pickOption<String>(context, 'Currency', [for (final c in {...kCurrencies, cur}) (c, '${c.trim()}   ${fmtMoney(123456, c)}')], cur);
-                        if (x != null) app.setCurrency(x);
-                      }),
-                    ),
-                    go('Monthly budget${app.s.money.budget > 0 ? ' · ${app.cash(app.s.money.budget)}' : ''}', () => openBudgetSheet(context)),
-                    go('Categories & limits', () => openCategories(context)),
-                    go('Accounts${app.s.money.accounts.isNotEmpty ? ' · ${app.s.money.liveAccounts.length}' : ''}', () => openAccountsList(context)),
-                    go('Money tab: sections & order', () => openSectionsPage(context)),
-                    go(app.s.money.txns.any((t) => t.src == kBudgetSrc) ? 'Refresh from Budget app' : 'Import from Budget app', _importBudget),
-                    go('Import CSV (Cashew, bank statement…)', () => openCsvImport(context)),
-                    go('Export transactions (.csv)', () => _save('subway-board-money-${todayStr()}.csv', moneyCsv(app.s.money), 'text/csv', 'Transactions exported')),
-                    sec('Alerts'),
-                    fr('Chime', PillSwitch(value: st.sound, onChanged: app.setSound)),
-                    fr(
-                      'Notifications',
-                      PillSwitch(
-                        value: _notifyOn,
-                        onChanged: (v) async {
-                          final ok = await app.setNotify(v);
-                          if (v && !ok) app.showToast('Notifications are blocked in phone settings');
-                          await _refreshNotify();
-                        },
-                      ),
-                    ),
-                    fr(
-                      'Default reminder',
-                      chip(kRemind[st.remindDefault]!, () async {
-                        final x = await pickOption<int>(context, 'Default reminder', kRemind.entries.map((e) => (e.key, e.value)).toList(), st.remindDefault);
-                        if (x != null) app.setRemindDefault(x);
-                      }),
-                    ),
-                    fr(
-                      'Bills due',
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (st.billReminders)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: chip(minLabel(st.billTime, use24h: app.use24h), () async {
-                              final x = await pickTime(context, TimeOfDay(hour: st.billTime ~/ 60, minute: st.billTime % 60));
-                              if (x != null) app.setMoneyAlert('bills', minutes: x.hour * 60 + x.minute);
-                            }),
-                          ),
-                        PillSwitch(value: st.billReminders, onChanged: (v) => app.setMoneyAlert('bills', on: v)),
-                      ]),
-                    ),
-                    fr(
-                      'Evening log reminder',
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (st.logReminder)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: chip(minLabel(st.logTime, use24h: app.use24h), () async {
-                              final x = await pickTime(context, TimeOfDay(hour: st.logTime ~/ 60, minute: st.logTime % 60));
-                              if (x != null) app.setMoneyAlert('log', minutes: x.hour * 60 + x.minute);
-                            }),
-                          ),
-                        PillSwitch(value: st.logReminder, onChanged: (v) => app.setMoneyAlert('log', on: v)),
-                      ]),
-                    ),
-                    fr('Budget alerts (80% and 100%)', PillSwitch(value: st.budgetAlerts, onChanged: (v) => app.setMoneyAlert('budget', on: v))),
-                    if (!_notifyOn)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text('These arrive as notifications once Notifications is on.', style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
-                      ),
-                    sec('Display'),
+                    sec('Display', first: true),
                     fr(
                       'Appearance',
                       chip(themes.firstWhere((t) => t.$1 == st.theme).$2, () async {
@@ -395,17 +355,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       'Accent colour',
                       Semantics(
                         button: true,
-                        label: 'Accent colour, ${app.accentPick == null ? 'Subway yellow' : 'custom'}. Change',
+                        label: 'Accent colour, $accentName. Change',
                         excludeSemantics: true,
                         child: Pressable(
                           onTap: () => openAccentPicker(context),
                           child: Container(
-                            padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
-                            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Container(width: 22, height: 22, decoration: BoxDecoration(color: kYellow, shape: BoxShape.circle)),
                               const SizedBox(width: 8),
-                              Text(app.accentPick == null ? 'Subway yellow' : 'Custom', style: inter(15, FontWeight.w500, color: pal.ink)),
+                              Text(accentName, style: inter(15, FontWeight.w500, color: pal.ink)),
                             ]),
                           ),
                         ),
@@ -424,9 +385,129 @@ class _SettingsPageState extends State<SettingsPage> {
                     go('Add widget to home screen', () async {
                       if (!await WidgetBridge.pin()) app.showToast('Long-press your home screen → Widgets → Subway Board');
                     }),
-                    sec('Calendar sync'),
+
+                    sec('Board'),
+                    go('Lines · ${app.s.lines.length}', () => openLinesPage(context)),
                     fr(
-                      'Sync',
+                      'Default event reminder',
+                      chip(kRemind[st.remindDefault]!, () async {
+                        final x = await pickOption<int>(context, 'Default reminder', kRemind.entries.map((e) => (e.key, e.value)).toList(), st.remindDefault);
+                        if (x != null) app.setRemindDefault(x);
+                      }),
+                    ),
+                    if (hidden > 0)
+                      go('Restore $hidden hidden event${hidden > 1 ? 's' : ''}', () {
+                        app.restoreHidden();
+                        app.showToast(st.mode == 'none' ? 'Hidden events return when you import again' : 'Hidden events return on next sync');
+                      }),
+
+                    sec('Tasks'),
+                    fr(
+                      'Default sort',
+                      chip(sorts.firstWhere((s) => s.$1 == app.taskSort).$2, () async {
+                        final x = await pickOption<String>(context, 'Default sort', sorts, app.taskSort);
+                        if (x != null) app.taskSort = x;
+                      }),
+                    ),
+                    if (doneTasks > 0)
+                      go('Clear $doneTasks completed task${doneTasks > 1 ? 's' : ''}', () async {
+                        final ok = await ask<bool>(
+                          context,
+                          'Clear completed tasks?',
+                          'Removes $doneTasks completed task${doneTasks > 1 ? 's' : ''} from your history.',
+                          const [AskBtn('Clear completed', true, BtnKind.red)],
+                        );
+                        if (ok == true) app.clearCompleted();
+                      }),
+
+                    sec('Money'),
+                    fr(
+                      'Currency',
+                      chip(app.s.money.currency.trim(), () async {
+                        final cur = app.s.money.currency;
+                        final x = await pickOption<String>(context, 'Currency', [for (final c in {...kCurrencies, cur}) (c, '${c.trim()}   ${fmtMoney(123456, c)}')], cur);
+                        if (x != null) app.setCurrency(x);
+                      }),
+                    ),
+                    go('Monthly budget${app.s.money.budget > 0 ? ' · ${app.cash(app.s.money.budget)}' : ''}', () => openBudgetSheet(context)),
+                    go('Categories & limits', () => openCategories(context)),
+                    go('Accounts${app.s.money.accounts.isNotEmpty ? ' · ${app.s.money.liveAccounts.length}' : ''}', () => openAccountsList(context)),
+                    go('Money tab: sections & order', () => openSectionsPage(context)),
+
+                    sec('Notifications'),
+                    fr(
+                      'Notifications',
+                      PillSwitch(
+                        value: _notifyOn,
+                        onChanged: (v) async {
+                          final ok = await app.setNotify(v);
+                          if (v && !ok) app.showToast('Notifications are blocked in phone settings');
+                          await _refreshNotify();
+                        },
+                      ),
+                    ),
+                    fr('Chime (while app is open)', PillSwitch(value: st.sound, onChanged: app.setSound)),
+                    fr(
+                      'Bills due',
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (st.billReminders)
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 10),
+                              child: chip(
+                                minLabel(st.billTime, use24h: app.use24h),
+                                _notifyOn
+                                    ? () async {
+                                        final x = await pickTime(context, TimeOfDay(hour: st.billTime ~/ 60, minute: st.billTime % 60));
+                                        if (x != null) app.setMoneyAlert('bills', minutes: x.hour * 60 + x.minute);
+                                      }
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        PillSwitch(value: st.billReminders, onChanged: _notifyOn ? (v) => app.setMoneyAlert('bills', on: v) : null),
+                      ]),
+                      enabled: _notifyOn,
+                    ),
+                    fr(
+                      'Evening log reminder',
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (st.logReminder)
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 10),
+                              child: chip(
+                                minLabel(st.logTime, use24h: app.use24h),
+                                _notifyOn
+                                    ? () async {
+                                        final x = await pickTime(context, TimeOfDay(hour: st.logTime ~/ 60, minute: st.logTime % 60));
+                                        if (x != null) app.setMoneyAlert('log', minutes: x.hour * 60 + x.minute);
+                                      }
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        PillSwitch(value: st.logReminder, onChanged: _notifyOn ? (v) => app.setMoneyAlert('log', on: v) : null),
+                      ]),
+                      enabled: _notifyOn,
+                    ),
+                    fr(
+                      'Budget alerts (80% and 100%)',
+                      PillSwitch(value: st.budgetAlerts, onChanged: _notifyOn ? (v) => app.setMoneyAlert('budget', on: v) : null),
+                      enabled: _notifyOn,
+                    ),
+                    if (!_notifyOn)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text('Turn on Notifications above to set bill, evening log, and budget alerts.',
+                            style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
+                      ),
+
+                    sec('Sync & backup'),
+                    fr(
+                      'Calendar sync',
                       chip(modes.firstWhere((m) => m.$1 == mode).$2, () async {
                         final x = await pickOption<String>(context, 'Sync', modes, mode);
                         if (x != null) setState(() => mode = x);
@@ -453,13 +534,13 @@ class _SettingsPageState extends State<SettingsPage> {
                           padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
                           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.panelRule))),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Text('OAUTH CLIENT ID (WEB)', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+                            Text('GOOGLE CLIENT ID', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
                             const SizedBox(height: 8),
                             SheetField(controller: _client, hint: '…apps.googleusercontent.com'),
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                  'The same Web client ID the web app uses. Google Cloud also needs an Android client for this app; see GOOGLE_SETUP.md.',
+                                  'Enter your Google Client ID if you use a custom sync setup.',
                                   style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
                             ),
                           ]),
@@ -495,25 +576,34 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: Text(status, style: inter(13, FontWeight.w600, height: 1.4, color: statusColor)),
                       ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: Material(
-                        color: kYellow,
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Opacity(
+                        opacity: syncCanTap ? 1 : .45,
+                        child: Material(
+                          color: syncCanTap ? kYellow : pal.field,
                           borderRadius: BorderRadius.circular(14),
-                          onTap: tapped(app.syncing ? null : _saveSync),
-                          child: Container(
-                            padding: const EdgeInsets.all(18),
-                            alignment: Alignment.center,
-                            child: Text(mode == 'none' ? 'SAVE' : (app.syncing ? 'SYNCING…' : 'SAVE & SYNC'),
-                                style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: syncCanTap ? tapped(_saveSync) : null,
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              alignment: Alignment.center,
+                              child: Text(syncBtnLabel,
+                                  style: cond(15, FontWeight.w800, ls: .06, color: syncCanTap ? pal.onAccent : pal.sub)),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    sec('Backup'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 6),
+                      child: Text(
+                        'Applies calendar sync changes above. All other settings save automatically.',
+                        style: inter(12, FontWeight.w500, height: 1.4, color: pal.label),
+                      ),
+                    ),
                     fr(
-                      'Back up daily',
+                      'Auto-backup daily',
                       PillSwitch(
                         value: st.autoBackup && st.backupUri.isNotEmpty,
                         onChanged: (v) async {
@@ -525,14 +615,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                     ),
-                    go(st.backupUri.isEmpty ? 'Choose backup file' : 'Backup file · ${st.backupName}', app.chooseBackupFile),
-                    go(app.backingUp ? 'Backing up…' : 'Back up now', () async {
-                      if (st.backupUri.isEmpty) {
-                        await app.chooseBackupFile();
-                        return;
-                      }
-                      if (await app.backupNow()) app.showToast('Backed up to ${st.backupName}');
-                    }),
+                    go(st.backupUri.isEmpty ? 'Choose auto-backup file' : 'Auto-backup file · ${st.backupName}', app.chooseBackupFile),
+                    if (st.backupUri.isNotEmpty)
+                      go(app.backingUp ? 'Backing up…' : 'Update auto-backup now', () async {
+                        if (await app.backupNow()) app.showToast('Backed up to ${st.backupName}');
+                      }),
+                    go('Save backup file (.json)', () => _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved')),
+                    go('Restore from backup', _restore),
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
@@ -540,23 +629,40 @@ class _SettingsPageState extends State<SettingsPage> {
                             ? '⚠ ${app.backupError}'
                             : [
                                 if (st.lastBackup > 0)
-                                  'Last backed up ${dueLabel(dstr(st.lastBackup), nowMs()).toLowerCase()} at ${fmtT(st.lastBackup, use24h: app.use24h)}${st.backupName.isNotEmpty ? ' to ${st.backupName}' : ''}.',
-                                'Overwrites the same file once a day. In the file picker, open the menu and pick Google Drive to keep it off this phone. The last 7 days are also kept on the phone.',
+                                  'Last auto-backup ${dueLabel(dstr(st.lastBackup), nowMs()).toLowerCase()} at ${fmtT(st.lastBackup, use24h: app.use24h)}${st.backupName.isNotEmpty ? ' to ${st.backupName}' : ''}.',
+                                'Auto-backup overwrites one chosen file daily (for example in Google Drive). Local snapshots of the last 7 days are also kept on this device.',
                               ].join(' '),
                         style: inter(12, FontWeight.w500, height: 1.45, color: app.backupError.isNotEmpty ? pal.red : pal.label),
                       ),
                     ),
-                    sec('Data'),
+
+                    sec('Import & export'),
+                    go(app.s.money.txns.any((t) => t.src == kBudgetSrc) ? 'Refresh from Budget app' : 'Import from Budget app', _importBudget),
+                    go('Import CSV (Cashew, bank statement…)', () => openCsvImport(context)),
+                    go('Export transactions (.csv)', () => _save('subway-board-money-${todayStr()}.csv', moneyCsv(app.s.money), 'text/csv', 'Transactions exported')),
                     go('Import a calendar link', _googleImport),
                     go('Import .ics file', _importIcs),
                     go('Export .ics file', () => _save('subway-board.ics', app.exportIcsText(), 'text/calendar', 'Calendar exported')),
-                    go('Back up', () => _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved')),
-                    go('Restore backup', _restore),
-                    if (hidden > 0)
-                      go('Restore $hidden hidden event${hidden > 1 ? 's' : ''}', () {
-                        app.restoreHidden();
-                        app.showToast(st.mode == 'none' ? 'Hidden events return when you import again' : 'Hidden events return on next sync');
-                      }),
+
+                    sec('About'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(12)),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('Subway Board', style: cond(18, FontWeight.w800, color: pal.ink)),
+                              const SizedBox(height: 2),
+                              Text('Calendar, tasks and money on one departure board.', style: inter(12.5, FontWeight.w500, color: pal.label)),
+                            ]),
+                          ),
+                          const SizedBox(width: 12),
+                          Text('v$kAppVersion', style: cond(15, FontWeight.w800, ls: .06, color: pal.accentInk)),
+                        ]),
+                      ),
+                    ),
                   ]),
                 ),
               ),
@@ -601,10 +707,11 @@ class _GoogleImportSheetState extends State<_GoogleImportSheet> {
       final r = await app.importFromUrl(url);
       if (mounted) Navigator.pop(context, r);
     } catch (e) {
+      debugPrint('Google iCal import error: $e');
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Could not import: $e';
+          _error = 'Could not import from that link. Check the address and internet connection.';
         });
       }
     }

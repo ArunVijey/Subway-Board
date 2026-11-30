@@ -578,7 +578,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     } else if (widget.isToday) {
       final m = math.max(1, ((((live ? ev.end : ev.start) - now) / kMin)).ceil());
       n = m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m';
-      u = live ? 'MIN LEFT' : (m >= 60 ? 'HR' : 'MIN');
+      u = live ? 'MIN LEFT' : (m >= 60 ? 'HRS' : 'MIN');
     } else if (ev.start < d0) {
       n = hm(ev.end);
       u = 'UNTIL';

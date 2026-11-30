@@ -18,19 +18,32 @@ void openAccentPicker(BuildContext context) {
   showSheet<void>(context, (_) => ChangeNotifierProvider.value(value: app, child: const _AccentSheet()));
 }
 
-/// Picks that look good on the board (all readable with black text).
-const kAccentSwatches = [
-  Color(0xFFF7C400), // Subway yellow
-  Color(0xFFFF9F1A), // amber
-  Color(0xFFFF6B4A), // coral
-  Color(0xFFFF5C8A), // pink
-  Color(0xFFC084FC), // violet
-  Color(0xFF7C9CFF), // periwinkle
-  Color(0xFF38BDF8), // sky
-  Color(0xFF2DD4BF), // teal
-  Color(0xFF4ADE80), // mint
-  Color(0xFFBEF264), // lime
+/// Picks that look good on the board (all readable with black text), paired with display names.
+const kAccentNamedSwatches = <(Color, String)>[
+  (Color(0xFFF7C400), 'Subway yellow'),
+  (Color(0xFFFF9F1A), 'Amber'),
+  (Color(0xFFFF6B4A), 'Coral'),
+  (Color(0xFFFF5C8A), 'Pink'),
+  (Color(0xFFC084FC), 'Violet'),
+  (Color(0xFF7C9CFF), 'Periwinkle'),
+  (Color(0xFF38BDF8), 'Sky'),
+  (Color(0xFF2DD4BF), 'Teal'),
+  (Color(0xFF4ADE80), 'Mint'),
+  (Color(0xFFBEF264), 'Lime'),
 ];
+
+/// Picks that look good on the board (all readable with black text).
+final kAccentSwatches = [for (final s in kAccentNamedSwatches) s.$1];
+
+/// Human-readable name for a saved accent pick (or 'Custom' if hand-tuned on the wheel).
+String accentPresetName(Color? pick) {
+  if (pick == null) return 'Subway yellow';
+  final v = pick.toARGB32();
+  for (final (c, name) in kAccentNamedSwatches) {
+    if (c.toARGB32() == v) return name;
+  }
+  return 'Custom';
+}
 
 class _AccentSheet extends StatefulWidget {
   const _AccentSheet();

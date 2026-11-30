@@ -213,7 +213,7 @@ class GroupHead extends StatelessWidget {
     final c = color ?? pal.sub;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, first ? 16 : 26, 20, 8),
-      child: Row(children: [
+      child: LayoutBuilder(builder: (context, box) => Row(children: [
         Expanded(
           child: Row(children: [
             Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(15, FontWeight.w800, ls: .08, color: c))),
@@ -223,8 +223,14 @@ class GroupHead extends StatelessWidget {
             ],
           ]),
         ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-      ]),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * .58),
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: trailing!),
+          ),
+        ],
+      ])),
     );
   }
 }
