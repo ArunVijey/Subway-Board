@@ -490,9 +490,18 @@ class _Card extends StatelessWidget {
             const SizedBox(height: 4),
             Row(children: [
               Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w700, color: pal.sub))),
-              if (change != 0)
-                Text('${money(change, sign: true, compact: true)} THIS MO',
-                    style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red)),
+              if (change != 0) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text('${money(change, sign: true, compact: true)} THIS MO',
+                        maxLines: 1, style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red)),
+                  ),
+                ),
+              ],
             ]),
           ]),
         ),

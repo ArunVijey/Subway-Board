@@ -58,7 +58,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       'tasks' => const TasksView(),
       'money' => const MoneyView(),
       'today' => const TodayView(),
-      'add' => EventForm(key: ValueKey(app.formSeq)),
+      'add' => Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: EventForm(key: ValueKey(app.formSeq))),
       _ => const BoardView(),
     };
     final reduce = mq.disableAnimations || app.instantTab;
@@ -77,9 +77,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(18, 10 + mq.padding.top, 18, 0),
+                padding: EdgeInsets.only(top: 10 + mq.padding.top),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const _TopBar(),
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: _TopBar()),
                   Expanded(
                     // Tabs cross-fade with a slight rise and settle, like a UIKit tab switch.
                     child: AnimatedSwitcher(

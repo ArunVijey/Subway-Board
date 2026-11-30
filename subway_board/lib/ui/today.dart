@@ -90,59 +90,56 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       }
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Head(week: week),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: LayoutBuilder(builder: (_, box) {
-          final arrows = Row(mainAxisSize: MainAxisSize.min, children: [
-            _Step(left: true, label: week ? 'Previous week' : 'Previous day', onTap: () => app.shiftDay(week ? -7 : -1)),
-            const SizedBox(width: 8),
-            _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
-          ]);
-          final seg = Segmented<String>(
-            options: const [('day', 'DAY'), ('week', 'WEEK')],
-            value: app.todayView,
-            onChanged: app.setTodayView,
-          );
-          if (box.maxWidth < 260) {
-            return Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [arrows, seg],
+    return CollapsingPage(
+      scrollKey: PageStorageKey('today-${app.todayView}-${app.sel}'),
+      head: _headConfig(context, app, pal, week: week),
+      subHeader: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: LayoutBuilder(builder: (_, box) {
+            final arrows = Row(mainAxisSize: MainAxisSize.min, children: [
+              _Step(left: true, label: week ? 'Previous week' : 'Previous day', onTap: () => app.shiftDay(week ? -7 : -1)),
+              const SizedBox(width: 8),
+              _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
+            ]);
+            final seg = Segmented<String>(
+              options: const [('day', 'DAY'), ('week', 'WEEK')],
+              value: app.todayView,
+              onChanged: app.setTodayView,
             );
-          }
-          return Row(children: [arrows, const Spacer(), Flexible(child: seg)]);
-        }),
-      ),
-      Expanded(
-        // Swipe sideways for the next / previous day (or week), like the board.
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: (d) => _s0 = _s1 = d.globalPosition,
-          onHorizontalDragUpdate: (d) => _s1 = d.globalPosition,
-          onHorizontalDragEnd: (_) {
-            final a = _s0, b = _s1;
-            _s0 = _s1 = null;
-            if (a == null || b == null) return;
-            final dx = b.dx - a.dx, dy = b.dy - a.dy;
-            if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
-              tick();
-              app.shiftDay((dx < 0 ? 1 : -1) * (week ? 7 : 1));
+            if (box.maxWidth < 260) {
+              return Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [arrows, seg],
+              );
             }
-          },
-          child: EdgePanel(
-            child: ListView(
-              key: PageStorageKey('today-${app.todayView}-${app.sel}'),
-              padding: const EdgeInsets.only(bottom: 120),
-              children: items,
-            ),
-          ),
+            return Row(children: [arrows, const Spacer(), Flexible(child: seg)]);
+          }),
         ),
+      ],
+      wrapScroll: (child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (d) => _s0 = _s1 = d.globalPosition,
+        onHorizontalDragUpdate: (d) => _s1 = d.globalPosition,
+        onHorizontalDragEnd: (_) {
+          final a = _s0, b = _s1;
+          _s0 = _s1 = null;
+          if (a == null || b == null) return;
+          final dx = b.dx - a.dx, dy = b.dy - a.dy;
+          if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
+            tick();
+            app.shiftDay((dx < 0 ? 1 : -1) * (week ? 7 : 1));
+          }
+        },
+        child: child,
       ),
-    ]);
+      panelSlivers: [
+        SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
+      ],
+    );
   }
 
   // ---------- one day ----------
@@ -274,56 +271,49 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
 
 /// One line, like the Money tab's month heading: "TODAY NOV 21", "SAT NOV 21",
 /// "WEEK NOV 21 – 27". Tap for a date; TODAY jumps back.
-class _Head extends StatelessWidget {
-  final bool week;
-  const _Head({required this.week});
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final pal = Pal.of(context);
-    final d = dms(app.sel);
-    final isToday = app.sel == todayStr();
-    final String main, rest;
-    if (week) {
-      final end = addDays(d, 6);
-      main = isToday ? 'THIS WEEK' : 'WEEK';
-      rest = rangeLabel(d, end);
-    } else {
-      main = isToday ? 'TODAY' : weekdayShort(d);
-      rest = shortDate(d);
-    }
-    return PageHead(
-      title: main,
-      titleMuted: rest,
-      titleKey: ValueKey('$week|${app.sel}'),
-      titleLabel: 'Pick a date',
-      onTitleTap: () async {
-        final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
-        if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
-      },
-      action: AnimatedSwitcher(
-        duration: Motion.bouncyDur,
-        reverseDuration: const Duration(milliseconds: 180),
-        switchInCurve: Motion.bouncy,
-        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c)),
-        child: isToday
-            ? const SizedBox.shrink(key: ValueKey('now'))
-            : Pressable(
-                key: const ValueKey('back'),
-                onTap: () => app.setSel(todayStr()),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 40),
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                  child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-                ),
-              ),
-      ),
-      trailing: const GearButton(),
-    );
+PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {required bool week}) {
+  final d = dms(app.sel);
+  final isToday = app.sel == todayStr();
+  final String main, rest;
+  if (week) {
+    final end = addDays(d, 6);
+    main = isToday ? 'THIS WEEK' : 'WEEK';
+    rest = rangeLabel(d, end);
+  } else {
+    main = isToday ? 'TODAY' : weekdayShort(d);
+    rest = shortDate(d);
   }
+  return PageHeadConfig(
+    title: main,
+    titleMuted: rest,
+    titleKey: ValueKey('$week|${app.sel}'),
+    titleLabel: 'Pick a date',
+    onTitleTap: () async {
+      final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
+      if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
+    },
+    action: AnimatedSwitcher(
+      duration: Motion.bouncyDur,
+      reverseDuration: const Duration(milliseconds: 180),
+      switchInCurve: Motion.bouncy,
+      transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c)),
+      child: isToday
+          ? const SizedBox.shrink(key: ValueKey('now'))
+          : Pressable(
+              key: const ValueKey('back'),
+              onTap: () => app.setSel(todayStr()),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+                child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+              ),
+            ),
+    ),
+    trailing: const GearButton(),
+  );
 }
 
 /// "2 ENDED ⌄" by DEPARTURES: shows or folds away what's already over today.

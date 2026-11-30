@@ -68,131 +68,124 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _done(app, d0).length;
     final labelStyle = cond(15, FontWeight.w800, ls: .08, color: pal.sub);
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _Head(),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: LayoutBuilder(builder: (context, box) {
-          final allDayBtn = week ? null : _AllDayBtn(count: allDayCount, on: showAllDay, onTap: allDayCount == 0 ? null : app.toggleAllDay);
-          if (allDayBtn == null) return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-          final chipsNeed = app.s.lines.length * 48.0 + 8;
-          final btnNeed = 112.0 * textScale.clamp(1.0, 1.8);
-          if (chipsNeed + 10 + btnNeed <= box.maxWidth) {
-            return Row(children: [
-              Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
-              const SizedBox(width: 10),
-              allDayBtn,
+    return CollapsingPage(
+      scrollKey: PageStorageKey('board-${app.boardView}-$d0-${month ? monthKey(d0) : ''}-$showAllDay'),
+      head: _boardHeadConfig(context, app, pal),
+      subHeader: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: LayoutBuilder(builder: (context, box) {
+            final allDayBtn = week ? null : _AllDayBtn(count: allDayCount, on: showAllDay, onTap: allDayCount == 0 ? null : app.toggleAllDay);
+            if (allDayBtn == null) return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+            final chipsNeed = app.s.lines.length * 48.0 + 8;
+            final btnNeed = 112.0 * textScale.clamp(1.0, 1.8);
+            if (chipsNeed + 10 + btnNeed <= box.maxWidth) {
+              return Row(children: [
+                Expanded(child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat)),
+                const SizedBox(width: 10),
+                allDayBtn,
+              ]);
+            }
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+              const SizedBox(height: 6),
+              Align(alignment: Alignment.centerRight, child: allDayBtn),
             ]);
-          }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
-            const SizedBox(height: 6),
-            Align(alignment: Alignment.centerRight, child: allDayBtn),
-          ]);
-        }),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
-        child: LayoutBuilder(builder: (context, box) {
-          final heading = AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-            child: doneCount == 0
-                ? Align(
-                    key: ValueKey(label),
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, style: labelStyle)),
-                  )
-                : Align(
-                    key: ValueKey('$label-done'),
-                    alignment: Alignment.centerLeft,
-                    child: Semantics(
-                      button: true,
-                      expanded: app.showDone,
-                      label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished departures',
-                      excludeSemantics: true,
-                      child: Pressable(
-                        scale: .96,
-                        onTap: () {
-                          tick();
-                          app.toggleDone();
-                        },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Text(label, style: labelStyle),
-                                  const SizedBox(width: 6),
-                                  AnimatedRotation(
-                                    turns: app.showDone ? .5 : 0,
-                                    duration: Motion.snappyDur,
-                                    curve: Motion.snappy,
-                                    child: SvgIcon('chev', size: 14, color: pal.sub),
-                                  ),
-                                ]),
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
+          child: LayoutBuilder(builder: (context, box) {
+            final heading = AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+              child: doneCount == 0
+                  ? Align(
+                      key: ValueKey(label),
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, style: labelStyle)),
+                    )
+                  : Align(
+                      key: ValueKey('$label-done'),
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        button: true,
+                        expanded: app.showDone,
+                        label: app.showDone ? 'Hide finished departures' : 'Show $doneCount finished departures',
+                        excludeSemantics: true,
+                        child: Pressable(
+                          scale: .96,
+                          onTap: () {
+                            tick();
+                            app.toggleDone();
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: 1,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Text(label, style: labelStyle),
+                                    const SizedBox(width: 6),
+                                    AnimatedRotation(
+                                      turns: app.showDone ? .5 : 0,
+                                      duration: Motion.snappyDur,
+                                      curve: Motion.snappy,
+                                      child: SvgIcon('chev', size: 14, color: pal.sub),
+                                    ),
+                                  ]),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-          );
-          final seg = Segmented<String>(
-            options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
-            value: app.boardView,
-            onChanged: app.setBoardView,
-          );
-          final scale = MediaQuery.textScalerOf(context).scale(1.0);
-          if (box.maxWidth <= 380 && scale > 1.25) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              heading,
-              const SizedBox(height: 6),
-              Align(alignment: Alignment.centerRight, child: seg),
+            );
+            final seg = Segmented<String>(
+              options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
+              value: app.boardView,
+              onChanged: app.setBoardView,
+            );
+            final scale = MediaQuery.textScalerOf(context).scale(1.0);
+            if (box.maxWidth <= 380 && scale > 1.25) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                heading,
+                const SizedBox(height: 6),
+                Align(alignment: Alignment.centerRight, child: seg),
+              ]);
+            }
+            return Row(children: [
+              Expanded(child: heading),
+              const SizedBox(width: 8),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg)),
             ]);
-          }
-          return Row(children: [
-            Expanded(child: heading),
-            const SizedBox(width: 8),
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg)),
-          ]);
-        }),
-      ),
-      Expanded(
-        // The board runs edge to edge, past the page's 18px side padding.
-        child: LayoutBuilder(
-          builder: (context, box) => OverflowBox(
-            minWidth: box.maxWidth + 36,
-            maxWidth: box.maxWidth + 36,
-            child: _Swipe(
-              onSwipe: (n) {
-                if (!month) return app.shiftDay(n * (week ? 7 : 1));
-                // Same day of the month, kept inside shorter months (Jan 31 → Feb 28).
-                final d = DateTime.fromMillisecondsSinceEpoch(d0);
-                final last = DateTime(d.year, d.month + n + 1, 0).day;
-                app.setSel(dstr(DateTime(d.year, d.month + n, math.min(d.day, last)).millisecondsSinceEpoch));
-              },
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: pal.board, border: Border(top: BorderSide(color: pal.rule, width: 2))),
-                child: month
-                    ? _MonthPage(day0: d0, intro: _intro)
-                    : week
-                        ? _WeekPage(day0: d0, intro: _intro)
-                        : _DayPage(day0: d0, intro: _intro),
-              ),
-            ),
-          ),
+          }),
         ),
+      ],
+      bottomPad: 48,
+      wrapScroll: (child) => _Swipe(
+        onSwipe: (n) {
+          if (!month) return app.shiftDay(n * (week ? 7 : 1));
+          // Same day of the month, kept inside shorter months (Jan 31 → Feb 28).
+          final d = DateTime.fromMillisecondsSinceEpoch(d0);
+          final last = DateTime(d.year, d.month + n + 1, 0).day;
+          app.setSel(dstr(DateTime(d.year, d.month + n, math.min(d.day, last)).millisecondsSinceEpoch));
+        },
+        child: child,
       ),
-    ]);
+      panelSlivers: month
+          ? _monthSlivers(context, app, pal, day0: d0, intro: _intro)
+          : week
+              ? _weekSlivers(context, app, day0: d0, intro: _intro)
+              : _daySlivers(context, app, pal, day0: d0, intro: _intro),
+    );
   }
 }
 
@@ -235,80 +228,72 @@ List<Event> _done(AppState app, int d0) {
     ..sort((a, b) => a.start.compareTo(b.start));
 }
 
-/// One day of the departure board.
-class _DayPage extends StatelessWidget {
-  final int day0;
-  final Animation<double> intro;
-  const _DayPage({required this.day0, required this.intro});
+/// One day of the departure board as slivers inside [CollapsingPage].
+List<Widget> _daySlivers(BuildContext context, AppState app, Pal pal, {required int day0, required Animation<double> intro}) {
+  final now = nowMs(), d0 = day0, d1 = addDays(d0, 1), isToday = dstr(d0) == todayStr();
+  final all = occurrences(app.s, d0, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
+  final allDay = all.where((e) => e.allDay).toList();
+  final showAllDay = app.showAllDay && allDay.isNotEmpty;
+  final list = showAllDay ? allDay : (all.where((e) => !e.allDay && !(isToday && e.end < now)).toList()..sort((a, b) => a.start.compareTo(b.start)));
 
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final pal = Pal.of(context);
-    final now = nowMs(), d0 = day0, d1 = addDays(d0, 1), isToday = dstr(d0) == todayStr();
-    final all = occurrences(app.s, d0, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
-    final allDay = all.where((e) => e.allDay).toList();
-    final showAllDay = app.showAllDay && allDay.isNotEmpty;
-    final list = showAllDay ? allDay : (all.where((e) => !e.allDay && !(isToday && e.end < now)).toList()..sort((a, b) => a.start.compareTo(b.start)));
+  // Yellow = first live departure. Highlighted = the one right after it (or the first if nothing is live).
+  final liveIdx = isToday && !showAllDay ? list.indexWhere((e) => now >= e.start && now <= e.end) : -1;
+  final nextIdx = isToday && !showAllDay ? (liveIdx == 0 ? 1 : 0) : -1;
 
-    // Yellow = first live departure. Highlighted = the one right after it (or the first if nothing is live).
-    final liveIdx = isToday && !showAllDay ? list.indexWhere((e) => now >= e.start && now <= e.end) : -1;
-    final nextIdx = isToday && !showAllDay ? (liveIdx == 0 ? 1 : 0) : -1;
-
-    // Finished departures, folded away until the arrow by DEPARTURES opens them.
-    final done = isToday && !showAllDay ? _done(app, d0) : const <Event>[];
-    final Widget? doneGroup = done.isEmpty
-        ? null
-        : Entrance(
-            intro: intro,
-            index: 0,
-            child: _Fold(
-              open: app.showDone,
-              child: Column(children: [
-                for (final ev in done)
-                  BoardRow(
-                    key: ValueKey('done-${ev.id}'),
-                    ev: ev,
-                    day0: d0,
-                    isToday: isToday,
-                    done: true,
-                    primaryLive: false,
-                    next: false,
-                    onTap: () => app.openForm(ev),
-                  ),
-              ]),
-            ),
-          );
-
-    // Tasks due this day (and overdue ones, today) ride below the departures.
-    final tasks = showAllDay ? const [] : app.tasksFor(dstr(d0));
-    final todo = <Widget>[
-      if (tasks.isNotEmpty) GroupHead('TO DO', count: tasks.length),
-      for (final t in tasks) TaskRow(key: ValueKey('todo-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
-    ];
-
-    if (list.isEmpty) {
-      return ListView(padding: const EdgeInsets.only(bottom: 48), children: [
-        ?doneGroup,
-        Entrance(
+  // Finished departures, folded away until the arrow by DEPARTURES opens them.
+  final done = isToday && !showAllDay ? _done(app, d0) : const <Event>[];
+  final Widget? doneGroup = done.isEmpty
+      ? null
+      : Entrance(
           intro: intro,
           index: 0,
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: todo.isEmpty ? 60 : 34, horizontal: 24),
-            child: Text(
-              showAllDay ? 'NO ALL-DAY EVENTS' : isToday ? 'NO MORE DEPARTURES TODAY' : 'NO SCHEDULED DEPARTURES',
-              textAlign: TextAlign.center,
-              style: cond(14, FontWeight.w700, ls: .06, color: pal.sub),
-            ),
+          child: _Fold(
+            open: app.showDone,
+            child: Column(children: [
+              for (final ev in done)
+                BoardRow(
+                  key: ValueKey('done-${ev.id}'),
+                  ev: ev,
+                  day0: d0,
+                  isToday: isToday,
+                  done: true,
+                  primaryLive: false,
+                  next: false,
+                  onTap: () => app.openForm(ev),
+                ),
+            ]),
+          ),
+        );
+
+  // Tasks due this day (and overdue ones, today) ride below the departures.
+  final tasks = showAllDay ? const [] : app.tasksFor(dstr(d0));
+  final todo = <Widget>[
+    if (tasks.isNotEmpty) GroupHead('TO DO', count: tasks.length),
+    for (final t in tasks) TaskRow(key: ValueKey('todo-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
+  ];
+
+  if (list.isEmpty) {
+    final items = <Widget>[
+      ?doneGroup,
+      Entrance(
+        intro: intro,
+        index: 0,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: todo.isEmpty ? 60 : 34, horizontal: 24),
+          child: Text(
+            showAllDay ? 'NO ALL-DAY EVENTS' : isToday ? 'NO MORE DEPARTURES TODAY' : 'NO SCHEDULED DEPARTURES',
+            textAlign: TextAlign.center,
+            style: cond(14, FontWeight.w700, ls: .06, color: pal.sub),
           ),
         ),
-        for (var i = 0; i < todo.length; i++) Entrance(intro: intro, index: i + 1, child: todo[i]),
-      ]);
-    }
-    final lead = doneGroup == null ? 0 : 1;
-    return ListView.builder(
-      key: PageStorageKey('day-$d0-$showAllDay'),
-      padding: const EdgeInsets.only(bottom: 48),
+      ),
+      for (var i = 0; i < todo.length; i++) Entrance(intro: intro, index: i + 1, child: todo[i]),
+    ];
+    return [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])];
+  }
+  final lead = doneGroup == null ? 0 : 1;
+  return [
+    SliverList.builder(
       itemCount: list.length + lead + todo.length,
       itemBuilder: (ctx, j) {
         if (j < lead) return doneGroup!;
@@ -332,8 +317,8 @@ class _DayPage extends StatelessWidget {
           ),
         );
       },
-    );
-  }
+    ),
+  ];
 }
 
 /// Unfolds [child] downward from the top edge (height + fade); fully closed, it
@@ -386,66 +371,59 @@ class _FoldState extends State<_Fold> with SingleTickerProviderStateMixin {
       );
 }
 
-class _Head extends StatelessWidget {
-  const _Head();
+PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
+  final d = dms(app.sel);
+  final isToday = app.sel == todayStr();
 
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final pal = Pal.of(context);
-    final d = dms(app.sel);
-    final isToday = app.sel == todayStr();
-
-    final String top, bottom;
-    if (app.boardView == 'month') {
-      top = monthLong(d);
-      bottom = '${DateTime.fromMillisecondsSinceEpoch(d).year}';
-    } else if (app.boardView == 'week') {
-      final end = addDays(d, 6);
-      top = isToday ? 'THIS WEEK' : 'WEEK';
-      bottom = rangeLabel(d, end);
-    } else {
-      top = weekdayLong(d);
-      bottom = shortDate(d);
-    }
-
-    return PageHead(
-      title: top,
-      titleMuted: bottom,
-      twoLine: true,
-      titleKey: ValueKey('${app.boardView}|${app.sel}'),
-      titleLabel: 'Pick a date',
-      onTitleTap: () async {
-        final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
-        if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
-      },
-      action: AnimatedSwitcher(
-        duration: Motion.bouncyDur,
-        reverseDuration: const Duration(milliseconds: 180),
-        switchInCurve: Motion.bouncy,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, anim) => FadeTransition(
-          opacity: anim.drive(CurveTween(curve: const Interval(0, .4))),
-          child: ScaleTransition(scale: anim.drive(Tween(begin: .6, end: 1)), child: child),
-        ),
-        child: isToday
-            ? const SizedBox.shrink(key: ValueKey('no-today'))
-            : Pressable(
-                key: const ValueKey('today'),
-                onTap: () => app.setSel(todayStr()),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 40),
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                  child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-                ),
-              ),
-      ),
-      trailing: const GearButton(),
-    );
+  final String top, bottom;
+  if (app.boardView == 'month') {
+    top = monthLong(d);
+    bottom = '${DateTime.fromMillisecondsSinceEpoch(d).year}';
+  } else if (app.boardView == 'week') {
+    final end = addDays(d, 6);
+    top = isToday ? 'THIS WEEK' : 'WEEK';
+    bottom = rangeLabel(d, end);
+  } else {
+    top = weekdayLong(d);
+    bottom = shortDate(d);
   }
+
+  return PageHeadConfig(
+    title: top,
+    titleMuted: bottom,
+    twoLine: true,
+    titleKey: ValueKey('${app.boardView}|${app.sel}'),
+    titleLabel: 'Pick a date',
+    onTitleTap: () async {
+      final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
+      if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
+    },
+    action: AnimatedSwitcher(
+      duration: Motion.bouncyDur,
+      reverseDuration: const Duration(milliseconds: 180),
+      switchInCurve: Motion.bouncy,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim.drive(CurveTween(curve: const Interval(0, .4))),
+        child: ScaleTransition(scale: anim.drive(Tween(begin: .6, end: 1)), child: child),
+      ),
+      child: isToday
+          ? const SizedBox.shrink(key: ValueKey('no-today'))
+          : Pressable(
+              key: const ValueKey('today'),
+              onTap: () => app.setSel(todayStr()),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+                child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+              ),
+            ),
+    ),
+    trailing: const GearButton(),
+  );
 }
 
 class LineChips extends StatelessWidget {
@@ -632,7 +610,9 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
 
     Widget content = Padding(
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
-      child: Row(children: [
+      child: LayoutBuilder(builder: (context, box) {
+        final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
+        return Row(children: [
         if (task != null) ...[
           TaskCheck(
             done: ticked,
@@ -684,21 +664,26 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         ),
         const SizedBox(width: 16),
         ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 60),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            // Departure-board seam across the drum of rolling digits.
-            Stack(children: [
-              RollingText(n, style: numStyle, animate: !reduce),
-              Positioned.fill(child: Align(alignment: const Alignment(0, .12), child: Container(height: 2, color: rowBg))),
+          constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              // Departure-board seam across the drum of rolling digits.
+              Stack(children: [
+                RollingText(n, style: numStyle, animate: !reduce),
+                Positioned.fill(child: Align(alignment: const Alignment(0, .12), child: Container(height: 2, color: rowBg))),
+              ]),
+              const SizedBox(height: 5),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Text(u, key: ValueKey(u), style: cond(13, FontWeight.w800, ls: .1, color: sub)),
+              ),
             ]),
-            const SizedBox(height: 5),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: Text(u, key: ValueKey(u), style: cond(13, FontWeight.w800, ls: .1, color: sub)),
-            ),
-          ]),
+          ),
         ),
-      ]),
+      ]);
+      }),
     );
 
     Widget row = Stack(children: [
@@ -853,181 +838,173 @@ class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin 
 // ---------------------------------------------------------------------------
 // Week view: a 7-day agenda starting at the selected day.
 
-class _WeekPage extends StatelessWidget {
-  final int day0;
-  final Animation<double> intro;
-  const _WeekPage({required this.day0, required this.intro});
+List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0, required Animation<double> intro}) {
+  final items = <Widget>[];
+  var k = 0;
+  Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
 
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final items = <Widget>[];
-    var k = 0;
-    Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
-
-    for (var i = 0; i < 7; i++) {
-      final d = addDays(day0, i), d1 = addDays(d, 1);
-      final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
-      final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
-      final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
-      items.add(enter(DayHeader(
-        day: d,
-        count: evs.length,
-        first: i == 0,
-        onTap: () {
-          app.setSel(dstr(d));
-          app.setBoardView('day');
-        },
+  for (var i = 0; i < 7; i++) {
+    final d = addDays(day0, i), d1 = addDays(d, 1);
+    final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
+    final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
+    final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
+    items.add(enter(DayHeader(
+      day: d,
+      count: evs.length,
+      first: i == 0,
+      onTap: () {
+        app.setSel(dstr(d));
+        app.setBoardView('day');
+      },
+    )));
+    final tasks = app.tasksFor(dstr(d));
+    if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
+    for (final ev in [...allDay, ...timed]) {
+      items.add(enter(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
       )));
-      final tasks = app.tasksFor(dstr(d));
-      if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
-      for (final ev in [...allDay, ...timed]) {
-        items.add(enter(Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
-        )));
-      }
-      for (final t in tasks) {
-        items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t))));
-      }
     }
-    return ListView(key: PageStorageKey('week-$day0'), padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: items);
+    for (final t in tasks) {
+      items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t))));
+    }
   }
+  return [
+    SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      sliver: SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
+    ),
+  ];
 }
 
 // Month view: a calendar grid (dots in each day's line colors, a ring for
 // tasks due), and the picked day's agenda underneath.
 
-class _MonthPage extends StatelessWidget {
-  final int day0;
-  final Animation<double> intro;
-  const _MonthPage({required this.day0, required this.intro});
+List<Widget> _monthSlivers(BuildContext context, AppState app, Pal pal, {required int day0, required Animation<double> intro}) {
+  final d = DateTime.fromMillisecondsSinceEpoch(day0);
+  final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
+  final days = DateTime(d.year, d.month + 1, 0).day;
+  final lead = DateTime(d.year, d.month).weekday - 1; // Monday first
+  final today = todayStr();
 
-  @override
-  Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final pal = Pal.of(context);
-    final d = DateTime.fromMillisecondsSinceEpoch(day0);
-    final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
-    final days = DateTime(d.year, d.month + 1, 0).day;
-    final lead = DateTime(d.year, d.month).weekday - 1; // Monday first
-    final today = todayStr();
-
-    // Each day's line colors (distinct, in board order) and open tasks due.
-    final evs = occurrences(app.s, first, addDays(first, days)).where((e) => app.activeCat == null || e.cat == app.activeCat);
-    final colors = <String, List<String>>{};
-    for (final e in evs) {
-      // Multi-day events mark every day they cover.
-      for (var t = sod(e.start); t < e.end && t < addDays(first, days); t = addDays(t, 1)) {
-        if (t < first) continue;
-        final k = dstr(t);
-        final list = colors.putIfAbsent(k, () => []);
-        if (!list.contains(e.cat)) list.add(e.cat);
-      }
-    }
-    final taskDays = <String, int>{};
-    for (final t in app.s.tasks) {
-      if (t.done || t.due.isEmpty || (app.activeCat != null && t.cat != app.activeCat)) continue;
-      taskDays[t.due] = (taskDays[t.due] ?? 0) + 1;
-    }
-
-    Widget cell(int i) {
-      if (i < 0 || i >= days) return const Expanded(child: SizedBox(height: 56));
-      final t = DateTime(d.year, d.month, i + 1).millisecondsSinceEpoch;
+  // Each day's line colors (distinct, in board order) and open tasks due.
+  final evs = occurrences(app.s, first, addDays(first, days)).where((e) => app.activeCat == null || e.cat == app.activeCat);
+  final colors = <String, List<String>>{};
+  for (final e in evs) {
+    // Multi-day events mark every day they cover.
+    for (var t = sod(e.start); t < e.end && t < addDays(first, days); t = addDays(t, 1)) {
+      if (t < first) continue;
       final k = dstr(t);
-      final sel = k == app.sel, isToday = k == today;
-      final lines = (colors[k] ?? const <String>[]).map(app.lineOf).toList();
-      final hasTasks = (taskDays[k] ?? 0) > 0;
-      final numColor = sel ? pal.onFg : (isToday ? pal.accentInk : pal.text);
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: sel,
-          label: '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .9,
-            onTap: () {
-              if (sel) {
-                app.setBoardView('day');
-              } else {
-                app.setSel(k);
-              }
-            },
-            child: SizedBox(
-              height: 56,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: sel ? pal.onBg : Colors.transparent,
-                    border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
-                  ),
-                  child: Text('${i + 1}', style: cond(19, FontWeight.w800, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+      final list = colors.putIfAbsent(k, () => []);
+      if (!list.contains(e.cat)) list.add(e.cat);
+    }
+  }
+  final taskDays = <String, int>{};
+  for (final t in app.s.tasks) {
+    if (t.done || t.due.isEmpty || (app.activeCat != null && t.cat != app.activeCat)) continue;
+    taskDays[t.due] = (taskDays[t.due] ?? 0) + 1;
+  }
+
+  Widget cell(int i) {
+    if (i < 0 || i >= days) return const Expanded(child: SizedBox(height: 56));
+    final t = DateTime(d.year, d.month, i + 1).millisecondsSinceEpoch;
+    final k = dstr(t);
+    final sel = k == app.sel, isToday = k == today;
+    final lines = (colors[k] ?? const <String>[]).map(app.lineOf).toList();
+    final hasTasks = (taskDays[k] ?? 0) > 0;
+    final numColor = sel ? pal.onFg : (isToday ? pal.accentInk : pal.text);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: sel,
+        label: '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .9,
+          onTap: () {
+            if (sel) {
+              app.setBoardView('day');
+            } else {
+              app.setSel(k);
+            }
+          },
+          child: SizedBox(
+            height: 56,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: sel ? pal.onBg : Colors.transparent,
+                  border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 6,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final l in lines.take(3))
-                      Container(width: 6, height: 6, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle)),
-                    if (hasTasks)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.sub, width: 1.4)),
-                      ),
-                  ]),
-                ),
-              ]),
-            ),
+                child: Text('${i + 1}', style: cond(19, FontWeight.w800, color: numColor).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 6,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final l in lines.take(3))
+                    Container(width: 6, height: 6, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle)),
+                  if (hasTasks)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: pal.sub, width: 1.4)),
+                    ),
+                ]),
+              ),
+            ]),
           ),
         ),
-      );
-    }
-
-    final rows = ((lead + days) / 7).ceil();
-    final headStyle = cond(12, FontWeight.w800, ls: .1, color: pal.sub);
-    final grid = Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
-      child: Column(children: [
-        Row(children: [for (final w in const ['M', 'T', 'W', 'T', 'F', 'S', 'S']) Expanded(child: Center(child: Text(w, style: headStyle)))]),
-        const SizedBox(height: 4),
-        for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
-      ]),
+      ),
     );
-
-    // The picked day, as in the week agenda.
-    final sel = dms(app.sel);
-    final dayEvs = occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
-      ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
-    final tasks = app.tasksFor(app.sel);
-    final items = <Widget>[];
-    var k = 0;
-    Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
-    items.add(enter(DayHeader(day: sel, count: dayEvs.length, first: true, onTap: () => app.setBoardView('day'))));
-    if (dayEvs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
-    for (final ev in dayEvs) {
-      items.add(enter(Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
-      )));
-    }
-    for (final t in tasks) {
-      items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t))));
-    }
-
-    return ListView(key: PageStorageKey('month-${monthKey(day0)}'), padding: const EdgeInsets.only(bottom: 32), children: [
-      grid,
-      Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: pal.rule),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items)),
-    ]);
   }
+
+  final rows = ((lead + days) / 7).ceil();
+  final headStyle = cond(12, FontWeight.w800, ls: .1, color: pal.sub);
+  final grid = Padding(
+    padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+    child: Column(children: [
+      Row(children: [for (final w in const ['M', 'T', 'W', 'T', 'F', 'S', 'S']) Expanded(child: Center(child: Text(w, style: headStyle)))]),
+      const SizedBox(height: 4),
+      for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
+    ]),
+  );
+
+  // The picked day, as in the week agenda.
+  final sel = dms(app.sel);
+  final dayEvs = occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
+    ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
+  final tasks = app.tasksFor(app.sel);
+  final items = <Widget>[];
+  var k = 0;
+  Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
+  items.add(enter(DayHeader(day: sel, count: dayEvs.length, first: true, onTap: () => app.setBoardView('day'))));
+  if (dayEvs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
+  for (final ev in dayEvs) {
+    items.add(enter(Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
+    )));
+  }
+  for (final t in tasks) {
+    items.add(enter(Padding(padding: const EdgeInsets.only(bottom: 8), child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t))));
+  }
+
+  return [
+    SliverToBoxAdapter(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        grid,
+        Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: pal.rule),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items)),
+      ]),
+    ),
+  ];
 }
 
 /// Day heading in the agenda; tapping it opens that day on the board.

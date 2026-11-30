@@ -81,65 +81,62 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
       ));
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PageHead(title: 'Tasks', sub: sub, trailing: const GearButton()),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: LayoutBuilder(builder: (context, box) {
-          final chips = LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-          final controls = Row(mainAxisSize: MainAxisSize.min, children: [
-            FilterPill(label: '★ STARRED', on: app.starOnly, onTap: app.toggleStarOnly),
-            const SizedBox(width: 8),
-            // Sort: by due day (off) or priority first (on).
-            Semantics(
-              button: true,
-              toggled: byPrio,
-              label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .88,
-                onTap: () {
-                  tick();
-                  app.taskSort = byPrio ? 'due' : 'prio';
-                  app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
-                  child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? pal.red : pal.chipOffText),
+    return CollapsingPage(
+      scrollKey: const PageStorageKey('tasks'),
+      head: PageHeadConfig(title: 'Tasks', sub: sub, trailing: const GearButton()),
+      subHeader: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: LayoutBuilder(builder: (context, box) {
+            final chips = LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+            final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+              FilterPill(label: '★ STARRED', on: app.starOnly, onTap: app.toggleStarOnly),
+              const SizedBox(width: 8),
+              // Sort: by due day (off) or priority first (on).
+              Semantics(
+                button: true,
+                toggled: byPrio,
+                label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
+                excludeSemantics: true,
+                child: Pressable(
+                  scale: .88,
+                  onTap: () {
+                    tick();
+                    app.taskSort = byPrio ? 'due' : 'prio';
+                    app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 260),
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
+                    child: Icon(byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded, size: 20, color: byPrio ? pal.red : pal.chipOffText),
+                  ),
                 ),
               ),
-            ),
-          ]);
-          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-          final chipsNeed = app.s.lines.length * 48.0 + 4;
-          final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
-          if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
-            return Row(children: [
-              Expanded(child: chips),
-              const SizedBox(width: 10),
-              controls,
             ]);
-          }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            chips,
-            const SizedBox(height: 6),
-            Align(alignment: Alignment.centerRight, child: controls),
-          ]);
-        }),
-      ),
-      Expanded(
-        child: EdgePanel(
-          child: ListView(
-            key: const PageStorageKey('tasks'),
-            padding: const EdgeInsets.only(bottom: 120),
-            children: items,
-          ),
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+            final chipsNeed = app.s.lines.length * 48.0 + 4;
+            final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
+            if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
+              return Row(children: [
+                Expanded(child: chips),
+                const SizedBox(width: 10),
+                controls,
+              ]);
+            }
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              chips,
+              const SizedBox(height: 6),
+              Align(alignment: Alignment.centerRight, child: controls),
+            ]);
+          }),
         ),
-      ),
-    ]);
+      ],
+      panelSlivers: [
+        SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
+      ],
+    );
   }
 }
 

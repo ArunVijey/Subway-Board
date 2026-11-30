@@ -1,4 +1,6 @@
 // Small shared widgets: icons, line badges, switch, sheets, pickers.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/model.dart';
@@ -230,6 +232,197 @@ class PageHead extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Configuration for a collapsing [PageHead] inside [CollapsingPage].
+class PageHeadConfig {
+  final String title;
+  final String? titleMuted, sub, titleLabel;
+  final bool twoLine;
+  final Key? titleKey;
+  final VoidCallback? onTitleTap;
+  final Widget? action, compactExtra;
+  final Widget trailing;
+  const PageHeadConfig({
+    required this.title,
+    this.titleMuted,
+    this.sub,
+    this.twoLine = false,
+    this.titleKey,
+    this.titleLabel,
+    this.onTitleTap,
+    this.action,
+    this.compactExtra,
+    required this.trailing,
+  });
+}
+
+/// Shared collapsing scroll layout for Today, Board, Tasks, and Money:
+/// collapses the large [PageHead] into a compact pinned bar on scroll,
+/// scrolls optional [subHeader] widgets away, and paints [panelSlivers]
+/// edge-to-edge on [Pal.board].
+class CollapsingPage extends StatelessWidget {
+  final PageHeadConfig head;
+  final List<Widget> subHeader;
+  final List<Widget> panelSlivers;
+  final Key? scrollKey;
+  final Widget Function(Widget child)? wrapScroll;
+  final double bottomPad;
+  const CollapsingPage({
+    super.key,
+    required this.head,
+    this.subHeader = const [],
+    required this.panelSlivers,
+    this.scrollKey,
+    this.wrapScroll,
+    this.bottomPad = 120,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.2);
+    final minH = math.max(62.0, 48.0 * scale + 14.0);
+    final titleLines = head.twoLine && head.titleMuted != null ? 2.0 : 1.0;
+    final titleH = math.max(48.0, 48.0 * scale * 1.18 * titleLines + 6.0);
+    final subH = head.sub != null ? (6.0 + 20.0 * scale) : 0.0;
+    final maxH = math.max(minH + 16.0, 32.0 + titleH + subH);
+
+    Widget scroll = CustomScrollView(
+      key: scrollKey,
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _CollapsingHeadDelegate(head: head, minH: minH, maxH: maxH, pal: pal),
+        ),
+        for (final w in subHeader)
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
+          ),
+        DecoratedSliver(
+          decoration: BoxDecoration(
+            color: pal.board,
+            border: Border(top: BorderSide(color: pal.rule, width: 2)),
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              ...panelSlivers,
+              SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (wrapScroll != null) scroll = wrapScroll!(scroll);
+    return scroll;
+  }
+}
+
+class _CollapsingHeadDelegate extends SliverPersistentHeaderDelegate {
+  final PageHeadConfig head;
+  final double minH, maxH;
+  final Pal pal;
+  _CollapsingHeadDelegate({required this.head, required this.minH, required this.maxH, required this.pal});
+
+  @override
+  double get minExtent => minH;
+  @override
+  double get maxExtent => maxH;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final range = math.max(1.0, maxH - minH);
+    final t = (shrinkOffset / range).clamp(0.0, 1.0);
+    final collapsed = t >= 0.55;
+    final borderAlpha = t > 0.65 ? ((t - 0.65) / 0.35).clamp(0.0, 1.0) : 0.0;
+
+    final compactText = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
+    Widget compactHeading = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(compactText, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
+        if (head.onTitleTap != null) ...[
+          const SizedBox(width: 6),
+          SvgIcon('chev', size: 14, color: pal.sub),
+        ],
+      ]),
+    );
+    if (head.onTitleTap != null) {
+      compactHeading = Semantics(
+        button: true,
+        label: head.titleLabel ?? head.title,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .98,
+          onTap: head.onTitleTap,
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Align(alignment: Alignment.centerLeft, child: compactHeading)),
+        ),
+      );
+    }
+
+    final expandedOpacity = (1.0 - t / 0.55).clamp(0.0, 1.0);
+    final compactOpacity = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: pal.bg,
+        border: Border(bottom: BorderSide(color: pal.rule.withValues(alpha: borderAlpha), width: 1)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      clipBehavior: Clip.hardEdge,
+      child: collapsed
+          ? SizedBox(
+              height: minH,
+              child: Opacity(
+                opacity: compactOpacity,
+                child: Row(children: [
+                  Expanded(child: compactHeading),
+                  if (head.compactExtra != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(fit: FlexFit.loose, child: FittedBox(fit: BoxFit.scaleDown, child: head.compactExtra!)),
+                  ],
+                  const SizedBox(width: 8),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    ?head.action,
+                    head.trailing,
+                  ]),
+                ]),
+              ),
+            )
+          : OverflowBox(
+              minHeight: maxH,
+              maxHeight: maxH,
+              alignment: Alignment.topCenter,
+              child: Opacity(
+                opacity: expandedOpacity,
+                child: PageHead(
+                  title: head.title,
+                  titleMuted: head.titleMuted,
+                  twoLine: head.twoLine,
+                  titleKey: head.titleKey,
+                  titleLabel: head.titleLabel,
+                  onTitleTap: head.onTitleTap,
+                  sub: head.sub,
+                  action: head.action,
+                  trailing: head.trailing,
+                ),
+              ),
+            ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_CollapsingHeadDelegate old) =>
+      old.head.title != head.title ||
+      old.head.titleMuted != head.titleMuted ||
+      old.head.sub != head.sub ||
+      old.head.twoLine != head.twoLine ||
+      old.head.action != head.action ||
+      old.head.compactExtra != head.compactExtra ||
+      old.minH != minH ||
+      old.maxH != maxH ||
+      old.pal != pal;
 }
 
 /// Opens a bottom sheet with the web app's look.

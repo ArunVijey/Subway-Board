@@ -15,7 +15,6 @@ import 'money_pages.dart';
 import 'money_sections.dart';
 import 'motion.dart';
 import 'pickers.dart';
-import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -60,31 +59,28 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
     }
     items.add(enter(const _Customise()));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _MonthHead(month: c.month, current: c.current),
-        MoneyHero(c: c),
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: (d) => _s0 = _s1 = d.globalPosition,
-            onHorizontalDragUpdate: (d) => _s1 = d.globalPosition,
-            onHorizontalDragEnd: (_) {
-              final a = _s0, b = _s1;
-              _s0 = _s1 = null;
-              if (a == null || b == null) return;
-              final dx = b.dx - a.dx, dy = b.dy - a.dy;
-              if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
-                buzz();
-                app.shiftMonth(dx < 0 ? 1 : -1);
-              }
-            },
-            child: EdgePanel(
-              child: ListView(key: PageStorageKey('money-${c.month}'), padding: const EdgeInsets.only(bottom: 120), children: items),
-            ),
-          ),
-        ),
+    return CollapsingPage(
+      scrollKey: PageStorageKey('money-${c.month}'),
+      head: _monthHeadConfig(context, app, month: c.month, current: c.current, c: c),
+      subHeader: [MoneyHero(c: c)],
+      wrapScroll: (child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (d) => _s0 = _s1 = d.globalPosition,
+        onHorizontalDragUpdate: (d) => _s1 = d.globalPosition,
+        onHorizontalDragEnd: (_) {
+          final a = _s0, b = _s1;
+          _s0 = _s1 = null;
+          if (a == null || b == null) return;
+          final dx = b.dx - a.dx, dy = b.dy - a.dy;
+          if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
+            buzz();
+            app.shiftMonth(dx < 0 ? 1 : -1);
+          }
+        },
+        child: child,
+      ),
+      panelSlivers: [
+        SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
       ],
     );
   }
@@ -121,55 +117,55 @@ class _Customise extends StatelessWidget {
   }
 }
 
-class _MonthHead extends StatelessWidget {
-  final int month;
-  final bool current;
-  const _MonthHead({required this.month, required this.current});
-  @override
-  Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    final pal = Pal.of(context);
-    final year = DateTime.fromMillisecondsSinceEpoch(month).year;
-    return PageHead(
-      title: monthLong(month),
-      titleMuted: '$year',
-      titleKey: ValueKey(month),
-      titleLabel: 'Pick a month',
-      onTitleTap: () async {
-        final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
-        final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);
-        final opts = [for (var i = -back; i <= 1; i++) addMonths(monthStart(nowMs()), i)].reversed.toList();
-        final x = await pickOption<int>(context, 'Month', [
-          for (final o in opts) (o, monthYearLabel(o)),
-        ], month);
-        if (x != null) app.setMoneyMonth(x);
-      },
-      action: AnimatedSwitcher(
-        duration: Motion.bouncyDur,
-        reverseDuration: const Duration(milliseconds: 180),
-        switchInCurve: Motion.bouncy,
-        transitionBuilder: (c, a) => FadeTransition(
-          opacity: a,
-          child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
-        ),
-        child: current
-            ? const SizedBox.shrink(key: ValueKey('now'))
-            : Pressable(
-                key: const ValueKey('back'),
-                onTap: () => app.setMoneyMonth(nowMs()),
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(24)),
-                  child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-                ),
-              ),
+PageHeadConfig _monthHeadConfig(BuildContext context, AppState app, {required int month, required bool current, required MoneyCtx c}) {
+  final pal = Pal.of(context);
+  final year = DateTime.fromMillisecondsSinceEpoch(month).year;
+  final over = c.st.budget > 0 && c.st.left < 0;
+  return PageHeadConfig(
+    title: monthLong(month),
+    titleMuted: '$year',
+    titleKey: ValueKey(month),
+    titleLabel: 'Pick a month',
+    onTitleTap: () async {
+      final first = app.s.money.txns.fold<int>(nowMs(), (a, t) => t.at < a ? t.at : a);
+      final back = ((monthStart(nowMs()) - monthStart(first)) / (30.44 * kDay)).round().clamp(12, 120);
+      final opts = [for (var i = -back; i <= 1; i++) addMonths(monthStart(nowMs()), i)].reversed.toList();
+      final x = await pickOption<int>(context, 'Month', [
+        for (final o in opts) (o, monthYearLabel(o)),
+      ], month);
+      if (x != null) app.setMoneyMonth(x);
+    },
+    compactExtra: c.m.accounts.isEmpty
+        ? null
+        : Text(
+            app.cash(c.st.spent ~/ 100 * 100, compact: true),
+            style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk),
+          ),
+    action: AnimatedSwitcher(
+      duration: Motion.bouncyDur,
+      reverseDuration: const Duration(milliseconds: 180),
+      switchInCurve: Motion.bouncy,
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
       ),
-      trailing: const GearButton(),
-    );
-  }
+      child: current
+          ? const SizedBox.shrink(key: ValueKey('now'))
+          : Pressable(
+              key: const ValueKey('back'),
+              onTap: () => app.setMoneyMonth(nowMs()),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(24)),
+                child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+              ),
+            ),
+    ),
+    trailing: const GearButton(),
+  );
 }
 
 /// Net worth at the top: today's (or the month-end figure for a past month),
