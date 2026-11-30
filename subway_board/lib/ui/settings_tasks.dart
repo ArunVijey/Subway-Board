@@ -7,7 +7,7 @@ import 'settings_rows.dart';
 import 'widgets.dart';
 
 void openTasksSettings(BuildContext context) {
-  Navigator.of(context).push(settingsRoute<void>(context, const TasksSettingsPage()));
+  Navigator.of(context).push(settingsRoute<void>(context, const TasksSettingsPage(), heroId: 'tasks'));
 }
 
 class TasksSettingsPage extends StatefulWidget {
@@ -32,6 +32,7 @@ class _TasksSettingsPageState extends State<TasksSettingsPage> {
 
     return SettingsScaffold(
       title: 'Tasks',
+      heroId: 'tasks',
       children: [
         SettingsGroup(
           title: 'List',

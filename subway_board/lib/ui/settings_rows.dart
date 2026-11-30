@@ -14,57 +14,92 @@ class SettingsScaffold extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final Widget? bottomBar;
-  final Widget? titleHeroTag;
+  final String? heroId;
   const SettingsScaffold({
     super.key,
     required this.title,
     required this.children,
     this.bottomBar,
-    this.titleHeroTag,
+    this.heroId,
   });
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final pad = MediaQuery.paddingOf(context);
-    return Scaffold(
-      backgroundColor: pal.bg,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
-                child: PageHead(
-                  title: title,
-                  trailing: const CloseCircleBtn(),
-                ),
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final body = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
+              child: PageHead(
+                title: title,
+                titleHeroTag: heroId == null ? null : 'settings-title-$heroId',
+                trailing: const CloseCircleBtn(),
               ),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(18, 4, 18, (bottomBar == null ? 28 : 16) + (bottomBar == null ? pad.bottom : 0)),
-                  children: children,
-                ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(18, 4, 18, (bottomBar == null ? 28 : 16) + (bottomBar == null ? pad.bottom : 0)),
+                children: children,
               ),
-              ?bottomBar,
-            ],
-          ),
+            ),
+            ?bottomBar,
+          ],
         ),
       ),
+    );
+    return Scaffold(
+      backgroundColor: heroId == null ? pal.bg : Colors.transparent,
+      body: heroId == null
+          ? body
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: HeroMode(
+                    enabled: !reduce,
+                    child: Hero(
+                      tag: 'settings-surface-$heroId',
+                      createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
+                      flightShuttleBuilder: (_, anim, _, _, _) => AnimatedBuilder(
+                        animation: anim,
+                        builder: (_, _) {
+                          final t = Curves.easeOutCubic.transform(anim.value);
+                          return DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Color.lerp(pal.panel, pal.bg, t),
+                              borderRadius: BorderRadius.circular(16 * (1 - t)),
+                              border: Border.all(color: pal.panelRule.withValues(alpha: 1 - t)),
+                            ),
+                          );
+                        },
+                      ),
+                      child: DecoratedBox(decoration: BoxDecoration(color: pal.bg)),
+                    ),
+                  ),
+                ),
+                body,
+              ],
+            ),
     );
   }
 }
 
 /// Pushes a settings sub-page while preserving AppState and PalScope (live in the app, captured in tests).
-Route<T> settingsRoute<T>(BuildContext context, Widget page) {
+/// When [heroId] is given, uses a container-transform transition (or a plain short fade under reduce motion).
+Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
   final app = context.read<AppState>();
   final pal = Pal.of(context);
   final hasOuterPal = Navigator.of(context).context.dependOnInheritedWidgetOfExactType<PalScope>() != null;
+  final reduce = MediaQuery.disableAnimationsOf(context);
   return PageRouteBuilder<T>(
-    transitionDuration: Motion.smoothDur,
-    reverseTransitionDuration: const Duration(milliseconds: 320),
+    opaque: heroId == null,
+    transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
+    reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 340),
     pageBuilder: (ctx, _, _) {
       final wrapped = ChangeNotifierProvider.value(value: app, child: page);
       if (hasOuterPal) return wrapped;
@@ -74,6 +109,10 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page) {
     transitionsBuilder: (ctx, anim, _, child) {
       if (MediaQuery.disableAnimationsOf(ctx)) {
         return FadeTransition(opacity: anim, child: child);
+      }
+      if (heroId != null) {
+        final fade = CurvedAnimation(parent: anim, curve: const Interval(0.15, 0.85, curve: Curves.easeOut), reverseCurve: const Interval(0.0, 0.65, curve: Curves.easeIn));
+        return FadeTransition(opacity: fade, child: child);
       }
       return SlideTransition(
         position: Tween(begin: const Offset(1, 0), end: Offset.zero)
@@ -176,7 +215,16 @@ class SettingsSwitchRow extends StatelessWidget {
                       if (subtitle != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text(subtitle!, style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder)),
+                          child: AnimatedSwitcher(
+                            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
+                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                            child: Text(
+                              subtitle!,
+                              key: ValueKey(subtitle),
+                              style: inter(12.5, FontWeight.w500, height: 1.35, color: enabled ? pal.label : pal.placeholder),
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -253,12 +301,18 @@ class SettingsValueRow extends StatelessWidget {
                           const SizedBox(width: 7),
                         ],
                         Flexible(
-                          child: Text(
-                            value,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: inter(15, FontWeight.w500, color: enabled ? pal.label : pal.placeholder),
+                          child: AnimatedSwitcher(
+                            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
+                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
+                            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                            child: Text(
+                              value,
+                              key: ValueKey(value),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: inter(15, FontWeight.w500, color: enabled ? pal.label : pal.placeholder),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -324,7 +378,18 @@ class SettingsLinkRow extends StatelessWidget {
                     const SizedBox(width: 10),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: box.maxWidth * .42),
-                      child: Text(trailing!, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(14, FontWeight.w500, color: pal.label)),
+                      child: AnimatedSwitcher(
+                        duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
+                        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerRight, children: [...prev, ?cur]),
+                        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                        child: Text(
+                          trailing!,
+                          key: ValueKey(trailing),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: inter(14, FontWeight.w500, color: pal.label),
+                        ),
+                      ),
                     ),
                   ],
                   const SizedBox(width: 4),

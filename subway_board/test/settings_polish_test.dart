@@ -75,6 +75,60 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   });
 
+  testWidgets('Settings hub card transitions to sub-page, reverses, and respects disableAnimations', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final app = AppState(Alerts(), GoogleAuth());
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Tap Calendar hub card -> opens CalendarSettingsPage via container-transform Hero route.
+    await tester.tap(find.text('Calendar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+
+    // Pop back -> reverses cleanly to SettingsPage.
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(CalendarSettingsPage), findsNothing);
+
+    // Hub summary updates cleanly when tasks sort changes.
+    app.taskSort = 'prio';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.textContaining('Sorted by priority'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // With disableAnimations: plain short fade without Hero flight.
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        builder: (context, w) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: PalScope(pal: Pal.dark, child: w!),
+        ),
+        home: const SettingsPage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tasks'));
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.byType(TasksSettingsPage), findsOneWidget);
+
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
   testWidgets('Calendar, Tasks, Money and Backup sub-pages show moved settings, banner, and sticky sync bar', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -153,6 +207,60 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   });
 
+  testWidgets('Settings hub card transitions to sub-page, reverses, and respects disableAnimations', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final app = AppState(Alerts(), GoogleAuth());
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Tap Calendar hub card -> opens CalendarSettingsPage via container-transform Hero route.
+    await tester.tap(find.text('Calendar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+
+    // Pop back -> reverses cleanly to SettingsPage.
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(CalendarSettingsPage), findsNothing);
+
+    // Hub summary updates cleanly when tasks sort changes.
+    app.taskSort = 'prio';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.textContaining('Sorted by priority'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // With disableAnimations: plain short fade without Hero flight.
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        builder: (context, w) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: PalScope(pal: Pal.dark, child: w!),
+        ),
+        home: const SettingsPage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tasks'));
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.byType(TasksSettingsPage), findsOneWidget);
+
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
   testWidgets('Copy polish: BoardRow uses HRS and Money shows THIS MONTH and MARK ALL REVIEWED', (tester) async {
     await tester.binding.setSurfaceSize(const Size(380, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -186,6 +294,60 @@ void main() {
     expect(find.text('HRS'), findsOneWidget);
     expect(find.text('MARK ALL REVIEWED'), findsOneWidget);
     expect(find.textContaining('THIS MONTH'), findsOneWidget);
+
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('Settings hub card transitions to sub-page, reverses, and respects disableAnimations', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final app = AppState(Alerts(), GoogleAuth());
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        home: PalScope(pal: Pal.dark, child: const SettingsPage()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Tap Calendar hub card -> opens CalendarSettingsPage via container-transform Hero route.
+    await tester.tap(find.text('Calendar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarSettingsPage), findsOneWidget);
+
+    // Pop back -> reverses cleanly to SettingsPage.
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(CalendarSettingsPage), findsNothing);
+
+    // Hub summary updates cleanly when tasks sort changes.
+    app.taskSort = 'prio';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.textContaining('Sorted by priority'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // With disableAnimations: plain short fade without Hero flight.
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        builder: (context, w) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: PalScope(pal: Pal.dark, child: w!),
+        ),
+        home: const SettingsPage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tasks'));
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.byType(TasksSettingsPage), findsOneWidget);
 
     app.dispose();
     await tester.pumpWidget(const SizedBox());

@@ -16,7 +16,7 @@ import 'settings_rows.dart';
 import 'widgets.dart';
 
 void openMoneySettings(BuildContext context) {
-  Navigator.of(context).push(settingsRoute<void>(context, const MoneySettingsPage()));
+  Navigator.of(context).push(settingsRoute<void>(context, const MoneySettingsPage(), heroId: 'money'));
 }
 
 class MoneySettingsPage extends StatefulWidget {
@@ -93,6 +93,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
 
     return SettingsScaffold(
       title: 'Money',
+      heroId: 'money',
       children: [
         SettingsGroup(
           title: 'Budget & accounts',

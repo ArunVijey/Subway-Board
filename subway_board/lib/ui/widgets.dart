@@ -145,6 +145,7 @@ class PageHead extends StatelessWidget {
   final String? sub;
   final Widget? action;
   final Widget trailing;
+  final String? titleHeroTag;
   const PageHead({
     super.key,
     required this.title,
@@ -156,6 +157,7 @@ class PageHead extends StatelessWidget {
     this.sub,
     this.action,
     required this.trailing,
+    this.titleHeroTag,
   });
 
   @override
@@ -212,6 +214,26 @@ class PageHead extends StatelessWidget {
         label: titleLabel ?? title,
         excludeSemantics: true,
         child: Pressable(scale: .98, onTap: onTitleTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Align(alignment: Alignment.centerLeft, child: heading))),
+      );
+    }
+    if (titleHeroTag != null) {
+      final reduce = MediaQuery.disableAnimationsOf(context);
+      heading = HeroMode(
+        enabled: !reduce,
+        child: Hero(
+          tag: titleHeroTag!,
+          flightShuttleBuilder: (_, anim, dir, fromCtx, toCtx) {
+            final to = dir == HeroFlightDirection.push ? toCtx.widget : fromCtx.widget;
+            return Material(
+              type: MaterialType.transparency,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: to),
+              ),
+            );
+          },
+          child: Material(type: MaterialType.transparency, child: heading),
+        ),
       );
     }
 

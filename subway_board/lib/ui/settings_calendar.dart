@@ -1,4 +1,5 @@
 // Calendar settings sub-page: board lines, reminders, sync, and .ics import/export.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,12 +13,13 @@ import '../core/util.dart';
 import '../services/google_auth.dart';
 import 'haptics.dart';
 import 'lines.dart';
+import 'motion.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 void openCalendarSettings(BuildContext context) {
-  Navigator.of(context).push(settingsRoute<void>(context, const CalendarSettingsPage()));
+  Navigator.of(context).push(settingsRoute<void>(context, const CalendarSettingsPage(), heroId: 'calendar'));
 }
 
 class CalendarSettingsPage extends StatefulWidget {
@@ -32,6 +34,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
   late final _feeds = TextEditingController(text: app.s.settings.feeds.map((f) => f.url).join('\n'));
   late final _client = TextEditingController(text: app.s.settings.clientId);
   bool _connecting = false;
+  bool _syncDone = false;
+  Timer? _syncDoneTimer;
 
   @override
   void initState() {
@@ -47,6 +51,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
 
   @override
   void dispose() {
+    _syncDoneTimer?.cancel();
     _feeds.removeListener(_onSyncFieldChanged);
     _client.removeListener(_onSyncFieldChanged);
     _feeds.dispose();
@@ -80,6 +85,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     final st = app.s.settings;
     if (st.mode == 'none') {
       app.boardEpoch++;
+      _markSyncSuccess();
       app.showToast('Saved');
       return;
     }
@@ -95,8 +101,17 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     if (!mounted) return;
     if (st.lastSyncError.isEmpty) {
       app.boardEpoch++;
+      _markSyncSuccess();
       app.showToast('Synced · ${st.lastSyncMsg}');
     }
+  }
+
+  void _markSyncSuccess() {
+    _syncDoneTimer?.cancel();
+    setState(() => _syncDone = true);
+    _syncDoneTimer = Timer(const Duration(milliseconds: 950), () {
+      if (mounted) setState(() => _syncDone = false);
+    });
   }
 
   Future<void> _connect() async {
@@ -192,45 +207,30 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
       ('api', 'Google Calendar'),
     ];
     final syncDirty = _syncDirty;
-    final showSyncBar = syncDirty || mode != 'none';
-    final syncCanTap = !app.syncing && (syncDirty || mode != 'none');
+    final showSyncBar = syncDirty || mode != 'none' || _syncDone;
+    final syncCanTap = !app.syncing && !_syncDone && (syncDirty || mode != 'none');
     final syncBtnLabel = app.syncing
         ? 'SYNCING…'
-        : (syncDirty
-            ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW')
-            : 'SYNC NOW');
+        : _syncDone
+            ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
+            : (syncDirty
+                ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW')
+                : 'SYNC NOW');
+    final reduce = MediaQuery.disableAnimationsOf(context);
 
     return SettingsScaffold(
       title: 'Calendar',
-      bottomBar: showSyncBar
-          ? Container(
-              padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + pad.bottom),
-              decoration: BoxDecoration(
-                color: pal.bg,
-                border: Border(top: BorderSide(color: pal.panelRule)),
-              ),
-              child: Opacity(
-                opacity: syncCanTap ? 1 : .45,
-                child: Material(
-                  color: syncCanTap ? kYellow : pal.field,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: syncCanTap ? tapped(_saveSync) : null,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 50),
-                      padding: const EdgeInsets.all(14),
-                      alignment: Alignment.center,
-                      child: Text(
-                        syncBtnLabel,
-                        style: cond(15, FontWeight.w800, ls: .06, color: syncCanTap ? pal.onAccent : pal.sub),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : null,
+      heroId: 'calendar',
+      bottomBar: _StickySyncBar(
+        visible: showSyncBar,
+        enabled: syncCanTap,
+        syncing: app.syncing,
+        done: _syncDone,
+        label: syncBtnLabel,
+        reduce: reduce,
+        padBottom: pad.bottom,
+        onTap: _saveSync,
+      ),
       children: [
         SettingsGroup(
           title: 'Board',
@@ -398,6 +398,108 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _StickySyncBar extends StatelessWidget {
+  final bool visible, enabled, syncing, done, reduce;
+  final String label;
+  final double padBottom;
+  final VoidCallback onTap;
+  const _StickySyncBar({
+    required this.visible,
+    required this.enabled,
+    required this.syncing,
+    required this.done,
+    required this.label,
+    required this.reduce,
+    required this.padBottom,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final activeBg = done ? pal.green : ((enabled || syncing) ? kYellow : pal.field);
+    final activeFg = done ? onColor(pal.green) : ((enabled || syncing) ? pal.onAccent : pal.sub);
+    final content = Container(
+      padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + padBottom),
+      decoration: BoxDecoration(
+        color: pal.bg,
+        border: Border(top: BorderSide(color: pal.panelRule)),
+      ),
+      child: Opacity(
+        opacity: (enabled || syncing || done) ? 1 : .45,
+        child: Material(
+          color: activeBg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: enabled ? tapped(onTap) : null,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.all(14),
+              alignment: Alignment.center,
+              child: AnimatedSwitcher(
+                duration: Duration(milliseconds: reduce ? 120 : 220),
+                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                child: Row(
+                  key: ValueKey('$syncing-$done-$label'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (syncing) ...[
+                      SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(strokeWidth: 2.2, color: activeFg),
+                      ),
+                      const SizedBox(width: 10),
+                    ] else if (done) ...[
+                      Icon(Icons.check_rounded, size: 20, color: activeFg),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(label, style: cond(15, FontWeight.w800, ls: .06, color: activeFg)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (reduce) {
+      return IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 140),
+          opacity: visible ? 1 : 0,
+          child: visible ? content : const SizedBox.shrink(),
+        ),
+      );
+    }
+
+    return IgnorePointer(
+      ignoring: !visible,
+      child: ClipRect(
+        child: AnimatedAlign(
+          alignment: Alignment.topCenter,
+          heightFactor: visible ? 1 : 0,
+          duration: Motion.snappyDur,
+          curve: Motion.snappy,
+          child: AnimatedSlide(
+            offset: visible ? Offset.zero : const Offset(0, 1),
+            duration: Motion.snappyDur,
+            curve: Motion.snappy,
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: content,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

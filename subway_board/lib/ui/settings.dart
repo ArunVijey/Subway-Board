@@ -106,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Settings',
       children: [
         _AreaCard(
+          heroId: 'calendar',
           icon: 'cal',
           title: 'Calendar',
           summary: _calendarSummary(app),
@@ -113,6 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: 10),
         _AreaCard(
+          heroId: 'tasks',
           icon: 'tasks',
           title: 'Tasks',
           summary: _tasksSummary(app),
@@ -120,6 +122,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: 10),
         _AreaCard(
+          heroId: 'money',
           icon: 'money',
           title: 'Money',
           summary: _moneySummary(app),
@@ -210,9 +213,10 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class _AreaCard extends StatelessWidget {
-  final String icon, title, summary;
+  final String heroId, icon, title, summary;
   final VoidCallback onTap;
   const _AreaCard({
+    required this.heroId,
     required this.icon,
     required this.title,
     required this.summary,
@@ -222,6 +226,7 @@ class _AreaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       label: '$title, $summary',
@@ -229,42 +234,81 @@ class _AreaCard extends StatelessWidget {
       child: Pressable(
         scale: .98,
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: pal.panel,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: pal.panelRule),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: pal.field,
-                  borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: HeroMode(
+                enabled: !reduce,
+                child: Hero(
+                  tag: 'settings-surface-$heroId',
+                  createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: pal.panel,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: pal.panelRule),
+                    ),
+                  ),
                 ),
-                child: SvgIcon(icon, size: 22, color: pal.accentInk),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 72),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
                   children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(22, FontWeight.w800, color: pal.ink)),
-                    const SizedBox(height: 2),
-                    Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(13, FontWeight.w500, color: pal.label)),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: pal.field,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: SvgIcon(icon, size: 22, color: pal.accentInk),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          HeroMode(
+                            enabled: !reduce,
+                            child: Hero(
+                              tag: 'settings-title-$heroId',
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cond(22, FontWeight.w800, color: pal.ink)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          AnimatedSwitcher(
+                            duration: Duration(milliseconds: reduce ? 120 : 240),
+                            switchInCurve: Motion.smooth,
+                            switchOutCurve: Curves.easeOut,
+                            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+                            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                            child: Text(
+                              summary,
+                              key: ValueKey(summary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: inter(13, FontWeight.w500, color: pal.label),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.chevron_right_rounded, size: 24, color: pal.placeholder),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, size: 24, color: pal.placeholder),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
