@@ -84,42 +84,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
       subHeader: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              if (week || allDayCount == 0) {
-                return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-              }
-              final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
-              final scaler = MediaQuery.textScalerOf(context);
-              final btnTp = TextPainter(
-                text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
-                textDirection: TextDirection.ltr,
-                textScaler: scaler,
-                maxLines: 1,
-              )..layout();
-              final chipsNeed = math.max(0.0, app.s.lines.length * kMinTap - 4.0);
-              final btnNeed = math.max(kMinTap, btnTp.width + 20.0);
-              if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
-                return Row(
-                  children: [
-                    Expanded(
-                      child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
-                    ),
-                    const SizedBox(width: 6),
-                    allDayBtn,
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
-                  const SizedBox(height: 6),
-                  Align(alignment: Alignment.centerRight, child: allDayBtn),
-                ],
-              );
-            },
-          ),
+          child: _LineFilter(allDayCount: week ? 0 : allDayCount, showAllDay: showAllDay),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
@@ -141,53 +106,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                     : Align(
                         key: ValueKey('$label-done'),
                         alignment: Alignment.centerLeft,
-                        child: Semantics(
-                          button: true,
-                          expanded: app.showDone,
-                          label: app.showDone
-                              ? 'Hide finished departures'
-                              : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
-                          excludeSemantics: true,
-                          child: Pressable(
-                            onTap: () {
-                              tick();
-                              app.toggleDone();
-                            },
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: 1,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(label, style: labelStyle),
-                                        const SizedBox(width: 10),
-                                        // Same words as Today's: "2 ENDED", "HIDE ENDED".
-                                        Text(
-                                          app.showDone ? 'HIDE ENDED' : '$doneCount ENDED',
-                                          style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        AnimatedRotation(
-                                          turns: app.showDone ? .5 : 0,
-                                          duration: Motion.snappyDur,
-                                          curve: Motion.snappy,
-                                          child: SvgIcon('chev', size: 14, color: pal.sub),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        child: _EndedHeading(label: label, doneCount: doneCount),
                       ),
               );
               final seg = Segmented<String>(
@@ -527,4 +446,114 @@ String weekTitle(AppState app, int first) {
   final today = sod(nowMs());
   if (app.rollingWeek) return first == today ? 'NEXT 7 DAYS' : 'WEEK';
   return first == app.weekViewFirst(today) ? 'THIS WEEK' : 'WEEK';
+}
+
+/// The line filters, and beside them (or under them, if they don't fit) the
+/// day's ALL-DAY button. [allDayCount] is 0 when there's no button.
+class _LineFilter extends StatelessWidget {
+  final int allDayCount;
+  final bool showAllDay;
+  const _LineFilter({required this.allDayCount, required this.showAllDay});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (allDayCount == 0) {
+          return LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+        }
+        final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
+        final scaler = MediaQuery.textScalerOf(context);
+        final btnTp = TextPainter(
+          text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final chipsNeed = math.max(0.0, app.s.lines.length * kMinTap - 4.0);
+        final btnNeed = math.max(kMinTap, btnTp.width + 20.0);
+        if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
+          return Row(
+            children: [
+              Expanded(
+                child: LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+              ),
+              const SizedBox(width: 6),
+              allDayBtn,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat),
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerRight, child: allDayBtn),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// DEPARTURES · N ENDED ⌄ on today: tap to show or fold away what's over.
+class _EndedHeading extends StatelessWidget {
+  final String label;
+  final int doneCount;
+  const _EndedHeading({required this.label, required this.doneCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final pal = Pal.of(context);
+    final labelStyle = cond(15, FontWeight.w800, ls: .08, color: pal.sub);
+    return Semantics(
+      button: true,
+      expanded: app.showDone,
+      label: app.showDone
+          ? 'Hide finished departures'
+          : 'Show $doneCount finished ${doneCount == 1 ? 'departure' : 'departures'}',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () {
+          tick();
+          app.toggleDone();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label, style: labelStyle),
+                    const SizedBox(width: 10),
+                    // Same words as Today's: "2 ENDED", "HIDE ENDED".
+                    Text(
+                      app.showDone ? 'HIDE ENDED' : '$doneCount ENDED',
+                      style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: app.showDone ? .5 : 0,
+                      duration: Motion.snappyDur,
+                      curve: Motion.snappy,
+                      child: SvgIcon('chev', size: 14, color: pal.sub),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
