@@ -136,15 +136,24 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {r
     } else {
       // A repeating event created on this device keeps its line once Google expands it.
       final hint = it.gid != null ? s.seriesProps[it.gid!.split('_').first] : null;
-      final h = hint is Map ? hint : const <dynamic, dynamic>{};
-      final hintCat = h['cat'] is String && s.lines.any((l) => l.id == h['cat']) ? h['cat'] as String : null;
+      final h = hint is Map ? hint : const <Object?, Object?>{};
+      final hintCat = switch (h['cat']) {
+        final String c when s.lines.any((l) => l.id == c) => c,
+        _ => null,
+      };
       s.events.add(
         Event(
           id: uid(),
           cat: hintCat ?? autoCat(s, it.title, it.loc),
           catManual: h['catManual'] == true,
-          remind: h['remind'] is num ? (h['remind'] as num).round() : null,
-          task: h['task'] is String ? h['task'] as String : null,
+          remind: switch (h['remind']) {
+            final num r => r.round(),
+            _ => null,
+          },
+          task: switch (h['task']) {
+            final String t => t,
+            _ => null,
+          },
           gid: it.gid,
           calId: it.calId,
           key: it.key,
@@ -211,8 +220,10 @@ int weekViewStart(int day, Settings st) =>
 const kTimeFormats = <(String, String)>[('system', 'System'), ('12h', '12-hour'), ('24h', '24-hour')];
 
 String timeFormatFromSettings(Settings st) {
-  final v = st.extra['timeFormat'];
-  return v == '12h' || v == '24h' ? v as String : 'system';
+  return switch (st.extra['timeFormat']) {
+    final String v when v == '12h' || v == '24h' => v,
+    _ => 'system',
+  };
 }
 
 const kDefaultEventLengths = [15, 30, 45, 60, 90, 120];

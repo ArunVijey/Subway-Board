@@ -28,7 +28,7 @@ abstract final class AppPlatform {
         _launchKnown = true;
         _launch = json.isEmpty
             ? null
-            : (jsonDecode(json) as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String?));
+            : (jsonDecode(json) as Map<String, Object?>).map((k, v) => MapEntry(k, v as String?));
       }
     }
   }

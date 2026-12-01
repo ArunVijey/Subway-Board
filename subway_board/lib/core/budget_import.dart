@@ -59,7 +59,7 @@ const kBudgetSrc = 'budget-app';
 /// Null when [text] doesn't look like a Budget app backup. [existingTasks] and
 /// [lineId] are for the recurring payments (skipped if already imported).
 BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTasks = const {}, String lineId = 'D'}) {
-  dynamic root;
+  Object? root;
   try {
     root = jsonDecode(text);
   } on FormatException catch (_) {
@@ -96,7 +96,7 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
 /// One import. Each part fills its list, plus the id maps (theirs → ours) the
 /// later parts look up.
 class _BudgetReader {
-  final dynamic root;
+  final Object? root;
   final Money into;
   _BudgetReader(this.root, this.into);
 
@@ -259,7 +259,7 @@ class _BudgetReader {
   }
 
   // ---- transactions
-  void readTxns(List<dynamic> txRows) {
+  void readTxns(List<Object?> txRows) {
     final rows = [
       for (final r in txRows)
         if (r is Map) r,
@@ -415,7 +415,7 @@ class _BudgetReader {
   }
 }
 
-List<dynamic>? _findList(dynamic v, List<String> keys, [int depth = 0]) {
+List<Object?>? _findList(Object? v, List<String> keys, [int depth = 0]) {
   if (depth > 4) return null;
   final want = keys.map((k) => k.toLowerCase()).toSet();
   if (v is Map) {
@@ -430,11 +430,11 @@ List<dynamic>? _findList(dynamic v, List<String> keys, [int depth = 0]) {
   return null;
 }
 
-num? _num(dynamic v) => v is num ? v : (v is String ? num.tryParse(v) : null);
-bool _truthy(dynamic v) => v == true || v == 1 || v == 'true';
+num? _num(Object? v) => v is num ? v : (v is String ? num.tryParse(v) : null);
+bool _truthy(Object? v) => v == true || v == 1 || v == 'true';
 
 /// "a,b" / "a b" / ["a","b"] → ids.
-List<String> _ids(dynamic v) => v is List
+List<String> _ids(Object? v) => v is List
     ? [
         for (final x in v)
           if (x != null && x.toString().isNotEmpty) x.toString(),
@@ -443,10 +443,10 @@ List<String> _ids(dynamic v) => v is List
     ? v.split(RegExp(r'[,;|]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
     : const [];
 
-List<String> _tags(dynamic v) => {for (final t in _ids(v)) t.replaceFirst(RegExp('^#'), '').toLowerCase()}.toList();
+List<String> _tags(Object? v) => {for (final t in _ids(v)) t.replaceFirst(RegExp('^#'), '').toLowerCase()}.toList();
 
 /// Epoch day (plus [minutes] into that day), seconds or milliseconds, or an ISO date string → ms.
-int? _when(dynamic v, {int? minutes}) {
+int? _when(Object? v, {int? minutes}) {
   if (v is String) {
     final n = num.tryParse(v);
     if (n == null) return DateTime.tryParse(v)?.millisecondsSinceEpoch;
@@ -462,7 +462,7 @@ int? _when(dynamic v, {int? minutes}) {
   return v.round();
 }
 
-String? _argbHex(dynamic v) {
+String? _argbHex(Object? v) {
   final n = _num(v)?.toInt();
   if (n == null) return null;
   return '#${(n & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';

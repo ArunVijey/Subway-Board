@@ -21,9 +21,9 @@ abstract final class BackupFile {
   /// Asks where to keep the backup. Returns (uri, display name), or null if cancelled.
   static Future<(String, String)?> pick(String suggestedName) async {
     if (!supported) return null;
-    final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('pick', {'name': suggestedName});
+    final m = await _ch.invokeMethod<Map<Object?, Object?>>('pick', {'name': suggestedName});
     if (m == null) return null;
-    return (m['uri'] as String, (m['name'] as String?) ?? 'backup');
+    return (m['uri']! as String, (m['name'] as String?) ?? 'backup');
   }
 
   /// Overwrites the picked file. Throws a readable message on failure.

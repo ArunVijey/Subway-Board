@@ -175,13 +175,13 @@ class CalendarSync extends ChangeNotifier {
         if (page.isNotEmpty) 'pageToken': page,
       };
       final d = await google.api('${_calPath(calId)}?${Uri(queryParameters: q).query}');
-      for (final ge in (d?['items'] as List? ?? const [])) {
-        if (ge is Map<String, dynamic>) {
+      for (final ge in d?.list('items') ?? const <Object?>[]) {
+        if (ge is Map<String, Object?>) {
           final it = fromGoogle(ge, calId);
           if (it != null) items.add(it);
         }
       }
-      page = (d?['nextPageToken'] as String?) ?? '';
+      page = d?.str('nextPageToken') ?? '';
     } while (page.isNotEmpty);
     return items;
   }
@@ -192,7 +192,7 @@ class CalendarSync extends ChangeNotifier {
     final st = s.settings;
     final prev = {for (final c in st.calendars) c.id: c};
     st.calendars = [
-      for (final c in d?.maps('items') ?? const <Map<dynamic, dynamic>>[])
+      for (final c in d?.maps('items') ?? const <Map<Object?, Object?>>[])
         if (c['id'] case final String id)
           GCal(
             id: id,
@@ -247,7 +247,7 @@ class CalendarSync extends ChangeNotifier {
         );
       } else {
         final c = await google.api(_calPath(cal), method: 'POST', body: body);
-        final gid = c!['id'] as String;
+        final gid = c!['id']! as String; // Google always answers a new event with its id
         if (ev.repeat != null) {
           // Google expands the series; its instances come back on the pull with this line.
           _s.seriesProps[gid] = {'cat': ev.cat, 'catManual': true, 'remind': ev.remind ?? '', 'task': ?ev.task};

@@ -1,0 +1,183 @@
+// A small Budget app backup (accounts, categories, every kind of row, a
+// goal, a trip budget and a name rule), shared by the money and round-trip tests.
+import 'dart:convert';
+
+import 'package:subwayboard/core/util.dart';
+
+/// Days since 1970 for [d]'s date, the way the Budget app stores dates.
+int epochDay(DateTime d) => (DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch / kDay).round();
+
+/// The backup's text.
+String budgetSampleBackup() => jsonEncode({
+  'version': 2,
+  'accounts': [
+    {
+      'id': 'bank',
+      'name': 'SBI',
+      'type': 'CHECKING',
+      'openingBalanceCents': 1000000,
+      'colorArgb': -13722021,
+      'sortOrder': 0,
+    },
+    {'id': 'card', 'name': 'Slice', 'type': 'CREDIT', 'openingBalanceCents': 0, 'colorArgb': -2739318, 'sortOrder': 1},
+  ],
+  'categories': [
+    {'id': 'food', 'name': 'Food', 'emoji': '🍽️', 'kind': 'EXPENSE', 'rollover': true},
+    {'id': 'fix', 'name': 'Balance Correction', 'emoji': '⚖️', 'kind': 'EXPENSE', 'excludedFromBudget': true},
+    {'id': 'chess', 'name': 'Chess', 'emoji': '♟️', 'kind': 'EXPENSE'},
+    {'id': 'inc-salary', 'name': 'Salary', 'emoji': '💼', 'kind': 'INCOME'},
+  ],
+  'transactions': [
+    {
+      'id': 's1',
+      'accountId': 'card',
+      'date': epochDay(DateTime(2026, 11, 3)),
+      'timeMinutes': 600,
+      'amountCents': -25000,
+      'merchant': 'Dominos',
+      'categoryId': 'food',
+      'type': 'REGULAR',
+      'reviewed': true,
+      'tags': 'friends, weekend',
+    },
+    {
+      'id': 's2',
+      'accountId': 'card',
+      'date': epochDay(DateTime(2026, 11, 4)),
+      'amountCents': 4000,
+      'merchant': 'Refund',
+      'categoryId': 'food',
+      'type': 'REGULAR',
+      'reviewed': false,
+    },
+    {
+      'id': 'i1',
+      'accountId': 'bank',
+      'date': epochDay(DateTime(2026, 11)),
+      'amountCents': 5000000,
+      'merchant': 'Stipend',
+      'type': 'INCOME',
+      'reviewed': true,
+    },
+    {
+      'id': 't-out',
+      'accountId': 'bank',
+      'date': epochDay(DateTime(2026, 11, 10)),
+      'amountCents': -21000,
+      'merchant': 'Card bill',
+      'type': 'TRANSFER',
+      'transferPairId': 't-in',
+      'reviewed': true,
+    },
+    {
+      'id': 't-in',
+      'accountId': 'card',
+      'date': epochDay(DateTime(2026, 11, 10)),
+      'amountCents': 21000,
+      'merchant': 'Card bill',
+      'type': 'TRANSFER',
+      'transferPairId': 't-out',
+      'reviewed': true,
+    },
+    {
+      'id': 'adj',
+      'accountId': 'bank',
+      'date': epochDay(DateTime(2026, 11, 12)),
+      'amountCents': -900,
+      'merchant': 'Balance update',
+      'categoryId': 'fix',
+      'type': 'ADJUSTMENT',
+      'reviewed': true,
+    },
+    {
+      'id': 'old',
+      'accountId': 'card',
+      'date': epochDay(DateTime(2026, 10, 5)),
+      'amountCents': -100000,
+      'merchant': 'Groceries',
+      'categoryId': 'food',
+      'type': 'REGULAR',
+      'reviewed': true,
+    },
+    {
+      'id': 'lend',
+      'accountId': 'bank',
+      'date': epochDay(DateTime(2026, 11, 2)),
+      'amountCents': -50000,
+      'merchant': 'Sam',
+      'type': 'LENT',
+      'goalId': 'g-sam',
+      'reviewed': true,
+    },
+    {
+      'id': 'back',
+      'accountId': 'bank',
+      'date': epochDay(DateTime(2026, 11, 9)),
+      'amountCents': 20000,
+      'merchant': 'Sam',
+      'type': 'LENT',
+      'goalId': 'g-sam',
+      'reviewed': true,
+    },
+  ],
+  'budgets': [
+    {'categoryId': 'food', 'monthIndex': 2026 * 12 + 9, 'amountCents': 200000},
+    {'categoryId': 'food', 'monthIndex': 2026 * 12 + 10, 'amountCents': 150000},
+  ],
+  'recurrings': [
+    {
+      'id': 'emi',
+      'name': 'Ather EMI',
+      'amountCents': 972600,
+      'cadence': 'MONTHLY',
+      'anchorDate': epochDay(DateTime(2026, 8, 5)),
+      'categoryId': 'food',
+      'accountId': 'bank',
+      'isActive': true,
+    },
+    {
+      'id': 'yt',
+      'name': 'YouTube',
+      'amountCents': 5000,
+      'cadence': 'QUARTERLY',
+      'anchorDate': epochDay(DateTime(2026, 9)),
+      'isActive': true,
+    },
+  ],
+  'goals': [
+    {
+      'id': 'g-sam',
+      'name': 'Sam',
+      'kind': 'LENT',
+      'targetCents': 0,
+      'startDate': epochDay(DateTime(2026, 11, 2)),
+      'offsetCents': 0,
+      'isArchived': false,
+    },
+    {
+      'id': 'g-trip',
+      'name': 'Goa',
+      'kind': 'SAVE',
+      'targetCents': 3000000,
+      'startDate': epochDay(DateTime(2026, 9)),
+      'endDate': epochDay(DateTime(2027, 3)),
+      'offsetCents': 500000,
+    },
+  ],
+  'customBudgets': [
+    {
+      'id': 'cb',
+      'name': 'Diwali',
+      'amountCents': 800000,
+      'period': 'CUSTOM',
+      'startDate': epochDay(DateTime(2026, 11)),
+      'endDate': epochDay(DateTime(2026, 11, 7)),
+      'mode': 'ALL',
+      'categoryIds': 'food',
+      'pinned': true,
+    },
+  ],
+  'nameRules': [
+    {'merchantKey': 'dominos', 'categoryId': 'food', 'type': 'REGULAR'},
+  ],
+});

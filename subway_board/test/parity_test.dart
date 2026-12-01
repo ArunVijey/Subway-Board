@@ -19,18 +19,18 @@ void main() {
 
   setUpAll(() {
     tzdata.initializeTimeZones();
-    nowMs = () => f['now'] as int;
+    nowMs = () => f['now']! as int;
   });
 
   test('fixtures were generated in this time zone', () {
-    final offset = DateTime.fromMillisecondsSinceEpoch(f['now'] as int).timeZoneOffset.inMinutes;
+    final offset = DateTime.fromMillisecondsSinceEpoch(f['now']! as int).timeZoneOffset.inMinutes;
     expect(offset, f['tzOffsetMin'], reason: 'regenerate fixtures: node tool/parity/gen_fixtures.js');
   });
 
   group('parseIcs', () {
     for (final c in f.maps('ics')) {
-      test(c['name'] as String, () {
-        final got = parseIcs(c['text'] as String).map((i) => i.toJson()).toList();
+      test(c['name']! as String, () {
+        final got = parseIcs(c['text']! as String).map((i) => i.toJson()).toList();
         final want = c.maps('items').map(Map<String, dynamic>.from).toList();
         expect(got.length, want.length);
         for (var i = 0; i < want.length; i++) {
@@ -43,7 +43,7 @@ void main() {
   test('occurrences of local repeats', () {
     final s = normalize(obj(f['occState']));
     for (final w in f.maps('occ')) {
-      final from = w['from'] as int, to = w['to'] as int;
+      final from = w['from']! as int, to = w['to']! as int;
       final got = occurrences(s, from, to).map((e) => {'id': e.id, 'start': e.start, 'end': e.end}).toList();
       expect(got, w['result'], reason: 'window ${DateTime.fromMillisecondsSinceEpoch(from)}');
     }
@@ -63,7 +63,7 @@ void main() {
       final ev = normalize({
         'events': [c['ev']],
       }).events.single;
-      expect(jsonDecode(jsonEncode(toGoogle(ev, f['tzName'] as String))), c['result'], reason: ev.id);
+      expect(jsonDecode(jsonEncode(toGoogle(ev, f['tzName']! as String))), c['result'], reason: ev.id);
     }
   });
 
@@ -77,7 +77,7 @@ void main() {
   test('merge', () {
     final m = obj(f['merge']);
     final s = normalize(obj(m['base']));
-    final basic = f.maps('ics').firstWhere((c) => c['name'] == 'basic')['text'] as String;
+    final basic = f.maps('ics').firstWhere((c) => c['name'] == 'basic')['text']! as String;
     final items1 = parseIcs(basic).map((it) => it.withKey('file:${it.key}')).toList();
 
     Map<String, dynamic> rj(MergeResult r) => {'a': r.added, 'u': r.updated, 'r': r.removed};

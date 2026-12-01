@@ -290,7 +290,7 @@ class IcsItem {
     calId: calId,
   );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'key': key,
     'title': title,
     'loc': loc,

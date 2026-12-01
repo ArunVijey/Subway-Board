@@ -36,7 +36,7 @@ void main() {
     final rows = all.length;
     final ids = {for (final t in all) t['id']};
     final pairs = all
-        .where((t) => t['type'] == 'TRANSFER' && ids.contains(t['transferPairId']) && (t['amountCents'] as num) > 0)
+        .where((t) => t['type'] == 'TRANSFER' && ids.contains(t['transferPairId']) && (t['amountCents']! as num) > 0)
         .length;
     expect(r.txns.length + r.skipped, rows - pairs);
     expect(r.txns.every((t) => t.type == 'adjust' || t.amount > 0), isTrue);
@@ -52,11 +52,11 @@ void main() {
     // Balances equal the Budget app's: opening balance plus the sum of the account's rows.
     final want = <String, int>{};
     for (final a in raw.maps('accounts')) {
-      want['bud-a-${a['id']}'] = (a['openingBalanceCents'] as num).round();
+      want['bud-a-${a['id']}'] = (a['openingBalanceCents']! as num).round();
     }
     for (final t in raw.maps('transactions')) {
       final k = 'bud-a-${t['accountId']}';
-      if (want.containsKey(k)) want[k] = want[k]! + (t['amountCents'] as num).round();
+      if (want.containsKey(k)) want[k] = want[k]! + (t['amountCents']! as num).round();
     }
     final bal = balances(money);
     for (final a in money.accounts) {

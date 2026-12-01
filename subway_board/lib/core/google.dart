@@ -8,28 +8,28 @@ final _tags = RegExp(r'<[^>]+>');
 final _br = RegExp(r'<br\s*/?>', caseSensitive: false);
 
 /// Converts a Calendar API event to an import item; null for cancelled ones.
-IcsItem? fromGoogle(Map<String, dynamic> ge, String calId) {
+IcsItem? fromGoogle(Map<String, Object?> ge, String calId) {
   final st = ge['start'];
   if (ge['status'] == 'cancelled' || st is! Map) return null;
-  final en = ge.obj('end') ?? const <dynamic, dynamic>{};
+  final en = ge.obj('end') ?? const <Object?, Object?>{};
   final allDay = st['date'] != null;
-  int parse(dynamic dateTime) => DateTime.parse(dateTime as String).millisecondsSinceEpoch;
+  int parse(Object? dateTime) => DateTime.parse(dateTime! as String).millisecondsSinceEpoch;
   final start = allDay ? dms(st['date'] as String) : parse(st['dateTime']);
   var end = allDay ? dms((en['date'] ?? st['date']) as String) : parse(en['dateTime'] ?? st['dateTime']);
   if (end <= start) end = allDay ? addDays(start, 1) : start + kHour;
-  final entry = (ge.obj('conferenceData')?.maps('entryPoints') ?? const <Map<dynamic, dynamic>>[])
+  final entry = (ge.obj('conferenceData')?.maps('entryPoints') ?? const <Map<Object?, Object?>>[])
       .where((p) => p['entryPointType'] == 'video')
       .firstOrNull;
-  final id = ge['id'] as String;
-  final summary = ge['summary'] as String?;
+  final id = ge['id']! as String; // every Google event has one
+  final summary = ge.str('summary');
   return IcsItem(
     key: 'g:$calId|$id',
     gid: id,
     calId: calId,
     title: summary == null || summary.isEmpty ? '(No title)' : summary,
-    loc: (ge['location'] as String?) ?? '',
-    notes: clip(((ge['description'] as String?) ?? '').replaceAll(_br, '\n').replaceAll(_tags, ''), 2000),
-    link: (ge['hangoutLink'] as String?) ?? (entry?['uri'] as String?) ?? '',
+    loc: ge.str('location') ?? '',
+    notes: clip((ge.str('description') ?? '').replaceAll(_br, '\n').replaceAll(_tags, ''), 2000),
+    link: ge.str('hangoutLink') ?? entry?.str('uri') ?? '',
     start: start,
     end: end,
     allDay: allDay,
@@ -38,8 +38,8 @@ IcsItem? fromGoogle(Map<String, dynamic> ge, String calId) {
 
 /// Request body for creating/updating [ev] in Google Calendar. [tzName] is the
 /// device's IANA zone (Google needs it for repeating timed events).
-Map<String, dynamic> toGoogle(Event ev, String tzName) {
-  Map<String, dynamic> t(int ms) => ev.allDay
+Map<String, Object?> toGoogle(Event ev, String tzName) {
+  Map<String, Object?> t(int ms) => ev.allDay
       ? {'date': dstr(ms)}
       : {'dateTime': DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toIso8601String(), 'timeZone': tzName};
   return {

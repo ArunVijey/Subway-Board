@@ -67,7 +67,7 @@ class MCat {
     archived: archived,
   );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'emoji': emoji,
@@ -121,7 +121,7 @@ class Account {
   /// Credit cards and loans are debts: their balance is usually below zero.
   bool get debt => type == 'credit' || type == 'loan';
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'type': type,
@@ -220,7 +220,7 @@ class Txn {
     src: src,
   );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
     'cat': cat,
@@ -291,7 +291,7 @@ class Goal {
     archived: archived,
   );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'emoji': emoji,
@@ -352,7 +352,7 @@ class Plan {
     archived: archived,
   );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'emoji': emoji,
@@ -409,7 +409,7 @@ class MoneySection {
   final String id;
   bool on;
   MoneySection(this.id, this.on);
-  Map<String, dynamic> toJson() => {'id': id, 'on': on};
+  Map<String, Object?> toJson() => {'id': id, 'on': on};
 }
 
 List<MoneySection> defaultSections() => [for (final id in kMoneySections.keys) MoneySection(id, true)];
@@ -458,7 +458,7 @@ class Money {
        limits = limits ?? {},
        sections = sections ?? defaultSections();
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'currency': currency,
     'budget': budget,
     'cats': cats.map((c) => c.toJson()).toList(),

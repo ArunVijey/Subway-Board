@@ -11,6 +11,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../core/json.dart';
+
 const kRepo = 'ArunVijey/Subway-Calender';
 final kReleasesPage = Uri.parse('https://github.com/$kRepo/releases');
 
@@ -58,21 +60,21 @@ Uri _apkUrl(String tag, String version) =>
     Uri.parse('https://github.com/$kRepo/releases/download/$tag/${_apkName(version)}');
 
 /// A release from the API's JSON, or null if it has no APK.
-Release? releaseFromApi(Map<String, dynamic> j) {
-  final tag = j['tag_name'] as String? ?? '';
+Release? releaseFromApi(Map<String, Object?> j) {
+  final tag = j.str('tag_name') ?? '';
   final version = tag.replaceFirst(RegExp('^[vV]'), '');
-  final assets = (j['assets'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
-  final apk = assets.where((a) => (a['name'] as String? ?? '').endsWith('.apk')).firstOrNull;
+  final assets = j.maps('assets').toList();
+  final apk = assets.where((a) => (a.str('name') ?? '').endsWith('.apk')).firstOrNull;
   if (version.isEmpty || apk == null) return null;
-  final body = j['body'] as String? ?? '';
+  final body = j.str('body') ?? '';
   // The checksum: GitHub's own digest of the file, else the one in the notes.
-  final digest = (apk['digest'] as String? ?? '').replaceFirst('sha256:', '');
+  final digest = (apk.str('digest') ?? '').replaceFirst('sha256:', '');
   final inNotes = RegExp('SHA-256[^0-9a-fA-F]*([0-9a-fA-F]{64})').firstMatch(body)?[1];
   return Release(
     version: version,
-    apk: Uri.parse(apk['browser_download_url'] as String),
+    apk: Uri.parse(apk['browser_download_url']! as String),
     sha256: (_hex64.hasMatch(digest) ? digest : inNotes)?.toLowerCase(),
-    size: (apk['size'] as num?)?.toInt(),
+    size: apk.integer('size'),
     notes: body.split(RegExp(r'\r?\n\s*\r?\n')).first.trim(),
   );
 }
@@ -88,7 +90,7 @@ Future<Release> latestRelease(http.Client client) async {
         .get(Uri.parse('https://api.github.com/repos/$kRepo/releases/latest'), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (res.statusCode == 200) {
-      final r = releaseFromApi(jsonDecode(res.body) as Map<String, dynamic>);
+      final r = releaseFromApi(jsonDecode(res.body) as Map<String, Object?>);
       if (r != null) return r;
     }
   } on Exception catch (_) {

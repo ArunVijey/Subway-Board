@@ -36,7 +36,7 @@ abstract final class WidgetBridge {
   static Future<WidgetLaunch?> takeLaunch() async {
     if (!_on) return null;
     try {
-      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('takeLaunch');
+      final m = await _ch.invokeMethod<Map<Object?, Object?>>('takeLaunch');
       return m == null ? null : Map<String, String?>.from(m);
     } on Exception catch (e, st) {
       errorLog.record('widget launch', e, st);
@@ -82,13 +82,13 @@ abstract final class WidgetBridge {
   // ---------- widget actions ----------
 
   /// What was done on the widget and not yet applied.
-  static Future<List<Map<String, dynamic>>> peekActions() async {
+  static Future<List<Map<String, Object?>>> peekActions() async {
     if (!_on) return const [];
     try {
-      final raw = await _ch.invokeMethod<List<dynamic>>('peekActions') ?? const <dynamic>[];
+      final raw = await _ch.invokeMethod<List<Object?>>('peekActions') ?? const <Object?>[];
       return [
         for (final r in raw)
-          if (r is String) jsonDecode(r) as Map<String, dynamic>,
+          if (r is String) jsonDecode(r) as Map<String, Object?>,
       ];
     } on Exception catch (e, st) {
       errorLog.record('widget actions', e, st);
@@ -107,7 +107,7 @@ abstract final class WidgetBridge {
   }
 
   /// From the widget's quick-add window: queue an add for the app to apply.
-  static Future<void> enqueue(Map<String, dynamic> action) async {
+  static Future<void> enqueue(Map<String, Object?> action) async {
     if (!_on) return;
     try {
       await _ch.invokeMethod('enqueue', jsonEncode(action));
@@ -159,9 +159,9 @@ abstract final class WidgetBridge {
         if (!t.done && t.repeat.isNotEmpty) '${t.cat}|${t.title}',
     };
 
-    final days = <String, Map<String, dynamic>>{};
+    final days = <String, Map<String, Object?>>{};
     final spentBy = <String, int>{}, inBy = <String, int>{};
-    final txns = <Map<String, dynamic>>[];
+    final txns = <Map<String, Object?>>[];
     for (final t in m.txns) {
       if (t.at < from || t.at >= addDays(today, 1) || t.isMove) continue;
       final day = dstr(t.at);
@@ -239,7 +239,7 @@ abstract final class WidgetBridge {
   }
 
   /// A linked event's task: its tick (for this occurrence's day) and bill amount.
-  static Map<String, dynamic> _link(
+  static Map<String, Object?> _link(
     Event e,
     Map<String, Task> tasks,
     bool Function(Task, String) done,

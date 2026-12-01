@@ -66,7 +66,7 @@ mixin _StoreWidget on _AppStateBase {
   /// Ticks ({type: tick, task, day, done, at}) and quick adds ({type: add,
   /// task?, event?} / {type: txn, txn}) from the widget. Each one checks the
   /// current state first, so applying it twice changes nothing.
-  int applyWidgetActions(List<Map<String, dynamic>> acts) {
+  int applyWidgetActions(List<Map<String, Object?>> acts) {
     if (acts.isEmpty || noWrite) return 0;
     final sn = snap();
     var n = 0;
@@ -77,7 +77,10 @@ mixin _StoreWidget on _AppStateBase {
         case 'tick':
           final t = taskById('${a['task']}');
           if (t == null) continue;
-          final day = a['day'] is String ? a['day'] as String : todayStr();
+          final day = switch (a['day']) {
+            final String d => d,
+            _ => todayStr(),
+          };
           final m = _tickTo(t, day, a['done'] == true, at: (a['at'] as num?)?.toInt());
           if (m != null) {
             n++;

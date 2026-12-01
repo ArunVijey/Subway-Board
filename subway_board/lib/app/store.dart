@@ -15,6 +15,7 @@ import '../core/accent.dart';
 import '../core/budget_import.dart';
 import '../core/error_log.dart';
 import '../core/ics.dart';
+import '../core/json.dart';
 import '../core/ledger.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
@@ -237,7 +238,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// The widget's quick-add window: reads the data (lines, categories) but
   /// never writes it; new things go through [relay] to whoever owns the data.
   bool noWrite = false;
-  Future<void> Function(Map<String, dynamic> action)? relay;
+  Future<void> Function(Map<String, Object?> action)? relay;
 
   /// The last relayed add, so the window can wait for it before closing.
   Future<void> relayed = Future.value();
@@ -377,14 +378,16 @@ abstract class _AppStateBase extends ChangeNotifier {
         // async read's reply during launch took 100-300 ms on the phone.
         final text = _file!.readAsStringSync();
         loadTimes['read'] = sw.elapsedMilliseconds;
-        final raw = Timeline.timeSync('load: decode', () => jsonDecode(text)) as Map<String, dynamic>;
+        final raw = Timeline.timeSync('load: decode', () => jsonDecode(text)) as Map<String, Object?>;
         loadTimes['decode'] = sw.elapsedMilliseconds;
         // First run after the upgrade that added tasks and money: keep the old file as it was.
         if (!raw.containsKey('tasks')) {
           final keep = File('${dir.path}/subway3.pre-v2.json');
           if (!keep.existsSync()) await _file!.copy(keep.path);
         }
-        s = Timeline.timeSync('load: normalize', () => normalize(raw));
+        final report = ReadReport();
+        s = Timeline.timeSync('load: normalize', () => readReported(report, () => normalize(raw)));
+        if (!report.isEmpty) errorLog.record('read saved data', report.summary());
         loadTimes['normalize'] = sw.elapsedMilliseconds;
         // A preview seeded before accounts existed: refresh its demo money.
         if (kDemo && s.money.accounts.isEmpty && !s.money.txns.any((t) => t.src == kBudgetSrc)) seedDemoMoney(s);
@@ -573,7 +576,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       msg,
       ToastAction('UNDO', () {
         sync.cancelPush();
-        final restored = normalize({...s.toJson(), ...jsonDecode(snapshot) as Map<String, dynamic>});
+        final restored = normalize({...s.toJson(), ...jsonDecode(snapshot) as Map<String, Object?>});
         s.events = restored.events;
         s.lines = restored.lines;
         s.hidden = restored.hidden;

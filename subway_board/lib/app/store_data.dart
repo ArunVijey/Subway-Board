@@ -54,13 +54,13 @@ mixin _StoreData on _AppStateBase {
   String backupJson() => backupText(s, DateTime.now().toUtc().toIso8601String());
 
   /// Parses a backup file. Returns the state map and its export date, or null if it isn't a backup.
-  (Map<String, dynamic>, String?)? readBackup(String text) {
+  (Map<String, Object?>, String?)? readBackup(String text) {
     try {
       final data = jsonDecode(text);
       if (data is! Map) return null;
       final st = data['state'] is Map ? data['state'] : data;
       if (st is! Map || st['events'] is! List) return null;
-      return (Map<String, dynamic>.from(st), data['exportedAt'] as String?);
+      return (Map<String, Object?>.from(st), data['exportedAt'] as String?);
     } on FormatException catch (_) {
       return null; // not JSON, so not a backup: the caller says so
     }
@@ -68,10 +68,12 @@ mixin _StoreData on _AppStateBase {
 
   /// Replaces all data with a backup, after keeping a copy of the data as it
   /// was on the phone (Settings → Backup → Phone copies), so a wrong restore can be undone.
-  void restoreBackup(Map<String, dynamic> st) {
+  void restoreBackup(Map<String, Object?> st) {
     unawaited(BackupFile.writeBeforeRestore(backupJson()));
     final prevLock = s.settings.extra['appLock'] == true;
-    s = normalize(st['lines'] is List ? st : fromV2(st));
+    final report = ReadReport();
+    s = readReported(report, () => normalize(st['lines'] is List ? st : fromV2(st)));
+    if (!report.isEmpty) errorLog.record('restore backup', report.summary());
     if (prevLock) {
       s.settings.extra['appLock'] = true;
     } else {

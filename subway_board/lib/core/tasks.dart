@@ -8,7 +8,7 @@ class SubTask {
   bool done;
   SubTask({required this.id, required this.title, this.done = false});
   SubTask copy() => SubTask(id: id, title: title, done: done);
-  Map<String, dynamic> toJson() => {'id': id, 't': title, if (done) 'd': true};
+  Map<String, Object?> toJson() => {'id': id, 't': title, if (done) 'd': true};
 }
 
 class Task {
@@ -143,7 +143,7 @@ class Task {
     return dueMs! < now;
   }
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
     if (notes.isNotEmpty) 'notes': notes,
@@ -264,7 +264,7 @@ const kRemindDay = [0, 1440, 2880, 10080];
 
 final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-String _dayOr(Map<dynamic, dynamic> m, String key) => switch (m[key]) {
+String _dayOr(Map<Object?, Object?> m, String key) => switch (m[key]) {
   final String v when _day.hasMatch(v) => v,
   _ => '',
 };
@@ -282,15 +282,15 @@ Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
     cat: raw.oneOf('cat', lineIds, fallbackCat),
     due: _dayOr(raw, 'due'),
     time: t != null && t >= 0 && t < 1440 ? t : null,
-    star: raw['star'] == true,
-    done: raw['done'] == true,
+    star: raw.flag('star') == true,
+    done: raw.flag('done') == true,
     doneAt: raw.integer('doneAt') ?? 0,
     created: raw.integer('created'),
     repeat: switch (raw['repeat']) {
       final String r when isTaskRepeat(r) => r,
       _ => '',
     },
-    repFromDone: raw['repFromDone'] == true,
+    repFromDone: raw.flag('repFromDone') == true,
     repUntil: _dayOr(raw, 'repUntil'),
     repLeft: raw.integer('repLeft')?.clamp(0, 9999),
     repDay: switch (raw.integer('repDay')) {

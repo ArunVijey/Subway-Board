@@ -12,7 +12,7 @@ class CalendarPrefs {
   final void Function() _changed;
 
   AppData get _s => _data();
-  Map<String, dynamic> get _x => _s.settings.extra;
+  Map<String, Object?> get _x => _s.settings.extra;
 
   /// First day of the week as ISO weekday (1 = Monday, 6 = Saturday, 7 = Sunday).
   int get weekStart => weekStartFromSettings(_s.settings);
@@ -69,7 +69,7 @@ class TaskPrefs {
   final AppData Function() _data;
   final void Function() _changed;
 
-  Map<String, dynamic> get _x => _data().settings.extra;
+  Map<String, Object?> get _x => _data().settings.extra;
 
   /// Default reminder time (minutes after midnight) for dated tasks without a
   /// time or explicit reminder; null = Off.
@@ -146,7 +146,7 @@ class MoneyPrefs {
   final void Function(bool hidden) _onHideAmounts;
 
   AppData get _s => _data();
-  Map<String, dynamic> get _x => _s.settings.extra;
+  Map<String, Object?> get _x => _s.settings.extra;
 
   /// Explicit account id for new spends, or `''` for "Learned from history".
   /// Falls back to `''` if the chosen account was deleted or archived.

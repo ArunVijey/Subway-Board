@@ -109,10 +109,10 @@ class GoogleAuth {
 
   /// Calls the Calendar API. Returns decoded JSON, or null for 204 / a missing
   /// item when [missingOk].
-  Future<Map<String, dynamic>?> api(
+  Future<Map<String, Object?>?> api(
     String path, {
     String method = 'GET',
-    Map<String, dynamic>? body,
+    Map<String, Object?>? body,
     bool missingOk = false,
   }) async {
     final token = await _fresh();
@@ -145,6 +145,6 @@ class GoogleAuth {
       throw UserFacingError(m);
     }
     if (r.statusCode == 204 || r.body.isEmpty) return null;
-    return jsonDecode(r.body) as Map<String, dynamic>;
+    return jsonDecode(r.body) as Map<String, Object?>;
   }
 }

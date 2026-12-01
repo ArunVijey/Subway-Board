@@ -50,7 +50,7 @@ class Line {
     : label = (label == null || label.trim().isEmpty) ? id : cleanLabel(label);
 
   Line copy() => Line(id: id, name: name, color: color, kw: kw, label: label);
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color, 'kw': kw, if (label != id) 'label': label};
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'color': color, 'kw': kw, if (label != id) 'label': label};
 }
 
 /// Badge text: trimmed, uppercase, at most 2 characters (emoji count as one).
@@ -68,7 +68,7 @@ List<Line> defaultLines() => [
 class Repeat {
   String freq, until; // until: '' or YYYY-MM-DD
   Repeat(this.freq, [this.until = '']);
-  Map<String, dynamic> toJson() => {'freq': freq, 'until': until};
+  Map<String, Object?> toJson() => {'freq': freq, 'until': until};
 }
 
 class Event {
@@ -87,7 +87,7 @@ class Event {
   /// stay in step: same name, line, day and time; the task's tick shows here.
   String? task;
   bool catManual, dirty, dirtyNotes, sample;
-  Map<String, dynamic> extra;
+  Map<String, Object?> extra;
 
   // Set only on expanded repeat occurrences (never saved).
   String? seriesId;
@@ -116,7 +116,7 @@ class Event {
     this.dirty = false,
     this.dirtyNotes = false,
     this.sample = false,
-    Map<String, dynamic>? extra,
+    Map<String, Object?>? extra,
     this.seriesId,
     this.occKey,
   }) : extra = extra ?? {};
@@ -176,7 +176,7 @@ class Event {
     'occKey',
   };
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     ...extra,
     'id': id,
     'title': title,
@@ -206,14 +206,14 @@ class Event {
 class Feed {
   String id, url;
   Feed(this.id, this.url);
-  Map<String, dynamic> toJson() => {'id': id, 'url': url};
+  Map<String, Object?> toJson() => {'id': id, 'url': url};
 }
 
 class GCal {
   String id, name;
   bool primary, writable, enabled;
   GCal({required this.id, required this.name, this.primary = false, this.writable = false, this.enabled = false});
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'primary': primary,
@@ -267,9 +267,9 @@ class Settings {
   /// Today tab: the net-worth numbers and graph folded away (the arrow by NET
   /// WORTH there). Its own switch, separate from the Money tab's eye.
   bool foldTodayNet = false;
-  Map<String, dynamic> extra = {};
+  Map<String, Object?> extra = {};
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     ...extra,
     'mode': mode,
     'feeds': feeds.map((f) => f.toJson()).toList(),
@@ -306,8 +306,8 @@ class AppData {
   List<Line> lines = defaultLines();
   List<Event> events = [];
   Map<String, int> hidden = {};
-  List<dynamic> pendingDeletes = [];
-  Map<String, dynamic> seriesProps = {};
+  List<Object?> pendingDeletes = [];
+  Map<String, Object?> seriesProps = {};
   Settings settings = Settings();
 
   /// To-dos (native-only; web backups without them load as an empty list).
@@ -316,7 +316,7 @@ class AppData {
   /// Budget, categories and transactions (native-only).
   Money money = Money();
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
     'v': v,
     'lines': lines.map((l) => l.toJson()).toList(),
     'events': events.map((e) => e.toJson()).toList(),
@@ -333,20 +333,33 @@ class AppData {
 
 // ---------- parsing / repair (port of normalize, normEvent, fromV2) ----------
 
-num? _num(dynamic v) {
-  if (v is num) return v;
-  if (v is String) return num.tryParse(v.trim());
-  if (v is bool) return v ? 1 : 0;
-  return null;
+/// A number, a string holding one, or a bool (1 / 0), as the web app read
+/// them. Anything else is null, and noted as [field] when one is given.
+num? _num(Object? v, [String? field]) {
+  final n = switch (v) {
+    final num v => v,
+    final String v => num.tryParse(v.trim()),
+    final bool v => v ? 1 : 0,
+    _ => null,
+  };
+  if (n == null && v != null && v != '' && field != null) noteBad(field, 'not a number');
+  return n;
 }
 
-bool _truthy(dynamic v) => v != null && v != false && v != 0 && v != '';
+bool _truthy(Object? v) => v != null && v != false && v != 0 && v != '';
 
-String _str(dynamic v, String fallback) => v == null ? fallback : (v is String ? v : v.toString());
+/// [v] as text (other values are turned into text, and noted as [field]
+/// when one is given), or [fallback] when there's none.
+String _str(Object? v, String fallback, [String? field]) {
+  if (v == null) return fallback;
+  if (v is String) return v;
+  if (field != null) noteBad(field, 'not text');
+  return v.toString();
+}
 
-Event? normEvent(dynamic raw, Set<String> ids, String fallbackCat) {
+Event? normEvent(Object? raw, Set<String> ids, String fallbackCat) {
   if (raw is! Map) return null;
-  final e = Map<String, dynamic>.from(raw);
+  final e = Map<String, Object?>.from(raw);
   final s = _num(e['start']);
   if (s == null || !s.isFinite) return null;
   var start = s.round();
@@ -364,7 +377,7 @@ Event? normEvent(dynamic raw, Set<String> ids, String fallbackCat) {
   if (r is Map && kRepeat.containsKey(r['freq'])) repeat = Repeat(r['freq'] as String, _str(r['until'], ''));
   final rem = _num(e['remind']);
   final cat = e['cat'];
-  final extra = Map<String, dynamic>.from(e)..removeWhere((k, _) => Event._known.contains(k));
+  final extra = Map<String, Object?>.from(e)..removeWhere((k, _) => Event._known.contains(k));
   return Event(
     id: e['id'] == null ? uid() : e['id'].toString(),
     title: _str(e['title'], 'Untitled'),
@@ -381,11 +394,15 @@ Event? normEvent(dynamic raw, Set<String> ids, String fallbackCat) {
     gid: e['gid']?.toString(),
     calId: e['calId']?.toString(),
     repeat: repeat,
-    exdates: e['exdates'] is List
-        ? (e['exdates'] as List).map(_num).whereType<num>().map((n) => n.round()).toList()
-        : null,
+    exdates: switch (e['exdates']) {
+      final List<Object?> x => x.map(_num).whereType<num>().map((n) => n.round()).toList(),
+      _ => null,
+    },
     remind: e['remind'] == '' ? null : rem?.round(),
-    task: e['task'] is String && (e['task'] as String).isNotEmpty ? e['task'] as String : null,
+    task: switch (e['task']) {
+      final String t when t.isNotEmpty => t,
+      _ => null,
+    },
     catManual: _truthy(e['catManual']),
     dirty: _truthy(e['dirty']),
     dirtyNotes: _truthy(e['dirtyNotes']),
@@ -396,137 +413,154 @@ Event? normEvent(dynamic raw, Set<String> ids, String fallbackCat) {
 
 final _hex = RegExp(r'^#[0-9a-f]{6}$', caseSensitive: false);
 
-AppData normalize(Map<String, dynamic>? s) {
+/// Saved data (any version, the web app's, a hand-edited backup) read back
+/// into [AppData], repairing what it can. Run under [readReported] to learn
+/// what was wrong; the result is the same either way.
+AppData normalize(Map<String, Object?>? s) {
   final d = AppData();
   if (s == null) return d;
-  final ls = s['lines'];
-  if (ls is List && ls.isNotEmpty) {
-    final out = <Line>[];
-    var i = 0;
-    for (final l in ls) {
-      if (l case {'id': final String id} when id.length == 1 && kLetters.contains(id)) {
-        final name = _truthy(l['name']) ? l['name'].toString() : 'Line $id';
-        final color = switch (l['color']) {
-          final String c when _hex.hasMatch(c) => c,
-          _ => kPalette[i % 8],
-        };
-        out.add(
-          Line(
-            id: id,
-            name: clip(name, 24),
-            color: color,
-            kw: _truthy(l['kw']) ? l['kw'].toString() : '',
-            label: l.str('label'),
-          ),
-        );
-      }
-      i++;
-    }
-    if (out.isNotEmpty) d.lines = out;
-  }
+  final lines = within('lines', () => _readLines(s.list('lines')));
+  if (lines.isNotEmpty) d.lines = lines;
   final ids = d.lines.map((l) => l.id).toSet();
-  final evs = s['events'];
-  if (evs is List) d.events = evs.map((e) => normEvent(e, ids, d.lines.first.id)).whereType<Event>().toList();
+  final first = d.lines.first.id;
+  if (s['events'] is List) {
+    d.events = within(
+      'events',
+      () => readAll(s.list('events'), (e) => normEvent(e, ids, first), dropped: 'events with no start time'),
+    );
+  }
   final h = s['hidden'];
   if (h is Map) d.hidden = h.map((k, v) => MapEntry(k.toString(), 1));
   if (s['pendingDeletes'] is List) d.pendingDeletes = List.of(s.list('pendingDeletes'));
-  if (s.obj('seriesProps') case final sp?) d.seriesProps = Map<String, dynamic>.from(sp);
+  if (s.obj('seriesProps') case final sp?) d.seriesProps = Map<String, Object?>.from(sp);
   if (s['tasks'] is List) {
-    d.tasks = s.list('tasks').map((t) => taskFromJson(t, ids, d.lines.first.id)).whereType<Task>().toList();
+    d.tasks = within(
+      'tasks',
+      () => readAll(s.list('tasks'), (t) => taskFromJson(t, ids, first), dropped: 'tasks with no title'),
+    );
   }
-  if (s.containsKey('money')) d.money = moneyFromJson(s['money']);
+  if (s.containsKey('money')) d.money = within('money', () => moneyFromJson(s['money']));
 
-  final st = d.settings;
   final os = s['settings'];
-  if (os is Map) {
-    st.extra = Map<String, dynamic>.from(os)
-      ..removeWhere(
-        (k, _) => const {
-          'mode',
-          'feeds',
-          'clientId',
-          'calendars',
-          'defaultCalId',
-          'sound',
-          'notify',
-          'remindDefault',
-          'lastSync',
-          'lastSyncMsg',
-          'lastSyncError',
-          'theme',
-          'haptics',
-          'view',
-          'welcomed',
-          'autoBackup',
-          'backupUri',
-          'backupName',
-          'lastBackup',
-          'lastBackupTxns',
-          'billReminders',
-          'logReminder',
-          'budgetAlerts',
-          'billTime',
-          'logTime',
-          'hideNet',
-          'foldTodayNet',
-        }.contains(k),
-      );
-    st.mode = os.oneOf('mode', const ['ical', 'api'], 'none');
-    st.clientId = _str(os['clientId'], '').trim();
-    if (os['calendars'] is List) {
-      st.calendars = [
-        for (final c in os.maps('calendars'))
-          if (c['id'] case final String id)
-            GCal(
-              id: id,
-              name: _str(c['name'], id),
-              primary: c['primary'] == true,
-              writable: c['writable'] == true,
-              enabled: c['enabled'] == true,
-            ),
-      ];
-    }
-    if (os.str('defaultCalId') case final id? when id.isNotEmpty) st.defaultCalId = id;
-    if (os['feeds'] is List) {
-      st.feeds = [
-        for (final f in os.maps('feeds'))
-          if (f['url'] case final String url) Feed(_str(f['id'], 'f${uid()}'), url),
-      ];
-    }
-    st.sound = os.flag('sound') ?? st.sound;
-    st.notify = os.flag('notify') ?? st.notify;
-    final rd = _num(os['remindDefault']);
-    if (rd != null && kRemind.containsKey(rd.round())) st.remindDefault = rd.round();
-    st.lastSync = _num(os['lastSync'])?.round() ?? 0;
-    st.lastSyncMsg = _str(os['lastSyncMsg'], '');
-    st.lastSyncError = _str(os['lastSyncError'], '');
-    st.theme = os.oneOf('theme', const ['system', 'dark', 'light'], st.theme);
-    st.haptics = os.flag('haptics') ?? st.haptics;
-    st.view = os.oneOf('view', const ['day', 'week', 'month'], st.view);
-    st.autoBackup = os.flag('autoBackup') ?? st.autoBackup;
-    st.backupUri = _str(os['backupUri'], '');
-    st.backupName = _str(os['backupName'], '');
-    st.lastBackup = _num(os['lastBackup'])?.round() ?? 0;
-    st.lastBackupTxns = _num(os['lastBackupTxns'])?.round() ?? 0;
-    st.billReminders = os.flag('billReminders') ?? st.billReminders;
-    st.logReminder = os.flag('logReminder') ?? st.logReminder;
-    st.budgetAlerts = os.flag('budgetAlerts') ?? st.budgetAlerts;
-    final bt = _num(os['billTime'])?.round(), lt = _num(os['logTime'])?.round();
-    if (bt != null && bt >= 0 && bt < 1440) st.billTime = bt;
-    if (lt != null && lt >= 0 && lt < 1440) st.logTime = lt;
-    st.hideNet = os['hideNet'] == true;
-    st.foldTodayNet = os['foldTodayNet'] == true;
-  }
+  if (os is Map) within('settings', () => _readSettings(os, d.settings));
   // Saved data (older installs, web backups) predates the welcome: don't show it again.
-  st.welcomed = os is Map ? os.flag('welcomed') ?? true : true;
+  d.settings.welcomed = os is Map ? os.flag('welcomed') ?? true : true;
   return d;
 }
 
+/// The lines with a valid letter id; the rest are dropped (and noted).
+List<Line> _readLines(List<Object?> raw) {
+  final out = <Line>[];
+  var lost = 0;
+  for (final (i, l) in raw.indexed) {
+    if (l case {'id': final String id} when id.length == 1 && kLetters.contains(id)) {
+      final name = _truthy(l['name']) ? l['name'].toString() : 'Line $id';
+      out.add(
+        Line(
+          id: id,
+          name: clip(name, 24),
+          color: switch (l['color']) {
+            final String c when _hex.hasMatch(c) => c,
+            _ => kPalette[i % 8],
+          },
+          kw: _truthy(l['kw']) ? l['kw'].toString() : '',
+          label: l.str('label'),
+        ),
+      );
+    } else {
+      lost++;
+    }
+  }
+  if (lost > 0) noteBad('', 'dropped $lost lines without a letter A-Z as id');
+  return out;
+}
+
+/// Settings keys read into their own fields; everything else is kept in
+/// [Settings.extra] as it was.
+const _settingsFields = {
+  'mode',
+  'feeds',
+  'clientId',
+  'calendars',
+  'defaultCalId',
+  'sound',
+  'notify',
+  'remindDefault',
+  'lastSync',
+  'lastSyncMsg',
+  'lastSyncError',
+  'theme',
+  'haptics',
+  'view',
+  'welcomed',
+  'autoBackup',
+  'backupUri',
+  'backupName',
+  'lastBackup',
+  'lastBackupTxns',
+  'billReminders',
+  'logReminder',
+  'budgetAlerts',
+  'billTime',
+  'logTime',
+  'hideNet',
+  'foldTodayNet',
+};
+
+void _readSettings(Map<Object?, Object?> os, Settings st) {
+  st.extra = Map<String, Object?>.from(os)..removeWhere((k, _) => _settingsFields.contains(k));
+  st.mode = os.oneOf('mode', const ['ical', 'api'], 'none');
+  st.clientId = _str(os['clientId'], '', 'clientId').trim();
+  if (os['calendars'] is List) {
+    st.calendars = [
+      for (final c in os.maps('calendars'))
+        if (c['id'] case final String id)
+          GCal(
+            id: id,
+            name: _str(c['name'], id, 'calendars · name'),
+            primary: c.flag('primary') == true,
+            writable: c.flag('writable') == true,
+            enabled: c.flag('enabled') == true,
+          ),
+    ];
+  }
+  if (os.str('defaultCalId') case final id? when id.isNotEmpty) st.defaultCalId = id;
+  if (os['feeds'] is List) {
+    st.feeds = [
+      for (final f in os.maps('feeds'))
+        if (f['url'] case final String url) Feed(_str(f['id'], 'f${uid()}', 'feeds · id'), url),
+    ];
+  }
+  st.sound = os.flag('sound') ?? st.sound;
+  st.notify = os.flag('notify') ?? st.notify;
+  final rd = _num(os['remindDefault'], 'remindDefault');
+  if (rd != null && kRemind.containsKey(rd.round())) st.remindDefault = rd.round();
+  st.lastSync = _num(os['lastSync'], 'lastSync')?.round() ?? 0;
+  st.lastSyncMsg = _str(os['lastSyncMsg'], '', 'lastSyncMsg');
+  st.lastSyncError = _str(os['lastSyncError'], '', 'lastSyncError');
+  st.theme = os.oneOf('theme', const ['system', 'dark', 'light'], st.theme);
+  st.haptics = os.flag('haptics') ?? st.haptics;
+  st.view = os.oneOf('view', const ['day', 'week', 'month'], st.view);
+  st.autoBackup = os.flag('autoBackup') ?? st.autoBackup;
+  st.backupUri = _str(os['backupUri'], '', 'backupUri');
+  st.backupName = _str(os['backupName'], '', 'backupName');
+  st.lastBackup = _num(os['lastBackup'], 'lastBackup')?.round() ?? 0;
+  st.lastBackupTxns = _num(os['lastBackupTxns'], 'lastBackupTxns')?.round() ?? 0;
+  st.billReminders = os.flag('billReminders') ?? st.billReminders;
+  st.logReminder = os.flag('logReminder') ?? st.logReminder;
+  st.budgetAlerts = os.flag('budgetAlerts') ?? st.budgetAlerts;
+  final bt = _num(os['billTime'], 'billTime')?.round(), lt = _num(os['logTime'], 'logTime')?.round();
+  if (bt != null && bt >= 0 && bt < 1440) st.billTime = bt;
+  if (lt != null && lt >= 0 && lt < 1440) st.logTime = lt;
+  st.hideNet = os.flag('hideNet') == true;
+  st.foldTodayNet = os.flag('foldTodayNet') == true;
+}
+
 /// Older web backups (v2) stored lines as {A: 'name'} and keywords in settings.
-Map<String, dynamic> fromV2(Map<String, dynamic> o) {
+Map<String, Object?> fromV2(Map<String, Object?> o) {
   final defs = defaultLines();
-  final names = o.obj('lines') ?? const <dynamic, dynamic>{};
-  final kw = o.obj('settings')?.obj('keywords') ?? const <dynamic, dynamic>{};
+  final names = o.obj('lines') ?? const <Object?, Object?>{};
+  final kw = o.obj('settings')?.obj('keywords') ?? const <Object?, Object?>{};
   return {
     ...o,
     'lines': [
