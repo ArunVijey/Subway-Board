@@ -64,7 +64,7 @@ class _ToastLayerState extends State<ToastLayer> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Flexible(
-                              child: Text(shown.text, style: inter(14, FontWeight.w700, color: pal.toastFg)),
+                              child: Text(shown.text, style: Typo.body(color: pal.toastFg).strong),
                             ),
                             if (shown.action != null) ...[
                               const SizedBox(width: 12),
@@ -82,10 +82,7 @@ class _ToastLayerState extends State<ToastLayer> {
                                         color: pal.toastActionBg,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: Text(
-                                        shown.action!.label,
-                                        style: inter(12, FontWeight.w900, color: kYellow),
-                                      ),
+                                      child: Text(shown.action!.label, style: Typo.caption(color: kYellow).strong),
                                     ),
                                   ),
                                 ),

@@ -154,9 +154,10 @@ void main() {
     tester,
   ) async {
     final app = seedApp();
-    // In tests Ahem uses 1em square glyphs, so give 520dp to fit 6 chips + pill inline at 1.0x.
-    await tester.binding.setSurfaceSize(const Size(520, 800));
-    await tester.pumpWidget(wrap(app, const BoardView(), scale: 1.0, size: const Size(520, 800)));
+    // In tests Ahem uses 1em square glyphs, so give 560dp to fit 6 chips + pill inline at 1.0x
+    // (the pill is the scale's label style since 2.9: 15dp, +8% spacing).
+    await tester.binding.setSurfaceSize(const Size(560, 800));
+    await tester.pumpWidget(wrap(app, const BoardView(), scale: 1.0, size: const Size(560, 800)));
     await tester.pump(const Duration(milliseconds: 600));
 
     final chipsRect1 = tester.getRect(find.byType(LineChips));

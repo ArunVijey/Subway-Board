@@ -33,7 +33,7 @@ List<Widget> _cashflow(BuildContext context, MoneyCtx c, bool first) {
           const SizedBox(width: 16),
           _Key(color: pal.text.withValues(alpha: .82), label: 'OUT'),
           const Spacer(),
-          Text('TAP A MONTH TO OPEN IT', style: cond(12, FontWeight.w800, ls: .08, color: pal.placeholder)),
+          Text('TAP A MONTH TO OPEN IT', style: Typo.tag(color: pal.placeholder)),
         ],
       ),
       top: 0,
@@ -105,17 +105,21 @@ class _ShareRow extends StatelessWidget {
                 cat.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: inter(15, FontWeight.w600, color: pal.text),
+                style: Typo.body(color: pal.text).strong,
               ),
             ),
             const SizedBox(width: 8),
             Text(
               '$pct%',
               textAlign: TextAlign.right,
-              style: cond(16, FontWeight.w800, color: pal.sub),
+              style: Typo.label(color: pal.sub).tight,
             ),
             const SizedBox(width: 12),
-            Text(c.cash(amount), textAlign: TextAlign.right, style: _num(18, pal.text)),
+            Text(
+              c.cash(amount),
+              textAlign: TextAlign.right,
+              style: Typo.heading(color: pal.text).heavy.num,
+            ),
           ],
         ),
       ),
@@ -189,7 +193,7 @@ class HiddenNetCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text('Hidden. Tap the eye to show it.', style: inter(14, FontWeight.w500, color: pal.sub)),
+            child: Text('Hidden. Tap the eye to show it.', style: Typo.body(color: pal.sub)),
           ),
           NetEye(hidden: true, color: pal.sub),
         ],
@@ -258,12 +262,12 @@ class DayLine extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(label, style: cond(13, FontWeight.w800, ls: .1, color: pal.sub)),
+          Text(label, style: Typo.tag(color: pal.sub)),
           const Spacer(),
           Semantics(
             label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
             excludeSemantics: true,
-            child: Text(total, style: cond(13, FontWeight.w800, ls: .1, color: net > 0 ? pal.green : pal.sub)),
+            child: Text(total, style: Typo.tag(color: net > 0 ? pal.green : pal.sub)),
           ),
         ],
       ),

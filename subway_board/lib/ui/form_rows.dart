@@ -20,7 +20,7 @@ class FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final title = Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel));
+    final title = Text(label, style: Typo.body(color: pal.rowLabel));
     final flex = controlFlex;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -36,7 +36,7 @@ class FormRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       title,
-                      Text(hint!, style: inter(12, FontWeight.w500, height: 1.4, color: pal.label)),
+                      Text(hint!, style: Typo.caption(height: 1.4, color: pal.label)),
                     ],
                   ),
           ),
@@ -90,7 +90,7 @@ class FormChip extends StatelessWidget {
                   text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: inter(15, FontWeight.w500, color: bg == null ? pal.ink : onColor(bg)),
+                  style: Typo.body(color: bg == null ? pal.ink : onColor(bg)),
                 ),
               ),
             ],
@@ -130,7 +130,7 @@ class FormSectionHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 2),
-    child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: Pal.of(context).label)),
+    child: Text(text, style: Typo.tag(color: Pal.of(context).label)),
   );
 }
 
@@ -147,7 +147,7 @@ class LineValue extends StatelessWidget {
       children: [
         LineBadge(line, size: 26, fontSize: 12),
         const SizedBox(width: 8),
-        Text(line.name, style: inter(16, FontWeight.w600, color: pal.ink)),
+        Text(line.name, style: Typo.body(color: pal.ink).strong),
         const SizedBox(width: 8),
         SvgIcon('chev', size: 14, color: pal.sub),
       ],

@@ -155,13 +155,13 @@ class _Card extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
+                style: Typo.tag(color: pal.sub),
               ),
               const Spacer(),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(title, style: _num(34, pal.text).copyWith(height: 1)),
+                child: Text(title, style: Typo.headline(color: pal.text, height: 1).num),
               ),
               const SizedBox(height: 4),
               Row(
@@ -171,7 +171,7 @@ class _Card extends StatelessWidget {
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: inter(13, FontWeight.w700, color: pal.sub),
+                      style: Typo.meta(color: pal.sub).strong,
                     ),
                   ),
                   if (change != 0) ...[
@@ -183,7 +183,7 @@ class _Card extends StatelessWidget {
                         child: Text(
                           '${money(change, sign: true, compact: true)} $period',
                           maxLines: 1,
-                          style: cond(12, FontWeight.w800, ls: .04, color: change > 0 ? pal.green : pal.red),
+                          style: Typo.tag(color: change > 0 ? pal.green : pal.red),
                         ),
                       ),
                     ),
@@ -269,7 +269,7 @@ class PlanRow extends StatelessWidget {
               ),
           ],
         ),
-        style: _num(18, pal.text),
+        style: Typo.heading(color: pal.text).heavy.num,
       ),
       below: MoneyBar(
         frac: p.amount > 0 ? spent / p.amount : 0,
@@ -344,7 +344,7 @@ class GoalRow extends StatelessWidget {
               ),
           ],
         ),
-        style: _num(18, pal.text),
+        style: Typo.heading(color: pal.text).heavy.num,
       ),
       below: g.target > 0
           ? MoneyBar(frac: saved / g.target, color: done ? pal.green : hexColor(g.color), height: 5)
@@ -411,9 +411,9 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: cond(12, FontWeight.w800, ls: .1, color: pal.sub)),
+        Text(label, style: Typo.tag(color: pal.sub)),
         const SizedBox(height: 2),
-        Text(value, style: _num(26, color ?? pal.text)),
+        Text(value, style: Typo.headline(color: color ?? pal.text).num),
       ],
     );
   }
@@ -443,7 +443,7 @@ class LoanRow extends StatelessWidget {
       sub: sub,
       trailing: Text(
         left <= 0 ? 'SETTLED' : c.cash(left),
-        style: _num(left <= 0 ? 15 : 20, left <= 0 ? pal.green : (lent ? pal.green : pal.text)),
+        style: left <= 0 ? Typo.label(color: pal.green) : Typo.heading(color: lent ? pal.green : pal.text).heavy.num,
       ),
       below: total > 0 ? MoneyBar(frac: paid / total, color: hexColor(g.color), height: 5) : null,
     );

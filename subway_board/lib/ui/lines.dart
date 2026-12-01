@@ -133,7 +133,7 @@ class LinesView extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     'Hold and drag to reorder. The top line is the default for new events.',
-                    style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.placeholder),
+                    style: Typo.caption(height: kProseHeight, color: pal.placeholder),
                   ),
                 ),
                 if (app.s.lines.length < kLetters.length)
@@ -146,7 +146,7 @@ class LinesView extends StatelessWidget {
                         side: BorderSide(color: pal.text, width: 1.5),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Text('ADD LINE', style: cond(14, FontWeight.w800, ls: .08, color: pal.text)),
+                      child: Text('ADD LINE', style: Typo.label(color: pal.text)),
                     ),
                   ),
               ],
@@ -208,7 +208,7 @@ class _LineRow extends StatelessWidget {
                       line.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: cond(26, FontWeight.w700, color: pal.text),
+                      style: Typo.headline(color: pal.text),
                     ),
                   ),
                   if (index == 0) ...[
@@ -216,14 +216,14 @@ class _LineRow extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
                       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                      child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                      child: Text('DEFAULT', style: Typo.tag(color: pal.onAccent)),
                     ),
                   ],
                 ],
               ),
             ),
             const SizedBox(width: 14),
-            Text('$count ${isToday ? 'today' : 'that day'}', style: inter(13, FontWeight.w600, color: pal.sub)),
+            Text('$count ${isToday ? 'today' : 'that day'}', style: Typo.meta(color: pal.sub).strong),
             const SizedBox(width: 6),
             Semantics(
               button: true,
@@ -236,7 +236,7 @@ class _LineRow extends StatelessWidget {
                   width: kMinTap,
                   height: kMinTap,
                   child: Center(
-                    child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub)),
+                    child: Text('•••', style: Typo.lead(color: pal.sub)),
                   ),
                 ),
               ),
@@ -297,7 +297,7 @@ class _LineSheetState extends State<_LineSheet> {
     final pal = Pal.of(context);
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 5),
-      child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
+      child: Text(t, style: Typo.meta(color: pal.label).strong),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -414,11 +414,11 @@ class SheetField extends StatelessWidget {
       autocorrect: false,
       textAlign: center ? TextAlign.center : TextAlign.start,
       textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.none,
-      style: inter(15, FontWeight.w500, color: pal.ink),
+      style: Typo.body(color: pal.ink),
       cursorColor: kYellow,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+        hintStyle: Typo.body(color: pal.placeholder),
         counterText: '',
         isDense: true,
         filled: true,

@@ -36,7 +36,7 @@ class _AccountsList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(
               'No accounts yet. Add your bank accounts, cards and cash to track balances.',
-              style: inter(14, FontWeight.w500, height: kProseHeight, color: pal.label),
+              style: Typo.body(height: kProseHeight, color: pal.label),
             ),
           ),
         ReorderableListView.builder(
@@ -90,7 +90,7 @@ class _AccountsList extends StatelessWidget {
                                     a.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: inter(16, FontWeight.w600, color: a.archived ? pal.label : pal.ink),
+                                    style: Typo.body(color: a.archived ? pal.label : pal.ink).strong,
                                   ),
                                   Text(
                                     [
@@ -98,19 +98,12 @@ class _AccountsList extends StatelessWidget {
                                       if (m.defaultAcct == a.id) 'default',
                                       if (a.archived) 'hidden',
                                     ].join(' · '),
-                                    style: inter(12, FontWeight.w600, color: pal.label),
+                                    style: Typo.caption(color: pal.label).strong,
                                   ),
                                 ],
                               ),
                             ),
-                            Text(
-                              app.cash(b),
-                              style: cond(
-                                20,
-                                FontWeight.w800,
-                                color: b < 0 ? pal.red : pal.ink,
-                              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                            ),
+                            Text(app.cash(b), style: Typo.heading(color: b < 0 ? pal.red : pal.ink).num.heavy),
                           ],
                         ),
                       ),
@@ -124,7 +117,7 @@ class _AccountsList extends StatelessWidget {
         if (m.accounts.length > 1)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('Drag the handle to reorder.', style: inter(12, FontWeight.w500, color: pal.label)),
+            child: Text('Drag the handle to reorder.', style: Typo.caption(color: pal.label)),
           ),
         SheetBtn('Add account', kind: BtnKind.yellow, onTap: () => openAccountSheet(context, null)),
       ],
@@ -142,14 +135,11 @@ class _BigStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: cond(12, FontWeight.w800, ls: .1, color: pal.label)),
+        Text(label, style: Typo.tag(color: pal.label)),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: cond(24, FontWeight.w800, color: color).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
+          child: Text(value, style: Typo.rowTitle(color: color).num.heavy),
         ),
       ],
     );
@@ -244,7 +234,7 @@ class _AccountSheetState extends State<_AccountSheet> {
                   ),
                   child: Text(
                     '${kAcctEmoji[e.key]}  ${e.value}',
-                    style: inter(14, FontWeight.w700, color: a.type == e.key ? pal.onFg : pal.ink),
+                    style: Typo.body(color: a.type == e.key ? pal.onFg : pal.ink).strong,
                   ),
                 ),
               ),
@@ -286,22 +276,17 @@ class _AccountSheetState extends State<_AccountSheet> {
     final (cycleFrom, _) = cycleRange(cycleMonth(now, startDay: startDay), startDay: startDay);
     final monthChange = acctChange(m, a.id, cycleFrom, asOfDayEnd(now));
     return [
-      Text(a.debt && bal < 0 ? 'OWED' : 'BALANCE', style: cond(13, FontWeight.w800, ls: .1, color: pal.label)),
+      Text(a.debt && bal < 0 ? 'OWED' : 'BALANCE', style: Typo.tag(color: pal.label)),
       Text(
         app.cash(a.debt && bal < 0 ? -bal : bal),
-        style: cond(
-          48,
-          FontWeight.w800,
-          height: 1,
-          color: bal < 0 && !a.debt ? pal.red : pal.ink,
-        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        style: Typo.display(height: 1, color: bal < 0 && !a.debt ? pal.red : pal.ink),
       ),
       if (monthChange != 0)
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             '${app.cash(monthChange, sign: true)} this ${startDay > 1 ? 'cycle' : 'month'}',
-            style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red),
+            style: Typo.meta(color: monthChange > 0 ? pal.green : pal.red).strong,
           ),
         ),
       Row(
@@ -328,7 +313,7 @@ class _AccountSheetState extends State<_AccountSheet> {
             onTap: () => openTxnList(context, acct: a.id),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('SEE ALL ${recent.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+              child: Text('SEE ALL ${recent.length}', style: Typo.label(color: pal.accentInk)),
             ),
           ),
       ],
@@ -347,7 +332,7 @@ class _AccountSheetState extends State<_AccountSheet> {
           const SheetHead('Update balance'),
           Text(
             'What does ${a.name} show right now? The difference is logged as a balance update${a.debt ? ' (use − for money owed)' : ''}.',
-            style: inter(14, FontWeight.w500, height: 1.5, color: p.label),
+            style: Typo.body(height: 1.5, color: p.label),
           ),
           const SizedBox(height: 10),
           ChangeNotifierProvider.value(value: app, child: _AmountField(ctl, autofocus: true)),

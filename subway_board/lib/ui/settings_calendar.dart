@@ -273,7 +273,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
             if (status != null)
               SettingsInlineRow(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Text(status, style: inter(13, FontWeight.w600, height: 1.4, color: statusColor)),
+                child: Text(status, style: Typo.meta(height: 1.4, color: statusColor).strong),
               ),
           ],
         ),
@@ -340,7 +340,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text(
             'Sign in to see and edit your Google Calendar events here. Changes sync both ways.',
-            style: inter(12.5, FontWeight.w500, height: kProseHeight, color: pal.label),
+            style: Typo.meta(height: kProseHeight, color: pal.label),
           ),
         ),
       SettingsActionRow(
@@ -451,7 +451,7 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
                       Icon(Icons.check_rounded, size: 20, color: activeFg),
                       const SizedBox(width: 8),
                     ],
-                    Text(widget.label, style: cond(15, FontWeight.w800, ls: .06, color: activeFg)),
+                    Text(widget.label, style: Typo.label(color: activeFg)),
                   ],
                 ),
               ),
@@ -546,7 +546,7 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final hint = inter(14, FontWeight.w500, height: 1.5, color: pal.label);
+    final hint = Typo.body(height: 1.5, color: pal.label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -574,13 +574,13 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             'Keep this address private: anyone with it can read the calendar. It is used once and not stored.',
-            style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.label),
+            style: Typo.caption(height: kProseHeight, color: pal.label),
           ),
         ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(_error!, style: inter(13, FontWeight.w600, color: pal.red)),
+            child: Text(_error!, style: Typo.meta(color: pal.red).strong),
           ),
         SheetBtn(_busy ? 'Importing…' : 'Import', kind: BtnKind.yellow, onTap: _busy ? null : _go),
       ],
@@ -601,14 +601,14 @@ class _FieldRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(caption, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+          Text(caption, style: Typo.tag(color: pal.label)),
           const SizedBox(height: 8),
           field,
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               help,
-              style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.label),
+              style: Typo.caption(height: kProseHeight, color: pal.label),
             ),
           ),
         ],
@@ -632,7 +632,7 @@ class _CalendarChecklist extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('SHOW CALENDARS', style: cond(13, FontWeight.w800, ls: .08, color: pal.label)),
+          Text('SHOW CALENDARS', style: Typo.label(color: pal.label)),
           const SizedBox(height: 6),
           for (final c in calendars)
             InkWell(
@@ -650,7 +650,7 @@ class _CalendarChecklist extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink)),
+                        child: Text(c.name, style: Typo.body(color: pal.ink)),
                       ),
                     ],
                   ),

@@ -43,7 +43,7 @@ class SectionsPage extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
                         child: Text(
                           'Turn sections on or off, and drag the handle to change the order. The month and what’s left stay at the top.',
-                          style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
+                          style: Typo.meta(height: kProseHeight, color: pal.label),
                         ),
                       ),
                       proxyDecorator: (child, _, anim) => AnimatedBuilder(
@@ -104,12 +104,9 @@ class SectionsPage extends StatelessWidget {
                                       children: [
                                         Text(
                                           kMoneySections[s.id]!.toUpperCase(),
-                                          style: cond(21, FontWeight.w800, color: pal.ink),
+                                          style: Typo.heading(color: pal.ink).heavy,
                                         ),
-                                        Text(
-                                          kMoneySectionHints[s.id]!,
-                                          style: inter(13, FontWeight.w500, color: pal.label),
-                                        ),
+                                        Text(kMoneySectionHints[s.id]!, style: Typo.meta(color: pal.label)),
                                       ],
                                     ),
                                   ),
@@ -258,7 +255,7 @@ class _CsvSheetState extends State<_CsvSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SheetHead('Import CSV'),
-        Text('${widget.name} · ${body.length} rows', style: inter(14, FontWeight.w600, color: pal.label)),
+        Text('${widget.name} · ${body.length} rows', style: Typo.body(color: pal.label).strong),
         _label(pal, 'MATCH COLUMNS'),
         for (final e in CsvMap.fields.entries)
           if (e.key != 'time' || map.time >= 0 || header.length > 4)
@@ -310,7 +307,7 @@ class _CsvSheetState extends State<_CsvSheet> {
         if (r == null)
           Text(
             'Pick at least a date column and an amount (or money in / out) column.',
-            style: inter(14, FontWeight.w600, height: kProseHeight, color: pal.red),
+            style: Typo.body(height: kProseHeight, color: pal.red).strong,
           )
         else ...[
           Text(
@@ -320,7 +317,7 @@ class _CsvSheetState extends State<_CsvSheet> {
               if (r.skipped > 0) "${r.skipped} couldn't be read",
               if (r.newCats.isNotEmpty) '${r.newCats.length} new categor${r.newCats.length == 1 ? 'y' : 'ies'}',
             ].join(' · '),
-            style: inter(14, FontWeight.w700, height: kProseHeight, color: pal.ink),
+            style: Typo.body(height: kProseHeight, color: pal.ink).strong,
           ),
           for (final t in sample)
             Padding(
@@ -329,7 +326,7 @@ class _CsvSheetState extends State<_CsvSheet> {
                 '${monthDay(t.at)} ${DateTime.fromMillisecondsSinceEpoch(t.at).year} · ${t.title.isEmpty ? '(no title)' : t.title} · ${t.type == 'income' || t.type == 'refund' ? '+' : ''}${app.cash(t.amount)} · ${m.catOf(t.cat).name == 'Other' ? ([...m.cats, ...r.newCats].where((c) => c.id == t.cat).firstOrNull?.name ?? 'Other') : m.catOf(t.cat).name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: inter(13, FontWeight.w500, color: pal.label),
+                style: Typo.meta(color: pal.label),
               ),
             ),
         ],

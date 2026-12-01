@@ -48,24 +48,25 @@ class WidgetRows(private val c: Context, widthDp: Int) {
     private val wd = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
     private val mon = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
-    // The app's type, a touch smaller to suit a widget (board.dart / tasks.dart sizes in comments).
-    private val sLetter by lazy { Style(Ink.cond(c, 800), 16f) } // 17
-    private val sTitle by lazy { Style(Ink.cond(c, 700), 22f) } // 25
-    private val sLoc by lazy { Style(Ink.inter(c, 500), 13f) } // 14
-    private val sWhen by lazy { Style(Ink.cond(c, 700), 15f, .02f) } // 16
-    private val sNum by lazy { Style(Ink.cond(c, 800), 44f, -.01f, tnum = true) } // 52
-    private val sUnit by lazy { Style(Ink.cond(c, 800), 12f, .1f) } // 13
-    private val sTag by lazy { Style(Ink.cond(c, 800), 12f, .1f) } // 13
-    private val sDay by lazy { Style(Ink.cond(c, 800), 21f, .02f) } // 23
-    private val sSmall by lazy { Style(Ink.cond(c, 800), 11f, .1f) } // 12
-    private val sCardTitle by lazy { Style(Ink.cond(c, 700), 19f) } // 21
-    private val sCardSub by lazy { Style(Ink.inter(c, 600), 13f) } // 13.5
-    private val sCardLetter by lazy { Style(Ink.cond(c, 800), 13f) } // 13
-    private val sMsg by lazy { Style(Ink.cond(c, 700), 14f, .06f) } // 14
-    private val sHead by lazy { Style(Ink.cond(c, 800), 13f, .1f) } // GroupHead 14
-    private val sTaskTitle by lazy { Style(Ink.cond(c, 700), 20f) } // 23
-    private val sMeta by lazy { Style(Ink.inter(c, 600), 12.5f) } // 13.5
-    private val sAmt by lazy { Style(Ink.cond(c, 800), 19f, tnum = true) } // 22
+    // The app's type scale (Typo in theme.dart), about 90% size to suit a widget.
+    // Each comment names the app style it follows and that style's size.
+    private val sLetter by lazy { Style(Ink.cond(c, 800), 16f) } // line badge letter
+    private val sTitle by lazy { Style(Ink.cond(c, 700), 22f) } // rowTitle 24
+    private val sLoc by lazy { Style(Ink.inter(c, 500), 14f) } // body 15
+    private val sWhen by lazy { Style(Ink.cond(c, 700), 15f, .02f, tnum = true) } // time 16
+    private val sNum by lazy { Style(Ink.cond(c, 800), 44f, -.015f, tnum = true) } // hero 56 (kept at 44 for the row height)
+    private val sUnit by lazy { Style(Ink.cond(c, 800), 11f, .1f) } // tag 12
+    private val sTag by lazy { Style(Ink.cond(c, 800), 11f, .1f) } // tag 12
+    private val sDay by lazy { Style(Ink.cond(c, 800), 21f, .02f) } // rowTitle 24 (agenda day head)
+    private val sSmall by lazy { Style(Ink.cond(c, 800), 11f, .1f) } // tag 12
+    private val sCardTitle by lazy { Style(Ink.cond(c, 700), 18f) } // heading 20
+    private val sCardSub by lazy { Style(Ink.inter(c, 600), 12f) } // meta 13 .strong
+    private val sCardLetter by lazy { Style(Ink.cond(c, 800), 13f) } // line badge letter, small
+    private val sMsg by lazy { Style(Ink.cond(c, 800), 14f, .08f) } // label 15
+    private val sHead by lazy { Style(Ink.cond(c, 800), 14f, .08f) } // label 15 (GroupHead)
+    private val sTaskTitle by lazy { Style(Ink.cond(c, 700), 22f) } // rowTitle 24
+    private val sMeta by lazy { Style(Ink.inter(c, 600), 12f) } // meta 13 .strong
+    private val sAmt by lazy { Style(Ink.cond(c, 800), 18f, tnum = true) } // heading 20 .heavy
     private val sEmoji by lazy { Style(Ink.inter(c, 500), 16f) }
 
     // ---------- what's in the list ----------

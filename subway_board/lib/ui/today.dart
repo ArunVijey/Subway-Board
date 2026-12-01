@@ -134,17 +134,14 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
                                 children: [
                                   Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'SPENT ${app.maskedCash}',
-                                    style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
-                                  ),
+                                  Text('SPENT ${app.maskedCash}', style: Typo.label(color: pal.sub)),
                                 ],
                               ),
                             ),
                           )
                         : Text(
                             'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
-                            style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk),
+                            style: Typo.label(color: over ? pal.red : pal.accentInk),
                           ),
                   ),
                 ),
@@ -163,7 +160,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
             if (c.startDay > 1) ...[
               Text(
                 cycleLabel(c.month, startDay: c.startDay).toUpperCase(),
-                style: cond(12, FontWeight.w800, ls: .08, color: pal.sub),
+                style: Typo.tag(color: pal.sub),
               ),
               const SizedBox(width: 6),
             ],
@@ -198,9 +195,9 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
+                          Text(app.maskedCash, style: Typo.headline(height: 1, color: pal.text)),
                           const SizedBox(height: 6),
-                          Text('Hidden by default · tap to reveal', style: inter(13, FontWeight.w500, color: pal.sub)),
+                          Text('Hidden by default · tap to reveal', style: Typo.meta(color: pal.sub)),
                         ],
                       ),
                     ),
@@ -402,10 +399,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: pal.rule, width: 1.4),
               ),
-              child: Text(
-                'NOTHING PLANNED',
-                style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8)),
-              ),
+              child: Text('NOTHING PLANNED', style: Typo.label(color: pal.sub.withValues(alpha: .8))),
             ),
           ),
         );
@@ -480,7 +474,7 @@ class _EndedFold extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(open ? 'HIDE ENDED' : '$count ENDED', style: cond(15, FontWeight.w800, ls: .06, color: pal.sub)),
+              Text(open ? 'HIDE ENDED' : '$count ENDED', style: Typo.label(color: pal.sub)),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: open ? .5 : 0,
@@ -576,13 +570,13 @@ class _AgendaTxn extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: cond(20, FontWeight.w700, height: 1.15, color: pal.text),
+                      style: Typo.heading(height: 1.15, color: pal.text),
                     ),
                     Text(
                       '${cat.name}  ·  ${fmtT(t.at, use24h: app.use24h)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: inter(13, FontWeight.w600, color: pal.sub),
+                      style: Typo.meta(color: pal.sub).strong,
                     ),
                   ],
                 ),
@@ -590,11 +584,7 @@ class _AgendaTxn extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 '${plus ? '+' : ''}${app.cash(t.amount)}',
-                style: cond(
-                  20,
-                  FontWeight.w800,
-                  color: plus ? pal.green : pal.text,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                style: Typo.heading(color: plus ? pal.green : pal.text).num.heavy,
               ),
             ],
           ),

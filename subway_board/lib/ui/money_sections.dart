@@ -86,7 +86,7 @@ class MoneyHint extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: inter(14, FontWeight.w500, height: kProseHeight, color: pal.sub),
+              style: Typo.body(height: kProseHeight, color: pal.sub),
             ),
           ),
           if (action != null) ...[const SizedBox(width: 12), HeadAction(action!, onAction ?? () {})],
@@ -112,7 +112,7 @@ class HeadAction extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(label, style: cond(14, FontWeight.w800, ls: .08, color: Pal.of(context).accentInk)),
+            child: Text(label, style: Typo.label(color: Pal.of(context).accentInk)),
           ),
         ),
       ),
@@ -125,8 +125,7 @@ class HeadSum extends StatelessWidget {
   final Color? color;
   const HeadSum(this.text, {super.key, this.color});
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: cond(15, FontWeight.w800, ls: .06, color: color ?? Pal.of(context).sub));
+  Widget build(BuildContext context) => Text(text, style: Typo.label(color: color ?? Pal.of(context).sub));
 }
 
 /// Emoji in a soft circle of [color].
@@ -216,7 +215,7 @@ class PanelRow extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: cond(21, FontWeight.w700, height: 1.1, color: pal.text),
+                            style: Typo.heading(height: 1.1, color: pal.text),
                           ),
                         ),
                         if (trailing != null) ...[const SizedBox(width: 10), trailing!],
@@ -228,7 +227,7 @@ class PanelRow extends StatelessWidget {
                         sub!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: inter(13, FontWeight.w600, color: pal.sub),
+                        style: Typo.meta(color: pal.sub).strong,
                       ),
                     ],
                     if (below != null) ...[const SizedBox(height: 8), below!],
@@ -242,9 +241,6 @@ class PanelRow extends StatelessWidget {
     );
   }
 }
-
-TextStyle _num(double size, Color color) =>
-    cond(size, FontWeight.w800, color: color).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
 Widget _pad(Widget child, {double top = 4, double bottom = 10}) =>
     Padding(padding: EdgeInsets.fromLTRB(20, top, 20, bottom), child: child);
@@ -286,7 +282,7 @@ class _SeeAll extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(label, style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+            Text(label, style: Typo.label(color: pal.accentInk)),
             const Spacer(),
             Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
           ],
@@ -385,7 +381,7 @@ class CatRow extends StatelessWidget {
               ),
           ],
         ),
-        style: _num(18, pal.text),
+        style: Typo.heading(color: pal.text).heavy.num,
       ),
       below: MoneyBar(
         frac: limit > 0 ? spent / limit : (top <= 0 ? 0 : spent / top),
@@ -472,7 +468,7 @@ class _Key extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: cond(12, FontWeight.w800, ls: .08, color: Pal.of(context).sub)),
+      Text(label, style: Typo.tag(color: Pal.of(context).sub)),
     ],
   );
 }

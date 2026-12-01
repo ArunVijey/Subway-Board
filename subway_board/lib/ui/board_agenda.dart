@@ -101,7 +101,7 @@ List<Widget> _monthSlivers(
   }
 
   final rows = ((lead + days) / 7).ceil();
-  final headStyle = cond(12, FontWeight.w800, ls: .1, color: pal.sub);
+  final headStyle = Typo.tag(color: pal.sub);
   final grid = Padding(
     padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
     child: Column(
@@ -225,14 +225,7 @@ class _MonthCell extends StatelessWidget {
                     color: sel ? pal.onBg : Colors.transparent,
                     border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
                   ),
-                  child: Text(
-                    '$n',
-                    style: cond(
-                      19,
-                      FontWeight.w800,
-                      color: numColor,
-                    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
+                  child: Text('$n', style: Typo.heading(color: numColor).num.heavy),
                 ),
                 const SizedBox(height: 4),
                 SizedBox(height: 6, child: _dots(lines)),
@@ -290,7 +283,7 @@ class DayHeader extends StatelessWidget {
     final pal = Pal.of(context);
     final isToday = dstr(day) == todayStr();
     final dt = DateTime.fromMillisecondsSinceEpoch(day);
-    final big = cond(23, FontWeight.w800, ls: .02, color: isToday ? pal.accentInk : pal.text);
+    final big = Typo.rowTitle(color: isToday ? pal.accentInk : pal.text).heavy;
     return Semantics(
       button: true,
       label: 'Open ${dayHeading(day, long: true)}',
@@ -299,38 +292,54 @@ class DayHeader extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.fromLTRB(2, first ? 14 : 22, 2, 10),
-          child: Row(
-            children: [
-              Text(weekdayShort(day).toUpperCase(), style: big),
-              const SizedBox(width: 7),
-              Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
-              if (isToday) ...[
+          // The day keeps its natural width so the summary gets all the rest;
+          // only on a very narrow screen does the day shrink to fit.
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: math.max(0, box.maxWidth - 28)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(weekdayShort(day).toUpperCase(), style: big),
+                        const SizedBox(width: 7),
+                        Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
+                        if (isToday) ...[
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
+                            decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                            child: Text('TODAY', style: Typo.tag(color: pal.onAccent)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
-                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                  child: Text('TODAY', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                Expanded(
+                  child: Text(
+                    summary ?? (count > 0 ? '$count ${count == 1 ? 'DEPARTURE' : 'DEPARTURES'}' : ''),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.tag(color: pal.sub),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Opacity(
+                  opacity: .5,
+                  child: Transform.rotate(
+                    angle: -math.pi / 2,
+                    child: SvgIcon('chev', size: 14, color: pal.sub),
+                  ),
                 ),
               ],
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  summary ?? (count > 0 ? '$count ${count == 1 ? 'DEPARTURE' : 'DEPARTURES'}' : ''),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Opacity(
-                opacity: .5,
-                child: Transform.rotate(
-                  angle: -math.pi / 2,
-                  child: SvgIcon('chev', size: 14, color: pal.sub),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -384,14 +393,14 @@ class AgendaTask extends StatelessWidget {
                       t.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: cond(20, FontWeight.w700, height: 1.15, color: pal.text),
+                      style: Typo.heading(height: 1.15, color: pal.text),
                     ),
                     if (sub.isNotEmpty)
                       Text(
                         sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: inter(13, FontWeight.w600, color: overdue ? pal.red : pal.sub),
+                        style: Typo.meta(color: overdue ? pal.red : pal.sub).strong,
                       ),
                   ],
                 ),
@@ -418,7 +427,7 @@ class _EmptyDay extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: pal.rule, width: 1.4),
       ),
-      child: Text('NO DEPARTURES', style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8))),
+      child: Text('NO DEPARTURES', style: Typo.label(color: pal.sub.withValues(alpha: .8))),
     );
   }
 }
@@ -486,7 +495,7 @@ class AgendaCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: ev.allDay || live ? c : onC.withValues(alpha: .18),
                 ),
-                child: Text(line.label, style: cond(13, FontWeight.w800, color: ev.allDay || live ? onC : fg)),
+                child: Text(line.label, style: Typo.tag(color: ev.allDay || live ? onC : fg).tight),
               ),
             ],
           ),
@@ -593,7 +602,7 @@ class AgendaCard extends StatelessWidget {
                 ev.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
+                style: Typo.heading(height: 1.15, color: fg).copyWith(
                   decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
                   decorationColor: fg,
                   decorationThickness: 2,
@@ -607,7 +616,7 @@ class AgendaCard extends StatelessWidget {
           '${ev.seriesId != null ? '↻ ' : ''}$subLine',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82)),
+          style: Typo.meta(color: fg.withValues(alpha: .82)).strong,
         ),
       ],
     );

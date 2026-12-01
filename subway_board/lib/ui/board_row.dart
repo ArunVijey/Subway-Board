@@ -210,7 +210,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         ),
         AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 400),
-          style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
+          style: Typo.rowTitle(height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
             decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
             decorationColor: primary ? fg : pal.sub,
             decorationThickness: 2,
@@ -224,7 +224,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
               ev.loc,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: inter(14, FontWeight.w500, color: sub),
+              style: Typo.body(color: sub),
             ),
           ),
         Padding(
@@ -236,7 +236,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
                   '${ev.seriesId != null ? '↻ ' : ''}$when',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: cond(16, FontWeight.w700, ls: .02, color: sub),
+                  style: Typo.time(color: sub),
                 ),
               ),
               if (link != null) ...[const SizedBox(width: 6), _JoinChip(link: link)],
@@ -258,13 +258,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         : widget.next
         ? pal.nextNum
         : pal.text;
-    final numStyle = cond(
-      52,
-      FontWeight.w800,
-      ls: -.01,
-      height: .9,
-      color: numColor,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final numStyle = Typo.hero(height: .9, color: numColor);
     final reduce = MediaQuery.disableAnimationsOf(context);
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -290,7 +284,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
             child: Text(
               u,
               key: ValueKey(u),
-              style: cond(13, FontWeight.w800, ls: .1, color: sub),
+              style: Typo.tag(color: sub),
             ),
           ),
         ],
@@ -372,7 +366,7 @@ class _JoinChip extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
             decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
-            child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
+            child: Text('JOIN', style: Typo.tag(color: Colors.white)),
           ),
         ),
       ),
@@ -420,10 +414,7 @@ class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin 
         color: widget.onYellow ? Colors.black : kYellow,
         borderRadius: BorderRadius.circular(3),
       ),
-      child: Text(
-        'LIVE',
-        style: cond(c ? 11 : 13, FontWeight.w800, ls: .1, color: widget.onYellow ? kYellow : Colors.black),
-      ),
+      child: Text('LIVE', style: Typo.tag(color: widget.onYellow ? kYellow : Colors.black)),
     );
     final body = !widget.pulse
         ? tag

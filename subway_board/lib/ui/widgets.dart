@@ -177,7 +177,7 @@ class JumpBackPill extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(kMinTap / 2)),
-                child: Text(label, style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+                child: Text(label, style: Typo.label(color: pal.onAccent)),
               ),
             ),
     );

@@ -100,11 +100,10 @@ class TxnRow extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: cond(22, FontWeight.w700, height: 1.1, color: t.excluded ? pal.sub : pal.text)
-                                .copyWith(
-                                  decoration: t.excluded ? TextDecoration.lineThrough : null,
-                                  decorationColor: pal.sub,
-                                ),
+                            style: Typo.heading(height: 1.1, color: t.excluded ? pal.sub : pal.text).copyWith(
+                              decoration: t.excluded ? TextDecoration.lineThrough : null,
+                              decorationColor: pal.sub,
+                            ),
                           ),
                         ),
                       ],
@@ -114,20 +113,13 @@ class TxnRow extends StatelessWidget {
                       meta,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: inter(13, FontWeight.w600, color: pal.sub),
+                      style: Typo.meta(color: pal.sub).strong,
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                amountText,
-                style: cond(
-                  25,
-                  FontWeight.w800,
-                  color: amountColor,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
+              Text(amountText, style: Typo.rowTitle(color: amountColor).num.heavy),
             ],
           ),
         ),
@@ -434,25 +426,21 @@ class _TxnSheetState extends State<_TxnSheet> {
             onTap: () => setState(() => _neg = !_neg),
             child: Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: Text(_neg ? '−' : '+', style: cond(44, FontWeight.w800, color: _neg ? pal.red : pal.green)),
+              child: Text(_neg ? '−' : '+', style: Typo.display(color: _neg ? pal.red : pal.green)),
             ),
           ),
-        Text(m.currency.trim(), style: cond(44, FontWeight.w800, color: pal.label)),
+        Text(m.currency.trim(), style: Typo.display(color: pal.label)),
         const SizedBox(width: 6),
         Expanded(
           child: TextField(
             controller: _amount,
             autofocus: isNew && t.amount == 0,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: cond(
-              52,
-              FontWeight.w800,
-              color: green ? pal.green : pal.ink,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            style: Typo.hero(color: green ? pal.green : pal.ink),
             cursorColor: kYellow,
             decoration: InputDecoration(
               hintText: '0',
-              hintStyle: cond(52, FontWeight.w800, color: pal.placeholder),
+              hintStyle: Typo.hero(color: pal.placeholder),
               border: InputBorder.none,
               isDense: true,
             ),
@@ -473,15 +461,7 @@ class _TxnSheetState extends State<_TxnSheet> {
                     color: t.type == 'refund' ? pal.green : pal.field,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Text(
-                    'REFUND',
-                    style: cond(
-                      13,
-                      FontWeight.w800,
-                      ls: .08,
-                      color: t.type == 'refund' ? onColor(pal.green) : pal.label,
-                    ),
-                  ),
+                  child: Text('REFUND', style: Typo.label(color: t.type == 'refund' ? onColor(pal.green) : pal.label)),
                 ),
               ),
             ),
@@ -497,7 +477,7 @@ class _TxnSheetState extends State<_TxnSheet> {
     return [
       Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 8),
-        child: Text('CATEGORY', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+        child: Text('CATEGORY', style: Typo.tag(color: pal.label)),
       ),
       CatStrip(
         cats: stripOrder(m, income: t.income, selected: t.cat, recent: _mem.recentCats),

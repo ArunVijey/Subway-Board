@@ -73,7 +73,7 @@ class _PlanSheetState extends State<_PlanSheet> {
             ),
             child: Text(
               label,
-              style: inter(14, FontWeight.w700, color: chosen.contains(id) ? onColor(hexColor(color)) : pal.ink),
+              style: Typo.body(color: chosen.contains(id) ? onColor(hexColor(color)) : pal.ink).strong,
             ),
           ),
         ),
@@ -166,18 +166,10 @@ class _PlanSheetState extends State<_PlanSheet> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(
-            app.cash(spent),
-            style: cond(
-              48,
-              FontWeight.w800,
-              height: 1,
-              color: spent > p.amount ? pal.red : pal.ink,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
+          Text(app.cash(spent), style: Typo.display(height: 1, color: spent > p.amount ? pal.red : pal.ink)),
           Padding(
             padding: const EdgeInsets.only(left: 8, bottom: 4),
-            child: Text('of ${app.cash(p.amount)}', style: cond(22, FontWeight.w700, color: pal.label)),
+            child: Text('of ${app.cash(p.amount)}', style: Typo.heading(color: pal.label)),
           ),
         ],
       ),
@@ -199,7 +191,7 @@ class _PlanSheetState extends State<_PlanSheet> {
               '${app.cash((p.amount - spent) ~/ daysLeft)} a day for $daysLeft more day${daysLeft == 1 ? '' : 's'}',
             if (spent > p.amount) '${app.cash(spent - p.amount)} over',
           ].join(' · '),
-          style: inter(14, FontWeight.w600, color: pal.label),
+          style: Typo.body(color: pal.label).strong,
         ),
       ),
       if (p.mode == 'added' && planState(p, now) != 'ended')
@@ -219,7 +211,7 @@ class _PlanSheetState extends State<_PlanSheet> {
             onTap: () => openTxnList(context, plan: p.id),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('SEE ALL ${txns.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+              child: Text('SEE ALL ${txns.length}', style: Typo.label(color: pal.accentInk)),
             ),
           ),
       ],
@@ -247,7 +239,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           p.mode == 'added'
               ? 'Pick this budget under “Trip or event” when you log a spend.'
               : 'Every spend in its dates counts, narrowed to the categories and accounts below (none picked = all).',
-          style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
+          style: Typo.meta(height: kProseHeight, color: pal.label),
         ),
       ),
       if (p.mode == 'all') ...[

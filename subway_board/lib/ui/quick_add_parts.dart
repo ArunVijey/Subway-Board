@@ -39,7 +39,7 @@ class _Tool extends StatelessWidget {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+                  child: Text(label, maxLines: 1, style: Typo.meta(color: on ? pal.onFg : pal.ink).strong),
                 ),
               ),
             ],
@@ -109,7 +109,7 @@ class _FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 14, bottom: 4),
-    child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: Pal.of(context).label)),
+    child: Text(text, style: Typo.tag(color: Pal.of(context).label)),
   );
 }
 
@@ -165,7 +165,7 @@ class _AllCategories extends StatelessWidget {
           widthFactor: 1,
           child: Padding(
             padding: const EdgeInsets.only(left: 6),
-            child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: Pal.of(context).accentInk)),
+            child: Text('ALL ›', style: Typo.label(color: Pal.of(context).accentInk)),
           ),
         ),
       ),
@@ -198,17 +198,13 @@ class _TransferPreview extends StatelessWidget {
           a?.name.toUpperCase() ?? fallback,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label),
+          style: Typo.tag(color: pal.label),
         ),
         Text(
           amount > 0 ? '${cash(balance)} → ${cash(balance + change)}' : cash(balance),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: cond(
-            13,
-            FontWeight.w800,
-            color: amount > 0 ? moved : pal.ink,
-          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          style: Typo.tag(color: amount > 0 ? moved : pal.ink).tight.num,
         ),
       ],
     );
@@ -257,7 +253,7 @@ class _CatReasonLine extends StatelessWidget {
               text ?? '',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: inter(12, FontWeight.w500, color: pal.label),
+              style: Typo.caption(color: pal.label),
             ),
           ),
         ],
@@ -301,7 +297,7 @@ class _TitleSuggestions extends StatelessWidget {
                         children: [
                           Icon(Icons.history_rounded, size: 15, color: pal.label),
                           const SizedBox(width: 5),
-                          Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
+                          Text(s, style: Typo.meta(color: pal.ink).strong),
                         ],
                       ),
                     ),
@@ -330,7 +326,7 @@ class _ModeDateNote extends StatelessWidget {
           Icon(Icons.swap_horiz_rounded, size: 15, color: pal.accentInk),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(text, style: inter(12.5, FontWeight.w600, color: pal.label)),
+            child: Text(text, style: Typo.meta(color: pal.label).strong),
           ),
         ],
       ),
@@ -370,11 +366,11 @@ class _StepsEditor extends StatelessWidget {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => onNext(),
-                  style: inter(15, FontWeight.w500, color: pal.ink),
+                  style: Typo.body(color: pal.ink),
                   cursorColor: kYellow,
                   decoration: InputDecoration(
                     hintText: 'Step ${i + 1}',
-                    hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+                    hintStyle: Typo.body(color: pal.placeholder),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -419,10 +415,7 @@ class _LogAnother extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                text,
-                style: cond(15, FontWeight.w800, ls: .08, color: onTap != null ? pal.accentInk : pal.label),
-              ),
+              child: Text(text, style: Typo.label(color: onTap != null ? pal.accentInk : pal.label)),
             ),
           ),
         ),
@@ -444,7 +437,7 @@ class _ExampleHint extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
-      style: inter(12.5, FontWeight.w500, height: kProseHeight, color: Pal.of(context).label),
+      style: Typo.meta(height: kProseHeight, color: Pal.of(context).label),
     ),
   );
 }
@@ -562,7 +555,7 @@ class _TimePresets extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ?lead,
-                    Text(text, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+                    Text(text, style: Typo.meta(color: on ? pal.onFg : pal.ink).strong),
                     ?tail,
                   ],
                 ),
@@ -622,7 +615,7 @@ class _MiniChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(text, style: inter(13, FontWeight.w700, color: fg)),
+            Text(text, style: Typo.meta(color: fg).strong),
             const SizedBox(width: 3),
             Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
           ],
@@ -672,7 +665,7 @@ class _AlsoChip extends StatelessWidget {
                     : Icon(Icons.add, key: const ValueKey('off'), size: 16, color: fg),
               ),
               const SizedBox(width: 6),
-              Text(label, style: inter(13.5, FontWeight.w700, color: fg)),
+              Text(label, style: Typo.meta(color: fg).strong),
             ],
           ),
         ),
@@ -707,7 +700,7 @@ class _ParsedChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label, style: inter(13.5, FontWeight.w700, color: pal.ink)),
+              Text(label, style: Typo.meta(color: pal.ink).strong),
               const SizedBox(width: 4),
               Icon(Icons.close, size: 14, color: pal.label),
             ],

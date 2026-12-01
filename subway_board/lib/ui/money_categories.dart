@@ -44,14 +44,14 @@ class _BudgetSheetState extends State<_BudgetSheet> {
         const SheetHead('Monthly budget'),
         Text(
           'How much you plan to spend in a month. The Money tab counts down from it and works out what you can spend today.',
-          style: inter(14, FontWeight.w500, height: 1.5, color: pal.label),
+          style: Typo.body(height: 1.5, color: pal.label),
         ),
         const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(m.currency.trim(), style: cond(40, FontWeight.w800, color: pal.label)),
+            Text(m.currency.trim(), style: Typo.display(color: pal.label)),
             const SizedBox(width: 6),
             Expanded(
               child: TextField(
@@ -59,11 +59,11 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onSubmitted: (_) => _save(),
-                style: cond(48, FontWeight.w800, color: pal.ink),
+                style: Typo.display(color: pal.ink),
                 cursorColor: kYellow,
                 decoration: InputDecoration(
                   hintText: catSum > 0 ? '${catSum ~/ 100}' : '0',
-                  hintStyle: cond(48, FontWeight.w800, color: pal.placeholder),
+                  hintStyle: Typo.display(color: pal.placeholder),
                   border: InputBorder.none,
                   isDense: true,
                 ),
@@ -74,7 +74,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
         if (catSum > 0)
           Text(
             'Leave it empty to use your category limits (${app.cash(catSum)} this month).',
-            style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
+            style: Typo.meta(height: kProseHeight, color: pal.label),
           ),
         SheetBtn('Save budget', kind: BtnKind.yellow, onTap: _save),
         if (m.budget > 0)
@@ -122,16 +122,13 @@ class _CatList extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.name, style: inter(16, FontWeight.w600, color: c.archived ? pal.label : pal.ink)),
-                    if (flags.isNotEmpty) Text(flags, style: inter(12, FontWeight.w600, color: pal.label)),
+                    Text(c.name, style: Typo.body(color: c.archived ? pal.label : pal.ink).strong),
+                    if (flags.isNotEmpty) Text(flags, style: Typo.caption(color: pal.label).strong),
                   ],
                 ),
               ),
               if (!c.income)
-                Text(
-                  lim > 0 ? '${app.cash(lim)} / mo' : 'No limit',
-                  style: inter(14, FontWeight.w600, color: pal.label),
-                ),
+                Text(lim > 0 ? '${app.cash(lim)} / mo' : 'No limit', style: Typo.body(color: pal.label).strong),
               const SizedBox(width: 6),
               Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
             ],
@@ -142,7 +139,7 @@ class _CatList extends StatelessWidget {
 
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 4),
-      child: Text(t, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+      child: Text(t, style: Typo.tag(color: pal.label)),
     );
 
     final total = app.stats(month).budget;
@@ -161,11 +158,11 @@ class _CatList extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Monthly budget', style: inter(16, FontWeight.w600, color: pal.ink)),
+                  child: Text('Monthly budget', style: Typo.body(color: pal.ink).strong),
                 ),
                 Text(
                   m.budget > 0 ? app.cash(m.budget) : (total > 0 ? 'Sum · ${app.cash(total)}' : 'Off'),
-                  style: inter(15, FontWeight.w600, color: pal.label),
+                  style: Typo.body(color: pal.label).strong,
                 ),
                 const SizedBox(width: 6),
                 Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
@@ -241,7 +238,7 @@ class _CatSheetState extends State<_CatSheet> {
     final m = app.s.money;
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 5),
-      child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
+      child: Text(t, style: Typo.meta(color: pal.label).strong),
     );
     Widget fr(String label, String hint, Widget control) => FormRow(label, control, hint: hint, controlFlex: null);
     final canDelete = widget.cat != null && m.cats.where((x) => x.income == c.income).length > 1;

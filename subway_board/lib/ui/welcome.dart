@@ -117,11 +117,11 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('SUBWAY BOARD', style: cond(15, FontWeight.w800, ls: .08, color: pal.text)),
+                        child: Text('SUBWAY BOARD', style: Typo.label(color: pal.text)),
                       ),
                       Text(
                         fmtT(nowMs(), use24h: app.use24h).toUpperCase(),
-                        style: cond(12, FontWeight.w800, ls: .06, color: pal.text),
+                        style: Typo.tag(color: pal.text),
                       ),
                     ],
                   ),
@@ -131,15 +131,12 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      'YOUR DAY,\nON THE BOARD.',
-                      style: cond(50, FontWeight.w800, ls: -.01, height: .95, color: pal.text),
-                    ),
+                    child: Text('YOUR DAY,\nON THE BOARD.', style: Typo.hero(height: .95, color: pal.text)),
                   ),
                 ),
                 Text(
                   'Events become departures with live countdowns. Tasks and spending ride along: one board for your day.',
-                  style: inter(15, FontWeight.w500, height: kProseHeight, color: pal.sub),
+                  style: Typo.body(height: kProseHeight, color: pal.sub),
                 ),
                 const SizedBox(height: 20),
                 Padding(
@@ -147,8 +144,8 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('DEPARTURES', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
-                      Text('TIME', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+                      Text('DEPARTURES', style: Typo.label(color: pal.sub)),
+                      Text('TIME', style: Typo.label(color: pal.sub)),
                     ],
                   ),
                 ),
@@ -202,7 +199,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                       height: 54,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(27)),
-                      child: Text('GET STARTED', style: cond(17, FontWeight.w800, ls: .08, color: pal.onAccent)),
+                      child: Text('GET STARTED', style: Typo.label(color: pal.onAccent)),
                     ),
                   ),
                 ),
@@ -210,7 +207,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                 Text(
                   'Everything stays on this phone. Back it up any time in Settings.',
                   textAlign: TextAlign.center,
-                  style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.placeholder),
+                  style: Typo.caption(height: kProseHeight, color: pal.placeholder),
                 ),
               ],
             ),

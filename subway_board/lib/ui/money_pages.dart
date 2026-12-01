@@ -64,7 +64,7 @@ void _page(BuildContext context, Widget child) {
 
 Widget _label(Pal pal, String t) => Padding(
   padding: const EdgeInsets.only(top: 14, bottom: 6),
-  child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
+  child: Text(t, style: Typo.meta(color: pal.label).strong),
 );
 
 /// A labelled row whose control takes only the room it needs.
@@ -150,22 +150,18 @@ class _AmountField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(app.s.money.currency.trim(), style: cond(40, FontWeight.w800, color: pal.label)),
+        Text(app.s.money.currency.trim(), style: Typo.display(color: pal.label)),
         const SizedBox(width: 6),
         Expanded(
           child: TextField(
             controller: ctl,
             autofocus: autofocus,
             keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-            style: cond(
-              46,
-              FontWeight.w800,
-              color: pal.ink,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            style: Typo.display(color: pal.ink),
             cursorColor: kYellow,
             decoration: InputDecoration(
               hintText: '0',
-              hintStyle: cond(46, FontWeight.w800, color: pal.placeholder),
+              hintStyle: Typo.display(color: pal.placeholder),
               border: InputBorder.none,
               isDense: true,
             ),
@@ -251,23 +247,19 @@ class _MiniTxn extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: inter(15, FontWeight.w600, color: pal.ink),
+                    style: Typo.body(color: pal.ink).strong,
                   ),
                   Text(
                     '${monthDay(t.at)} ${DateTime.fromMillisecondsSinceEpoch(t.at).year != DateTime.now().year ? DateTime.fromMillisecondsSinceEpoch(t.at).year : ''}'
                         .trim(),
-                    style: inter(12, FontWeight.w500, color: pal.label),
+                    style: Typo.caption(color: pal.label),
                   ),
                 ],
               ),
             ),
             Text(
               t.type == 'adjust' ? app.cash(t.amount, sign: true) : '${plus ? '+' : ''}${app.cash(t.amount)}',
-              style: cond(
-                19,
-                FontWeight.w800,
-                color: plus ? pal.green : pal.ink,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              style: Typo.heading(color: plus ? pal.green : pal.ink).num.heavy,
             ),
           ],
         ),

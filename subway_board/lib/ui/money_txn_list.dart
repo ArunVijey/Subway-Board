@@ -112,11 +112,11 @@ class _TxnListPageState extends State<TxnListPage> {
                 ),
                 TextField(
                   controller: _q,
-                  style: inter(16, FontWeight.w500, color: pal.ink),
+                  style: Typo.body(color: pal.ink),
                   cursorColor: kYellow,
                   decoration: InputDecoration(
                     hintText: 'Search title, note, tag, amount…',
-                    hintStyle: inter(16, FontWeight.w500, color: pal.placeholder),
+                    hintStyle: Typo.body(color: pal.placeholder),
                     prefixIcon: Icon(Icons.search, color: pal.sub),
                     suffixIcon: q.isEmpty
                         ? null
@@ -144,7 +144,7 @@ class _TxnListPageState extends State<TxnListPage> {
                             padding: const EdgeInsets.all(24),
                             child: Text(
                               q.isNotEmpty ? 'Nothing matches “${_q.text.trim()}”.' : 'Nothing here.',
-                              style: inter(15, FontWeight.w500, color: pal.sub),
+                              style: Typo.body(color: pal.sub),
                             ),
                           )
                         : ListView.builder(
@@ -285,7 +285,7 @@ class _FilterChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label, style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText)),
+              Text(label, style: Typo.label(color: on ? pal.onFg : pal.chipOffText)),
               if (clear != null) ...[
                 const SizedBox(width: 6),
                 GestureDetector(

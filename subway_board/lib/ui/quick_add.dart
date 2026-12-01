@@ -99,12 +99,12 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _submit(),
           maxLines: null,
-          style: inter(23, FontWeight.w700, color: pal.ink),
+          style: Typo.lead(color: pal.ink),
           cursorColor: kYellow,
           decoration: InputDecoration(
             hintText: _hint(kind),
             hintMaxLines: 1,
-            hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
+            hintStyle: Typo.lead(color: pal.placeholder),
             border: InputBorder.none,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -456,7 +456,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
                 child: Row(
                   children: [
                     ExcludeSemantics(
-                      child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label)),
+                      child: Text('ALSO', style: Typo.tag(color: pal.label)),
                     ),
                     const SizedBox(width: 10),
                     Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
@@ -475,7 +475,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
                     _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
                     if (m.accounts.any((a) => !a.archived))
                       _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
-                    Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
+                    Text('when paid', style: Typo.caption(color: pal.label)),
                   ],
                 ),
               ),

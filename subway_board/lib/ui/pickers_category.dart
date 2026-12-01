@@ -73,7 +73,7 @@ class CatTile extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4)),
-                          child: Text(tag!, style: cond(10, FontWeight.w800, ls: .08, color: pal.onAccent)),
+                          child: Text(tag!, style: Typo.tag(color: pal.onAccent)),
                         ),
                       ),
                   ],
@@ -84,11 +84,7 @@ class CatTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: inter(
-                    11.5,
-                    selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? pal.ink : pal.rowLabel,
-                  ),
+                  style: Typo.caption(color: selected ? pal.ink : pal.rowLabel),
                 ),
               ],
             ),
@@ -135,7 +131,7 @@ class _MoreTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(label, maxLines: 1, style: inter(11.5, FontWeight.w600, color: pal.label)),
+              Text(label, maxLines: 1, style: Typo.caption(color: pal.label).strong),
             ],
           ),
         ),
@@ -276,7 +272,7 @@ class _CatPickerState extends State<_CatPicker> {
     final pal = Pal.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 10),
-      child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+      child: Text(text, style: Typo.tag(color: pal.label)),
     );
   }
 
@@ -317,11 +313,11 @@ class _CatPickerState extends State<_CatPicker> {
         TextField(
           controller: _q,
           textInputAction: TextInputAction.search,
-          style: inter(15, FontWeight.w500, color: pal.ink),
+          style: Typo.body(color: pal.ink),
           cursorColor: kYellow,
           decoration: InputDecoration(
             hintText: 'Search categories',
-            hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+            hintStyle: Typo.body(color: pal.placeholder),
             prefixIcon: Icon(Icons.search, size: 20, color: pal.label),
             isDense: true,
             filled: true,
@@ -338,7 +334,7 @@ class _CatPickerState extends State<_CatPicker> {
         if (shown.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text('Nothing called “${_q.text.trim()}”.', style: inter(14, FontWeight.w500, color: pal.label)),
+            child: Text('Nothing called “${_q.text.trim()}”.', style: Typo.body(color: pal.label)),
           ),
         _grid([
           for (final c in shown) tile(c),

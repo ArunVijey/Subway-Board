@@ -206,7 +206,7 @@ class _EventFormState extends State<EventForm> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: inter(13.5, FontWeight.w600, height: 1.35, color: pal.ink)),
+            child: Text(text, style: Typo.meta(height: 1.35, color: pal.ink).strong),
           ),
         ],
       ),
@@ -276,7 +276,7 @@ class _EventFormState extends State<EventForm> {
                     margin: const EdgeInsets.only(top: 14),
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                     decoration: BoxDecoration(color: pal.infoBg, borderRadius: BorderRadius.circular(10)),
-                    child: Text(note, style: inter(13, FontWeight.w500, height: 1.4, color: pal.infoFg)),
+                    child: Text(note, style: Typo.meta(height: 1.4, color: pal.infoFg)),
                   ),
                 ..._buttons(),
               ],
@@ -310,7 +310,7 @@ class _EventFormState extends State<EventForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('EVENT NAME', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+          Text('EVENT NAME', style: Typo.tag(color: pal.label)),
           TextField(
             controller: _name,
             focusNode: _nameFocus,
@@ -319,10 +319,10 @@ class _EventFormState extends State<EventForm> {
             textCapitalization: TextCapitalization.sentences,
             onSubmitted: (_) => _save(),
             cursorColor: kYellow,
-            style: inter(24, FontWeight.w700, color: pal.ink),
+            style: Typo.lead(color: pal.ink),
             decoration: InputDecoration(
               hintText: "What's happening?",
-              hintStyle: inter(24, FontWeight.w700, color: pal.placeholder),
+              hintStyle: Typo.lead(color: pal.placeholder),
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.fromLTRB(0, 6, 0, 2),
@@ -523,10 +523,7 @@ class _EventFormState extends State<EventForm> {
             child: Container(
               padding: const EdgeInsets.all(18),
               alignment: Alignment.center,
-              child: Text(
-                v == null ? 'ADD TO BOARD' : 'SAVE CHANGES',
-                style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent),
-              ),
+              child: Text(v == null ? 'ADD TO BOARD' : 'SAVE CHANGES', style: Typo.label(color: pal.onAccent)),
             ),
           ),
         ),
@@ -535,7 +532,7 @@ class _EventFormState extends State<EventForm> {
         TextButton(
           onPressed: tapped(_delete),
           style: TextButton.styleFrom(padding: const EdgeInsets.all(14)),
-          child: Text(ro ? 'Hide from board' : 'Delete event', style: inter(15, FontWeight.w700, color: pal.red)),
+          child: Text(ro ? 'Hide from board' : 'Delete event', style: Typo.body(color: pal.red).strong),
         ),
     ];
   }
@@ -561,10 +558,10 @@ class _Expander extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(open ? '⊖' : '⊕', style: inter(15, FontWeight.w500, color: pal.label)),
+            Text(open ? '⊖' : '⊕', style: Typo.body(color: pal.label)),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(label, style: inter(15, FontWeight.w500, color: pal.label)),
+              child: Text(label, style: Typo.body(color: pal.label)),
             ),
           ],
         ),

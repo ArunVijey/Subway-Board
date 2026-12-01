@@ -88,13 +88,13 @@ class _SearchPageState extends State<SearchPage> {
 
     Widget head(String label, int n) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-      child: Text('$label · $n', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+      child: Text('$label · $n', style: Typo.label(color: pal.sub)),
     );
     Widget more(int n) => n <= 0
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Text('+ $n more · type more to narrow it down', style: inter(13, FontWeight.w600, color: pal.label)),
+            child: Text('+ $n more · type more to narrow it down', style: Typo.meta(color: pal.label).strong),
           );
 
     final items = <Widget>[
@@ -145,11 +145,11 @@ class _SearchPageState extends State<SearchPage> {
                           controller: _q,
                           autofocus: true,
                           textInputAction: TextInputAction.search,
-                          style: inter(18, FontWeight.w500, color: pal.ink),
+                          style: Typo.lead(color: pal.ink),
                           cursorColor: kYellow,
                           decoration: InputDecoration(
                             hintText: 'Search events, tasks, money…',
-                            hintStyle: inter(18, FontWeight.w500, color: pal.placeholder),
+                            hintStyle: Typo.lead(color: pal.placeholder),
                             prefixIcon: Icon(Icons.search, color: pal.sub),
                             suffixIcon: _q.text.isEmpty
                                 ? null
@@ -180,16 +180,13 @@ class _SearchPageState extends State<SearchPage> {
                             padding: const EdgeInsets.all(24),
                             child: Text(
                               'Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
-                              style: inter(15, FontWeight.w500, height: kProseHeight, color: pal.sub),
+                              style: Typo.body(height: kProseHeight, color: pal.sub),
                             ),
                           )
                         : total == 0
                         ? Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'Nothing matches “${_q.text.trim()}”.',
-                              style: inter(15, FontWeight.w500, color: pal.sub),
-                            ),
+                            child: Text('Nothing matches “${_q.text.trim()}”.', style: Typo.body(color: pal.sub)),
                           )
                         : ListView(
                             padding: EdgeInsets.only(bottom: 40 + pad.bottom),

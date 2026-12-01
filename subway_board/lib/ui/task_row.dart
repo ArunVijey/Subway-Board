@@ -129,7 +129,7 @@ class _TaskRowState extends State<TaskRow> {
 
     final title = AnimatedDefaultTextStyle(
       duration: Motion.swap,
-      style: cond(23, FontWeight.w700, height: 1.12, color: done ? pal.sub : pal.text).copyWith(
+      style: Typo.rowTitle(height: 1.12, color: done ? pal.sub : pal.text).copyWith(
         decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
         decorationColor: pal.sub,
         decorationThickness: 2,
@@ -168,7 +168,7 @@ class _TaskRowState extends State<TaskRow> {
                         TextSpan(children: meta),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: inter(13.5, FontWeight.w600, color: pal.sub),
+                        style: Typo.meta(color: pal.sub).strong,
                       ),
                     ),
                 ],
@@ -177,14 +177,7 @@ class _TaskRowState extends State<TaskRow> {
           ),
           if (t.isBill) ...[
             const SizedBox(width: 10),
-            Text(
-              app.cash(t.amount),
-              style: cond(
-                22,
-                FontWeight.w800,
-                color: done ? pal.sub : pal.text,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
+            Text(app.cash(t.amount), style: Typo.heading(color: done ? pal.sub : pal.text).num.heavy),
           ],
           if (!t.done) _StarButton(t) else const SizedBox(width: 12),
         ],
@@ -273,7 +266,7 @@ class _SwipeBg extends StatelessWidget {
       children: [
         if (left) const SvgIcon('check'),
         if (left) const SizedBox(width: 8),
-        Text(label, style: cond(17, FontWeight.w800, ls: .08, color: Colors.white)),
+        Text(label, style: Typo.label(color: Colors.white)),
         if (!left) const SizedBox(width: 8),
         if (!left) const SvgIcon('arrow', size: 20),
       ],

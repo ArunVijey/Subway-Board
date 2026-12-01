@@ -110,7 +110,7 @@ class _PacePainter extends CustomPainter {
       canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);
     }
 
-    final small = cond(11, FontWeight.w800, ls: .08, color: pal.sub);
+    final small = Typo.tag(color: pal.sub);
     // Even pace: straight from nothing on the 1st to the whole budget on the last day.
     if (c.budget > 0) {
       final p = Paint()
@@ -251,17 +251,12 @@ class FlowChart extends StatelessWidget {
                         const SizedBox(height: 7),
                         Text(
                           monthShort(m.month0).toUpperCase(),
-                          style: cond(
-                            12,
-                            FontWeight.w800,
-                            ls: .08,
-                            color: m.month0 == selected ? pal.accentInk : pal.sub,
-                          ),
+                          style: Typo.tag(color: m.month0 == selected ? pal.accentInk : pal.sub),
                         ),
                         Text(
                           m.net == 0 ? '—' : money(m.net),
                           maxLines: 1,
-                          style: cond(11, FontWeight.w700, color: m.net >= 0 ? pal.green : pal.red),
+                          style: Typo.tag(color: m.net >= 0 ? pal.green : pal.red).tight,
                         ),
                       ],
                     ),
@@ -368,7 +363,7 @@ class MoonGrid extends StatelessWidget {
     final lead = (DateTime.fromMillisecondsSinceEpoch(origin).weekday - weekStart + 7) % 7;
     final cells = lead + daily.length;
     final rows = (cells / 7).ceil();
-    final head = cond(11, FontWeight.w800, ls: .1, color: pal.sub);
+    final head = Typo.tag(color: pal.sub);
     return DrawIn(
       token: '$origin-$peak-$startDay-$weekStart',
       builder: (t) => Column(
@@ -425,7 +420,7 @@ class MoonGrid extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '$dayNum',
-                style: cond(11, FontWeight.w700, color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub)),
+                style: Typo.tag(color: isToday ? pal.accentInk : (future ? pal.placeholder : pal.sub)).tight,
               ),
             ],
           ),
@@ -565,15 +560,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.showTotal || i != null) ...[
-          Text(
-            widget.money(whole(shown)),
-            style: cond(
-              44,
-              FontWeight.w800,
-              height: 1,
-              color: pal.text,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
+          Text(widget.money(whole(shown)), style: Typo.display(height: 1, color: pal.text)),
           const SizedBox(height: 6),
         ],
         Text.rich(
@@ -590,7 +577,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
               ),
             ],
           ),
-          style: cond(15, FontWeight.w800, ls: .06).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          style: Typo.label().num,
         ),
         const SizedBox(height: 14),
         LayoutBuilder(
@@ -687,7 +674,7 @@ class _NetPainter extends CustomPainter {
     final rule = Paint()
       ..color = pal.rule
       ..strokeWidth = 1;
-    final small = inter(12, FontWeight.w600, color: pal.sub);
+    final small = Typo.caption(color: pal.sub).strong;
     for (final v in ticks) {
       final yy = y(v);
       canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);

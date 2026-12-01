@@ -124,7 +124,7 @@ class PageHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final baseStyle = cond(48, FontWeight.w800, ls: -.01, height: .95, color: pal.text);
+    final baseStyle = Typo.title(height: .95, color: pal.text);
     final muted = titleMuted;
     final rich = Text.rich(
       TextSpan(
@@ -242,7 +242,7 @@ class PageHead extends StatelessWidget {
                 if (sub != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: pal.sub)),
+                    child: Text(sub!, style: Typo.tag(color: pal.sub)),
                   ),
               ],
             ),
@@ -402,7 +402,7 @@ class _CompactHead extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(text, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
+          Text(text, style: Typo.rowTitle(color: pal.text).heavy),
           if (head.onTitleTap != null) ...[const SizedBox(width: 6), SvgIcon('chev', size: 14, color: pal.sub)],
         ],
       ),

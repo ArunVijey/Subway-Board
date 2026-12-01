@@ -110,7 +110,7 @@ class _Customise extends StatelessWidget {
             children: [
               Icon(Icons.tune, size: 18, color: pal.sub),
               const SizedBox(width: 8),
-              Text('ARRANGE THIS PAGE', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+              Text('ARRANGE THIS PAGE', style: Typo.label(color: pal.sub)),
             ],
           ),
         ),
@@ -157,11 +157,11 @@ PageHeadConfig _monthHeadConfig(
                 children: [
                   TextSpan(
                     text: 'SPENT ',
-                    style: cond(11.5, FontWeight.w800, ls: .08, color: pal.sub),
+                    style: Typo.tag(color: pal.sub),
                   ),
                   TextSpan(
                     text: app.cash(c.st.spent ~/ 100 * 100, compact: true),
-                    style: cond(15, FontWeight.w800, color: over ? pal.red : pal.accentInk),
+                    style: Typo.label(color: over ? pal.red : pal.accentInk).tight,
                   ),
                 ],
               ),
@@ -181,9 +181,8 @@ class MoneyHero extends StatelessWidget {
   /// switch), instead of the Money tab's eye that turns them to dots.
   final bool today;
   const MoneyHero({super.key, required this.c, this.today = false});
-  static const _num = [FontFeature.tabularFigures()];
 
-  TextStyle _small(Pal pal) => cond(15, FontWeight.w800, ls: .06, color: pal.sub);
+  TextStyle _small(Pal pal) => Typo.label(color: pal.sub);
 
   /// On Today with amounts hidden: tapping shows them.
   bool get _maskToday => today && c.app.todayAmountsHidden;
@@ -231,13 +230,7 @@ class MoneyHero extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: RollingText(
                       maskToday ? app.maskedCash : app.cash(st.spent),
-                      style: cond(
-                        54,
-                        FontWeight.w800,
-                        ls: -.01,
-                        height: .95,
-                        color: pal.text,
-                      ).copyWith(fontFeatures: _num),
+                      style: Typo.hero(height: .95, color: pal.text),
                       animate: !MediaQuery.disableAnimationsOf(context),
                     ),
                   ),
@@ -259,7 +252,7 @@ class MoneyHero extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
               decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-              child: Text('ADD ACCOUNT', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+              child: Text('ADD ACCOUNT', style: Typo.label(color: pal.onAccent)),
             ),
           ),
         ],
@@ -291,12 +284,7 @@ class MoneyHero extends StatelessWidget {
                 : null,
             child: RollingText(
               maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-              style: cond(
-                15,
-                FontWeight.w800,
-                ls: .06,
-                color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
-              ).copyWith(fontFeatures: _num),
+              style: Typo.label(color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).num,
               animate: !MediaQuery.disableAnimationsOf(context),
             ),
           ),
@@ -385,13 +373,7 @@ class MoneyHero extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: RollingText(
                     hidden ? app.maskedCash : app.cash(net),
-                    style: cond(
-                      54,
-                      FontWeight.w800,
-                      ls: -.01,
-                      height: .95,
-                      color: net < 0 && !hidden ? pal.red : pal.text,
-                    ).copyWith(fontFeatures: _num),
+                    style: Typo.hero(height: .95, color: net < 0 && !hidden ? pal.red : pal.text),
                     animate: !reduce,
                   ),
                 ),
@@ -408,11 +390,7 @@ class MoneyHero extends StatelessWidget {
               const SizedBox(height: 4),
               RollingText(
                 maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-                style: cond(
-                  30,
-                  FontWeight.w800,
-                  color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
-                ).copyWith(fontFeatures: _num),
+                style: Typo.headline(color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk)).num,
                 animate: !reduce,
               ),
             ],
@@ -487,7 +465,7 @@ class TodayNetFold extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = !context.watch<AppState>().s.settings.foldTodayNet;
     final pal = Pal.of(context);
-    final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
+    final small = Typo.label(color: pal.sub);
     return Semantics(
       button: true,
       expanded: open,

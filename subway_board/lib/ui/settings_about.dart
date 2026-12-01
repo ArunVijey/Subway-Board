@@ -45,17 +45,14 @@ class AboutCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Subway Board', style: cond(18, FontWeight.w800, color: pal.ink)),
+                      Text('Subway Board', style: Typo.label(color: pal.ink).tight),
                       const SizedBox(height: 2),
-                      Text(
-                        'Calendar, tasks and money on one departure board.',
-                        style: inter(12.5, FontWeight.w500, color: pal.label),
-                      ),
+                      Text('Calendar, tasks and money on one departure board.', style: Typo.meta(color: pal.label)),
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text('v$kAppVersion', style: cond(15, FontWeight.w800, ls: .06, color: pal.accentInk)),
+                Text('v$kAppVersion', style: Typo.label(color: pal.accentInk)),
                 const SizedBox(width: 2),
                 Icon(Icons.north_east_rounded, size: 16, color: pal.accentInk),
               ],

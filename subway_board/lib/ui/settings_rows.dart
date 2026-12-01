@@ -178,7 +178,7 @@ class SettingsGroup extends StatelessWidget {
           if (title != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text(title!.toUpperCase(), style: cond(14, FontWeight.w800, ls: .08, color: pal.label)),
+              child: Text(title!.toUpperCase(), style: Typo.label(color: pal.label)),
             ),
           Container(
             decoration: BoxDecoration(
@@ -194,7 +194,7 @@ class SettingsGroup extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
                 footer!,
-                style: inter(12.5, FontWeight.w500, height: kProseHeight, color: pal.label),
+                style: Typo.meta(height: kProseHeight, color: pal.label),
               ),
             ),
         ],
@@ -238,7 +238,7 @@ class SettingsSwitchRow extends StatelessWidget {
                   child: _RowText(
                     label: label,
                     subtitle: subtitle,
-                    labelStyle: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                    labelStyle: Typo.body(color: enabled ? pal.rowLabel : pal.placeholder),
                     subtitleColor: enabled ? pal.label : pal.placeholder,
                   ),
                 ),
@@ -293,7 +293,7 @@ class SettingsValueRow extends StatelessWidget {
                     child: _RowText(
                       label: label,
                       subtitle: subtitle,
-                      labelStyle: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                      labelStyle: Typo.body(color: enabled ? pal.rowLabel : pal.placeholder),
                       subtitleColor: enabled ? pal.label : pal.placeholder,
                     ),
                   ),
@@ -316,7 +316,7 @@ class SettingsValueRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.right,
-                              style: inter(15, FontWeight.w500, color: enabled ? pal.label : pal.placeholder),
+                              style: Typo.body(color: enabled ? pal.label : pal.placeholder),
                             ),
                           ),
                         ),
@@ -374,7 +374,7 @@ class SettingsLinkRow extends StatelessWidget {
                     child: _RowText(
                       label: label,
                       subtitle: subtitle,
-                      labelStyle: inter(16, FontWeight.w500, color: pal.rowLabel),
+                      labelStyle: Typo.body(color: pal.rowLabel),
                       subtitleColor: pal.label,
                     ),
                   ),
@@ -392,7 +392,7 @@ class SettingsLinkRow extends StatelessWidget {
                           key: fade ? ValueKey(trailing) : null,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: inter(14, FontWeight.w500, color: pal.label),
+                          style: Typo.body(color: pal.label),
                         ),
                       ),
                     ),
@@ -447,7 +447,7 @@ class SettingsActionRow extends StatelessWidget {
                   child: _RowText(
                     label: label,
                     subtitle: subtitle,
-                    labelStyle: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg),
+                    labelStyle: Typo.body(color: fg),
                     subtitleColor: pal.label,
                   ),
                 ),
@@ -490,7 +490,7 @@ class NotificationsOffBanner extends StatelessWidget {
           Icon(Icons.notifications_off_outlined, size: 20, color: pal.infoFg),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('Notifications are off', style: inter(14, FontWeight.w600, color: pal.infoFg)),
+            child: Text('Notifications are off', style: Typo.body(color: pal.infoFg).strong),
           ),
           const SizedBox(width: 8),
           Pressable(
@@ -506,7 +506,7 @@ class NotificationsOffBanner extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(10)),
-                child: Text('TURN ON', style: cond(13, FontWeight.w800, ls: .06, color: pal.onAccent)),
+                child: Text('TURN ON', style: Typo.label(color: pal.onAccent)),
               ),
             ),
           ),
@@ -540,7 +540,7 @@ class _RowText extends StatelessWidget {
             child: Text(
               sub,
               key: ValueKey(sub),
-              style: inter(12.5, FontWeight.w500, height: 1.35, color: subtitleColor),
+              style: Typo.meta(height: 1.35, color: subtitleColor),
             ),
           ),
         ),

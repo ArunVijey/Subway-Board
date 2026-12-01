@@ -93,7 +93,7 @@ class _AcctChipsState extends State<AcctChips> {
                   ),
                   child: Text(
                     '${kAcctEmoji[a.type] ?? '•'}  ${a.name}',
-                    style: inter(13.5, FontWeight.w700, color: a.id == selected ? pal.onFg : pal.ink),
+                    style: Typo.meta(color: a.id == selected ? pal.onFg : pal.ink).strong,
                   ),
                 ),
               ),
@@ -189,7 +189,7 @@ class PrioPicker extends StatelessWidget {
               child: Align(
                 widthFactor: 1,
                 heightFactor: 1,
-                child: Text(label, style: cond(15, FontWeight.w800, color: on ? onColor(col) : pal.label)),
+                child: Text(label, style: Typo.label(color: on ? onColor(col) : pal.label).tight),
               ),
             ),
           ),
@@ -288,7 +288,7 @@ class _DatePresetsState extends State<DatePresets> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (lead != null) ...[lead, const SizedBox(width: 5)],
-            Text(label, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+            Text(label, style: Typo.meta(color: on ? pal.onFg : pal.ink).strong),
           ],
         ),
       ),
@@ -359,10 +359,7 @@ class _RemindSheetState extends State<_RemindSheet> {
         if (!widget.timed)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              'No time set, so reminders come at ${widget.dayTime}.',
-              style: inter(13, FontWeight.w500, color: pal.label),
-            ),
+            child: Text('No time set, so reminders come at ${widget.dayTime}.', style: Typo.meta(color: pal.label)),
           ),
         for (final r in opts)
           InkWell(
@@ -383,7 +380,7 @@ class _RemindSheetState extends State<_RemindSheet> {
                   Expanded(
                     child: Text(
                       remindLabel(r, timed: widget.timed),
-                      style: inter(16, FontWeight.w500, color: pal.ink),
+                      style: Typo.body(color: pal.ink),
                     ),
                   ),
                   if (on.contains(r)) Icon(Icons.check, color: pal.accentInk, size: 20),
@@ -518,7 +515,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         ),
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text(_summary(), style: inter(13, FontWeight.w500, height: 1.4, color: pal.label)),
+          child: Text(_summary(), style: Typo.meta(height: 1.4, color: pal.label)),
         ),
         SheetBtn(
           'Done',
@@ -601,7 +598,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(l, style: inter(15, FontWeight.w500, color: pal.ink)),
+                  child: Text(l, style: Typo.body(color: pal.ink)),
                 ),
                 if (k == 'until' && ends == 'until')
                   Pressable(
@@ -612,7 +609,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
-                      child: Text(dueLabel(until, nowMs()), style: inter(14, FontWeight.w600, color: pal.ink)),
+                      child: Text(dueLabel(until, nowMs()), style: Typo.body(color: pal.ink).strong),
                     ),
                   ),
                 if (k == 'count' && ends == 'count')
@@ -647,7 +644,7 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-        child: Text(label, style: inter(13.5, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
+        child: Text(label, style: Typo.meta(color: on ? pal.onFg : pal.ink).strong),
       ),
     );
   }
@@ -661,7 +658,7 @@ class _PickHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: Pal.of(context).label)),
+    child: Text(text, style: Typo.tag(color: Pal.of(context).label)),
   );
 }
 
@@ -697,7 +694,7 @@ class _Stepper extends StatelessWidget {
           Container(
             constraints: const BoxConstraints(minWidth: 44),
             alignment: Alignment.center,
-            child: Text('$value$suffix', style: cond(20, FontWeight.w800, color: pal.ink)),
+            child: Text('$value$suffix', style: Typo.heading(color: pal.ink).heavy),
           ),
           step(Icons.add, value + 1),
         ],
@@ -745,7 +742,7 @@ class _WeekdayPicker extends StatelessWidget {
                       ),
                       child: Text(
                         'MTWTFSS'[d - 1],
-                        style: cond(15, FontWeight.w800, color: selected.contains(d) ? pal.onAccent : pal.label),
+                        style: Typo.label(color: selected.contains(d) ? pal.onAccent : pal.label).tight,
                       ),
                     ),
                   ),

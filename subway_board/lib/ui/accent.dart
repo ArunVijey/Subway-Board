@@ -123,7 +123,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                 ? 'Lifted a little so black text stays readable on it.'
                 : 'Drag around the wheel, or pick one below.',
             textAlign: TextAlign.center,
-            style: inter(12.5, FontWeight.w500, color: pal.label),
+            style: Typo.meta(color: pal.label),
           ),
         ),
 
@@ -166,7 +166,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                     height: 34,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
-                    child: Text('A', style: cond(17, FontWeight.w800, color: Colors.black)),
+                    child: Text('A', style: Typo.label(color: Colors.black).tight),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -176,14 +176,14 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           color: Colors.black,
-                          child: Text('LIVE', style: cond(12, FontWeight.w800, ls: .1, color: accent)),
+                          child: Text('LIVE', style: Typo.tag(color: accent)),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           'Compressible Flow',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: cond(21, FontWeight.w700, color: Colors.black),
+                          style: Typo.heading(color: Colors.black),
                         ),
                       ],
                     ),
@@ -200,7 +200,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
-                  child: Text('SPEND', style: cond(14, FontWeight.w800, ls: .08, color: Colors.black)),
+                  child: Text('SPEND', style: Typo.label(color: Colors.black)),
                 ),
                 const SizedBox(width: 8),
                 Container(
@@ -210,7 +210,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
                   ),
-                  child: Text('₹180 ✕', style: inter(13, FontWeight.w700, color: pal.ink)),
+                  child: Text('₹180 ✕', style: Typo.meta(color: pal.ink).strong),
                 ),
                 const Spacer(),
                 Container(
@@ -350,7 +350,7 @@ class _AccentBtn extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-        child: Text(label.toUpperCase(), style: cond(16, FontWeight.w800, ls: .06, color: Colors.black)),
+        child: Text(label.toUpperCase(), style: Typo.label(color: Colors.black)),
       ),
     ),
   );

@@ -64,7 +64,7 @@ class SheetHead extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink)),
+            child: Text(title.toUpperCase(), style: Typo.headline(color: pal.ink)),
           ),
           Semantics(
             button: true,
@@ -123,7 +123,7 @@ class SheetBtn extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-            child: Text(label.toUpperCase(), style: cond(16, FontWeight.w800, ls: .06, color: fg)),
+            child: Text(label.toUpperCase(), style: Typo.label(color: fg)),
           ),
         ),
       ),
@@ -147,14 +147,14 @@ Future<T?> ask<T>(BuildContext context, String title, String text, List<AskBtn<T
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Text(title.toUpperCase(), style: cond(28, FontWeight.w800, color: pal.ink)),
+          child: Text(title.toUpperCase(), style: Typo.headline(color: pal.ink)),
         ),
         if (text.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
               text,
-              style: inter(14, FontWeight.w500, color: pal.label, height: kProseHeight),
+              style: Typo.body(color: pal.label, height: kProseHeight),
             ),
           ),
         for (final b in btns) SheetBtn(b.label, kind: b.kind, onTap: () => Navigator.pop(ctx, b.value)),
@@ -183,7 +183,7 @@ Future<T?> pickOption<T>(BuildContext context, String title, List<(T, String)> o
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(label, style: inter(16, FontWeight.w500, color: pal.ink)),
+                    child: Text(label, style: Typo.body(color: pal.ink)),
                   ),
                   if (v == current) Icon(Icons.check, color: pal.accentInk, size: 20),
                 ],
@@ -258,7 +258,28 @@ ThemeData pickerTheme(Pal pal) {
   final scheme = pal.light
       ? ColorScheme.light(primary: pal.onBg, onPrimary: kYellow, surface: pal.panel, onSurface: pal.ink)
       : ColorScheme.dark(primary: kYellow, onPrimary: pal.onAccent, surface: pal.panel, onSurface: pal.ink);
-  return ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
+  // The pickers speak the board's type too, not Material's own scale.
+  return base.copyWith(
+    datePickerTheme: DatePickerThemeData(
+      headerHelpStyle: Typo.tag(),
+      headerHeadlineStyle: Typo.headline(),
+      rangePickerHeaderHelpStyle: Typo.tag(),
+      rangePickerHeaderHeadlineStyle: Typo.headline(),
+      weekdayStyle: Typo.tag(),
+      dayStyle: Typo.body().num,
+      yearStyle: Typo.body().num,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      helpTextStyle: Typo.tag(),
+      hourMinuteTextStyle: Typo.hero(),
+      dayPeriodTextStyle: Typo.label(),
+      dialTextStyle: Typo.body().num,
+    ),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: Typo.label())),
+    // The month and year above the days ("December 2026").
+    textTheme: base.textTheme.copyWith(titleSmall: Typo.label()),
+  );
 }
 
 /// The yellow pill in a page header that jumps back to today (or this month).

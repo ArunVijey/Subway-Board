@@ -79,7 +79,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         : 'DEPARTURES';
     // Today only: an arrow by DEPARTURES folds the finished departures in and out.
     final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _done(app, d0).length;
-    final labelStyle = cond(15, FontWeight.w800, ls: .08, color: pal.sub);
+    final labelStyle = Typo.label(color: pal.sub);
 
     return CollapsingPage(
       scrollKey: PageStorageKey('board-${app.boardView}-$d0-${month ? monthKey(d0) : ''}-$showAllDay'),
@@ -272,7 +272,7 @@ List<Widget> _daySlivers(
                 ? 'NO MORE DEPARTURES TODAY'
                 : 'NO SCHEDULED DEPARTURES',
             textAlign: TextAlign.center,
-            style: cond(14, FontWeight.w700, ls: .06, color: pal.sub),
+            style: Typo.label(color: pal.sub),
           ),
         ),
       ),
@@ -431,7 +431,7 @@ class _AllDayBtn extends StatelessWidget {
                 decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
                 child: AnimatedDefaultTextStyle(
                   duration: Motion.swap,
-                  style: cond(14, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+                  style: Typo.label(color: on ? pal.onFg : pal.chipOffText),
                   child: Text('◆ $count ALL-DAY'),
                 ),
               ),
@@ -469,7 +469,7 @@ class _LineFilter extends StatelessWidget {
         final allDayBtn = _AllDayBtn(count: allDayCount, on: showAllDay, onTap: app.toggleAllDay);
         final scaler = MediaQuery.textScalerOf(context);
         final btnTp = TextPainter(
-          text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: cond(14, FontWeight.w800, ls: .04)),
+          text: TextSpan(text: '◆ $allDayCount ALL-DAY', style: Typo.label()),
           textDirection: TextDirection.ltr,
           textScaler: scaler,
           maxLines: 1,
@@ -510,7 +510,7 @@ class _EndedHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
-    final labelStyle = cond(15, FontWeight.w800, ls: .08, color: pal.sub);
+    final labelStyle = Typo.label(color: pal.sub);
     return Semantics(
       button: true,
       expanded: app.showDone,
@@ -539,10 +539,7 @@ class _EndedHeading extends StatelessWidget {
                     Text(label, style: labelStyle),
                     const SizedBox(width: 10),
                     // Same words as Today's: "2 ENDED", "HIDE ENDED".
-                    Text(
-                      app.showDone ? 'HIDE ENDED' : '$doneCount ENDED',
-                      style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
-                    ),
+                    Text(app.showDone ? 'HIDE ENDED' : '$doneCount ENDED', style: Typo.label(color: pal.sub)),
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: app.showDone ? .5 : 0,

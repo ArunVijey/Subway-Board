@@ -190,7 +190,7 @@ class BoardWidgetProvider : AppWidgetProvider() {
             // Short widgets keep just the date and add button; narrow ones drop the toggle.
             rv.setViewVisibility(R.id.row_b, if (h >= 150) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.btn_today, if (sel != today && w >= 230) View.VISIBLE else View.GONE)
-            rv.setImageViewBitmap(R.id.btn_today, Ink.pill(c, "TODAY", Style(Ink.cond(c, 800), 14f, .06f), YELLOW, BLACK, 14f, 34f, 17f))
+            rv.setImageViewBitmap(R.id.btn_today, Ink.pill(c, "TODAY", Style(Ink.cond(c, 800), 14f, .08f), YELLOW, BLACK, 14f, 34f, 17f))
             rv.setViewVisibility(R.id.toggle, if (w >= 200) View.VISIBLE else View.GONE)
             rv.setImageViewBitmap(R.id.toggle, Ink.segmented(c, listOf("DAY", "WEEK"), if (week) 1 else 0, 54f, 34f))
 

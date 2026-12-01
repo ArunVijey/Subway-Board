@@ -82,19 +82,11 @@ class _GoalSheetState extends State<_GoalSheet> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                app.cash(saved),
-                style: cond(
-                  48,
-                  FontWeight.w800,
-                  height: 1,
-                  color: pal.ink,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
+              Text(app.cash(saved), style: Typo.display(height: 1, color: pal.ink)),
               if (g.target > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 8, bottom: 4),
-                  child: Text('of ${app.cash(g.target)}', style: cond(22, FontWeight.w700, color: pal.label)),
+                  child: Text('of ${app.cash(g.target)}', style: Typo.heading(color: pal.label)),
                 ),
             ],
           ),
@@ -108,7 +100,7 @@ class _GoalSheetState extends State<_GoalSheet> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Put aside ${app.cash(per)} a month to reach it by ${monthDay(g.end)}.',
-                style: inter(14, FontWeight.w600, color: pal.label),
+                style: Typo.body(color: pal.label).strong,
               ),
             ),
           Row(
@@ -342,17 +334,9 @@ class _LoanSheetState extends State<_LoanSheet> {
     return [
       Text(
         left <= 0 ? 'SETTLED' : (_lent ? '${g.name.toUpperCase()} OWES YOU' : 'YOU OWE'),
-        style: cond(13, FontWeight.w800, ls: .1, color: pal.label),
+        style: Typo.tag(color: pal.label),
       ),
-      Text(
-        app.cash(math.max(0, left)),
-        style: cond(
-          48,
-          FontWeight.w800,
-          height: 1,
-          color: left <= 0 ? pal.green : pal.ink,
-        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-      ),
+      Text(app.cash(math.max(0, left)), style: Typo.display(height: 1, color: left <= 0 ? pal.green : pal.ink)),
       if (total > 0) ...[
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -362,7 +346,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           padding: const EdgeInsets.only(top: 6),
           child: Text(
             '${app.cash(math.max(0, total - left))} of ${app.cash(total)} back',
-            style: inter(13, FontWeight.w600, color: pal.label),
+            style: Typo.meta(color: pal.label).strong,
           ),
         ),
       ],

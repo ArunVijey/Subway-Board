@@ -171,11 +171,11 @@ class _TaskSheetState extends State<_TaskSheet> {
         onSubmitted: (_) => _save(),
         onChanged: (_) => setState(() {}),
         maxLines: null,
-        style: inter(22, FontWeight.w700, color: pal.ink),
+        style: Typo.lead(color: pal.ink),
         cursorColor: kYellow,
         decoration: InputDecoration(
           hintText: 'What needs doing?',
-          hintStyle: inter(22, FontWeight.w700, color: pal.placeholder),
+          hintStyle: Typo.lead(color: pal.placeholder),
           border: InputBorder.none,
           isDense: true,
           contentPadding: const EdgeInsets.only(bottom: 8),
@@ -282,7 +282,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                   const SizedBox(width: 6),
                   Text(
                     '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
-                    style: inter(13.5, FontWeight.w600, color: pal.ink),
+                    style: Typo.meta(color: pal.ink).strong,
                   ),
                   Pressable(
                     scale: .8,
@@ -317,10 +317,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                 children: [
                   Icon(Icons.add, size: 16, color: pal.ink),
                   const SizedBox(width: 4),
-                  Text(
-                    reminders.isEmpty ? 'Add a reminder' : 'Add',
-                    style: inter(13.5, FontWeight.w600, color: pal.ink),
-                  ),
+                  Text(reminders.isEmpty ? 'Add a reminder' : 'Add', style: Typo.meta(color: pal.ink).strong),
                 ],
               ),
             ),
@@ -369,13 +366,13 @@ class _TaskSheetState extends State<_TaskSheet> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textAlign: TextAlign.right,
             onChanged: (_) => setState(() {}),
-            style: inter(16, FontWeight.w600, color: pal.ink),
+            style: Typo.body(color: pal.ink).strong,
             cursorColor: kYellow,
             decoration: InputDecoration(
               prefixText: m.currency,
-              prefixStyle: inter(16, FontWeight.w600, color: pal.label),
+              prefixStyle: Typo.body(color: pal.label).strong,
               hintText: 'None',
-              hintStyle: inter(16, FontWeight.w500, color: pal.placeholder),
+              hintStyle: Typo.body(color: pal.placeholder),
               isDense: true,
               filled: true,
               fillColor: pal.field,
@@ -428,11 +425,8 @@ class _TaskSheetState extends State<_TaskSheet> {
             Expanded(
               child: TextField(
                 controller: _ctl(s),
-                style: inter(
-                  15,
-                  FontWeight.w500,
-                  color: s.done ? pal.label : pal.ink,
-                ).copyWith(decoration: s.done ? TextDecoration.lineThrough : null),
+                style: Typo.body(color: s.done ? pal.label : pal.ink)
+                    .copyWith(decoration: s.done ? TextDecoration.lineThrough : null),
                 cursorColor: kYellow,
                 decoration: const InputDecoration(border: InputBorder.none, isDense: true),
               ),
@@ -466,11 +460,11 @@ class _TaskSheetState extends State<_TaskSheet> {
               textCapitalization: TextCapitalization.sentences,
               onSubmitted: (_) => _addSub(),
               textInputAction: TextInputAction.next,
-              style: inter(15, FontWeight.w500, color: pal.ink),
+              style: Typo.body(color: pal.ink),
               cursorColor: kYellow,
               decoration: InputDecoration(
                 hintText: 'Add a step',
-                hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
+                hintStyle: Typo.body(color: pal.placeholder),
                 border: InputBorder.none,
                 isDense: true,
               ),

@@ -226,7 +226,7 @@ class FilterPill extends StatelessWidget {
               decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(22)),
               child: AnimatedDefaultTextStyle(
                 duration: Motion.swap,
-                style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
+                style: Typo.label(color: on ? pal.onFg : pal.chipOffText),
                 child: Text(label),
               ),
             ),
@@ -262,12 +262,12 @@ class GroupHead extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: cond(15, FontWeight.w800, ls: .08, color: c),
+                      style: Typo.label(color: c),
                     ),
                   ),
                   if (count != null) ...[
                     const SizedBox(width: 8),
-                    Text('$count', style: cond(15, FontWeight.w800, ls: .08, color: c.withValues(alpha: .6))),
+                    Text('$count', style: Typo.label(color: c.withValues(alpha: .6))),
                   ],
                 ],
               ),
@@ -309,9 +309,9 @@ class _CompletedHead extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 26, 12, 4),
           child: Row(
             children: [
-              Text('COMPLETED', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub)),
+              Text('COMPLETED', style: Typo.label(color: pal.sub)),
               const SizedBox(width: 8),
-              Text('$count', style: cond(15, FontWeight.w800, ls: .08, color: pal.sub.withValues(alpha: .6))),
+              Text('$count', style: Typo.label(color: pal.sub.withValues(alpha: .6))),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: open ? .5 : 0,
@@ -337,7 +337,7 @@ class _CompletedHead extends StatelessWidget {
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                      child: Text('CLEAR', style: cond(14, FontWeight.w800, ls: .08, color: pal.red)),
+                      child: Text('CLEAR', style: Typo.label(color: pal.red)),
                     ),
                   ),
                 ),
@@ -362,7 +362,7 @@ class _Empty extends StatelessWidget {
         children: [
           Text(
             filtered ? 'NOTHING HERE' : (anyDone ? 'ALL CLEAR' : 'NO TASKS YET'),
-            style: cond(30, FontWeight.w800, ls: .02, color: pal.text),
+            style: Typo.headline(color: pal.text),
           ),
           const SizedBox(height: 8),
           Text(
@@ -370,7 +370,7 @@ class _Empty extends StatelessWidget {
                 ? 'No open tasks match this filter.'
                 : 'Tap + and type it the way you’d say it:\n“Submit HW fri 5pm” or “Pay rent ₹15000 1st monthly”.',
             textAlign: TextAlign.center,
-            style: inter(14, FontWeight.w500, height: 1.5, color: pal.sub),
+            style: Typo.body(height: 1.5, color: pal.sub),
           ),
         ],
       ),

@@ -281,10 +281,17 @@ class PalScope extends InheritedWidget {
 }
 
 /// Barlow Condensed (display type). [ls] is letter-spacing in em, like the CSS.
+/// Prefer a named style from [Typo]; this is for the few one-off sizes left.
+///
+/// Characters Barlow doesn't have (◆ → ✓ ✕) come from Inter at the same
+/// weight, not Android's fallback font. Its ₹ is Inter's too, built into the
+/// bundled files at 72% size (tool/fonts/add_rupee.py).
 TextStyle cond(double size, FontWeight w, {double ls = 0, Color? color, double? height}) => TextStyle(
   fontFamily: 'BarlowCondensed',
+  fontFamilyFallback: const ['Inter'],
   fontSize: size,
   fontWeight: w,
+  fontVariations: [FontVariation.weight(w.value.toDouble())],
   letterSpacing: ls * size,
   color: color,
   height: height,
@@ -300,6 +307,80 @@ TextStyle inter(double size, FontWeight w, {double ls = 0, Color? color, double?
   color: color,
   height: height,
 );
+
+/// The type scale: every piece of text uses one of these (2.9 type pass;
+/// docs/typography-2.9). Barlow Condensed is the board's voice, Inter is for
+/// reading. Sizes are dp; letter spacing is in em. Line height is left to the
+/// font unless a call site sets a height, as the layouts were built that way.
+///
+/// Modifiers instead of more styles: [TypeMods.num] (tabular figures; built
+/// into [hero], [display] and [time]), [TypeMods.strong] (Inter 600),
+/// [TypeMods.heavy] (Barlow 800) and [TypeMods.tight] (no letter spacing).
+abstract final class Typo {
+  /// Net worth, the live countdowns, amount entry. Barlow 56.
+  static TextStyle hero({Color? color, double? height}) =>
+      cond(56, FontWeight.w800, ls: -.015, color: color, height: height).num;
+
+  /// Balances and goal / plan amounts on their pages. Barlow 48.
+  static TextStyle display({Color? color, double? height}) =>
+      cond(48, FontWeight.w800, ls: -.01, color: color, height: height).num;
+
+  /// Page titles (TODAY DEC 1, SETTINGS, the lock screen). Barlow 48.
+  static TextStyle title({Color? color, double? height}) =>
+      cond(48, FontWeight.w800, ls: -.01, color: color, height: height);
+
+  /// Sheet titles and secondary hero numbers (SPENT). Barlow 28.
+  static TextStyle headline({Color? color, double? height}) => cond(28, FontWeight.w800, color: color, height: height);
+
+  /// Departure and task titles, row amounts. Barlow 24.
+  static TextStyle rowTitle({Color? color, double? height}) => cond(24, FontWeight.w700, color: color, height: height);
+
+  /// Card and transaction titles, mid-size numbers. Barlow 20.
+  static TextStyle heading({Color? color, double? height}) => cond(20, FontWeight.w700, color: color, height: height);
+
+  /// Departure times. Barlow 16.
+  static TextStyle time({Color? color, double? height}) =>
+      cond(16, FontWeight.w700, ls: .02, color: color, height: height).num;
+
+  /// Section heads, buttons, tabs and chips, usually upper case. Barlow 15.
+  static TextStyle label({Color? color, double? height}) =>
+      cond(15, FontWeight.w800, ls: .08, color: color, height: height);
+
+  /// Tags, units and small capitals (LIVE, MIN LEFT, EVENT NAME). Barlow 12.
+  static TextStyle tag({Color? color, double? height}) =>
+      cond(12, FontWeight.w800, ls: .1, color: color, height: height);
+
+  /// What's typed into a title field, and the search field. Inter 20.
+  static TextStyle lead({Color? color, double? height}) => inter(20, FontWeight.w600, color: color, height: height);
+
+  /// Fields, settings rows, locations and prose. Inter 15.
+  static TextStyle body({Color? color, double? height}) => inter(15, FontWeight.w500, color: color, height: height);
+
+  /// Row details and subtitles. Inter 13.
+  static TextStyle meta({Color? color, double? height}) => inter(13, FontWeight.w500, color: color, height: height);
+
+  /// Hints and help text. Inter 12.
+  static TextStyle caption({Color? color, double? height}) => inter(12, FontWeight.w500, color: color, height: height);
+}
+
+/// The scale's modifiers.
+extension TypeMods on TextStyle {
+  /// Tabular figures, so changing numbers don't jitter.
+  TextStyle get num => copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  /// Inter at 600, for a stronger line in the same size.
+  TextStyle get strong => weight(FontWeight.w600);
+
+  /// No letter spacing: single letters in badges, counts and chart numbers,
+  /// which a spaced label style would push off centre or spread apart.
+  TextStyle get tight => copyWith(letterSpacing: 0);
+
+  /// Barlow at 800, for amounts set in a 700 style.
+  TextStyle get heavy => weight(FontWeight.w800);
+
+  /// The same style at [w] (variable Inter needs its axis set to match).
+  TextStyle weight(FontWeight w) => copyWith(fontWeight: w, fontVariations: [FontVariation.weight(w.value.toDouble())]);
+}
 
 Color hexColor(String hex) => Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
