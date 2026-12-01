@@ -11,14 +11,19 @@ const kDemo = bool.fromEnvironment('DEMO');
 bool isDemoId(String id) => id.startsWith('demo');
 
 void seedDemo(AppData s) {
-  final now = nowMs(), t0 = sod(now);
-  int at(int dayOff, int h, [int m = 0]) => addDays(t0, dayOff) + (h * 60 + m) * kMin;
-  String day(int off) => dstr(addDays(t0, off));
-  final nowMin = DateTime.fromMillisecondsSinceEpoch(now).hour * 60 + DateTime.fromMillisecondsSinceEpoch(now).minute;
-  int rel(int mins) => now - (now % (5 * kMin)) + mins * kMin;
-
+  final now = nowMs();
   s.settings.welcomed = true;
-  s.events.addAll([
+  s.events.addAll(_demoEvents(now));
+  s.tasks.addAll(_demoTasks(now));
+  seedDemoMoney(s);
+}
+
+/// A day of classes, a thesis block, the gym and dinner, around [now].
+List<Event> _demoEvents(int now) {
+  final t0 = sod(now);
+  int at(int dayOff, int h, [int m = 0]) => addDays(t0, dayOff) + (h * 60 + m) * kMin;
+  int rel(int mins) => now - (now % (5 * kMin)) + mins * kMin;
+  return [
     Event(
       id: 'demo-e1',
       title: 'AS5011 · Compressible Flow',
@@ -49,8 +54,15 @@ void seedDemo(AppData s) {
       sample: true,
     ),
     Event(id: 'demo-e6', title: 'Propulsion quiz', cat: 'C', start: at(2, 9), end: at(2, 10), sample: true),
-  ]);
-  s.tasks.addAll([
+  ];
+}
+
+/// An overdue homework, a bill due later today, rent, a reading and more.
+List<Task> _demoTasks(int now) {
+  final t0 = sod(now);
+  String day(int off) => dstr(addDays(t0, off));
+  final nowMin = DateTime.fromMillisecondsSinceEpoch(now).hour * 60 + DateTime.fromMillisecondsSinceEpoch(now).minute;
+  return [
     Task(id: 'demo-t1', title: 'Submit structures HW 4', cat: 'C', due: day(-1), time: 17 * 60),
     Task(
       id: 'demo-t2',
@@ -90,8 +102,7 @@ void seedDemo(AppData s) {
     ),
     Task(id: 'demo-t7', title: 'Renew metro card', cat: 'D', due: day(3), amount: 50000, mcat: 'travel'),
     Task(id: 'demo-t8', title: 'Book train tickets home', cat: 'D', done: true, doneAt: now - 3 * kHour),
-  ]);
-  seedDemoMoney(s);
+  ];
 }
 
 /// The money half of the demo. Also run on its own for a preview that was

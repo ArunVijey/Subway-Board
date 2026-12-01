@@ -281,11 +281,9 @@ class _BudgetReader {
       final title = (r['merchant'] ?? r['title'] ?? r['name'] ?? '').toString().trim();
       final acct = acctMap[r['accountId']?.toString()] ?? '';
       final goal = goalMap[r['goalId']?.toString()] ?? '';
-      final kind = goalKind[goal];
 
-      String? to;
-      String from = acct;
-      String t;
+      var from = acct, to = '';
+      final String t;
       if (type == 'TRANSFER') {
         // Two rows, one per account, each pointing at the other. Keep the outgoing one.
         final pairId = r['transferPairId']?.toString();
@@ -303,23 +301,8 @@ class _BudgetReader {
           skipped++;
           continue;
         }
-      } else if (type == 'ADJUSTMENT') {
-        t = 'adjust';
-      } else if (type == 'LENT') {
-        t = cents < 0 ? 'lent' : 'repay';
-      } else if (type == 'BORROWED') {
-        t = cents > 0 ? 'borrowed' : 'repay';
-      } else if (kind == 'lent') {
-        t = cents < 0 ? 'lent' : 'repay';
-      } else if (kind == 'borrowed') {
-        t = cents > 0 ? 'borrowed' : 'repay';
-      } else if (kind == 'save') {
-        t = cents < 0 ? 'save' : 'unsave';
-      } else if (type == 'INCOME') {
-        t = 'income';
       } else {
-        // Spending is negative; a positive regular row is money back (a refund).
-        t = cents < 0 ? 'spend' : 'refund';
+        t = _typeOf(type, cents, goalKind[goal]);
       }
 
       final theirCat = r['categoryId']?.toString();
@@ -338,7 +321,7 @@ class _BudgetReader {
           amount: t == 'adjust' ? cents : cents.abs(),
           type: t,
           acct: from,
-          to: to ?? '',
+          to: to,
           tags: _tags(r['tags']),
           review: r['reviewed'] == false || r['reviewed'] == 0,
           excluded: _truthy(r['excluded']),
@@ -349,6 +332,21 @@ class _BudgetReader {
       );
     }
   }
+
+  /// This app's type for a Budget row that isn't a transfer: its own type
+  /// first, then the kind of goal it's for, then the sign (spending is
+  /// negative; a positive regular row is money back, a refund).
+  static String _typeOf(String type, int cents, String? goalKind) => switch (type) {
+    'ADJUSTMENT' => 'adjust',
+    'LENT' => cents < 0 ? 'lent' : 'repay',
+    'BORROWED' => cents > 0 ? 'borrowed' : 'repay',
+    _ => switch (goalKind) {
+      'lent' => cents < 0 ? 'lent' : 'repay',
+      'borrowed' => cents > 0 ? 'borrowed' : 'repay',
+      'save' => cents < 0 ? 'save' : 'unsave',
+      _ => type == 'INCOME' ? 'income' : (cents < 0 ? 'spend' : 'refund'),
+    },
+  };
 
   // ---- monthly limits (monthIndex = year × 12 + month, January = 0)
   void readLimits() {

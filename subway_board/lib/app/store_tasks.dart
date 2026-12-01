@@ -290,99 +290,104 @@ mixin _StoreTasks on _AppStateBase {
     final t = taskById(id);
     if (t == null || t.done == done) return null;
     final now = at ?? nowMs();
-    String msg;
-    if (done) {
-      String? txnId;
-      if (t.isBill) {
-        final m = s.money;
-        var cat = t.mcat.isNotEmpty ? t.mcat : (matchMCat(m, t.title) ?? 'bills');
-        if (!m.cats.any((c) => c.id == cat && !c.income)) cat = m.fallbackCat;
-        final acct = m.acctOf(t.acct) != null ? t.acct : effectiveSpendAcct;
-        final x = Txn(id: uid(), title: t.title, cat: cat, at: now, amount: t.amount, task: t.id, acct: acct);
-        s.money.txns.add(x);
-        txnId = x.id;
-      }
-      // A repeat that has run its course ends here, like a one-off.
-      String? next;
-      // Monthly repeats keep their day of the month (the 31st stays the 31st after February).
-      final anchor = t.repFromDone ? null : anchorDay(t);
-      if (t.repeat.isNotEmpty && (t.repLeft == null || t.repLeft! > 0)) {
-        next = nextDue(t.repFromDone || t.due.isEmpty ? dstr(now) : t.due, t.repeat, day: anchor);
-        // Long overdue: skip to the next one from today, not one still in the past.
-        while (next!.compareTo(dstr(now)) < 0) {
-          next = nextDue(next, t.repeat, day: anchor);
-        }
-        if (t.repUntil.isNotEmpty && next.compareTo(t.repUntil) > 0) next = null;
-      }
-      if (next != null) {
-        // The done copy is the history; the task itself rolls forward.
-        s.tasks.add(
-          t.copy()
-            ..id = uid()
-            ..done = true
-            ..doneAt = now
-            ..repeat = ''
-            ..repUntil = ''
-            ..repLeft = null
-            ..repFromDone = false
-            ..txn = txnId,
-        );
-        final before = t.copy();
-        t
-          ..due = next
-          ..repDay = repDayFor(next, t.repeat, anchor);
-        if (t.repLeft != null) t.repLeft = t.repLeft! - 1;
-        _oneOffsFollow(before, t);
-        for (final x in t.subs) {
-          x.done = false;
-        }
-        msg = '${t.isBill ? 'Paid' : 'Done'} · next ${dueLabel(next, now).toLowerCase()}';
-      } else {
-        // A repeat that just ran out ends as a plain done task.
-        final ended = t.repeat.isNotEmpty;
-        t
-          ..done = true
-          ..doneAt = now
-          ..txn = txnId
-          ..repeat = ''
-          ..repUntil = ''
-          ..repLeft = null
-          ..repFromDone = false;
-        msg = t.isBill ? 'Paid · ${fmtMoney(t.amount, s.money.currency)} logged' : 'Done · ${clip(t.title, 28)}';
-        if (ended) msg = '$msg · that was the last one';
-      }
-    } else {
-      if (t.txn != null) s.money.txns.removeWhere((x) => x.id == t.txn);
-      final series = t.repeat.isEmpty ? _seriesOf(t) : null;
-      if (series != null) {
-        // A repeating task's history copy: un-ticking it would leave a second open
-        // copy. The latest one steps the series back to its day; an older one
-        // just leaves the history.
-        s.tasks.remove(t);
-        final latest =
-            t.due.isNotEmpty &&
-            !s.tasks.any((x) => x.done && x.repeat.isEmpty && x.created == t.created && x.doneAt > t.doneAt) &&
-            (series.due.isEmpty || t.due.compareTo(series.due) < 0);
-        if (latest) {
-          final before = series.copy();
-          series
-            ..due = t.due
-            ..repDay = t.repDay;
-          if (series.repLeft != null) series.repLeft = series.repLeft! + 1;
-          _oneOffsFollow(before, series);
-          msg = 'Not done · due ${dueLabel(series.due, now).toLowerCase()} again';
-        } else {
-          msg = 'Removed from history';
-        }
-        return msg;
-      }
+    return done ? _tickDone(t, now) : _untick(t, now);
+  }
+
+  /// Ticks [t]: a bill logs its spend; a repeat rolls forward (keeping a done
+  /// copy as history) unless it has run its course.
+  String _tickDone(Task t, int now) {
+    final txnId = t.isBill ? _logBill(t, now) : null;
+    final anchor = t.repFromDone ? null : anchorDay(t);
+    final next = _nextRepeat(t, now, anchor);
+    if (next == null) {
+      // A one-off, or a repeat that just ran out: a plain done task.
+      final ended = t.repeat.isNotEmpty;
+      t
+        ..done = true
+        ..doneAt = now
+        ..txn = txnId
+        ..repeat = ''
+        ..repUntil = ''
+        ..repLeft = null
+        ..repFromDone = false;
+      final msg = t.isBill ? 'Paid · ${fmtMoney(t.amount, s.money.currency)} logged' : 'Done · ${clip(t.title, 28)}';
+      return ended ? '$msg · that was the last one' : msg;
+    }
+    // The done copy is the history; the task itself rolls forward.
+    s.tasks.add(
+      t.copy()
+        ..id = uid()
+        ..done = true
+        ..doneAt = now
+        ..repeat = ''
+        ..repUntil = ''
+        ..repLeft = null
+        ..repFromDone = false
+        ..txn = txnId,
+    );
+    final before = t.copy();
+    t
+      ..due = next
+      ..repDay = repDayFor(next, t.repeat, anchor);
+    if (t.repLeft != null) t.repLeft = t.repLeft! - 1;
+    _oneOffsFollow(before, t);
+    for (final x in t.subs) {
+      x.done = false;
+    }
+    return '${t.isBill ? 'Paid' : 'Done'} · next ${dueLabel(next, now).toLowerCase()}';
+  }
+
+  /// Logs bill [t] as a spend now; returns the transaction's id.
+  String _logBill(Task t, int now) {
+    final m = s.money;
+    var cat = t.mcat.isNotEmpty ? t.mcat : (matchMCat(m, t.title) ?? 'bills');
+    if (!m.cats.any((c) => c.id == cat && !c.income)) cat = m.fallbackCat;
+    final acct = m.acctOf(t.acct) != null ? t.acct : effectiveSpendAcct;
+    final x = Txn(id: uid(), title: t.title, cat: cat, at: now, amount: t.amount, task: t.id, acct: acct);
+    s.money.txns.add(x);
+    return x.id;
+  }
+
+  /// When repeating [t] is next due after being done at [now], or null when
+  /// it doesn't repeat or has run its course. Monthly repeats keep their day
+  /// of the month ([anchor]: the 31st stays the 31st after February).
+  String? _nextRepeat(Task t, int now, int? anchor) {
+    if (t.repeat.isEmpty || (t.repLeft != null && t.repLeft! <= 0)) return null;
+    var next = nextDue(t.repFromDone || t.due.isEmpty ? dstr(now) : t.due, t.repeat, day: anchor);
+    // Long overdue: skip to the next one from today, not one still in the past.
+    while (next.compareTo(dstr(now)) < 0) {
+      next = nextDue(next, t.repeat, day: anchor);
+    }
+    if (t.repUntil.isNotEmpty && next.compareTo(t.repUntil) > 0) return null;
+    return next;
+  }
+
+  /// Un-ticks [t] (its logged spend goes too). A repeating task's history
+  /// copy is removed instead: the latest one steps the series back to its day.
+  String _untick(Task t, int now) {
+    if (t.txn != null) s.money.txns.removeWhere((x) => x.id == t.txn);
+    final series = t.repeat.isEmpty ? _seriesOf(t) : null;
+    if (series == null) {
       t
         ..done = false
         ..doneAt = 0
         ..txn = null;
-      msg = 'Marked not done';
+      return 'Marked not done';
     }
-    return msg;
+    // Un-ticking a history copy would leave a second open copy.
+    s.tasks.remove(t);
+    final latest =
+        t.due.isNotEmpty &&
+        !s.tasks.any((x) => x.done && x.repeat.isEmpty && x.created == t.created && x.doneAt > t.doneAt) &&
+        (series.due.isEmpty || t.due.compareTo(series.due) < 0);
+    if (!latest) return 'Removed from history';
+    final before = series.copy();
+    series
+      ..due = t.due
+      ..repDay = t.repDay;
+    if (series.repLeft != null) series.repLeft = series.repLeft! + 1;
+    _oneOffsFollow(before, series);
+    return 'Not done · due ${dueLabel(series.due, now).toLowerCase()} again';
   }
 
   /// Swipe left on a task: due the day after (from today if it's overdue or undated).

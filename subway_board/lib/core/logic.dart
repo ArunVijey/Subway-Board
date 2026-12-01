@@ -96,78 +96,15 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {r
   for (final it in items) {
     seen.add(it.key);
     if (s.hidden.containsKey(it.key)) continue;
-    final i =
-        byKey[it.key] ??
-        s.events.indexWhere(
-          (e) =>
-              e.key == null &&
-              (e.source == 'local' || e.source == 'legacy') &&
-              e.repeat == null &&
-              e.title == it.title &&
-              (e.start - it.start).abs() < kMin,
-        );
+    final i = byKey[it.key] ?? _localTwin(s, it);
     if (i >= 0) {
       final p = s.events[i];
       if (p.dirty) continue;
-      if (p.source != source ||
-          p.title != it.title ||
-          p.loc != it.loc ||
-          p.notes != it.notes ||
-          p.start != it.start ||
-          p.end != it.end ||
-          p.allDay != it.allDay) {
-        u++;
-      }
-      s.events[i] = p.copy()
-        ..key = it.key
-        ..title = it.title
-        ..loc = it.loc
-        ..notes = it.notes
-        ..link = it.link
-        ..start = it.start
-        ..end = it.end
-        ..allDay = it.allDay
-        ..source = source
-        ..feed = feed
-        ..gid = it.gid ?? p.gid
-        ..calId = it.calId ?? p.calId
-        ..sample = false;
+      if (_differs(p, it, source)) u++;
+      s.events[i] = _updated(p, it, source, feed);
       byKey[it.key] = i;
     } else {
-      // A repeating event created on this device keeps its line once Google expands it.
-      final hint = it.gid != null ? s.seriesProps[it.gid!.split('_').first] : null;
-      final h = hint is Map ? hint : const <Object?, Object?>{};
-      final hintCat = switch (h['cat']) {
-        final String c when s.lines.any((l) => l.id == c) => c,
-        _ => null,
-      };
-      s.events.add(
-        Event(
-          id: uid(),
-          cat: hintCat ?? autoCat(s, it.title, it.loc),
-          catManual: h['catManual'] == true,
-          remind: switch (h['remind']) {
-            final num r => r.round(),
-            _ => null,
-          },
-          task: switch (h['task']) {
-            final String t => t,
-            _ => null,
-          },
-          gid: it.gid,
-          calId: it.calId,
-          key: it.key,
-          title: it.title,
-          loc: it.loc,
-          notes: it.notes,
-          link: it.link,
-          start: it.start,
-          end: it.end,
-          allDay: it.allDay,
-          source: source,
-          feed: feed,
-        ),
-      );
+      s.events.add(_imported(s, it, source, feed));
       byKey[it.key] = s.events.length - 1;
       a++;
     }
@@ -178,6 +115,79 @@ MergeResult merge(AppData s, List<IcsItem> items, String source, String feed, {r
     r = b - s.events.length;
   }
   return MergeResult(a, u, r);
+}
+
+/// A one-off local event with [it]'s title and start (within a minute), to
+/// adopt instead of adding a duplicate; -1 when there's none.
+int _localTwin(AppData s, IcsItem it) => s.events.indexWhere(
+  (e) =>
+      e.key == null &&
+      (e.source == 'local' || e.source == 'legacy') &&
+      e.repeat == null &&
+      e.title == it.title &&
+      (e.start - it.start).abs() < kMin,
+);
+
+/// Whether taking [it] changes what [p] shows (counted as "updated").
+bool _differs(Event p, IcsItem it, String source) =>
+    p.source != source ||
+    p.title != it.title ||
+    p.loc != it.loc ||
+    p.notes != it.notes ||
+    p.start != it.start ||
+    p.end != it.end ||
+    p.allDay != it.allDay;
+
+/// [p] with [it]'s details; its line, reminder and task stay.
+Event _updated(Event p, IcsItem it, String source, String feed) => p.copy()
+  ..key = it.key
+  ..title = it.title
+  ..loc = it.loc
+  ..notes = it.notes
+  ..link = it.link
+  ..start = it.start
+  ..end = it.end
+  ..allDay = it.allDay
+  ..source = source
+  ..feed = feed
+  ..gid = it.gid ?? p.gid
+  ..calId = it.calId ?? p.calId
+  ..sample = false;
+
+/// A new event for [it]. A repeating event created on this device keeps its
+/// line (and reminder, task) once Google expands it, from [AppData.seriesProps].
+Event _imported(AppData s, IcsItem it, String source, String feed) {
+  final hint = it.gid != null ? s.seriesProps[it.gid!.split('_').first] : null;
+  final h = hint is Map ? hint : const <Object?, Object?>{};
+  final hintCat = switch (h['cat']) {
+    final String c when s.lines.any((l) => l.id == c) => c,
+    _ => null,
+  };
+  return Event(
+    id: uid(),
+    cat: hintCat ?? autoCat(s, it.title, it.loc),
+    catManual: h['catManual'] == true,
+    remind: switch (h['remind']) {
+      final num r => r.round(),
+      _ => null,
+    },
+    task: switch (h['task']) {
+      final String t => t,
+      _ => null,
+    },
+    gid: it.gid,
+    calId: it.calId,
+    key: it.key,
+    title: it.title,
+    loc: it.loc,
+    notes: it.notes,
+    link: it.link,
+    start: it.start,
+    end: it.end,
+    allDay: it.allDay,
+    source: source,
+    feed: feed,
+  );
 }
 
 /// Display name for an iCal feed URL (the calendar id for Google links).

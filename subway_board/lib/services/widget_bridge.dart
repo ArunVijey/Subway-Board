@@ -152,38 +152,7 @@ abstract final class WidgetBridge {
     // Same rule as AppState.linkDone: a repeating task is done for days before its due day.
     bool linkDone(Task t, String day) => t.repeat.isEmpty ? t.done : (t.due.isNotEmpty && day.compareTo(t.due) < 0);
 
-    final fromDay = dstr(from), toDay = dstr(to);
-    // A done copy of a repeating task can't be un-ticked from the widget (that would duplicate it).
-    final repeating = {
-      for (final t in s.tasks)
-        if (!t.done && t.repeat.isNotEmpty) '${t.cat}|${t.title}',
-    };
-
-    final days = <String, Map<String, Object?>>{};
-    final spentBy = <String, int>{}, inBy = <String, int>{};
-    final txns = <Map<String, Object?>>[];
-    for (final t in m.txns) {
-      if (t.at < from || t.at >= addDays(today, 1) || t.isMove) continue;
-      final day = dstr(t.at);
-      final c = m.catOf(t.cat);
-      final spend = spendOf(t, m);
-      spentBy[day] = (spentBy[day] ?? 0) + spend;
-      if (t.income) inBy[day] = (inBy[day] ?? 0) + t.amount;
-      final plus = t.income || t.type == 'refund';
-      txns.add({
-        'id': t.id,
-        'title': t.title.trim().isEmpty ? c.name : t.title.trim(),
-        'emoji': c.emoji,
-        'cat': c.name,
-        'at': t.at,
-        'amt': '${plus ? '+' : ''}${cash(t.amount)}',
-        'plus': plus,
-      });
-    }
-    for (final day in {...spentBy.keys, ...inBy.keys}) {
-      final sp = spentBy[day] ?? 0, inc = inBy[day] ?? 0;
-      days[day] = {if (sp != 0) 'spent': cash(sp), if (inc != 0) 'in': '+${cash(inc)}'};
-    }
+    final (txns, days) = _money(m, from, addDays(today, 1), cash);
 
     final tf = timeFormatFromSettings(s.settings);
     final accent = Accent.saved(s.settings.extra['accent']);
@@ -215,27 +184,73 @@ abstract final class WidgetBridge {
             ..._link(e, tasks, linkDone, cash),
           },
       ],
-      'tasks': [
-        for (final t in s.tasks)
-          if ((!t.done && t.due.isNotEmpty && t.due.compareTo(toDay) < 0) ||
-              (t.done && t.doneAt >= from && dstr(t.doneAt).compareTo(fromDay) >= 0))
-            {
-              'id': t.id,
-              'title': t.prio == 1 && !t.done ? '⚑ ${t.title}' : t.title,
-              'cat': t.cat,
-              'due': t.due,
-              'time': ?t.time,
-              if (t.star) 'star': true,
-              if (t.done) 'doneDay': dstr(t.doneAt),
-              if (t.repeat.isNotEmpty) 'rep': true,
-              if (t.done && repeating.contains('${t.cat}|${t.title}')) 'noUndo': true,
-              if (t.isBill) 'amt': cash(t.amount),
-              'created': t.created,
-            },
-      ],
+      'tasks': _tasks(s.tasks, from, to, cash),
       'txns': txns,
       'days': days,
     });
+  }
+
+  /// The money from [from] up to [until]: each entry, and per day what was
+  /// spent and what came in (moves between accounts left out).
+  static (List<Map<String, Object?>>, Map<String, Map<String, Object?>>) _money(
+    Money m,
+    int from,
+    int until,
+    String Function(int minor) cash,
+  ) {
+    final days = <String, Map<String, Object?>>{};
+    final spentBy = <String, int>{}, inBy = <String, int>{};
+    final txns = <Map<String, Object?>>[];
+    for (final t in m.txns) {
+      if (t.at < from || t.at >= until || t.isMove) continue;
+      final day = dstr(t.at);
+      final c = m.catOf(t.cat);
+      spentBy[day] = (spentBy[day] ?? 0) + spendOf(t, m);
+      if (t.income) inBy[day] = (inBy[day] ?? 0) + t.amount;
+      final plus = t.income || t.type == 'refund';
+      txns.add({
+        'id': t.id,
+        'title': t.title.trim().isEmpty ? c.name : t.title.trim(),
+        'emoji': c.emoji,
+        'cat': c.name,
+        'at': t.at,
+        'amt': '${plus ? '+' : ''}${cash(t.amount)}',
+        'plus': plus,
+      });
+    }
+    for (final day in {...spentBy.keys, ...inBy.keys}) {
+      final sp = spentBy[day] ?? 0, inc = inBy[day] ?? 0;
+      days[day] = {if (sp != 0) 'spent': cash(sp), if (inc != 0) 'in': '+${cash(inc)}'};
+    }
+    return (txns, days);
+  }
+
+  /// Open tasks due before [to] (overdue ones too) and tasks ticked off since [from].
+  static List<Map<String, Object?>> _tasks(List<Task> all, int from, int to, String Function(int minor) cash) {
+    final fromDay = dstr(from), toDay = dstr(to);
+    // A done copy of a repeating task can't be un-ticked from the widget (that would duplicate it).
+    final repeating = {
+      for (final t in all)
+        if (!t.done && t.repeat.isNotEmpty) '${t.cat}|${t.title}',
+    };
+    return [
+      for (final t in all)
+        if ((!t.done && t.due.isNotEmpty && t.due.compareTo(toDay) < 0) ||
+            (t.done && t.doneAt >= from && dstr(t.doneAt).compareTo(fromDay) >= 0))
+          {
+            'id': t.id,
+            'title': t.prio == 1 && !t.done ? '⚑ ${t.title}' : t.title,
+            'cat': t.cat,
+            'due': t.due,
+            'time': ?t.time,
+            if (t.star) 'star': true,
+            if (t.done) 'doneDay': dstr(t.doneAt),
+            if (t.repeat.isNotEmpty) 'rep': true,
+            if (t.done && repeating.contains('${t.cat}|${t.title}')) 'noUndo': true,
+            if (t.isBill) 'amt': cash(t.amount),
+            'created': t.created,
+          },
+    ];
   }
 
   /// A linked event's task: its tick (for this occurrence's day) and bill amount.

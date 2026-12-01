@@ -68,85 +68,17 @@ mixin _StoreEvents on _AppStateBase {
     }
     if (f.title.isEmpty && !(master != null && isRO(s, master))) return 'Give it a name';
     final sn = snap();
-    late Event ev;
+    final Event ev;
     if (master != null && isRO(s, master)) {
+      // Read-only (a feed's event): only the line and reminder are ours.
       ev = master.copy()
         ..cat = f.cat
         ..catManual = true
         ..remind = f.remind;
     } else if (master != null) {
-      ev = master.copy()
-        ..title = f.title
-        ..loc = f.loc
-        ..notes = f.notes
-        ..cat = f.cat
-        ..allDay = f.allDay
-        ..remind = f.remind
-        ..catManual = master.catManual || f.cat != master.cat
-        ..sample = false;
-      if (view!.seriesId != null && f.repeat.isNotEmpty) {
-        // Editing one occurrence moves the whole series by the same amount.
-        final dayShift = ((sod(f.start) - sod(view.start)) / kDay).round();
-        final base = DateTime.fromMillisecondsSinceEpoch(addDays(sod(master.start), dayShift));
-        if (f.allDay) {
-          ev.start = base.millisecondsSinceEpoch;
-          ev.end = addDays(ev.start, ((f.end - f.start) / kDay).round().clamp(1, 1 << 30));
-        } else {
-          final fs = DateTime.fromMillisecondsSinceEpoch(f.start);
-          ev.start = DateTime(base.year, base.month, base.day, fs.hour, fs.minute).millisecondsSinceEpoch;
-          ev.end = ev.start + (f.end - f.start);
-        }
-        final shift = mkey(ev.start) - mkey(master.start);
-        if (ev.exdates != null && shift != 0) ev.exdates = ev.exdates!.map((k) => k + shift).toList();
-      } else {
-        ev.start = f.start;
-        ev.end = f.end;
-      }
-      if (master.source != 'gapi') {
-        if (f.repeat.isNotEmpty) {
-          ev.repeat = Repeat(f.repeat, f.until);
-        } else {
-          ev.repeat = null;
-          ev.exdates = null;
-        }
-      }
-      final changed =
-          master.title != ev.title ||
-          master.loc != ev.loc ||
-          master.notes != ev.notes ||
-          master.start != ev.start ||
-          master.end != ev.end ||
-          master.allDay != ev.allDay;
-      if (s.settings.mode == 'api') {
-        if (master.source == 'gapi' && changed) {
-          ev.dirty = true;
-          if (master.notes != ev.notes) ev.dirtyNotes = true;
-        } else if (master.source != 'gapi' && f.calId.isNotEmpty) {
-          ev
-            ..dirty = true
-            ..calId = f.calId;
-        }
-      }
+      ev = _edited(master, view!, f);
     } else {
-      ev = Event(
-        id: uid(),
-        title: f.title,
-        cat: f.cat,
-        loc: f.loc,
-        notes: f.notes,
-        start: f.start,
-        end: f.end,
-        allDay: f.allDay,
-        remind: f.remind,
-        catManual: true,
-        repeat: f.repeat.isNotEmpty ? Repeat(f.repeat, f.until) : null,
-      );
-      if (s.settings.mode == 'api' && f.calId.isNotEmpty) {
-        ev
-          ..dirty = true
-          ..calId = f.calId;
-        s.settings.defaultCalId = f.calId;
-      }
+      ev = _added(f);
     }
     if (ev.dirty && ev.calId != null) {
       for (final c in s.settings.calendars) {
@@ -169,6 +101,93 @@ mixin _StoreEvents on _AppStateBase {
     commit(sn, master != null ? 'Saved' : (made != null ? 'Added to board + task' : 'Added to board'));
     if (ev.dirty && google.connected) sync.schedulePush();
     return null;
+  }
+
+  /// [master] with the form's values. [view] is the occurrence that was
+  /// opened: editing one occurrence of a series moves the whole series.
+  Event _edited(Event master, Event view, FormValues f) {
+    final ev = master.copy()
+      ..title = f.title
+      ..loc = f.loc
+      ..notes = f.notes
+      ..cat = f.cat
+      ..allDay = f.allDay
+      ..remind = f.remind
+      ..catManual = master.catManual || f.cat != master.cat
+      ..sample = false;
+    if (view.seriesId != null && f.repeat.isNotEmpty) {
+      _moveSeries(ev, master, view, f);
+    } else {
+      ev.start = f.start;
+      ev.end = f.end;
+    }
+    if (master.source != 'gapi') {
+      if (f.repeat.isNotEmpty) {
+        ev.repeat = Repeat(f.repeat, f.until);
+      } else {
+        ev.repeat = null;
+        ev.exdates = null;
+      }
+    }
+    final changed =
+        master.title != ev.title ||
+        master.loc != ev.loc ||
+        master.notes != ev.notes ||
+        master.start != ev.start ||
+        master.end != ev.end ||
+        master.allDay != ev.allDay;
+    if (s.settings.mode == 'api') {
+      if (master.source == 'gapi' && changed) {
+        ev.dirty = true;
+        if (master.notes != ev.notes) ev.dirtyNotes = true;
+      } else if (master.source != 'gapi' && f.calId.isNotEmpty) {
+        ev
+          ..dirty = true
+          ..calId = f.calId;
+      }
+    }
+    return ev;
+  }
+
+  /// Moves [ev] (a series) by as many days as the edited occurrence [view]
+  /// moved, at the form's time; skipped dates move with it.
+  void _moveSeries(Event ev, Event master, Event view, FormValues f) {
+    final dayShift = ((sod(f.start) - sod(view.start)) / kDay).round();
+    final base = DateTime.fromMillisecondsSinceEpoch(addDays(sod(master.start), dayShift));
+    if (f.allDay) {
+      ev.start = base.millisecondsSinceEpoch;
+      ev.end = addDays(ev.start, ((f.end - f.start) / kDay).round().clamp(1, 1 << 30));
+    } else {
+      final fs = DateTime.fromMillisecondsSinceEpoch(f.start);
+      ev.start = DateTime(base.year, base.month, base.day, fs.hour, fs.minute).millisecondsSinceEpoch;
+      ev.end = ev.start + (f.end - f.start);
+    }
+    final shift = mkey(ev.start) - mkey(master.start);
+    if (ev.exdates != null && shift != 0) ev.exdates = ev.exdates!.map((k) => k + shift).toList();
+  }
+
+  /// A new event from the form (sent to the chosen Google calendar in two-way mode).
+  Event _added(FormValues f) {
+    final ev = Event(
+      id: uid(),
+      title: f.title,
+      cat: f.cat,
+      loc: f.loc,
+      notes: f.notes,
+      start: f.start,
+      end: f.end,
+      allDay: f.allDay,
+      remind: f.remind,
+      catManual: true,
+      repeat: f.repeat.isNotEmpty ? Repeat(f.repeat, f.until) : null,
+    );
+    if (s.settings.mode == 'api' && f.calId.isNotEmpty) {
+      ev
+        ..dirty = true
+        ..calId = f.calId;
+      s.settings.defaultCalId = f.calId;
+    }
+    return ev;
   }
 
   /// Whether deleting this event should ask "everywhere or just here".
@@ -398,84 +417,99 @@ mixin _StoreEvents on _AppStateBase {
         return;
       }
       final now = nowMs();
-      final list = <Alert>[];
-      for (final ev in occurrences(s, now, now + 7 * kDay)) {
-        if (ev.allDay) continue;
-        final r = _remindFor(ev);
-        if (r < 0) continue;
-        final where = ev.loc.isNotEmpty ? ' · ${ev.loc}' : '';
-        final t = ev.start - r * kMin;
-        if (r > 0 && t > now) {
-          list.add(
-            Alert(t, 'Now boarding: ${ev.title}', 'Departs ${fmtT(ev.start, use24h: use24h)}$where', boarding: true),
-          );
-        }
-        if (ev.start > now) {
-          list.add(
+      final list = [..._eventAlerts(now), ..._taskAlerts(now), ..._billAlerts(now), ..._logAlerts(now)];
+      list.sort((a, b) => a.at.compareTo(b.at));
+      await alerts.schedule(list.take(kMaxScheduledAlerts).toList(), sound: s.settings.sound);
+    });
+  }
+
+  /// The next week's events: "now boarding" at the reminder, "now departing" at the start.
+  List<Alert> _eventAlerts(int now) => [
+    for (final ev in occurrences(s, now, now + 7 * kDay))
+      if (!ev.allDay)
+        if (_remindFor(ev) case final r when r >= 0) ...[
+          if (r > 0 && ev.start - r * kMin > now)
+            Alert(
+              ev.start - r * kMin,
+              'Now boarding: ${ev.title}',
+              'Departs ${fmtT(ev.start, use24h: use24h)}${ev.loc.isNotEmpty ? ' · ${ev.loc}' : ''}',
+              boarding: true,
+            ),
+          if (ev.start > now)
             Alert(
               ev.start,
               'Now departing: ${ev.title}',
               '${lineOf(ev.cat).name} · until ${fmtT(ev.end, use24h: use24h)}',
             ),
-          );
-        }
+        ],
+  ];
+
+  /// Open tasks' reminders in the next week.
+  List<Alert> _taskAlerts(int now) {
+    final list = <Alert>[];
+    for (final t in s.tasks) {
+      if (t.done || t.due.isEmpty) continue;
+      final bill = t.isBill ? ' · ${fmtMoney(t.amount, s.money.currency)}' : '';
+      for (final r in t.reminders.toSet()) {
+        final at = t.remindAt(r);
+        if (at == null || at <= now || at > now + 7 * kDay) continue;
+        final when = t.time == null
+            ? (r == 0 ? 'Due today' : (r == 1440 ? 'Due tomorrow' : 'Due ${dueLabel(t.due, at).toLowerCase()}'))
+            : (r == 0
+                  ? 'Due now'
+                  : 'Due ${r >= 1440 ? dueLabel(t.due, at).toLowerCase() : 'in ${remindLabel(r, timed: true).replaceAll(' before', '')}'}');
+        final prio = t.prio == 1 ? '⚑ ' : '';
+        list.add(
+          Alert(
+            at,
+            '$when: $prio${t.title}',
+            '${lineOf(t.cat).name}$bill${t.time != null && r > 0 ? ' · ${minLabel(t.time!, use24h: use24h)}' : ''}',
+            boarding: r > 0,
+          ),
+        );
       }
-      for (final t in s.tasks) {
-        if (t.done || t.due.isEmpty) continue;
-        final bill = t.isBill ? ' · ${fmtMoney(t.amount, s.money.currency)}' : '';
-        for (final r in t.reminders.toSet()) {
-          final at = t.remindAt(r);
-          if (at == null || at <= now || at > now + 7 * kDay) continue;
-          final when = t.time == null
-              ? (r == 0 ? 'Due today' : (r == 1440 ? 'Due tomorrow' : 'Due ${dueLabel(t.due, at).toLowerCase()}'))
-              : (r == 0
-                    ? 'Due now'
-                    : 'Due ${r >= 1440 ? dueLabel(t.due, at).toLowerCase() : 'in ${remindLabel(r, timed: true).replaceAll(' before', '')}'}');
-          final prio = t.prio == 1 ? '⚑ ' : '';
-          list.add(
-            Alert(
-              at,
-              '$when: $prio${t.title}',
-              '${lineOf(t.cat).name}$bill${t.time != null && r > 0 ? ' · ${minLabel(t.time!, use24h: use24h)}' : ''}',
-              boarding: r > 0,
-            ),
-          );
-        }
+    }
+    return list;
+  }
+
+  /// Bills: a heads-up the morning before and the morning it's due.
+  List<Alert> _billAlerts(int now) {
+    final st = s.settings;
+    if (!st.billReminders) return const [];
+    final list = <Alert>[];
+    for (final t in s.tasks) {
+      if (t.done || !t.isBill || t.due.isEmpty) continue;
+      final d0 = dms(t.due);
+      for (final (day, word) in [(addDays(d0, -1), 'tomorrow'), (d0, 'today')]) {
+        final at = day + st.billTime * kMin;
+        if (at <= now || at > now + 7 * kDay) continue;
+        list.add(
+          Alert(
+            at,
+            'Bill due $word: ${t.title}',
+            '${fmtMoney(t.amount, s.money.currency)}${t.repeat.isNotEmpty ? ' · repeats' : ''} · tick it off in Tasks to log it',
+            kind: 'money',
+          ),
+        );
       }
-      final st = s.settings;
-      // Bills: a heads-up the morning before and the morning it's due.
-      if (st.billReminders) {
-        for (final t in s.tasks) {
-          if (t.done || !t.isBill || t.due.isEmpty) continue;
-          final d0 = dms(t.due);
-          for (final (day, word) in [(addDays(d0, -1), 'tomorrow'), (d0, 'today')]) {
-            final at = day + st.billTime * kMin;
-            if (at <= now || at > now + 7 * kDay) continue;
-            list.add(
-              Alert(
-                at,
-                'Bill due $word: ${t.title}',
-                '${fmtMoney(t.amount, s.money.currency)}${t.repeat.isNotEmpty ? ' · repeats' : ''} · tick it off in Tasks to log it',
-                kind: 'money',
-              ),
-            );
-          }
-        }
+    }
+    return list;
+  }
+
+  /// Evening nudge to log the day's spending (skipped today if something's already logged).
+  List<Alert> _logAlerts(int now) {
+    final st = s.settings;
+    if (!st.logReminder) return const [];
+    final list = <Alert>[];
+    for (var i = 0; i < 7; i++) {
+      final day = addDays(sod(now), i);
+      final at = day + st.logTime * kMin;
+      if (at <= now) continue;
+      if (i == 0 && s.money.txns.any((t) => t.isSpend && t.at >= day && t.at < addDays(day, 1) && t.src.isEmpty)) {
+        continue;
       }
-      // Evening nudge to log the day's spending (skipped today if something's already logged).
-      if (st.logReminder) {
-        for (var i = 0; i < 7; i++) {
-          final day = addDays(sod(now), i);
-          final at = day + st.logTime * kMin;
-          if (at <= now) continue;
-          if (i == 0 && s.money.txns.any((t) => t.isSpend && t.at >= day && t.at < addDays(day, 1) && t.src.isEmpty)) {
-            continue;
-          }
-          list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', kind: 'money'));
-        }
-      }
-      list.sort((a, b) => a.at.compareTo(b.at));
-      await alerts.schedule(list.take(kMaxScheduledAlerts).toList(), sound: s.settings.sound);
-    });
+      list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', kind: 'money'));
+    }
+    return list;
   }
 }

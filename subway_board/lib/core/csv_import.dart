@@ -288,9 +288,8 @@ CsvResult buildCsvImport(
   bool reviewed = false,
   bool createCats = true,
 }) {
-  String cell(List<String> r, int i) => i >= 0 && i < r.length ? r[i] : '';
-  final fmt = dateFormat == 'auto' ? detectDateFormat([for (final r in rows) cell(r, map.date)]) : dateFormat;
-  final newCats = <MCat>[];
+  final fmt = dateFormat == 'auto' ? detectDateFormat([for (final r in rows) _cell(r, map.date)]) : dateFormat;
+  final cats = _CsvCats(m, createCats: createCats);
   final out = <Txn>[];
   var skipped = 0, dupes = 0;
   // Entries already here, counted, so a re-import skips them but a file's own
@@ -302,38 +301,16 @@ CsvResult buildCsvImport(
   }
   final seen = <String, int>{};
   final acctByName = {for (final a in m.accounts) a.name.toLowerCase(): a.id};
-  var colorIx = 0;
 
   for (final r in rows) {
-    final at = parseDate(cell(r, map.date), fmt, time: cell(r, map.time));
-    int? v;
-    if (map.debit >= 0 || map.credit >= 0) {
-      final dr = parseSigned(cell(r, map.debit))?.abs() ?? 0, cr = parseSigned(cell(r, map.credit))?.abs() ?? 0;
-      v = cr - dr;
-      if (dr == 0 && cr == 0) v = map.amount >= 0 ? parseSigned(cell(r, map.amount)) : null;
-    } else {
-      v = parseSigned(cell(r, map.amount));
-    }
+    final at = parseDate(_cell(r, map.date), fmt, time: _cell(r, map.time));
+    final v = _rowAmount(r, map);
     if (at == null || v == null || v == 0) {
       skipped++;
       continue;
     }
-    final typeCell = cell(r, map.type).toLowerCase();
-    final title = cell(r, map.title);
-    // Which way the money went.
-    String type;
-    if (kTxnTypes.contains(typeCell)) {
-      type = typeCell; // this app's own export
-    } else if (typeCell == 'true' || typeCell.contains('income') || typeCell.contains('credit') || typeCell == 'cr') {
-      type = 'income';
-    } else if (typeCell.contains('transfer')) {
-      type = 'transfer';
-    } else if (typeCell == 'false' || typeCell.contains('expense') || typeCell.contains('debit') || typeCell == 'dr') {
-      type = v > 0 && !expensesPositive ? 'refund' : 'spend';
-    } else {
-      final out = expensesPositive ? v > 0 : v < 0;
-      type = out ? 'spend' : 'income';
-    }
+    final title = _cell(r, map.title);
+    final type = _rowType(_cell(r, map.type).toLowerCase(), v, expensesPositive: expensesPositive);
     final amount = v.abs();
     final key = '${dstr(at)}|$amount|${title.trim().toLowerCase()}';
     if ((have[key] ?? 0) > 0) {
@@ -342,45 +319,21 @@ CsvResult buildCsvImport(
       continue;
     }
     final nth = seen[key] = (seen[key] ?? 0) + 1;
-    final id = 'csv:${'$key#$nth'.hashCode.toUnsigned(32).toRadixString(36)}';
-
-    // Category: by name, else a new one (if allowed), else by keyword.
-    final income = type == 'income';
-    final catName = cell(r, map.category).trim();
-    String? cat;
-    if (catName.isNotEmpty) {
-      // By name, whichever kind it is (some apps use one category both ways).
-      final same = [...m.cats, ...newCats].where((c) => c.name.toLowerCase() == catName.toLowerCase());
-      cat = (same.where((c) => c.income == income).firstOrNull ?? same.firstOrNull)?.id;
-      if (cat == null && createCats && type != 'transfer') {
-        final c = MCat(
-          id: 'c${uid()}${newCats.length}',
-          name: clip(catName, 24),
-          emoji: income ? '💰' : '•',
-          color: kPaletteMoney[colorIx++ % kPaletteMoney.length],
-          income: income,
-        );
-        newCats.add(c);
-        cat = c.id;
-      }
-    }
-    cat ??= income ? (matchMCat(m, title, income: true) ?? m.fallbackIncome) : (matchMCat(m, title) ?? m.fallbackCat);
-
-    final named = acctByName[cell(r, map.account).trim().toLowerCase()];
-    final adjusted = type == 'adjust' ? v : amount;
+    final named = acctByName[_cell(r, map.account).trim().toLowerCase()];
+    final inbound = type == 'transfer' && v > 0;
     out.add(
       Txn(
-        id: id,
+        id: 'csv:${'$key#$nth'.hashCode.toUnsigned(32).toRadixString(36)}',
         title: clip(title, 80),
-        cat: cat,
-        note: cell(r, map.note),
+        cat: cats.catFor(_cell(r, map.category).trim(), title, type),
+        note: _cell(r, map.note),
         at: at,
-        amount: adjusted,
-        type: type == 'transfer' && v > 0 ? 'transfer' : type,
-        acct: type == 'transfer' && v > 0 ? '' : (named ?? acct),
-        to: type == 'transfer' && v > 0 ? (named ?? acct) : '',
+        amount: type == 'adjust' ? v : amount,
+        type: type,
+        acct: inbound ? '' : (named ?? acct),
+        to: inbound ? (named ?? acct) : '',
         tags: [
-          for (final g in cell(r, map.tags).split(RegExp(r'[,;\s]+')))
+          for (final g in _cell(r, map.tags).split(RegExp(r'[,;\s]+')))
             if (g.trim().isNotEmpty) g.trim().replaceFirst('#', '').toLowerCase(),
         ],
         review: !reviewed,
@@ -388,5 +341,68 @@ CsvResult buildCsvImport(
       ),
     );
   }
-  return CsvResult(out, newCats, skipped, dupes);
+  return CsvResult(out, cats.made, skipped, dupes);
+}
+
+String _cell(List<String> r, int i) => i >= 0 && i < r.length ? r[i] : '';
+
+/// The row's signed amount (minor units): credit - debit when the file has
+/// those columns (falling back to an amount column), else the amount.
+int? _rowAmount(List<String> r, CsvMap map) {
+  if (map.debit >= 0 || map.credit >= 0) {
+    final dr = parseSigned(_cell(r, map.debit))?.abs() ?? 0, cr = parseSigned(_cell(r, map.credit))?.abs() ?? 0;
+    if (dr == 0 && cr == 0) return map.amount >= 0 ? parseSigned(_cell(r, map.amount)) : null;
+    return cr - dr;
+  }
+  return parseSigned(_cell(r, map.amount));
+}
+
+/// Which way the money went, from the type column (this app's own types,
+/// income/credit, transfer, expense/debit) or else the amount's sign.
+String _rowType(String typeCell, int v, {required bool expensesPositive}) {
+  if (kTxnTypes.contains(typeCell)) return typeCell; // this app's own export
+  if (typeCell == 'true' || typeCell.contains('income') || typeCell.contains('credit') || typeCell == 'cr') {
+    return 'income';
+  }
+  if (typeCell.contains('transfer')) return 'transfer';
+  if (typeCell == 'false' || typeCell.contains('expense') || typeCell.contains('debit') || typeCell == 'dr') {
+    return v > 0 && !expensesPositive ? 'refund' : 'spend';
+  }
+  final out = expensesPositive ? v > 0 : v < 0;
+  return out ? 'spend' : 'income';
+}
+
+/// Picks each row's category, making new ones as the file names them.
+class _CsvCats {
+  _CsvCats(this.m, {required this.createCats});
+  final Money m;
+  final bool createCats;
+
+  /// The categories this import adds.
+  final made = <MCat>[];
+  var _color = 0;
+
+  /// By name (whichever kind it is: some apps use one category both ways),
+  /// else a new one (if allowed), else by keyword in the title.
+  String catFor(String catName, String title, String type) {
+    final income = type == 'income';
+    String? cat;
+    if (catName.isNotEmpty) {
+      final same = [...m.cats, ...made].where((c) => c.name.toLowerCase() == catName.toLowerCase());
+      cat = (same.where((c) => c.income == income).firstOrNull ?? same.firstOrNull)?.id;
+      if (cat == null && createCats && type != 'transfer') {
+        final c = MCat(
+          id: 'c${uid()}${made.length}',
+          name: clip(catName, 24),
+          emoji: income ? '💰' : '•',
+          color: kPaletteMoney[_color++ % kPaletteMoney.length],
+          income: income,
+        );
+        made.add(c);
+        cat = c.id;
+      }
+    }
+    return cat ??
+        (income ? (matchMCat(m, title, income: true) ?? m.fallbackIncome) : (matchMCat(m, title) ?? m.fallbackCat));
+  }
 }

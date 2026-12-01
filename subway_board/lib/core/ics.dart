@@ -116,70 +116,121 @@ class _ByDay {
 
 final _byDayRe = RegExp(r'^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$', caseSensitive: false);
 
+/// An RRULE's parts that [expand] uses.
+class _Rule {
+  final String freq;
+  final int iv, count;
+
+  /// The last moment an occurrence may start (infinite when there's no UNTIL).
+  final double until;
+  final List<_ByDay> byDay;
+  final List<int> byMD, byM;
+  const _Rule(this.freq, this.iv, this.count, this.until, this.byDay, this.byMD, this.byM);
+
+  /// [rs] read for an event starting at [ds]; null unless FREQ is one we repeat.
+  static _Rule? parse(String rs, IcsDate ds) {
+    final r = <String, String>{};
+    for (final x in rs.split(';')) {
+      final kv = x.split('=');
+      if (kv.length >= 2 && kv[0].trim().isNotEmpty && kv[1].trim().isNotEmpty) {
+        r[kv[0].trim().toUpperCase()] = kv[1].trim();
+      }
+    }
+    final freq = r['FREQ'];
+    if (freq == null || !const ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].contains(freq)) return null;
+    var until = double.infinity;
+    if (r['UNTIL'] != null) {
+      final u = pDate(Prop('UNTIL', const {}, r['UNTIL']!), ds.tz);
+      if (u != null) until = (u.allDay ? addDays(toReal(u.w, null, true), 1) - 1 : toReal(u.w, u.tz, false)).toDouble();
+    }
+    List<int> ints(String key, bool Function(int n) keep) =>
+        (r[key] ?? '').split(',').map((s) => int.tryParse(s.trim()) ?? 0).where(keep).toList();
+    return _Rule(
+      freq,
+      (int.tryParse(r['INTERVAL'] ?? '') ?? 1).clamp(1, 1 << 30),
+      int.tryParse(r['COUNT'] ?? '') ?? 0,
+      until,
+      (r['BYDAY'] ?? '')
+          .split(',')
+          .map((s) => _byDayRe.firstMatch(s.trim()))
+          .whereType<RegExpMatch>()
+          .map((m) => _ByDay(int.parse(m[1] ?? '0'), _wdn[m[2]!.toUpperCase()]!))
+          .toList(),
+      ints('BYMONTHDAY', (n) => n != 0 && n.abs() <= 31),
+      ints('BYMONTH', (n) => n >= 1 && n <= 12),
+    );
+  }
+}
+
 /// Expands an RRULE into occurrence start times (epoch ms) overlapping [win].
 List<int> expand(String rs, IcsDate ds, int durMs, Window win) {
-  final r = <String, String>{};
-  for (final x in rs.split(';')) {
-    final kv = x.split('=');
-    if (kv.length >= 2 && kv[0].trim().isNotEmpty && kv[1].trim().isNotEmpty) {
-      r[kv[0].trim().toUpperCase()] = kv[1].trim();
-    }
+  final rule = _Rule.parse(rs, ds);
+  if (rule == null) return [toReal(ds.w, ds.tz, ds.allDay)];
+  final x = _Expander(rule, ds, durMs, win);
+  switch (rule.freq) {
+    case 'DAILY':
+      x.daily();
+    case 'WEEKLY':
+      x.weekly();
+    case 'MONTHLY':
+      x.monthly();
+    default:
+      x.yearly();
   }
-  if (!const ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].contains(r['FREQ'])) return [toReal(ds.w, ds.tz, ds.allDay)];
-  final iv = (int.tryParse(r['INTERVAL'] ?? '') ?? 1).clamp(1, 1 << 30);
-  final count = int.tryParse(r['COUNT'] ?? '') ?? 0;
-  var until = double.infinity;
-  if (r['UNTIL'] != null) {
-    final u = pDate(Prop('UNTIL', const {}, r['UNTIL']!), ds.tz);
-    if (u != null) until = (u.allDay ? addDays(toReal(u.w, null, true), 1) - 1 : toReal(u.w, u.tz, false)).toDouble();
-  }
-  final byDay = (r['BYDAY'] ?? '')
-      .split(',')
-      .map((s) => _byDayRe.firstMatch(s.trim()))
-      .whereType<RegExpMatch>()
-      .map((m) => _ByDay(int.parse(m[1] ?? '0'), _wdn[m[2]!.toUpperCase()]!))
-      .toList();
-  final byMD = (r['BYMONTHDAY'] ?? '')
-      .split(',')
-      .map((s) => int.tryParse(s.trim()) ?? 0)
-      .where((n) => n != 0 && n.abs() <= 31)
-      .toList();
-  final byM = (r['BYMONTH'] ?? '')
-      .split(',')
-      .map((s) => int.tryParse(s.trim()) ?? 0)
-      .where((n) => n >= 1 && n <= 12)
-      .toList();
+  return x.out;
+}
 
-  final s0 = naive(ds.w);
-  final sd = DateTime.fromMillisecondsSinceEpoch(s0, isUtc: true);
-  final day0 = DateTime.utc(sd.year, sd.month, sd.day).millisecondsSinceEpoch;
-  final tod = s0 - day0;
-  final lo = win.start - 2 * kDay, hi = win.end + 2 * kDay;
+/// One run of [expand]: walks the rule's candidate times in order and keeps
+/// the ones that overlap the window, until COUNT, UNTIL or the window ends.
+class _Expander {
+  _Expander(this.r, this.ds, this.durMs, Window win)
+    : s0 = naive(ds.w),
+      lo = win.start - 2 * kDay,
+      hi = win.end + 2 * kDay {
+    sd = DateTime.fromMillisecondsSinceEpoch(s0, isUtc: true);
+    day0 = DateTime.utc(sd.year, sd.month, sd.day).millisecondsSinceEpoch;
+    tod = s0 - day0;
+    // Without COUNT, occurrences that end before the window change nothing, so
+    // start near the window instead of at DTSTART (a daily event from a year
+    // ago used to walk 365 days on every redraw). The margin keeps it exact:
+    // anything skipped ends well before [lo].
+    early = lo - durMs - 7 * kDay;
+    ff = r.count == 0 && early > s0;
+  }
+
+  final _Rule r;
+  final IcsDate ds;
+  final int durMs, s0, lo, hi;
+  late final DateTime sd;
+  late final int day0, tod, early;
+  late final bool ff;
   final out = <int>[];
-  var n = 0;
+  var _n = 0;
 
+  /// Keeps [t] if it overlaps the window; false once the rule is used up.
   bool emit(int t) {
     if (t < s0) return true;
-    n++;
-    if ((count > 0 && n > count) || t > hi || t > until + 2 * kDay) return false;
+    _n++;
+    if ((r.count > 0 && _n > r.count) || t > hi || t > r.until + 2 * kDay) return false;
     if (t + durMs < lo) return true;
     final real = toReal(wallN(t), ds.tz, ds.allDay);
-    if (real > until) return false;
+    if (real > r.until) return false;
     out.add(real);
     return true;
   }
 
+  /// The days of month [m] (0-based) of year [y] the rule picks.
   List<int> mDays(int y, int m) {
     final len = _dim(y, m);
     final set = <int>{};
-    if (byMD.isNotEmpty) {
-      for (final d in byMD) {
+    if (r.byMD.isNotEmpty) {
+      for (final d in r.byMD) {
         final x = d > 0 ? d : len + d + 1;
         if (x >= 1 && x <= len) set.add(x);
       }
-    } else if (byDay.isNotEmpty) {
+    } else if (r.byDay.isNotEmpty) {
       final f = _utcDay(_utc(y, m, 1)), l = _utcDay(_utc(y, m, len));
-      for (final b in byDay) {
+      for (final b in r.byDay) {
         final h = 1 + ((b.wd - f + 7) % 7);
         if (b.n == 0) {
           for (var d = h; d <= len; d += 7) {
@@ -199,61 +250,57 @@ List<int> expand(String rs, IcsDate ds, int durMs, Window win) {
     return set.toList()..sort();
   }
 
-  final sdWd = sd.weekday % 7;
-  // Without COUNT, occurrences that end before the window change nothing, so
-  // start near the window instead of at DTSTART (a daily event from a year
-  // ago used to walk 365 days on every redraw). The margin keeps it exact:
-  // anything skipped ends well before [lo].
-  final early = lo - durMs - 7 * kDay;
-  final ff = count == 0 && early > s0;
-  switch (r['FREQ']) {
-    case 'DAILY':
-      final k0 = ff ? ((early - day0 - tod) ~/ (iv * kDay)).clamp(0, 100000) : 0;
-      for (var k = k0; k < 100000; k++) {
-        final t = day0 + k * iv * kDay + tod;
-        final d = DateTime.fromMillisecondsSinceEpoch(t, isUtc: true);
-        if (byM.isNotEmpty && !byM.contains(d.month)) continue;
-        if (byDay.isNotEmpty && !byDay.any((b) => b.wd == d.weekday % 7)) continue;
-        if (!emit(t)) break;
-      }
-    case 'WEEKLY':
-      final offs = (byDay.isNotEmpty ? byDay.map((b) => b.wd) : [sdWd]).map((w) => (w + 6) % 7).toList()..sort();
-      final ws = day0 - ((sdWd + 6) % 7) * kDay;
-      final w0 = ff ? ((early - ws - tod) ~/ (iv * 7 * kDay) - 1).clamp(0, 20000) : 0;
-      wk:
-      for (var w = w0; w < 20000; w++) {
-        for (final o in offs) {
-          if (!emit(ws + w * iv * 7 * kDay + o * kDay + tod)) break wk;
-        }
-      }
-    case 'MONTHLY':
-      final y0 = sd.year, m0 = sd.month - 1;
-      final ed = DateTime.fromMillisecondsSinceEpoch(early, isUtc: true);
-      final k0 = ff ? (((ed.year - y0) * 12 + ed.month - 1 - m0 - 1) ~/ iv).clamp(0, 6000) : 0;
-      mo:
-      for (var k = k0; k < 6000; k++) {
-        final a = m0 + k * iv, y = y0 + a ~/ 12, m = a % 12;
-        if (byM.isNotEmpty && !byM.contains(m + 1)) continue;
-        for (final d in mDays(y, m)) {
-          if (!emit(_utc(y, m, d) + tod)) break mo;
-        }
-      }
-    default: // YEARLY
-      final ms = (byM.isNotEmpty ? byM.map((x) => x - 1).toList() : [sd.month - 1])..sort();
-      yr:
-      for (var k = 0; k < 400; k++) {
-        final y = sd.year + k * iv;
-        for (final m in ms) {
-          final days = (byMD.isNotEmpty || byDay.isNotEmpty)
-              ? mDays(y, m)
-              : (sd.day <= _dim(y, m) ? [sd.day] : <int>[]);
-          for (final d in days) {
-            if (!emit(_utc(y, m, d) + tod)) break yr;
-          }
-        }
-      }
+  void daily() {
+    final iv = r.iv;
+    final k0 = ff ? ((early - day0 - tod) ~/ (iv * kDay)).clamp(0, 100000) : 0;
+    for (var k = k0; k < 100000; k++) {
+      final t = day0 + k * iv * kDay + tod;
+      final d = DateTime.fromMillisecondsSinceEpoch(t, isUtc: true);
+      if (r.byM.isNotEmpty && !r.byM.contains(d.month)) continue;
+      if (r.byDay.isNotEmpty && !r.byDay.any((b) => b.wd == d.weekday % 7)) continue;
+      if (!emit(t)) break;
+    }
   }
-  return out;
+
+  void weekly() {
+    final iv = r.iv, sdWd = sd.weekday % 7;
+    final offs = (r.byDay.isNotEmpty ? r.byDay.map((b) => b.wd) : [sdWd]).map((w) => (w + 6) % 7).toList()..sort();
+    final ws = day0 - ((sdWd + 6) % 7) * kDay;
+    final w0 = ff ? ((early - ws - tod) ~/ (iv * 7 * kDay) - 1).clamp(0, 20000) : 0;
+    for (var w = w0; w < 20000; w++) {
+      for (final o in offs) {
+        if (!emit(ws + w * iv * 7 * kDay + o * kDay + tod)) return;
+      }
+    }
+  }
+
+  void monthly() {
+    final iv = r.iv, y0 = sd.year, m0 = sd.month - 1;
+    final ed = DateTime.fromMillisecondsSinceEpoch(early, isUtc: true);
+    final k0 = ff ? (((ed.year - y0) * 12 + ed.month - 1 - m0 - 1) ~/ iv).clamp(0, 6000) : 0;
+    for (var k = k0; k < 6000; k++) {
+      final a = m0 + k * iv, y = y0 + a ~/ 12, m = a % 12;
+      if (r.byM.isNotEmpty && !r.byM.contains(m + 1)) continue;
+      for (final d in mDays(y, m)) {
+        if (!emit(_utc(y, m, d) + tod)) return;
+      }
+    }
+  }
+
+  void yearly() {
+    final ms = (r.byM.isNotEmpty ? r.byM.map((x) => x - 1).toList() : [sd.month - 1])..sort();
+    for (var k = 0; k < 400; k++) {
+      final y = sd.year + k * r.iv;
+      for (final m in ms) {
+        final days = (r.byMD.isNotEmpty || r.byDay.isNotEmpty)
+            ? mDays(y, m)
+            : (sd.day <= _dim(y, m) ? [sd.day] : <int>[]);
+        for (final d in days) {
+          if (!emit(_utc(y, m, d) + tod)) return;
+        }
+      }
+    }
+  }
 }
 
 /// One event (or occurrence) read from an .ics file or Google Calendar.
@@ -319,34 +366,12 @@ String _unesc(String? v) => (v ?? '')
     .replaceAllMapped(RegExp(r'\\([,;\\])'), (m) => m[1]!)
     .trim();
 
+/// The events in an .ics file that overlap the sync window, repeats expanded.
 List<IcsItem> parseIcs(String text) {
   final src = text.replaceAll(RegExp(r'\r\n?'), '\n').replaceAll(RegExp(r'\n[ \t]'), '');
   final win = syncWin();
   final out = <IcsItem>[];
-
-  final evs = _veventRe.allMatches(src).map((m) {
-    final props = <Prop>[];
-    for (final line in m[1]!.replaceAll(_valarmRe, '').split('\n')) {
-      var i = 0;
-      var q = false;
-      for (; i < line.length; i++) {
-        if (line[i] == '"') {
-          q = !q;
-        } else if (line[i] == ':' && !q) {
-          break;
-        }
-      }
-      if (i >= line.length) continue;
-      final parts = line.substring(0, i).split(';');
-      final params = <String, String>{};
-      for (final p in parts.skip(1)) {
-        final k = p.indexOf('=');
-        if (k > 0) params[p.substring(0, k).toUpperCase()] = p.substring(k + 1).replaceAll(RegExp(r'^"|"$'), '');
-      }
-      props.add(Prop(parts[0].toUpperCase(), params, line.substring(i + 1)));
-    }
-    return _VEvent(props);
-  }).toList();
+  final evs = _veventRe.allMatches(src).map((m) => _VEvent(_props(m[1]!))).toList();
 
   // Moved/edited single occurrences (RECURRENCE-ID) replace the generated ones.
   final over = <String, Set<int>>{};
@@ -355,70 +380,106 @@ List<IcsItem> parseIcs(String text) {
     if (r != null && p.uid.isNotEmpty) over.putIfAbsent(p.uid, () => {}).add(mkey(toReal(r.w, r.tz, r.allDay)));
   }
 
-  void push(IcsItem it) {
-    if (it.end >= win.start && it.start <= win.end) out.add(it);
-  }
-
   for (final p in evs) {
-    final dp = p.get('DTSTART');
-    final ds = pDate(dp);
-    if (ds == null || (p.val('STATUS') ?? '').trim().toUpperCase() == 'CANCELLED') continue;
-    final t = _unesc(p.val('SUMMARY'));
-    final title = t.isEmpty ? '(No title)' : t;
-    final loc = _unesc(p.val('LOCATION'));
-    final notes = clip(_unesc(p.val('DESCRIPTION')), 2000);
-    final link = (p.val('URL') ?? '').trim();
-    final id = p.uid.isNotEmpty ? p.uid : '$title|${dp!.value}';
-    final st = toReal(ds.w, ds.tz, ds.allDay);
-    final de = pDate(p.get('DTEND'), ds.tz);
-    final du = pDur(p.val('DURATION'));
-    var span = 1, dur = kHour;
-    if (ds.allDay) {
-      span = de != null
-          ? ((naive(de.w) - naive(ds.w)) / kDay).round().clamp(1, 1 << 30)
-          : du != null
-          ? (du / kDay).round().clamp(1, 1 << 30)
-          : 1;
-      dur = span * kDay;
-    } else if (de != null) {
-      dur = (toReal(de.w, de.tz, de.allDay) - st).clamp(0, 1 << 52);
-    } else if (du != null) {
-      dur = du.clamp(0, 1 << 52);
-    }
-    IcsItem make(int s, String key) => IcsItem(
-      key: key,
-      title: title,
-      loc: loc,
-      notes: notes,
-      link: link,
-      start: s,
-      end: ds.allDay ? addDays(s, span) : s + dur,
-      allDay: ds.allDay,
-    );
-
-    final ridProp = p.get('RECURRENCE-ID');
-    final rule = p.val('RRULE');
-    if (ridProp != null) {
-      final rid = pDate(ridProp);
-      push(make(st, '$id#${mkey(rid != null ? toReal(rid.w, rid.tz, rid.allDay) : st)}'));
-    } else if (rule != null) {
-      final ex = <int>{};
-      for (final x in p.all('EXDATE')) {
-        for (final v in x.value.split(',')) {
-          final d = pDate(Prop('EXDATE', x.params, v), ds.tz);
-          if (d != null) ex.add(mkey(toReal(d.w, d.tz, d.allDay)));
-        }
-      }
-      final ov = over[id] ?? const <int>{};
-      for (final o in expand(rule, ds, dur, win)) {
-        final k = mkey(o);
-        if (!ex.contains(k) && !ov.contains(k)) push(make(o, '$id#$k'));
-      }
-    } else {
-      push(make(st, id));
+    for (final it in _itemsOf(p, over, win)) {
+      if (it.end >= win.start && it.start <= win.end) out.add(it);
     }
   }
   return out;
+}
+
+/// The properties of one VEVENT's text (its alarms left out).
+List<Prop> _props(String body) {
+  final props = <Prop>[];
+  for (final line in body.replaceAll(_valarmRe, '').split('\n')) {
+    var i = 0;
+    var q = false;
+    for (; i < line.length; i++) {
+      if (line[i] == '"') {
+        q = !q;
+      } else if (line[i] == ':' && !q) {
+        break;
+      }
+    }
+    if (i >= line.length) continue;
+    final parts = line.substring(0, i).split(';');
+    final params = <String, String>{};
+    for (final p in parts.skip(1)) {
+      final k = p.indexOf('=');
+      if (k > 0) params[p.substring(0, k).toUpperCase()] = p.substring(k + 1).replaceAll(RegExp(r'^"|"$'), '');
+    }
+    props.add(Prop(parts[0].toUpperCase(), params, line.substring(i + 1)));
+  }
+  return props;
+}
+
+/// One VEVENT as items: itself, a moved occurrence, or each occurrence of
+/// its repeat (less EXDATEs and the occurrences in [over]).
+Iterable<IcsItem> _itemsOf(_VEvent p, Map<String, Set<int>> over, Window win) sync* {
+  final dp = p.get('DTSTART');
+  final ds = pDate(dp);
+  if (ds == null || (p.val('STATUS') ?? '').trim().toUpperCase() == 'CANCELLED') return;
+  final t = _unesc(p.val('SUMMARY'));
+  final title = t.isEmpty ? '(No title)' : t;
+  final loc = _unesc(p.val('LOCATION'));
+  final notes = clip(_unesc(p.val('DESCRIPTION')), 2000);
+  final link = (p.val('URL') ?? '').trim();
+  final id = p.uid.isNotEmpty ? p.uid : '$title|${dp!.value}';
+  final st = toReal(ds.w, ds.tz, ds.allDay);
+  final (span, dur) = _spanAndDur(p, ds, st);
+  IcsItem make(int s, String key) => IcsItem(
+    key: key,
+    title: title,
+    loc: loc,
+    notes: notes,
+    link: link,
+    start: s,
+    end: ds.allDay ? addDays(s, span) : s + dur,
+    allDay: ds.allDay,
+  );
+
+  final ridProp = p.get('RECURRENCE-ID');
+  final rule = p.val('RRULE');
+  if (ridProp != null) {
+    final rid = pDate(ridProp);
+    yield make(st, '$id#${mkey(rid != null ? toReal(rid.w, rid.tz, rid.allDay) : st)}');
+  } else if (rule != null) {
+    final ex = <int>{};
+    for (final x in p.all('EXDATE')) {
+      for (final v in x.value.split(',')) {
+        final d = pDate(Prop('EXDATE', x.params, v), ds.tz);
+        if (d != null) ex.add(mkey(toReal(d.w, d.tz, d.allDay)));
+      }
+    }
+    final ov = over[id] ?? const <int>{};
+    for (final o in expand(rule, ds, dur, win)) {
+      final k = mkey(o);
+      if (!ex.contains(k) && !ov.contains(k)) yield make(o, '$id#$k');
+    }
+  } else {
+    yield make(st, id);
+  }
+}
+
+/// How many days an all-day event spans, and how long a timed one lasts (ms),
+/// from DTEND or DURATION (an hour, or one day, when neither is there).
+(int, int) _spanAndDur(_VEvent p, IcsDate ds, int st) {
+  final de = pDate(p.get('DTEND'), ds.tz);
+  final du = pDur(p.val('DURATION'));
+  var span = 1, dur = kHour;
+  if (ds.allDay) {
+    span = de != null
+        ? ((naive(de.w) - naive(ds.w)) / kDay).round().clamp(1, 1 << 30)
+        : du != null
+        ? (du / kDay).round().clamp(1, 1 << 30)
+        : 1;
+    dur = span * kDay;
+  } else if (de != null) {
+    dur = (toReal(de.w, de.tz, de.allDay) - st).clamp(0, 1 << 52);
+  } else if (du != null) {
+    dur = du.clamp(0, 1 << 52);
+  }
+  return (span, dur);
 }
 
 // ---------- local repeats ----------

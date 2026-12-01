@@ -160,90 +160,7 @@ class _QuickParser {
 
   // ---------- date ----------
   void date() {
-    final dateRes = <(RegExp, String? Function(RegExpMatch))>[
-      (RegExp(r'\s(?:on\s+|by\s+)?(today|tonight|tod)(?=\s)', caseSensitive: false), (m) => day(today)),
-      (
-        RegExp(r'\s(?:on\s+|by\s+)?(tomorrow|tmrw|tmr)(?=\s)', caseSensitive: false),
-        (m) => day(DateTime(today.year, today.month, today.day + 1)),
-      ),
-      (
-        RegExp(r'\s(yesterday|yday)(?=\s)', caseSensitive: false),
-        (m) => day(DateTime(today.year, today.month, today.day - 1)),
-      ),
-      (
-        RegExp(r'\s(?:on\s+|by\s+)?next\s+week(?=\s)', caseSensitive: false),
-        (m) => day(DateTime(today.year, today.month, today.day + 7)),
-      ),
-      (
-        RegExp(r'\sin\s+(\d{1,3})\s*(days?|d|weeks?|w)(?=\s)', caseSensitive: false),
-        (m) {
-          final n = int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1);
-          return day(DateTime(today.year, today.month, today.day + n));
-        },
-      ),
-      (
-        RegExp(
-          r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+'
-          '$_monthRe'
-          r'(?=\s)',
-          caseSensitive: false,
-        ),
-        (m) => _orNull(fixYear(_months.indexOf(m[2]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[1]!))),
-      ),
-      (
-        RegExp(
-          r'\s(?:on\s+|by\s+)?'
-          '$_monthRe'
-          r'\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)',
-          caseSensitive: false,
-        ),
-        (m) => _orNull(fixYear(_months.indexOf(m[1]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[2]!))),
-      ),
-      (
-        RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})/(\d{1,2})(?=\s)'),
-        (m) {
-          final dd = int.parse(m[1]!), mm = int.parse(m[2]!);
-          return mm >= 1 && mm <= 12 ? _orNull(fixYear(mm, dd)) : null;
-        },
-      ),
-      // "1st", "15th": the next such day (the last one, for spends). A month
-      // without it is skipped: "31st" in November is Dec 31, never Dec 1.
-      (
-        RegExp(r'\s(?:on\s+(?:the\s+)?|by\s+(?:the\s+)?)?(\d{1,2})(st|nd|rd|th)(?=\s)', caseSensitive: false),
-        (m) {
-          final n = int.parse(m[1]!);
-          if (n < 1 || n > 31) return null;
-          for (var i = 0; i < 12; i++) {
-            final k = past ? -i : i;
-            final d = DateTime(today.year, today.month + k, n);
-            if (d.day != n) continue; // that month is too short
-            if (!past && d.isBefore(today)) continue;
-            if (past && d.isAfter(soon)) continue;
-            return day(d);
-          }
-          return null;
-        },
-      ),
-      (
-        RegExp(
-          r'\s(?:on\s+|by\s+)?(next\s+|this\s+|last\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=\s)',
-          caseSensitive: false,
-        ),
-        (m) {
-          final wd = _wdays[m[2]!.toLowerCase().substring(0, 3)]!;
-          final mod = (m[1] ?? '').trim().toLowerCase();
-          var diff = (wd - today.weekday) % 7;
-          if (past || mod == 'last') {
-            diff = -((today.weekday - wd) % 7);
-            if (mod == 'last' && diff == 0) diff = -7;
-          } else if (mod == 'next' && diff == 0) {
-            diff = 7;
-          }
-          return day(DateTime(today.year, today.month, today.day + diff));
-        },
-      ),
-    ];
-    for (final (re, fn) in dateRes) {
+    for (final (re, fn) in _dateRules()) {
       if (take(QKind.date, re, (m) {
         final d = fn(m);
         if (d == null) return false;
@@ -253,6 +170,99 @@ class _QuickParser {
         break;
       }
     }
+  }
+
+  /// The ways a date can be written, tried in this order; each gives the
+  /// day ('YYYY-MM-DD') or null when the match isn't a real date.
+  List<(RegExp, String? Function(RegExpMatch))> _dateRules() => [
+    (RegExp(r'\s(?:on\s+|by\s+)?(today|tonight|tod)(?=\s)', caseSensitive: false), (m) => day(today)),
+    (
+      RegExp(r'\s(?:on\s+|by\s+)?(tomorrow|tmrw|tmr)(?=\s)', caseSensitive: false),
+      (m) => day(DateTime(today.year, today.month, today.day + 1)),
+    ),
+    (
+      RegExp(r'\s(yesterday|yday)(?=\s)', caseSensitive: false),
+      (m) => day(DateTime(today.year, today.month, today.day - 1)),
+    ),
+    (
+      RegExp(r'\s(?:on\s+|by\s+)?next\s+week(?=\s)', caseSensitive: false),
+      (m) => day(DateTime(today.year, today.month, today.day + 7)),
+    ),
+    (
+      RegExp(r'\sin\s+(\d{1,3})\s*(days?|d|weeks?|w)(?=\s)', caseSensitive: false),
+      (m) {
+        final n = int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1);
+        return day(DateTime(today.year, today.month, today.day + n));
+      },
+    ),
+    (
+      RegExp(
+        r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+'
+        '$_monthRe'
+        r'(?=\s)',
+        caseSensitive: false,
+      ),
+      (m) => _orNull(fixYear(_months.indexOf(m[2]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[1]!))),
+    ),
+    (
+      RegExp(
+        r'\s(?:on\s+|by\s+)?'
+        '$_monthRe'
+        r'\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)',
+        caseSensitive: false,
+      ),
+      (m) => _orNull(fixYear(_months.indexOf(m[1]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[2]!))),
+    ),
+    (
+      RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})/(\d{1,2})(?=\s)'),
+      (m) {
+        final dd = int.parse(m[1]!), mm = int.parse(m[2]!);
+        return mm >= 1 && mm <= 12 ? _orNull(fixYear(mm, dd)) : null;
+      },
+    ),
+    // "1st", "15th": the next such day (the last one, for spends). A month
+    // without it is skipped: "31st" in November is Dec 31, never Dec 1.
+    (
+      RegExp(r'\s(?:on\s+(?:the\s+)?|by\s+(?:the\s+)?)?(\d{1,2})(st|nd|rd|th)(?=\s)', caseSensitive: false),
+      _nthOfMonth,
+    ),
+    (
+      RegExp(
+        r'\s(?:on\s+|by\s+)?(next\s+|this\s+|last\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=\s)',
+        caseSensitive: false,
+      ),
+      _weekdayNamed,
+    ),
+  ];
+
+  /// "15th": the next such day (the last one, for spends); a month without
+  /// it is skipped.
+  String? _nthOfMonth(RegExpMatch m) {
+    final n = int.parse(m[1]!);
+    if (n < 1 || n > 31) return null;
+    for (var i = 0; i < 12; i++) {
+      final k = past ? -i : i;
+      final d = DateTime(today.year, today.month + k, n);
+      if (d.day != n) continue; // that month is too short
+      if (!past && d.isBefore(today)) continue;
+      if (past && d.isAfter(soon)) continue;
+      return day(d);
+    }
+    return null;
+  }
+
+  /// "fri", "next monday", "last sat": the coming one (the last one, for spends).
+  String? _weekdayNamed(RegExpMatch m) {
+    final wd = _wdays[m[2]!.toLowerCase().substring(0, 3)]!;
+    final mod = (m[1] ?? '').trim().toLowerCase();
+    var diff = (wd - today.weekday) % 7;
+    if (past || mod == 'last') {
+      diff = -((today.weekday - wd) % 7);
+      if (mod == 'last' && diff == 0) diff = -7;
+    } else if (mod == 'next' && diff == 0) {
+      diff = 7;
+    }
+    return day(DateTime(today.year, today.month, today.day + diff));
   }
 
   // ---------- time ----------
