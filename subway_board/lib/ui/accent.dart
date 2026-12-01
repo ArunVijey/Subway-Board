@@ -112,151 +112,11 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
         const SheetHead('Accent colour'),
 
         // ---------- preview: the board's own pieces ----------
-        Container(
-          decoration: BoxDecoration(
-            color: pal.board,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: pal.panelRule),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AnimatedBuilder(
-                animation: _glow,
-                builder: (_, _) => Container(
-                  color: Color.lerp(accent, hi, Curves.easeInOutSine.transform(_glow.value)),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
-                        child: Text('A', style: cond(17, FontWeight.w800, color: Colors.black)),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                              color: Colors.black,
-                              child: Text('LIVE', style: cond(12, FontWeight.w800, ls: .1, color: accent)),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Compressible Flow',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: cond(21, FontWeight.w700, color: Colors.black),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text('34', style: cond(38, FontWeight.w800, color: Colors.black)),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
-                      child: Text('SPEND', style: cond(14, FontWeight.w800, ls: .08, color: Colors.black)),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(9, 5, 8, 5),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: pal.light ? .35 : .16),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
-                      ),
-                      child: Text('₹180 ✕', style: inter(13, FontWeight.w700, color: pal.ink)),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 44,
-                      height: 26,
-                      padding: const EdgeInsets.all(3),
-                      alignment: Alignment.centerRight,
-                      decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(13)),
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      child: const Icon(Icons.add, color: Colors.black, size: 24),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        _preview(accent, hi),
 
         // ---------- wheel ----------
         const SizedBox(height: 18),
-        Center(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final size = math.min(260.0, box.maxWidth);
-              final r = size / 2;
-              final ang = _hsv.hue * math.pi / 180;
-              final dist = _hsv.saturation * r;
-              final thumb = Offset(r + math.cos(ang) * dist, r + math.sin(ang) * dist);
-              return Semantics(
-                label: 'Colour wheel. Drag to pick a colour',
-                child: GestureDetector(
-                  onPanDown: (d) => _fromWheel(d.localPosition, size),
-                  onPanUpdate: (d) => _fromWheel(d.localPosition, size),
-                  onPanEnd: (_) => tick(),
-                  child: SizedBox(
-                    width: size,
-                    height: size,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Positioned.fill(child: CustomPaint(painter: _WheelPainter())),
-                        Positioned(
-                          left: thumb.dx - 17,
-                          top: thumb.dy - 17,
-                          child: IgnorePointer(
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: _picked,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 3.5),
-                                boxShadow: const [
-                                  BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+        _wheel(),
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
@@ -270,45 +130,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
 
         // ---------- swatches ----------
         const SizedBox(height: 14),
-        // Two even rows of five.
-        Center(
-          child: SizedBox(
-            width: 5 * 44 + 4 * 14,
-            child: Wrap(
-              spacing: 14,
-              runSpacing: 12,
-              children: [
-                for (final c in kAccentSwatches)
-                  Semantics(
-                    button: true,
-                    selected: _picked.toARGB32() == c.toARGB32(),
-                    label: c == kDefaultAccent ? 'Subway yellow' : 'Colour swatch',
-                    excludeSemantics: true,
-                    child: Pressable(
-                      scale: .85,
-                      onTap: () {
-                        tick();
-                        setState(() => _hsv = HSVColor.fromColor(c));
-                      },
-                      child: AnimatedContainer(
-                        duration: Motion.snappyDur,
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: c,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _picked.toARGB32() == c.toARGB32() ? pal.ink : Colors.transparent,
-                            width: 3,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        _swatches(),
         const SizedBox(height: 12),
         _AccentBtn(
           label: 'Use this colour',
@@ -317,6 +139,198 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
         ),
         if (current != null) SheetBtn('Back to Subway yellow', onTap: () => _apply(null)),
       ],
+    );
+  }
+
+  /// The board's own pieces (live row, chips, switch, + button) in the picked colour.
+  Widget _preview(Color accent, Color hi) {
+    final pal = Pal.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: pal.board,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: pal.panelRule),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedBuilder(
+            animation: _glow,
+            builder: (_, _) => Container(
+              color: Color.lerp(accent, hi, Curves.easeInOutSine.transform(_glow.value)),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
+                    child: Text('A', style: cond(17, FontWeight.w800, color: Colors.black)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          color: Colors.black,
+                          child: Text('LIVE', style: cond(12, FontWeight.w800, ls: .1, color: accent)),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Compressible Flow',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: cond(21, FontWeight.w700, color: Colors.black),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text('34', style: cond(38, FontWeight.w800, color: Colors.black)),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
+                  child: Text('SPEND', style: cond(14, FontWeight.w800, ls: .08, color: Colors.black)),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(9, 5, 8, 5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: pal.light ? .35 : .16),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
+                  ),
+                  child: Text('₹180 ✕', style: inter(13, FontWeight.w700, color: pal.ink)),
+                ),
+                const Spacer(),
+                Container(
+                  width: 44,
+                  height: 26,
+                  padding: const EdgeInsets.all(3),
+                  alignment: Alignment.centerRight,
+                  decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(13)),
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                  child: const Icon(Icons.add, color: Colors.black, size: 24),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Hue around the ring, saturation from the middle out; drag to pick.
+  Widget _wheel() {
+    return Center(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final size = math.min(260.0, box.maxWidth);
+          final r = size / 2;
+          final ang = _hsv.hue * math.pi / 180;
+          final dist = _hsv.saturation * r;
+          final thumb = Offset(r + math.cos(ang) * dist, r + math.sin(ang) * dist);
+          return Semantics(
+            label: 'Colour wheel. Drag to pick a colour',
+            child: GestureDetector(
+              onPanDown: (d) => _fromWheel(d.localPosition, size),
+              onPanUpdate: (d) => _fromWheel(d.localPosition, size),
+              onPanEnd: (_) => tick(),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Positioned.fill(child: CustomPaint(painter: _WheelPainter())),
+                    Positioned(
+                      left: thumb.dx - 17,
+                      top: thumb.dy - 17,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _picked,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3.5),
+                            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Ten ready colours, two even rows of five; the picked one gets a ring.
+  Widget _swatches() {
+    final pal = Pal.of(context);
+    return Center(
+      child: SizedBox(
+        width: 5 * 44 + 4 * 14,
+        child: Wrap(
+          spacing: 14,
+          runSpacing: 12,
+          children: [
+            for (final c in kAccentSwatches)
+              Semantics(
+                button: true,
+                selected: _picked.toARGB32() == c.toARGB32(),
+                label: c == kDefaultAccent ? 'Subway yellow' : 'Colour swatch',
+                excludeSemantics: true,
+                child: Pressable(
+                  scale: .85,
+                  onTap: () {
+                    tick();
+                    setState(() => _hsv = HSVColor.fromColor(c));
+                  },
+                  child: AnimatedContainer(
+                    duration: Motion.snappyDur,
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: c,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _picked.toARGB32() == c.toARGB32() ? pal.ink : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
