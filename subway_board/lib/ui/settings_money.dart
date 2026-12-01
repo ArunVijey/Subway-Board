@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/budget_import.dart';
+import '../core/model.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
@@ -109,56 +110,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
           ],
         ),
         const MoneyExtraSettings(),
-        SettingsGroup(
-          title: 'Alerts',
-          children: [
-            if (!notifyOn) const NotificationsOffBanner(),
-            SettingsSwitchRow(
-              label: 'Bills due',
-              subtitle: st.billReminders
-                  ? 'Morning heads-up at ${minLabel(st.billTime, use24h: app.use24h)}'
-                  : 'Morning heads-up before & on due day',
-              value: st.billReminders,
-              onChanged: notifyOn ? (v) => app.setMoneyAlert('bills', on: v) : null,
-            ),
-            if (st.billReminders)
-              SettingsValueRow(
-                label: 'Bill reminder time',
-                value: minLabel(st.billTime, use24h: app.use24h),
-                onTap: notifyOn
-                    ? () async {
-                        final x = await pickTime(context, TimeOfDay(hour: st.billTime ~/ 60, minute: st.billTime % 60));
-                        if (x != null) app.setMoneyAlert('bills', minutes: x.hour * 60 + x.minute);
-                      }
-                    : null,
-              ),
-            SettingsSwitchRow(
-              label: 'Evening log reminder',
-              subtitle: st.logReminder
-                  ? 'Daily at ${minLabel(st.logTime, use24h: app.use24h)}'
-                  : 'Nudge if nothing logged today',
-              value: st.logReminder,
-              onChanged: notifyOn ? (v) => app.setMoneyAlert('log', on: v) : null,
-            ),
-            if (st.logReminder)
-              SettingsValueRow(
-                label: 'Log reminder time',
-                value: minLabel(st.logTime, use24h: app.use24h),
-                onTap: notifyOn
-                    ? () async {
-                        final x = await pickTime(context, TimeOfDay(hour: st.logTime ~/ 60, minute: st.logTime % 60));
-                        if (x != null) app.setMoneyAlert('log', minutes: x.hour * 60 + x.minute);
-                      }
-                    : null,
-              ),
-            SettingsSwitchRow(
-              label: 'Budget alerts',
-              subtitle: 'At 80% and 100% of limit',
-              value: st.budgetAlerts,
-              onChanged: notifyOn ? (v) => app.setMoneyAlert('budget', on: v) : null,
-            ),
-          ],
-        ),
+        _alertsGroup(st, notifyOn: notifyOn),
         SettingsGroup(
           title: 'Import & export',
           children: [
@@ -187,4 +139,56 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
       ],
     );
   }
+
+  /// Bills due, the evening log reminder and budget alerts (off while notifications are).
+  Widget _alertsGroup(Settings st, {required bool notifyOn}) => SettingsGroup(
+    title: 'Alerts',
+    children: [
+      if (!notifyOn) const NotificationsOffBanner(),
+      SettingsSwitchRow(
+        label: 'Bills due',
+        subtitle: st.billReminders
+            ? 'Morning heads-up at ${minLabel(st.billTime, use24h: app.use24h)}'
+            : 'Morning heads-up before & on due day',
+        value: st.billReminders,
+        onChanged: notifyOn ? (v) => app.setMoneyAlert('bills', on: v) : null,
+      ),
+      if (st.billReminders)
+        SettingsValueRow(
+          label: 'Bill reminder time',
+          value: minLabel(st.billTime, use24h: app.use24h),
+          onTap: notifyOn
+              ? () async {
+                  final x = await pickTime(context, TimeOfDay(hour: st.billTime ~/ 60, minute: st.billTime % 60));
+                  if (x != null) app.setMoneyAlert('bills', minutes: x.hour * 60 + x.minute);
+                }
+              : null,
+        ),
+      SettingsSwitchRow(
+        label: 'Evening log reminder',
+        subtitle: st.logReminder
+            ? 'Daily at ${minLabel(st.logTime, use24h: app.use24h)}'
+            : 'Nudge if nothing logged today',
+        value: st.logReminder,
+        onChanged: notifyOn ? (v) => app.setMoneyAlert('log', on: v) : null,
+      ),
+      if (st.logReminder)
+        SettingsValueRow(
+          label: 'Log reminder time',
+          value: minLabel(st.logTime, use24h: app.use24h),
+          onTap: notifyOn
+              ? () async {
+                  final x = await pickTime(context, TimeOfDay(hour: st.logTime ~/ 60, minute: st.logTime % 60));
+                  if (x != null) app.setMoneyAlert('log', minutes: x.hour * 60 + x.minute);
+                }
+              : null,
+        ),
+      SettingsSwitchRow(
+        label: 'Budget alerts',
+        subtitle: 'At 80% and 100% of limit',
+        value: st.budgetAlerts,
+        onChanged: notifyOn ? (v) => app.setMoneyAlert('budget', on: v) : null,
+      ),
+    ],
+  );
 }

@@ -80,7 +80,6 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         : 'DEPARTURES';
     // Today only: an arrow by DEPARTURES folds the finished departures in and out.
     final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _done(app, d0).length;
-    final labelStyle = Typo.label(color: pal.sub);
 
     return CollapsingPage(
       scrollKey: PageStorageKey('board-${app.boardView}-$d0-${month ? monthKey(d0) : ''}-$showAllDay'),
@@ -92,65 +91,12 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final heading = AnimatedSwitcher(
-                duration: Motion.tint,
-                layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-                child: doneCount == 0
-                    ? Align(
-                        key: ValueKey(label),
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(label, style: labelStyle),
-                        ),
-                      )
-                    : Align(
-                        key: ValueKey('$label-done'),
-                        alignment: Alignment.centerLeft,
-                        child: _EndedHeading(label: label, doneCount: doneCount),
-                      ),
-              );
-              final seg = Segmented<String>(
-                options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
-                value: app.boardView,
-                onChanged: app.setBoardView,
-              );
-              final scale = MediaQuery.textScalerOf(context).scale(1.0);
-              if (box.maxWidth <= 380 && scale > 1.25) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    heading,
-                    const SizedBox(height: 6),
-                    Align(alignment: Alignment.centerRight, child: seg),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: heading),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg),
-                  ),
-                ],
-              );
-            },
-          ),
+          child: _headingRow(app, label: label, doneCount: doneCount),
         ),
       ],
       bottomPad: 48,
       wrapScroll: (child) => _Swipe(
-        onSwipe: (n) {
-          if (!month) return app.shiftDay(n * (week ? 7 : 1));
-          // Same day of the month, kept inside shorter months (Jan 31 → Feb 28).
-          final d = DateTime.fromMillisecondsSinceEpoch(d0);
-          final last = DateTime(d.year, d.month + n + 1, 0).day;
-          app.setSel(dstr(DateTime(d.year, d.month + n, math.min(d.day, last)).millisecondsSinceEpoch));
-        },
+        onSwipe: (n) => _step(app, n, day0: d0, week: week, month: month),
         child: child,
       ),
       panelSlivers: month
@@ -159,6 +105,66 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
           ? _weekSlivers(context, app, day0: d0, intro: _intro)
           : _daySlivers(context, app, pal, day0: d0, intro: _intro),
     );
+  }
+
+  /// DEPARTURES (or N ENDED ⌄, ALL-DAY, THIS MONTH) and the DAY / WEEK /
+  /// MONTH switch; under each other when large text won't fit them side by side.
+  Widget _headingRow(AppState app, {required String label, required int doneCount}) => LayoutBuilder(
+    builder: (context, box) {
+      final heading = AnimatedSwitcher(
+        duration: Motion.tint,
+        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+        child: doneCount == 0
+            ? Align(
+                key: ValueKey(label),
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(label, style: Typo.label(color: Pal.of(context).sub)),
+                ),
+              )
+            : Align(
+                key: ValueKey('$label-done'),
+                alignment: Alignment.centerLeft,
+                child: _EndedHeading(label: label, doneCount: doneCount),
+              ),
+      );
+      final seg = Segmented<String>(
+        options: const [('day', 'DAY'), ('week', 'WEEK'), ('month', 'MONTH')],
+        value: app.boardView,
+        onChanged: app.setBoardView,
+      );
+      final scale = MediaQuery.textScalerOf(context).scale(1.0);
+      if (box.maxWidth <= 380 && scale > 1.25) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerRight, child: seg),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: heading),
+          const SizedBox(width: 8),
+          Flexible(
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: seg),
+          ),
+        ],
+      );
+    },
+  );
+
+  /// A swipe: [n] days, weeks or months on. A month keeps the day of the
+  /// month, inside shorter months (Jan 31 → Feb 28).
+  void _step(AppState app, int n, {required int day0, required bool week, required bool month}) {
+    if (!month) return app.shiftDay(n * (week ? 7 : 1));
+    final d = DateTime.fromMillisecondsSinceEpoch(day0);
+    final last = DateTime(d.year, d.month + n + 1, 0).day;
+    app.setSel(dstr(DateTime(d.year, d.month + n, math.min(d.day, last)).millisecondsSinceEpoch));
   }
 }
 
@@ -225,31 +231,7 @@ List<Widget> _daySlivers(
 
   // Finished departures, folded away until the arrow by DEPARTURES opens them.
   final done = isToday && !showAllDay ? _done(app, d0) : const <Event>[];
-  final Widget? doneGroup = done.isEmpty
-      ? null
-      : Entrance(
-          intro: intro,
-          index: 0,
-          child: Fold(
-            open: app.showDone,
-            dimTo: kFadedOpacity,
-            child: Column(
-              children: [
-                for (final ev in done)
-                  BoardRow(
-                    key: ValueKey('done-${ev.id}'),
-                    ev: ev,
-                    day0: d0,
-                    isToday: isToday,
-                    done: true,
-                    primaryLive: false,
-                    next: false,
-                    onTap: () => app.openForm(ev),
-                  ),
-              ],
-            ),
-          ),
-        );
+  final doneGroup = done.isEmpty ? null : _doneGroup(app, done, day0: d0, isToday: isToday, intro: intro);
 
   // Tasks due this day (and overdue ones, today) ride below the departures.
   final tasks = showAllDay ? const <Task>[] : app.tasksFor(dstr(d0));
@@ -281,6 +263,63 @@ List<Widget> _daySlivers(
     ];
     return [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])];
   }
+  return _dayList(
+    app,
+    list,
+    todo,
+    doneGroup,
+    day0: d0,
+    isToday: isToday,
+    liveIdx: liveIdx,
+    nextIdx: nextIdx,
+    intro: intro,
+  );
+}
+
+/// Today's finished departures, folded away until the arrow by DEPARTURES opens them.
+Widget _doneGroup(
+  AppState app,
+  List<Event> done, {
+  required int day0,
+  required bool isToday,
+  required Animation<double> intro,
+}) => Entrance(
+  intro: intro,
+  index: 0,
+  child: Fold(
+    open: app.showDone,
+    dimTo: kFadedOpacity,
+    child: Column(
+      children: [
+        for (final ev in done)
+          BoardRow(
+            key: ValueKey('done-${ev.id}'),
+            ev: ev,
+            day0: day0,
+            isToday: isToday,
+            done: true,
+            primaryLive: false,
+            next: false,
+            onTap: () => app.openForm(ev),
+          ),
+      ],
+    ),
+  ),
+);
+
+/// The day's departures (after the folded finished ones), then its tasks.
+List<Widget> _dayList(
+  AppState app,
+  List<Event> list,
+  List<Widget> todo,
+  Widget? doneGroup, {
+  required int day0,
+  required bool isToday,
+  required int liveIdx,
+  required int nextIdx,
+  required Animation<double> intro,
+}) {
+  final d0 = day0;
   final lead = doneGroup == null ? 0 : 1;
   return [
     SliverList.builder(

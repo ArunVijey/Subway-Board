@@ -253,7 +253,6 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
   /// tall as it, so switching modes doesn't make the sheet jump.
   Widget _moneyBody(Quick q, {bool ghost = false}) {
     final pal = Pal.of(context);
-    final m = app.s.money;
     final due = _dueOf(q);
     final k = ghost ? 'spend' : _kindOf(q);
     final inc = k == 'income';
@@ -278,89 +277,8 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         ),
       ),
     ];
-    if (k == 'transfer') {
-      final mv = _moveOf();
-      final bal = app.balancesNow();
-      top.addAll([
-        const _FieldLabel('FROM ACCOUNT'),
-        AcctChips(
-          m: m,
-          selected: mv.from,
-          onPick: (id) => setState(() {
-            if (id == mv.to) _to = mv.from; // the same one both sides: swap them
-            _acct = id;
-          }),
-        ),
-        const _FieldLabel('TO ACCOUNT'),
-        AcctChips(
-          m: m,
-          selected: mv.to,
-          onPick: (id) => setState(() {
-            if (id == mv.from) _acct = mv.to;
-            _to = id;
-          }),
-        ),
-        const SizedBox(height: 4),
-        _TransferPreview(
-          from: m.acctOf(mv.from),
-          to: m.acctOf(mv.to),
-          fromBalance: bal[mv.from] ?? 0,
-          toBalance: bal[mv.to] ?? 0,
-          amount: q.amount ?? 0,
-          cash: app.cash,
-        ),
-      ]);
-    } else {
-      final pick = ghost ? null : _catOf(q);
-      final sel = pick?.cat ?? m.fallbackCat;
-      top.addAll([
-        const SizedBox(height: 10),
-        CatStrip(
-          cats: stripOrder(m, income: inc, selected: sel, recent: _mem(inc).recentCats),
-          selected: sel,
-          tag: pick?.why == CatWhy.history ? 'USUAL' : null,
-          onPick: (id) {
-            if (ghost) return;
-            tick();
-            setState(() => _mcat = id);
-          },
-          onAll: () {
-            if (!ghost) _pickCat(q);
-          },
-        ),
-        _CatReasonLine(
-          text: pick == null ? 'Default category · tap to change' : _catReason(q, pick),
-          unsure: pick?.why == CatWhy.fallback,
-        ),
-        if (m.accounts.any((a) => !a.archived)) ...[
-          _FieldLabel(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
-          AcctChips(
-            m: m,
-            selected: ghost ? app.effectiveSpendAcct : _acctOf(q),
-            onPick: (id) {
-              if (!ghost) setState(() => _acct = id);
-            },
-          ),
-        ],
-      ]);
-    }
-    final tools = [
-      _Tool(
-        due == null ? 'Today' : dueLabel(due, nowMs()),
-        SvgIcon('cal', size: 15, color: _toolIconColor(pal, on: due != null)),
-        ghost ? null : () => _pickDate(q),
-        on: due != null,
-        onClear: ghost ? null : () => _drop(QKind.date),
-      ),
-      _Tool(
-        'Note',
-        Icon(Icons.notes_rounded, size: 16, color: _toolIconColor(pal, on: _showNote)),
-        ghost ? null : () => setState(() => _showNote = !_showNote),
-        on: _showNote,
-      ),
-      if (app.relay == null)
-        _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost ? null : () => _moreMoney(q, k)),
-    ];
+    top.addAll(k == 'transfer' ? _transferRows(q) : _categoryRows(q, income: inc, ghost: ghost));
+    final tools = _moneyTools(q, pal, k, due: due, ghost: ghost);
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -371,6 +289,98 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
       ],
     );
   }
+
+  /// FROM and TO account chips, and what the move does to both balances.
+  List<Widget> _transferRows(Quick q) {
+    final m = app.s.money;
+    final mv = _moveOf();
+    final bal = app.balancesNow();
+    return [
+      const _FieldLabel('FROM ACCOUNT'),
+      AcctChips(
+        m: m,
+        selected: mv.from,
+        onPick: (id) => setState(() {
+          if (id == mv.to) _to = mv.from; // the same one both sides: swap them
+          _acct = id;
+        }),
+      ),
+      const _FieldLabel('TO ACCOUNT'),
+      AcctChips(
+        m: m,
+        selected: mv.to,
+        onPick: (id) => setState(() {
+          if (id == mv.from) _acct = mv.to;
+          _to = id;
+        }),
+      ),
+      const SizedBox(height: 4),
+      _TransferPreview(
+        from: m.acctOf(mv.from),
+        to: m.acctOf(mv.to),
+        fromBalance: bal[mv.from] ?? 0,
+        toBalance: bal[mv.to] ?? 0,
+        amount: q.amount ?? 0,
+        cash: app.cash,
+      ),
+    ];
+  }
+
+  /// The category strip and why it's picked, then the account.
+  List<Widget> _categoryRows(Quick q, {required bool income, required bool ghost}) {
+    final m = app.s.money;
+    final pick = ghost ? null : _catOf(q);
+    final sel = pick?.cat ?? m.fallbackCat;
+    return [
+      const SizedBox(height: 10),
+      CatStrip(
+        cats: stripOrder(m, income: income, selected: sel, recent: _mem(income).recentCats),
+        selected: sel,
+        tag: pick?.why == CatWhy.history ? 'USUAL' : null,
+        onPick: (id) {
+          if (ghost) return;
+          tick();
+          setState(() => _mcat = id);
+        },
+        onAll: () {
+          if (!ghost) _pickCat(q);
+        },
+      ),
+      _CatReasonLine(
+        text: pick == null ? 'Default category · tap to change' : _catReason(q, pick),
+        unsure: pick?.why == CatWhy.fallback,
+      ),
+      if (m.accounts.any((a) => !a.archived)) ...[
+        _FieldLabel(income ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
+        AcctChips(
+          m: m,
+          selected: ghost ? app.effectiveSpendAcct : _acctOf(q),
+          onPick: (id) {
+            if (!ghost) setState(() => _acct = id);
+          },
+        ),
+      ],
+    ];
+  }
+
+  /// Date, Note and More under a spend.
+  List<_Tool> _moneyTools(Quick q, Pal pal, String k, {required String? due, required bool ghost}) => [
+    _Tool(
+      due == null ? 'Today' : dueLabel(due, nowMs()),
+      SvgIcon('cal', size: 15, color: _toolIconColor(pal, on: due != null)),
+      ghost ? null : () => _pickDate(q),
+      on: due != null,
+      onClear: ghost ? null : () => _drop(QKind.date),
+    ),
+    _Tool(
+      'Note',
+      Icon(Icons.notes_rounded, size: 16, color: _toolIconColor(pal, on: _showNote)),
+      ghost ? null : () => setState(() => _showNote = !_showNote),
+      on: _showNote,
+    ),
+    if (app.relay == null)
+      _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost ? null : () => _moreMoney(q, k)),
+  ];
 
   /// Opens the full transaction form with everything filled in.
   void _moreMoney(Quick q, String kind) {

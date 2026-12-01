@@ -20,27 +20,7 @@ class TxnRow extends StatelessWidget {
     final goal = m.goalOf(t.goal);
     final plan = m.planOf(t.plan);
 
-    final Widget lead = switch (t.type) {
-      'transfer' => const EmojiBadge('⇄', '#71717a', size: 38),
-      'adjust' => const EmojiBadge('⚖️', '#71717a', size: 38),
-      'save' ||
-      'unsave' ||
-      'lent' ||
-      'borrowed' ||
-      'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: 38),
-      _ => CatBadge(cat, size: 38),
-    };
-    final kind = switch (t.type) {
-      'transfer' => '${acct?.name ?? 'Outside'} → ${to?.name ?? 'Outside'}',
-      'adjust' => 'Balance update',
-      'save' => 'Into ${goal?.name ?? 'goal'}',
-      'unsave' => 'Out of ${goal?.name ?? 'goal'}',
-      'lent' => 'Lent · ${goal?.name ?? ''}',
-      'borrowed' => 'Borrowed · ${goal?.name ?? ''}',
-      'repay' => goal?.kind == 'borrowed' ? 'Repaid · ${goal?.name ?? ''}' : 'Paid back · ${goal?.name ?? ''}',
-      'refund' => 'Refund · ${cat.name}',
-      _ => cat.name,
-    };
+    final kind = _kind(cat, acct, to, goal);
     // When first, like a task row's line: a long category or account name
     // is what gets cut, not the time.
     final meta = [
@@ -83,44 +63,9 @@ class TxnRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              lead,
+              _lead(cat, goal),
               const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (t.review)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(right: 7),
-                            decoration: BoxDecoration(color: pal.accentInk, shape: BoxShape.circle),
-                          ),
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Typo.heading(height: 1.1, color: t.excluded ? pal.sub : pal.text).copyWith(
-                              decoration: t.excluded ? TextDecoration.lineThrough : null,
-                              decorationColor: pal.sub,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Typo.meta(color: pal.sub).strong,
-                    ),
-                  ],
-                ),
-              ),
+              Expanded(child: _texts(pal, title, meta)),
               const SizedBox(width: 12),
               Text(amountText, style: Typo.rowTitle(color: amountColor).num.heavy),
             ],
@@ -129,6 +74,69 @@ class TxnRow extends StatelessWidget {
       ),
     );
   }
+
+  /// The badge: ⇄ for transfers, ⚖️ for balance updates, the goal's for
+  /// goal and loan moves, else the category's.
+  Widget _lead(MCat cat, Goal? goal) => switch (txn.type) {
+    'transfer' => const EmojiBadge('⇄', '#71717a', size: 38),
+    'adjust' => const EmojiBadge('⚖️', '#71717a', size: 38),
+    'save' ||
+    'unsave' ||
+    'lent' ||
+    'borrowed' ||
+    'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: 38),
+    _ => CatBadge(cat, size: 38),
+  };
+
+  /// What kind of entry it is, for the line under the title.
+  String _kind(MCat cat, Account? acct, Account? to, Goal? goal) => switch (txn.type) {
+    'transfer' => '${acct?.name ?? 'Outside'} → ${to?.name ?? 'Outside'}',
+    'adjust' => 'Balance update',
+    'save' => 'Into ${goal?.name ?? 'goal'}',
+    'unsave' => 'Out of ${goal?.name ?? 'goal'}',
+    'lent' => 'Lent · ${goal?.name ?? ''}',
+    'borrowed' => 'Borrowed · ${goal?.name ?? ''}',
+    'repay' => goal?.kind == 'borrowed' ? 'Repaid · ${goal?.name ?? ''}' : 'Paid back · ${goal?.name ?? ''}',
+    'refund' => 'Refund · ${cat.name}',
+    _ => cat.name,
+  };
+
+  /// The title (a dot when it's waiting for review, struck through when left
+  /// out of the budget) and the line under it.
+  Widget _texts(Pal pal, String title, String meta) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          if (txn.review)
+            Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.only(right: 7),
+              decoration: BoxDecoration(color: pal.accentInk, shape: BoxShape.circle),
+            ),
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.heading(
+                height: 1.1,
+                color: txn.excluded ? pal.sub : pal.text,
+              ).copyWith(decoration: txn.excluded ? TextDecoration.lineThrough : null, decorationColor: pal.sub),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 2),
+      Text(
+        meta,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Typo.meta(color: pal.sub).strong,
+      ),
+    ],
+  );
 }
 
 // ---------------------------------------------------------------------------

@@ -49,71 +49,7 @@ class _AccountsList extends StatelessWidget {
           onReorderItem: app.moveAccount,
           proxyDecorator: (child, _, _) =>
               Material(color: pal.panel, elevation: 6, borderRadius: BorderRadius.circular(10), child: child),
-          itemBuilder: (context, i) {
-            final a = m.accounts[i];
-            final b = bal[a.id] ?? 0;
-            return DecoratedBox(
-              key: ValueKey(a.id),
-              decoration: BoxDecoration(
-                color: pal.panel,
-                border: Border(bottom: BorderSide(color: pal.panelRule)),
-              ),
-              child: Row(
-                children: [
-                  ReorderableDragStartListener(
-                    index: i,
-                    child: Semantics(
-                      label: 'Drag to reorder ${a.name}',
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 14, 10, 14),
-                        child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Pressable(
-                      scale: .98,
-                      onTap: () => openAccountSheet(context, a),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
-                          children: [
-                            Opacity(
-                              opacity: a.archived ? kFadedOpacity : 1,
-                              child: EmojiBadge(kAcctEmoji[a.type]!, a.color, size: 34),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    a.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Typo.body(color: a.archived ? pal.label : pal.ink).strong,
-                                  ),
-                                  Text(
-                                    [
-                                      kAcctTypes[a.type]!,
-                                      if (m.defaultAcct == a.id) 'default',
-                                      if (a.archived) 'hidden',
-                                    ].join(' · '),
-                                    style: Typo.caption(color: pal.label).strong,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(app.cash(b), style: Typo.heading(color: b < 0 ? pal.red : pal.ink).num.heavy),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+          itemBuilder: (context, i) => _row(context, app, pal, m.accounts[i], i, bal[m.accounts[i].id] ?? 0),
         ),
         if (m.accounts.length > 1)
           Padding(
@@ -124,6 +60,69 @@ class _AccountsList extends StatelessWidget {
       ],
     );
   }
+
+  /// One account: drag handle, badge, name and kind, and its balance [b].
+  static Widget _row(BuildContext context, AppState app, Pal pal, Account a, int i, int b) => DecoratedBox(
+    key: ValueKey(a.id),
+    decoration: BoxDecoration(
+      color: pal.panel,
+      border: Border(bottom: BorderSide(color: pal.panelRule)),
+    ),
+    child: Row(
+      children: [
+        ReorderableDragStartListener(
+          index: i,
+          child: Semantics(
+            label: 'Drag to reorder ${a.name}',
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 14, 10, 14),
+              child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Pressable(
+            scale: .98,
+            onTap: () => openAccountSheet(context, a),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  Opacity(
+                    opacity: a.archived ? kFadedOpacity : 1,
+                    child: EmojiBadge(kAcctEmoji[a.type]!, a.color, size: 34),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          a.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Typo.body(color: a.archived ? pal.label : pal.ink).strong,
+                        ),
+                        Text(
+                          [
+                            kAcctTypes[a.type]!,
+                            if (app.s.money.defaultAcct == a.id) 'default',
+                            if (a.archived) 'hidden',
+                          ].join(' · '),
+                          style: Typo.caption(color: pal.label).strong,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(app.cash(b), style: Typo.heading(color: b < 0 ? pal.red : pal.ink).num.heavy),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _BigStat extends StatelessWidget {
