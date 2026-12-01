@@ -9,15 +9,17 @@ import '../services/widget_bridge.dart';
 import 'accent.dart';
 import 'haptics.dart';
 import 'motion.dart';
+import 'settings_about.dart';
 import 'settings_backup.dart';
 import 'settings_calendar.dart';
 import 'settings_money.dart';
 import 'settings_rows.dart';
 import 'settings_tasks.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.7.1';
+export 'settings_about.dart' show kAppVersion;
 
 void openSettings(BuildContext context) {
   final pal = Pal.of(context);
@@ -28,11 +30,11 @@ void openSettings(BuildContext context) {
       transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
       reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 320),
       pageBuilder: (ctx, _, _) {
-        if (hasOuterPal) return const SettingsPage();
+        if (hasOuterPal) return withToasts(const SettingsPage());
         final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
         return PalScope(
           pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx),
-          child: const SettingsPage(),
+          child: withToasts(const SettingsPage()),
         );
       },
       // Slides up like an iOS sheet on a no-bounce spring; leaves on an ease-in.
@@ -110,7 +112,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final pal = Pal.of(context);
     final app = context.watch<AppState>();
     final st = app.s.settings;
     const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
@@ -195,36 +196,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 22),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: pal.panel,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: pal.panelRule),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Subway Board', style: cond(18, FontWeight.w800, color: pal.ink)),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Calendar, tasks and money on one departure board.',
-                        style: inter(12.5, FontWeight.w500, color: pal.label),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text('v$kAppVersion', style: cond(15, FontWeight.w800, ls: .06, color: pal.accentInk)),
-              ],
-            ),
-          ),
-        ),
+        const Padding(padding: EdgeInsets.only(top: 22), child: AboutCard()),
+        const UpdateRow(),
       ],
     );
   }

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,23 +9,32 @@ import 'app/store.dart';
 import 'core/quick.dart';
 import 'services/alerts.dart';
 import 'services/google_auth.dart';
+import 'services/platform.dart';
 import 'services/widget_bridge.dart';
 import 'ui/lock_screen.dart';
 import 'ui/quick_add.dart';
 import 'ui/theme.dart';
 import 'ui/welcome.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  final sw = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
-  // Orientation, notifications and the saved data load side by side.
-  final orient = SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  AppPlatform.useStartArgs(args);
+  // Orientation and notifications are set up alongside, not waited for: both
+  // go through the Android side, which is busy starting up, and every alert
+  // call waits for its own setup anyway.
+  unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
   final alerts = Alerts();
-  final ready = alerts.init();
+  unawaited(alerts.init());
   final app = AppState(alerts, GoogleAuth());
   await app.load();
-  await ready;
-  await orient;
+  final loaded = sw.elapsedMilliseconds;
   runApp(ChangeNotifierProvider.value(value: app, child: const SubwayApp()));
+  if (kProfileMode) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('startup: loaded $loaded ms, first frame ${sw.elapsedMilliseconds} ms; load steps $loadTimes');
+    });
+  }
 }
 
 /// Started by the home-screen widget when the app isn't open: applies the

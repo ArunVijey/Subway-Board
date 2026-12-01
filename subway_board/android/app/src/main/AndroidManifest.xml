@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- Settings → Check for updates: installs a new release (the user confirms) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
     <application
         android:label="${appLabel}"
@@ -76,6 +78,8 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- The installer's answer to an update (see AppUpdate.kt) -->
+        <receiver android:name=".UpdateReceiver" android:exported="false"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

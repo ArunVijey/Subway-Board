@@ -9,6 +9,7 @@ import '../core/util.dart';
 import 'haptics.dart';
 import 'settings.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'widgets.dart';
 
 /// Opens Lines as a page (from Settings).
@@ -26,14 +27,16 @@ void openLinesPage(BuildContext context) {
             builder: (context) {
               final pad = MediaQuery.paddingOf(context);
               final p = Pal.of(context);
-              return Scaffold(
-                backgroundColor: p.bg,
-                body: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom),
-                      child: const LinesView(asPage: true),
+              return withToasts(
+                Scaffold(
+                  backgroundColor: p.bg,
+                  body: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom),
+                        child: const LinesView(asPage: true),
+                      ),
                     ),
                   ),
                 ),

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' show Timeline;
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
@@ -46,6 +47,90 @@ const _kWriteDelay = Duration(milliseconds: 350);
 
 /// Reminders are rescheduled once edits settle, not on every keystroke.
 const _kAlertsDelay = Duration(milliseconds: 800);
+
+/// Milliseconds into [AppState.load] each step finished (profile builds print them).
+final loadTimes = <String, int>{};
+
+/// One long-lived isolate that encodes saves, started with the first one.
+/// Starting an isolate for every save cost the UI thread 1-3 ms more than
+/// handing work to one that's already there.
+abstract final class _SaveWorker {
+  static SendPort? port;
+  static bool _starting = false;
+
+  static void start() {
+    if (_starting) return;
+    _starting = true;
+    final inbox = ReceivePort();
+    Isolate.spawn(_run, inbox.sendPort, debugName: 'save').then(
+      (_) async => port = await inbox.first as SendPort,
+      onError: (Object e) {
+        inbox.close();
+        debugPrint('save worker unavailable: $e'); // saves keep using a fresh isolate each
+      },
+    );
+  }
+
+  static void _run(SendPort out) {
+    final inbox = ReceivePort();
+    out.send(inbox.sendPort);
+    inbox.listen((m) {
+      final (data, reply) = m as (AppData, SendPort);
+      String? text;
+      try {
+        text = jsonEncode(data.toJson());
+      } on Object catch (_) {
+        // Answered with null: the caller encodes it itself.
+      }
+      reply.send(text);
+    });
+  }
+}
+
+/// Whether saves go through the long-lived worker yet (for tests).
+@visibleForTesting
+bool get saveWorkerReady => _SaveWorker.port != null;
+
+/// The whole state as saved, encoded on a background isolate: the UI thread
+/// only copies [d] across (a snapshot, so later edits don't leak in). Falls
+/// back to encoding here if no isolate can be used.
+Future<String> encodeInBackground(AppData d) async {
+  final port = _SaveWorker.port;
+  if (port != null) {
+    final reply = ReceivePort();
+    try {
+      port.send((d, reply.sendPort)); // the copy is made here, now
+      if (await reply.first case final String text) return text;
+    } on Object catch (e) {
+      debugPrint('save worker failed: $e');
+    } finally {
+      reply.close();
+    }
+    return jsonEncode(d.toJson());
+  }
+  _SaveWorker.start();
+  try {
+    return await Isolate.run(() => jsonEncode(d.toJson()), debugName: 'save');
+  } on Object catch (e) {
+    debugPrint('background save failed, saving here: $e');
+    return jsonEncode(d.toJson());
+  }
+}
+
+/// A backup file's text (pretty-printed, with its export time), encoded the same way.
+Future<String> backupInBackground(AppData d) async {
+  final at = DateTime.now().toUtc().toIso8601String();
+  try {
+    return await Isolate.run(() => backupText(d, at), debugName: 'backup');
+  } on Object catch (e) {
+    debugPrint('background backup failed, encoding here: $e');
+    return backupText(d, at);
+  }
+}
+
+String backupText(AppData d, String exportedAt) =>
+    const JsonEncoder.withIndent('  ')
+        .convert({'app': 'subway-board', 'version': 3, 'exportedAt': exportedAt, 'state': d.toJson()});
 
 class ToastAction {
   final String label;
@@ -119,6 +204,26 @@ abstract class _AppStateBase extends ChangeNotifier {
   (int month, NetWorthSummary summary)? _nwCache;
   Map<String, int>? _balCache;
 
+  /// Bumped by every save: anything worked out from the data is stale once it moves.
+  int get dataRev => _moneyRev;
+
+  (int, String, TitleMemory)? _memSpend, _memIncome;
+
+  /// What past entries say titles mean. Built from every transaction, so it's
+  /// kept until the data (or the day, which ages its weights) changes.
+  TitleMemory titleMemory({bool income = false}) {
+    final day = todayStr();
+    final c = income ? _memIncome : _memSpend;
+    if (c != null && c.$1 == _moneyRev && c.$2 == day) return c.$3;
+    final mem = TitleMemory(s.money, income: income);
+    if (income) {
+      _memIncome = (_moneyRev, day, mem);
+    } else {
+      _memSpend = (_moneyRev, day, mem);
+    }
+    return mem;
+  }
+
   void _syncMoneyCache(int now) {
     final day = dstr(now);
     final m = s.money;
@@ -190,17 +295,29 @@ abstract class _AppStateBase extends ChangeNotifier {
       final loc = Platform.localeName;
       defaultCurrency = () => currencyForLocale(loc);
     } on UnsupportedError catch (_) {}
+    final t = Stopwatch()..start();
+    // Known from the start arguments; otherwise asked now and answered
+    // while the data loads (the Android side is busy starting up).
+    final launchSoon = this.headless ? null : (AppPlatform.takeStartLaunch() ?? WidgetBridge.takeLaunch());
     final dir = await AppPlatform.docsDir();
+    loadTimes['docsDir'] = t.elapsedMilliseconds;
     _file = File('${dir.path}/subway3.json');
     try {
       if (_file!.existsSync()) {
-        final raw = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
+        final sw = Stopwatch()..start();
+        // Read in one go: nothing is on screen yet, and waiting for an
+        // async read's reply during launch took 100-300 ms on the phone.
+        final text = _file!.readAsStringSync();
+        loadTimes['read'] = sw.elapsedMilliseconds;
+        final raw = Timeline.timeSync('load: decode', () => jsonDecode(text)) as Map<String, dynamic>;
+        loadTimes['decode'] = sw.elapsedMilliseconds;
         // First run after the upgrade that added tasks and money: keep the old file as it was.
         if (!raw.containsKey('tasks')) {
           final keep = File('${dir.path}/subway3.pre-v2.json');
           if (!keep.existsSync()) await _file!.copy(keep.path);
         }
-        s = normalize(raw);
+        s = Timeline.timeSync('load: normalize', () => normalize(raw));
+        loadTimes['normalize'] = sw.elapsedMilliseconds;
         setAccent(accentFromHex(s.settings.extra['accent']));
         // A preview seeded before accounts existed: refresh its demo money.
         if (kDemo && s.money.accounts.isEmpty && !s.money.txns.any((t) => t.src == kBudgetSrc)) seedDemoMoney(s);
@@ -215,9 +332,11 @@ abstract class _AppStateBase extends ChangeNotifier {
         await _file!.copy('${_file!.path}.corrupt-${nowMs()}');
       } on FileSystemException catch (_) {}
     }
+    loadTimes['data'] = t.elapsedMilliseconds;
     applyMoneyLaunchPrefs();
     moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     if (this.headless) return;
+    loadTimes['prefs'] = t.elapsedMilliseconds;
     (this as AppState)._onLockLoad();
     autoClearCompleted();
     // Saves the repaired/migrated data shortly, off the launch path.
@@ -229,7 +348,10 @@ abstract class _AppStateBase extends ChangeNotifier {
     _scheduleAlerts();
     _maybeAutoBackup();
     WidgetBridge.push(() => s);
-    final launch = await WidgetBridge.init(handleWidgetLaunch, onKick: drainWidget);
+    loadTimes['startServices'] = t.elapsedMilliseconds;
+    WidgetBridge.listen(onLaunch: handleWidgetLaunch, onKick: drainWidget);
+    final launch = await launchSoon;
+    loadTimes['widgetInit'] = t.elapsedMilliseconds;
     if (launch != null) handleWidgetLaunch(launch);
     _moneyRev++;
     notifyListeners();
@@ -307,13 +429,14 @@ abstract class _AppStateBase extends ChangeNotifier {
     _writeTimer?.cancel();
     final f = _file;
     if (f == null) return Future.value();
-    // Named on the timeline so profile builds show what a save costs.
-    final text = Timeline.timeSync('save: encode', () => jsonEncode(s.toJson()));
+    // The snapshot is taken now; the encoding runs off the UI thread. Named
+    // on the timeline so profile builds show what the UI thread still pays.
+    final text = Timeline.timeSync('save: hand-off', () => encodeInBackground(s));
     // Writes are chained so they land in order; tmp + rename keeps the file whole.
     return _pending = _pending.then((_) async {
       try {
         final tmp = File('${f.path}.tmp');
-        await tmp.writeAsString(text, flush: true);
+        await tmp.writeAsString(await text, flush: true);
         await tmp.rename(f.path);
       } on FileSystemException catch (e) {
         debugPrint('save failed: $e');

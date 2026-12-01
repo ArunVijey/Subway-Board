@@ -44,14 +44,20 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
   // "Also" switches set by hand; null = follow what the text says.
   bool? _alsoCal, _alsoSpend, _alsoTodo;
 
-  // What past entries say titles mean (built once; cheap enough for thousands).
-  late final TitleMemory _memSpend = TitleMemory(app.s.money);
-  late final TitleMemory _memIncome = TitleMemory(app.s.money, income: true);
+  // What past entries say titles mean (kept by the app between sheets).
+  TitleMemory get _memSpend => app.titleMemory();
+  TitleMemory get _memIncome => app.titleMemory(income: true);
   TitleMemory _mem(bool income) => income ? _memIncome : _memSpend;
 
   @override
   void initState() {
     super.initState();
+    // The height-measuring copy of the spend form is built a frame later:
+    // the sheet is still below the screen then, and the first frame has
+    // enough to do (on the phone it went from 18 ms to under budget).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _measure = true);
+    });
     if (_draft.isNotEmpty) {
       _text.value = TextEditingValue(
         text: _draft,
@@ -101,7 +107,26 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     super.dispose();
   }
 
-  Quick get _q => parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore);
+  /// Whether the controls are measured against the spend form yet (see initState).
+  bool _measure = false;
+
+  ({String text, QMode mode, String ignore, int rev, String day})? _parsedFor;
+  Quick? _parsed;
+
+  /// The text's reading. Build asks for it several times a frame, so it's
+  /// kept until the text, mode, dropped chips, data or day change.
+  Quick get _q {
+    final key = (
+      text: _text.text,
+      mode: mode,
+      ignore: (_ignore.map((k) => k.index).toList()..sort()).join(','),
+      rev: app.dataRev,
+      day: todayStr(),
+    );
+    if (_parsed case final q? when key == _parsedFor) return q;
+    _parsedFor = key;
+    return _parsed = parseQuick(_text.text, mode, app.s, app.s.money, ignore: _ignore);
+  }
 
   String? _wordsFor(QKind k) =>
       parseQuick(_text.text, mode, app.s, app.s.money).tokens.where((t) => t.kind == k).firstOrNull?.text;

@@ -30,11 +30,10 @@ abstract final class WidgetBridge {
   static String? _last;
   static bool get _on => !kIsWeb && Platform.isAndroid;
 
-  /// Listens for widget taps and "new actions" kicks while the app runs;
-  /// returns the tap that launched it, if any.
-  static Future<WidgetLaunch?> init(void Function(WidgetLaunch) onLaunch, {Future<void> Function()? onKick}) async {
+  /// The widget tap that started the app, if any. Asked for on its own so a
+  /// launch can send the question early and do other work while it waits.
+  static Future<WidgetLaunch?> takeLaunch() async {
     if (!_on) return null;
-    listen(onLaunch: onLaunch, onKick: onKick);
     try {
       final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('takeLaunch');
       return m == null ? null : Map<String, String?>.from(m);

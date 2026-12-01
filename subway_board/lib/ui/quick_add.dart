@@ -122,7 +122,9 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         // The controls: every mode gets a plain spend's height (more only
         // when it needs it), and the task and event tools spread to fill it.
         _MatchHeight(
-          ghost: ExcludeFocus(child: TickerMode(enabled: false, child: _moneyBody(q, ghost: true))),
+          ghost: _measure
+              ? ExcludeFocus(child: TickerMode(enabled: false, child: _moneyBody(q, ghost: true)))
+              : const SizedBox.shrink(),
           child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? _moneyBody(q) : _planBody(q)),
         ),
 

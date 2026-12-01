@@ -7,6 +7,7 @@ import '../main.dart' show palFor;
 import 'haptics.dart';
 import 'motion.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'widgets.dart';
 
 /// Shared page frame for the Settings hub and sub-pages.
@@ -125,7 +126,7 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
     transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
     reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 340),
     pageBuilder: (ctx, _, _) {
-      final wrapped = ChangeNotifierProvider.value(value: app, child: page);
+      final wrapped = ChangeNotifierProvider.value(value: app, child: withToasts(page));
       if (hasOuterPal) return wrapped;
       final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
       return PalScope(pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx), child: wrapped);
@@ -339,8 +340,19 @@ class SettingsLinkRow extends StatelessWidget {
   final String label;
   final String? subtitle;
   final String? trailing;
+
+  /// Cross-fade [trailing] when it changes. Off for fast-changing text
+  /// (a download's percentage), where each fade would smear into the next.
+  final bool fade;
   final VoidCallback onTap;
-  const SettingsLinkRow({super.key, required this.label, this.subtitle, this.trailing, required this.onTap});
+  const SettingsLinkRow({
+    super.key,
+    required this.label,
+    this.subtitle,
+    this.trailing,
+    this.fade = true,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -377,7 +389,7 @@ class SettingsLinkRow extends StatelessWidget {
                         transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
                         child: Text(
                           trailing!,
-                          key: ValueKey(trailing),
+                          key: fade ? ValueKey(trailing) : null,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: inter(14, FontWeight.w500, color: pal.label),

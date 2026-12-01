@@ -23,6 +23,7 @@ import 'money_sections.dart';
 import 'motion.dart';
 import 'tasks.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'widgets.dart';
 
 part 'money_accounts.dart';
@@ -48,7 +49,7 @@ void _page(BuildContext context, Widget child) {
       reverseTransitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
         value: app,
-        child: PalScope(pal: pal, child: child),
+        child: PalScope(pal: pal, child: withToasts(child)),
       ),
       transitionsBuilder: (_, anim, _, child) => SlideTransition(
         position: Tween(

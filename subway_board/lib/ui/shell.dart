@@ -12,8 +12,10 @@ import 'motion.dart';
 import 'quick_add.dart';
 import 'search.dart';
 import 'settings.dart';
+import 'tab_stack.dart';
 import 'tasks.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'today.dart';
 import 'widgets.dart';
 
@@ -77,16 +79,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
 
-    final view = switch (tab) {
-      'tasks' => const TasksView(),
-      'money' => const MoneyView(),
-      'today' => const TodayView(),
-      'add' => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: EventForm(key: ValueKey(formSeq)),
-      ),
-      _ => const BoardView(),
-    };
     final reduce = mq.disableAnimations || instantTab;
 
     final pal = Pal.of(context);
@@ -112,20 +104,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: _TopBar()),
                       Expanded(
                         // Tabs cross-fade with a slight rise and settle, like a UIKit tab switch.
-                        child: AnimatedSwitcher(
-                          duration: reduce ? Duration.zero : const Duration(milliseconds: 420),
-                          reverseDuration: reduce ? Duration.zero : const Duration(milliseconds: 160),
-                          switchInCurve: Motion.smooth,
-                          switchOutCurve: Curves.easeOut,
-                          layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
-                          transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim.drive(CurveTween(curve: const Interval(0, .6))),
-                            child: SlideTransition(
-                              position: anim.drive(Tween(begin: const Offset(0, .025), end: Offset.zero)),
-                              child: ScaleTransition(scale: anim.drive(Tween(begin: .985, end: 1)), child: child),
-                            ),
-                          ),
-                          child: KeyedSubtree(key: ValueKey(tab == 'add' ? 'add$formSeq' : tab), child: view),
+                        child: TabStack(
+                          tab: tab == 'add' ? 'add$formSeq' : tab,
+                          page: _page,
+                          throwaway: (t) => t.startsWith('add'),
+                          instant: reduce,
                         ),
                       ),
                     ],
@@ -133,13 +116,26 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ),
               ),
             ),
-            const _Toast(),
+            const ToastLayer(),
           ],
         ),
       ),
     );
   }
 }
+
+/// The page for a tab name (see [TabStack]); `add<n>` is the n-th new-event form.
+Widget _page(String tab) => switch (tab) {
+  'tasks' => const TasksView(),
+  'money' => const MoneyView(),
+  'today' => const TodayView(),
+  'board' => const BoardView(),
+  _ when tab.startsWith('add') => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    child: EventForm(key: ValueKey(tab)),
+  ),
+  _ => const BoardView(),
+};
 
 class _TopBar extends StatelessWidget {
   const _TopBar();
@@ -330,87 +326,6 @@ class _Tabs extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Toast extends StatefulWidget {
-  const _Toast();
-  @override
-  State<_Toast> createState() => _ToastState();
-}
-
-class _ToastState extends State<_Toast> {
-  ToastMsg? _last; // kept while fading out
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.select<AppState, ToastMsg?>((a) => a.toast);
-    final app = context.read<AppState>();
-    final pal = Pal.of(context);
-    if (t != null) _last = t;
-    final shown = _last;
-    final on = t != null;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 16,
-      child: IgnorePointer(
-        ignoring: !on || t.action == null,
-        // Springs up with a little overshoot; drops away on an ease-in.
-        child: AnimatedSlide(
-          duration: on ? Motion.bouncyDur : Motion.swap,
-          curve: on ? Motion.bouncy : Curves.easeInCubic,
-          offset: on ? Offset.zero : const Offset(0, .6),
-          child: AnimatedOpacity(
-            duration: Duration(milliseconds: on ? 200 : 240),
-            opacity: on ? 1 : 0,
-            child: Center(
-              child: shown == null
-                  ? const SizedBox.shrink()
-                  : Container(
-                      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .9),
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 15),
-                      decoration: BoxDecoration(
-                        color: pal.toastBg,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [BoxShadow(color: pal.shadow, blurRadius: 30, offset: const Offset(0, 10))],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(shown.text, style: inter(14, FontWeight.w700, color: pal.toastFg)),
-                          ),
-                          if (shown.action != null) ...[
-                            const SizedBox(width: 12),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: tapped(app.runToastAction),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
-                                child: Center(
-                                  widthFactor: 1,
-                                  heightFactor: 1,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                    decoration: BoxDecoration(
-                                      color: pal.toastActionBg,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(shown.action!.label, style: inter(12, FontWeight.w900, color: kYellow)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-            ),
           ),
         ),
       ),

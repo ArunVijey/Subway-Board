@@ -15,6 +15,7 @@ import 'money_pages.dart';
 import 'money_sections.dart';
 import 'tasks.dart';
 import 'theme.dart';
+import 'toast.dart';
 import 'widgets.dart';
 
 void openSearch(BuildContext context) {
@@ -26,7 +27,7 @@ void openSearch(BuildContext context) {
       reverseTransitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
         value: app,
-        child: PalScope(pal: pal, child: const SearchPage()),
+        child: PalScope(pal: pal, child: withToasts(const SearchPage())),
       ),
       transitionsBuilder: (_, anim, _, child) => FadeTransition(
         opacity: anim,

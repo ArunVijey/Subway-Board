@@ -30,10 +30,23 @@ class DrawIn extends StatelessWidget {
   }
 }
 
-TextPainter _label(String s, TextStyle style) => TextPainter(
-  text: TextSpan(text: s, style: style),
-  textDirection: TextDirection.ltr,
-)..layout();
+/// Chart labels, laid out once and reused. Charts repaint every frame while
+/// they draw in or are scrubbed, and laying the same labels out again each
+/// time was most of a Money tab switch on the phone. Least recently used
+/// labels are dropped past [_kLabelCache].
+final _labels = <(String, TextStyle), TextPainter>{};
+const _kLabelCache = 96;
+
+TextPainter _label(String s, TextStyle style) {
+  final key = (s, style);
+  final hit = _labels.remove(key);
+  if (hit != null) return _labels[key] = hit; // now the most recent
+  if (_labels.length >= _kLabelCache) _labels.remove(_labels.keys.first)!.dispose();
+  return _labels[key] = TextPainter(
+    text: TextSpan(text: s, style: style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+}
 
 // ---------------------------------------------------------------------------
 // Spending pace: this month's running total against an even line to the budget.

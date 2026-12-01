@@ -2,6 +2,7 @@ package com.arunvijey.subwayboard
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,6 +17,7 @@ import com.arunvijey.subwayboard.widget.Worker
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
 
 /**
  * Hosts the Flutter app and bridges the home-screen widget: Dart pushes a
@@ -26,6 +28,20 @@ class MainActivity : FlutterActivity(), AppAuthHost {
 
     /** The widget tap that started the app, until Dart asks for it. */
     private var pending: Map<String, String?>? = null
+
+    /**
+     * Hands Dart what it needs before its first frame: the data folder and
+     * the widget tap that opened the app (if any). Asking over a channel
+     * instead waits on this thread, which is busy starting up (up to 600 ms).
+     */
+    override fun getDartEntrypointArgs(): List<String> {
+        val launch = pending ?: launchOf(intent)
+        pending = null
+        return listOf(
+            "docs=" + getDir("flutter", Context.MODE_PRIVATE).path,
+            "launch=" + (launch?.let { JSONObject(it).toString() } ?: ""),
+        )
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

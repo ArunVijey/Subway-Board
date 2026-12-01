@@ -312,12 +312,7 @@ mixin _StoreSync on _AppStateBase {
 
   String exportIcsText() => exportIcs(s);
 
-  String backupJson() => const JsonEncoder.withIndent('  ').convert({
-    'app': 'subway-board',
-    'version': 3,
-    'exportedAt': DateTime.now().toUtc().toIso8601String(),
-    'state': s.toJson(),
-  });
+  String backupJson() => backupText(s, DateTime.now().toUtc().toIso8601String());
 
   /// Parses a backup file. Returns the state map and its export date, or null if it isn't a backup.
   (Map<String, dynamic>, String?)? readBackup(String text) {
@@ -403,7 +398,7 @@ mixin _StoreSync on _AppStateBase {
     }
     backingUp = true;
     notifyListeners();
-    final text = backupJson();
+    final text = await backupInBackground(s);
     try {
       await BackupFile.writeLocal(text, todayStr());
       _localDay = todayStr();
@@ -436,7 +431,7 @@ mixin _StoreSync on _AppStateBase {
         await backupNow(auto: true);
       } else {
         _localDay = today;
-        await BackupFile.writeLocal(backupJson(), today);
+        await BackupFile.writeLocal(await backupInBackground(s), today);
       }
     });
   }

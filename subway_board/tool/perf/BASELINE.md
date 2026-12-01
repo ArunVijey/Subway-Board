@@ -1,4 +1,4 @@
-# Speed baseline: 2.7.1 on the phone
+# Speed: 2.7.1 baseline and 2.8.0 results
 
 Measured 2026-12-01 on a Nothing Phone (2a) (Android 17, 120 Hz, so one frame
 is 8.33 ms), with the real data: 138 events, 6 tasks, 1,960 transactions,
@@ -60,6 +60,60 @@ Not measured here: the once-a-minute clock redraw, and the widget's background w
 | Tab switch hitch time | 7.0 ms/s | under 5 ms/s |
 | Scroll runs | ≤ 3.8 ms/s | stay under 5 ms/s |
 | Cold start median | ~465 ms | under 400 ms |
+
+## Results in 2.8.0 (step 4)
+
+Same phone, same data, same runs. Raw numbers in `results-2.8.0.json`.
+
+| target | 2.7.1 | 2.8.0 | met |
+|---|---|---|---|
+| UI-thread time per save | 17–23 ms | 1.3–3.9 ms (median 2.2) | yes, under 4 ms |
+| Worst frame opening quick add | 56 ms | 15.7 ms (incl. the first open after launch) | yes, under 16 ms |
+| Tab switch hitch time | 7.0 ms/s | 3.8 ms/s | yes, under 5 ms/s |
+| Cold start median (release, 10 launches) | 505 ms | 373 ms | yes, under 400 ms |
+| Scroll runs | ≤ 3.8 ms/s | ≤ 4.0 ms/s | yes, still under 5 |
+
+Hitch time per run (ms/s), 2.7.1 → 2.8.0: Today day 0.8 → 0.1, Today week
+3.7 → 3.4, Board week 0.8 → 2.3, Board month 3.8 → 4.0, Board view switches
+5.9 → 5.8, Tasks 1.5 → 0.8, Money 2.2 → 2.0, tabs 7.0 → 3.8, opening quick add
+and Settings 6.3 → 4.8, saves 4.8 → 0.7.
+
+Cold starts (ms) — 2.7.1: 630 515 430 488 581 547 410 495 441 520;
+2.8.0: 626 465 345 354 360 364 375 370 421 394 (the first of each is right
+after installing).
+
+What changed:
+- **Saves**: encoded on a long-lived background isolate; the UI thread only
+  copies the data across (`encodeInBackground` in store.dart). The daily
+  backup is encoded the same way. The widget's data (`widget: snapshot`,
+  1.5–5.8 ms, 600 ms after a save) stays on the UI thread: it reads the
+  accent colour and time-zone data that only the app's own isolate has.
+- **Launch**: the first frame no longer waits on the Android side, which is
+  busy starting up. The data folder and the widget tap that opened the app
+  come in the start arguments (MainActivity), the data file is read in one
+  go, and notifications and orientation are set up alongside. Dart's part of
+  the launch went from 214–688 ms to 41–60 ms.
+- **Quick add**: the sheet's frame follows the keyboard without rebuilding
+  the sheet (`showSheet` builds its contents once), the text is parsed once
+  per change, the title memory is kept by the app, and the height-measuring
+  spend form is built a frame later.
+- **Tabs**: visited tabs stay alive, gated (`TabStack`): a hidden tab doesn't
+  rebuild and its animations pause; it catches up once when shown, at once
+  if the data or the picked day changed, otherwise after it fades in.
+- **Charts**: labels are laid out once and reused (they were redone every
+  frame of the draw-in).
+
+Found along the way: an accessibility service on the phone (Wispr Flow) keeps
+Flutter's semantics tree on, which costs 1–5 ms in frames that change it.
+
+## Profiling tools
+
+- `tool/perf/record.dart`: frame timings and the named spans.
+- `tool/perf/summarise.dart`: the tables above.
+- `tool/perf/cpu.dart`: CPU samples of the UI isolate, the app's own functions by
+  inclusive time.
+- Run tests only through `tool/test_guarded.ps1` (stops a runaway test
+  before it can fill the PC's memory).
 
 ## How to measure again
 

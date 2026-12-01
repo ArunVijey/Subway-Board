@@ -1,5 +1,6 @@
 // Folders and the in-app chime, from the app's own Android code (AppChannels.kt).
 // Replaces the path_provider and audioplayers plugins.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -10,6 +11,33 @@ abstract final class AppPlatform {
   static bool get _android => !kIsWeb && Platform.isAndroid;
 
   static String? _docs;
+
+  static bool _launchKnown = false;
+  static Map<String, String?>? _launch;
+
+  /// Reads the app's start arguments (see MainActivity): the data folder
+  /// (`docs=<path>`) and the widget tap that opened the app (`launch=<json>`,
+  /// empty for none). Both spare a channel call during launch.
+  static void useStartArgs(List<String> args) {
+    for (final a in args) {
+      if (a.startsWith('docs=')) _docs = a.substring(5);
+      if (a.startsWith('launch=')) {
+        final json = a.substring(7);
+        _launchKnown = true;
+        _launch = json.isEmpty
+            ? null
+            : (jsonDecode(json) as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String?));
+      }
+    }
+  }
+
+  /// The widget tap from the start arguments, once: a future of it (null for
+  /// none), or null itself when the arguments didn't say and the app must ask.
+  static Future<Map<String, String?>?>? takeStartLaunch() {
+    if (!_launchKnown) return null;
+    _launchKnown = false;
+    return Future.value(_launch);
+  }
 
   /// The app's private data folder (where path_provider kept it: app_flutter).
   static Future<Directory> docsDir() async {
@@ -22,7 +50,31 @@ abstract final class AppPlatform {
         _docs = '${Directory.systemTemp.path}/subwayboard-$pid';
       }
     }
-    return Directory(_docs!).create(recursive: true);
+    // Made in one go: it exists after the first run, and this is on the launch path.
+    final dir = Directory(_docs!);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return dir;
+  }
+
+  /// Where a downloaded update waits to be installed (the app's cache).
+  static Future<Directory> updatesDir() async {
+    final cache = _android ? await _ch.invokeMethod<String>('cacheDir') : Directory.systemTemp.path;
+    return Directory('$cache/updates');
+  }
+
+  /// Hands a downloaded update to Android's installer, which asks the user to
+  /// confirm. The file is checked against [sha256] first when given.
+  /// Returns "started", "permission" (installs from this app aren't allowed
+  /// yet: the setting was opened), "checksum" (wrong file: deleted) or
+  /// "failed".
+  static Future<String> installApk(String path, String? sha256) async {
+    if (!_android) return 'failed';
+    try {
+      return await _ch.invokeMethod<String>('installApk', {'path': path, 'sha256': sha256}) ?? 'failed';
+    } on PlatformException catch (e) {
+      debugPrint('install: $e');
+      return 'failed';
+    }
   }
 
   /// The app's folder under Android/data (visible over USB), or null.

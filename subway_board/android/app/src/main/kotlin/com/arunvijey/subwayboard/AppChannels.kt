@@ -30,6 +30,18 @@ object AppChannels {
                 // Same folders path_provider returned, so existing data is found where it was.
                 "docsDir" -> result.success(app.getDir("flutter", Context.MODE_PRIVATE).path)
                 "externalDir" -> result.success(app.getExternalFilesDir(null)?.absolutePath)
+                "cacheDir" -> result.success(app.cacheDir.path)
+                "installApk" -> {
+                    val path = call.argument<String>("path")
+                    when {
+                        path == null -> result.success("failed")
+                        !AppUpdate.canInstall(app) -> {
+                            AppUpdate.openInstallSetting(app)
+                            result.success("permission")
+                        }
+                        else -> AppUpdate.install(app, path, call.argument<String>("sha256")) { result.success(it) }
+                    }
+                }
                 "chime" -> {
                     Chime.play(app, call.arguments == true)
                     result.success(null)

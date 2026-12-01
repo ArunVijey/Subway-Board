@@ -8,6 +8,10 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   // The status bar's height from the window itself: the page's MediaQuery
   // (inside a Scaffold) and the sheet's own both have it removed.
   final topSafe = MediaQueryData.fromView(View.of(context)).viewPadding.top;
+  // The frame below follows the keyboard, so it rebuilds on every frame the
+  // keyboard moves. The contents are made once and handed back unchanged,
+  // which lets Flutter skip them; they still rebuild on their own changes.
+  Widget? content;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -40,7 +44,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
             ),
             padding: EdgeInsets.fromLTRB(18, 20, 18, 20 + MediaQuery.paddingOf(ctx).bottom),
-            child: SingleChildScrollView(child: builder(ctx)),
+            child: SingleChildScrollView(child: content ??= builder(ctx)),
           ),
         ),
       ),

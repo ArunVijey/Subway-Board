@@ -28,7 +28,7 @@ Future<void> main(List<String> args) async {
   for (final ev in tl.traceEvents ?? const <TimelineEvent>[]) {
     final j = ev.json!;
     final name = j['name'] as String?;
-    if (name == null || !(name.startsWith('save:') || name.startsWith('widget:'))) continue;
+    if (name == null || !(name.startsWith('save:') || name.startsWith('widget:') || name.startsWith('load:'))) continue;
     final ph = j['ph'];
     final ts = j['ts'] as int;
     if (ph == 'X') {
