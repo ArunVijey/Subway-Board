@@ -24,6 +24,7 @@ String? matchLine(AppData s, String? title, String? loc) {
   return best;
 }
 
+/// The line an imported event goes on: the one whose keywords match, else the first.
 String autoCat(AppData s, String? title, String? loc) => matchLine(s, title, loc) ?? s.lines.first.id;
 
 final _meet = RegExp(
@@ -69,6 +70,7 @@ List<Event> occurrences(AppData s, int from, int to) {
   return out;
 }
 
+/// How many events a sync or import added, updated and removed.
 class MergeResult {
   final int added, updated, removed;
   const MergeResult(this.added, this.updated, this.removed);
@@ -209,18 +211,21 @@ const kWeekStarts = <(int, String)>[
   (DateTime.saturday, 'Saturday'),
 ];
 
+/// How a week start day (ISO weekday) is saved: 'mon', 'sat' or 'sun'.
 String weekStartKey(int day) => switch (normalizeWeekStart(day)) {
   DateTime.sunday => 'sun',
   DateTime.saturday => 'sat',
   _ => 'mon',
 };
 
+/// The week start day saved in [st], as an ISO weekday (Monday when unset).
 int weekStartFromSettings(Settings st) => normalizeWeekStart(st.extra['weekStart']);
 
 /// How the week views lay out a week: the calendar week (from the week start
 /// day) or the seven days from the chosen day on.
 const kWeekViews = <(String, String)>[('calendar', 'Calendar week'), ('next7', 'Next 7 days')];
 
+/// Whether week views show the next 7 days (else the calendar week).
 bool rollingWeekFromSettings(Settings st) => st.extra['weekView'] == 'next7';
 
 /// The first day the week views show for a week containing [day].
@@ -229,6 +234,7 @@ int weekViewStart(int day, Settings st) =>
 
 const kTimeFormats = <(String, String)>[('system', 'System'), ('12h', '12-hour'), ('24h', '24-hour')];
 
+/// The clock setting: '12h', '24h' or 'system' (follow the phone).
 String timeFormatFromSettings(Settings st) {
   return switch (st.extra['timeFormat']) {
     final String v when v == '12h' || v == '24h' => v,
@@ -238,16 +244,19 @@ String timeFormatFromSettings(Settings st) {
 
 const kDefaultEventLengths = [15, 30, 45, 60, 90, 120];
 
+/// How long a new event is, in minutes (one of [kDefaultEventLengths]; 30 when unset).
 int defaultEventLengthFromSettings(Settings st) {
   final v = st.extra['defaultEventLength'];
   final n = v is num ? v.round() : (v is String ? int.tryParse(v.trim()) : null);
   return n != null && kDefaultEventLengths.contains(n) ? n : 30;
 }
 
+/// "45 min", "1 hr", "1 hr 30 min".
 String eventLengthLabel(int minutes) => minutes < 60
     ? '$minutes min'
     : (minutes % 60 != 0 ? '${minutes ~/ 60} hr ${minutes % 60} min' : '${minutes ~/ 60} hr');
 
+/// The line new events start on: the one picked in settings, else the first.
 String defaultEventLineFromData(AppData s) {
   final v = s.settings.extra['defaultEventLine'];
   if (v is String && s.lines.any((l) => l.id == v)) return v;

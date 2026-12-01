@@ -9,6 +9,7 @@ const int kMin = 60000;
 /// Injectable clock so tests can pin "now".
 int Function() nowMs = () => DateTime.now().millisecondsSinceEpoch;
 
+/// Two digits: 7 → "07".
 String pad(int n) => n.toString().padLeft(2, '0');
 
 DateTime _local(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
@@ -19,6 +20,7 @@ String dstr(int ms) {
   return '${d.year}-${pad(d.month)}-${pad(d.day)}';
 }
 
+/// Today as YYYY-MM-DD (the device's time zone).
 String todayStr() => dstr(nowMs());
 
 /// Local midnight of a YYYY-MM-DD string.
@@ -64,8 +66,13 @@ const _mo = [
   'December',
 ];
 
+/// "Monday" for [ms]'s day.
 String weekdayLong(int ms) => _wd[_local(ms).weekday - 1];
+
+/// "Mon" for [ms]'s day.
 String weekdayShort(int ms) => _wd[_local(ms).weekday - 1].substring(0, 3);
+
+/// "Jan" for [ms]'s month.
 String monthShort(int ms) => _mo[_local(ms).month - 1].substring(0, 3);
 
 /// "Nov 30"
@@ -154,6 +161,8 @@ String fmtT(int ms, {bool use24h = false}) {
 }
 
 final _rnd = Random();
+
+/// A new id, unique enough for this app (time + random).
 String uid() => nowMs().toRadixString(36) + _rnd.nextInt(1 << 30).toRadixString(36).padLeft(6, '0').substring(0, 5);
 
 double _lin(int channel) {
@@ -169,4 +178,5 @@ double rgbLuminance(int rgb) =>
 /// guarantees >= 4.58:1 contrast for every color).
 bool darkTextOn(String hex) => rgbLuminance(int.parse(hex.substring(1), radix: 16)) > 0.1791;
 
+/// [s] cut to at most [max] characters.
 String clip(String s, int max) => s.length > max ? s.substring(0, max) : s;

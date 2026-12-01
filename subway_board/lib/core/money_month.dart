@@ -7,11 +7,13 @@ int monthStart(int ms) {
   return DateTime(d.year, d.month).millisecondsSinceEpoch;
 }
 
+/// The first moment of the month after [ms]'s.
 int monthEnd(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   return DateTime(d.year, d.month + 1).millisecondsSinceEpoch;
 }
 
+/// The start of the month [n] months from [ms]'s.
 int addMonths(int ms, int n) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   return DateTime(d.year, d.month + n).millisecondsSinceEpoch;
@@ -23,6 +25,7 @@ String monthKey(int ms) {
   return '${d.year}-${pad(d.month)}';
 }
 
+/// How many days [ms]'s month has.
 int daysInMonth(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   return DateTime(d.year, d.month + 1, 0).day;
@@ -109,6 +112,7 @@ int netOf(Txn t, Money m) {
   return (net: net, any: any);
 }
 
+/// A budget month in numbers: spent, income, the budget, what's left and the pace.
 class MonthStats {
   final int spent, income, budget, today, upcoming;
 
@@ -193,6 +197,8 @@ int? _firstTxn(Money m) {
   return first;
 }
 
+/// The numbers for the budget month starting [month0] (a cycle that starts on
+/// [startDay]); unpaid bills in [tasks] count as upcoming.
 MonthStats monthStats(Money m, List<Task> tasks, int month0, int now, {int startDay = 1}) {
   final m0 = monthStart(month0);
   final (from, to) = cycleRange(m0, startDay: startDay);

@@ -18,6 +18,7 @@ part 'money_month.dart';
 // ---------------------------------------------------------------------------
 // Categories
 
+/// A money category (spending or income), with its monthly limit and keywords.
 class MCat {
   String id, name, emoji, color, kw;
 
@@ -97,6 +98,7 @@ const kAcctTypes = <String, String>{
   'other': 'Other',
 };
 
+/// A bank account, card, wallet or cash; its balance is [opening] plus its transactions.
 class Account {
   String id, name, type, color;
 
@@ -140,6 +142,8 @@ class Account {
 /// · lent / borrowed (start or add to a loan) · repay (part of a loan back).
 const kTxnTypes = ['spend', 'income', 'refund', 'transfer', 'adjust', 'save', 'unsave', 'lent', 'borrowed', 'repay'];
 
+/// One transaction: a spend, income, refund, transfer, balance update, or a move
+/// into or out of a goal or loan ([type]). Amounts are in minor units (paise).
 class Txn {
   String id, title, cat, note;
 
@@ -405,6 +409,7 @@ const kMoneySectionHints = <String, String>{
   'activity': 'This month’s log, day by day',
 };
 
+/// A section of the Money tab, and whether it's shown.
 class MoneySection {
   final String id;
   bool on;
@@ -412,10 +417,13 @@ class MoneySection {
   Map<String, Object?> toJson() => {'id': id, 'on': on};
 }
 
+/// Every Money tab section, shown, in the default order.
 List<MoneySection> defaultSections() => [for (final id in kMoneySections.keys) MoneySection(id, true)];
 
 // ---------------------------------------------------------------------------
 
+/// All the money data: currency, budget, categories, accounts, goals, trip
+/// budgets, limits, the Money tab's layout and the transactions.
 class Money {
   /// Currency symbol shown before amounts.
   String currency;
@@ -478,13 +486,19 @@ class Money {
   /// Where income with no category goes.
   String get fallbackIncome => incomeCats.firstOrNull?.id ?? fallbackCat;
 
+  /// Category [id], or the fallback category when it's gone.
   MCat catOf(String id) => cats.where((c) => c.id == id).firstOrNull ?? cats.firstWhere((c) => c.id == fallbackCat);
 
   Iterable<MCat> get spendCats => cats.where((c) => !c.income && !c.archived);
   Iterable<MCat> get incomeCats => cats.where((c) => c.income && !c.archived);
 
+  /// Account [id], or null (none set, or deleted).
   Account? acctOf(String id) => id.isEmpty ? null : accounts.where((a) => a.id == id).firstOrNull;
+
+  /// Goal or loan [id], or null.
   Goal? goalOf(String id) => id.isEmpty ? null : goals.where((g) => g.id == id).firstOrNull;
+
+  /// Trip / event budget [id], or null.
   Plan? planOf(String id) => id.isEmpty ? null : plans.where((p) => p.id == id).firstOrNull;
 
   Iterable<Account> get liveAccounts => accounts.where((a) => !a.archived);
@@ -504,6 +518,7 @@ class Money {
     return best != null ? limits[best]![c.id]! : c.budget;
   }
 
+  /// Whether Money tab section [id] is shown (new sections are).
   bool sectionOn(String id) => sections.where((s) => s.id == id).firstOrNull?.on ?? true;
 
   /// The standing monthly budget: the overall one, or the categories' limits added up
@@ -516,6 +531,7 @@ const kCurrencies = ['₹', r'$', '€', '£', '¥', 'AED ', 'S\$', 'A\$'];
 /// Currency from the phone's region ('en_IN' → ₹).
 String Function() defaultCurrency = () => '₹';
 
+/// The currency a new install starts with, from the phone's region (₹ when unknown).
 String currencyForLocale(String locale) {
   final region = locale.split(RegExp('[_-]')).skip(1).firstOrNull?.toUpperCase() ?? '';
   return switch (region) {
@@ -531,6 +547,7 @@ String currencyForLocale(String locale) {
   };
 }
 
+/// The spending categories a new install starts with.
 List<MCat> defaultMCats() => [
   MCat(
     id: 'food',
@@ -578,6 +595,7 @@ List<MCat> defaultMCats() => [
   ...defaultIncomeCats(),
 ];
 
+/// The income categories a new install starts with.
 List<MCat> defaultIncomeCats() => [
   MCat(
     id: 'inc-salary',

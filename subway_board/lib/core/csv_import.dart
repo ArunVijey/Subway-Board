@@ -267,6 +267,8 @@ int? parseSigned(String s) {
   return neg ? -v : v;
 }
 
+/// A CSV file read into transactions: what comes in, the new categories it makes,
+/// rows that couldn't be read ([skipped]) and rows already here ([dupes]).
 class CsvResult {
   final List<Txn> txns;
   final List<MCat> newCats;

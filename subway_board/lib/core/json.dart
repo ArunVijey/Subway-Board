@@ -28,6 +28,7 @@ class ReadReport {
     }
   }
 
+  /// Notes [problem] with [field], filed under the part being read.
   void note(String field, String problem) {
     final at = [if (_where.isNotEmpty) _where, if (field.isNotEmpty) field].join(' · ');
     final key = '${at.isEmpty ? '' : '$at: '}$problem';
@@ -85,6 +86,7 @@ List<T> readAll<T>(List<Object?> raw, T? Function(Object? x) read, {required Str
 }
 
 extension JsonRead on Map<Object?, Object?> {
+  /// The text at [key], or null (noted when it's there but not text).
   String? str(String key) => switch (this[key]) {
     final String v => v,
     null => null,
@@ -98,19 +100,23 @@ extension JsonRead on Map<Object?, Object?> {
     _ => _bad(key, 'not text') ?? fallback,
   };
 
+  /// The true/false at [key], or null (noted when it's something else).
   bool? flag(String key) => switch (this[key]) {
     final bool v => v,
     null => null,
     _ => _bad(key, 'not true/false'),
   };
 
+  /// The number at [key] (a string holding one counts), or null (noted when it isn't one).
   num? number(String key) {
     final v = this[key];
     return toNum(v) ?? (v == null ? null : _bad(key, 'not a number'));
   }
 
+  /// The number at [key], rounded to a whole one.
   int? integer(String key) => number(key)?.round();
 
+  /// The list at [key], or an empty one (noted when it's something else).
   List<Object?> list(String key) => switch (this[key]) {
     final List<Object?> v => v,
     null => const [],
@@ -131,6 +137,7 @@ extension JsonRead on Map<Object?, Object?> {
       if (x is String && x.isNotEmpty) x,
   ];
 
+  /// The record at [key], or null (noted when it's something else).
   Map<Object?, Object?>? obj(String key) => switch (this[key]) {
     final Map<Object?, Object?> v => v,
     null => null,

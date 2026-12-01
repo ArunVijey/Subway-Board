@@ -12,6 +12,8 @@ import 'money.dart';
 import 'tasks.dart';
 import 'util.dart';
 
+/// What a Budget app backup brings in: transactions, accounts, categories, goals,
+/// trip budgets, limits and keywords, checked against the money already here.
 class BudgetImport {
   final List<Txn> txns;
   final List<Account> accounts;

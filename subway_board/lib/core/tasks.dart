@@ -3,6 +3,7 @@
 import 'json.dart';
 import 'util.dart';
 
+/// A step of a task.
 class SubTask {
   String id, title;
   bool done;
@@ -11,6 +12,8 @@ class SubTask {
   Map<String, Object?> toJson() => {'id': id, 't': title, if (done) 'd': true};
 }
 
+/// A task (a to-do): due day and time, repeat, reminders, steps, and for a bill,
+/// its amount; ticking a bill logs it as a spend.
 class Task {
   String id, title, notes, cat;
 
@@ -137,6 +140,7 @@ class Task {
     return time == null ? addDays(d0, 1) - 1 : d0 + time! * kMin;
   }
 
+  /// Whether it's still open after its due day (or due time, when it has one).
   bool overdue(int now) {
     if (done || due.isEmpty) return false;
     if (time == null) return due.compareTo(dstr(now)) < 0;
@@ -211,6 +215,7 @@ String makeRepeat(int n, String unit, [List<int> days = const []]) {
   return 'c:$n:$unit${d.isNotEmpty ? ':${d.join(',')}' : ''}';
 }
 
+/// Whether [r] is a task repeat the app knows (a preset or "every N days/weeks…").
 bool isTaskRepeat(String r) => kTaskRepeats.contains(r) || _custom.hasMatch(r);
 
 const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -269,6 +274,7 @@ String _dayOr(Map<Object?, Object?> m, String key) => switch (m[key]) {
   _ => '',
 };
 
+/// One saved task, repaired (its line must be one of [lineIds]). Null without a title.
 Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
   if (raw is! Map) return null;
   final title = raw.str('title');

@@ -26,6 +26,7 @@ class ErrorEntry {
   final String? stack;
 }
 
+/// The last [capacity] errors, newest first, in memory only.
 class ErrorLog {
   /// How many entries are kept; older ones drop off.
   static const capacity = 50;
@@ -59,6 +60,7 @@ class ErrorLog {
     }
   }
 
+  /// Forgets every entry (Settings → About → Error log → Clear).
   void clear() => _entries.clear();
 }
 

@@ -14,6 +14,7 @@ String normTitle(String s) => s
 /// Where a category guess came from, for the line under the picker.
 enum CatWhy { history, keyword, fallback }
 
+/// A category picked for a new entry, and why ([CatWhy]) so the sheet can say so.
 class CatGuess {
   final String cat;
   final CatWhy why;

@@ -38,6 +38,7 @@ const kRemind = <int, String>{
   60: '1 hr before',
 };
 
+/// A line: a category of events and tasks, with its letter badge and colour.
 class Line {
   /// Fixed internal id (A–H) that events point to.
   String id;
@@ -56,6 +57,7 @@ class Line {
 /// Badge text: trimmed, uppercase, at most 2 characters (emoji count as one).
 String cleanLabel(String s) => s.trim().toUpperCase().characters.take(2).toString();
 
+/// The lines a new install starts with (Work, Focus, Deadlines, Personal, Health, Social).
 List<Line> defaultLines() => [
   Line(id: 'A', name: 'Work', color: kPalette[0], kw: 'meeting, sync, standup, review, call, 1:1, interview, client'),
   Line(id: 'B', name: 'Focus', color: kPalette[1], kw: 'focus, deep work, writing, coding, study, research'),
@@ -65,12 +67,15 @@ List<Line> defaultLines() => [
   Line(id: 'F', name: 'Social', color: kPalette[5], kw: 'coffee, lunch, dinner, drinks, party, birthday'),
 ];
 
+/// How an event repeats: daily, weekly, monthly or yearly, until a day (or for ever).
 class Repeat {
   String freq, until; // until: '' or YYYY-MM-DD
   Repeat(this.freq, [this.until = '']);
   Map<String, Object?> toJson() => {'freq': freq, 'until': until};
 }
 
+/// An event (a departure on the board): local, from an iCal feed, a file, or Google.
+/// A repeating one is stored once; `occurrences()` (core/logic.dart) expands it.
 class Event {
   String id, title, loc, notes, link, cat, source;
   int start, end;
@@ -203,12 +208,14 @@ class Event {
   };
 }
 
+/// An iCal link to sync.
 class Feed {
   String id, url;
   Feed(this.id, this.url);
   Map<String, Object?> toJson() => {'id': id, 'url': url};
 }
 
+/// One of the user's Google calendars, and whether it's synced.
 class GCal {
   String id, name;
   bool primary, writable, enabled;
@@ -222,6 +229,8 @@ class GCal {
   };
 }
 
+/// Everything set in Settings. Newer preferences live in [extra] (read through
+/// the prefs objects in app/prefs.dart).
 class Settings {
   /// 'none' | 'ical' (read-only links) | 'api' (Google Calendar two-way).
   String mode = 'none';
@@ -301,6 +310,7 @@ class Settings {
   };
 }
 
+/// All the app's data: what's saved in subway3.json (see [toJson] and [normalize]).
 class AppData {
   int v = 3;
   List<Line> lines = defaultLines();
@@ -328,6 +338,7 @@ class AppData {
     'money': money.toJson(),
   };
 
+  /// Line [id], or the first line when there's no such line any more.
   Line lineOf(String id) => lines.firstWhere((l) => l.id == id, orElse: () => lines.first);
 }
 
@@ -357,6 +368,8 @@ String _str(Object? v, String fallback, [String? field]) {
   return v.toString();
 }
 
+/// One saved event, repaired: its line must be one of [ids] (else [fallbackCat]),
+/// an all-day event covers whole days. Null when it has no start time.
 Event? normEvent(Object? raw, Set<String> ids, String fallbackCat) {
   if (raw is! Map) return null;
   final e = Map<String, Object?>.from(raw);

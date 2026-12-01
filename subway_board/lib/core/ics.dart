@@ -15,11 +15,13 @@ class Wall {
 /// The wall time read as if it were UTC ("naive" ms).
 int naive(Wall w) => DateTime.utc(w.y, w.mo, w.d, w.h, w.mi, w.s).millisecondsSinceEpoch;
 
+/// The wall clock of a "naive" time (see [naive]): read as UTC, no zone applied.
 Wall wallN(int t) {
   final d = DateTime.fromMillisecondsSinceEpoch(t, isUtc: true);
   return Wall(d.year, d.month, d.day, d.hour, d.minute, d.second);
 }
 
+/// The wall clock of [ms] in the device's time zone.
 Wall wallL(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   return Wall(d.year, d.month, d.day, d.hour, d.minute, d.second);
@@ -49,12 +51,15 @@ int toReal(Wall w, String? zone, bool allDay) {
   }
 }
 
+/// One iCalendar property line: `NAME;PARAM=x:value`.
 class Prop {
   final String name, value;
   final Map<String, String> params;
   const Prop(this.name, this.params, this.value);
 }
 
+/// A DTSTART / DTEND / UNTIL value: a date (all-day) or a wall time, with its
+/// zone (TZID, or null for floating or UTC times written with a Z).
 class IcsDate {
   final bool allDay;
   final Wall w;
@@ -64,6 +69,8 @@ class IcsDate {
 
 final _dateRe = RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$', caseSensitive: false);
 
+/// Reads a date property; [dtz] is the zone to use when it has none of its own
+/// (UNTIL and EXDATE follow DTSTART's). Null when it isn't a date.
 IcsDate? pDate(Prop? prop, [String? dtz]) {
   if (prop == null) return null;
   final m = _dateRe.firstMatch(prop.value.trim());
@@ -79,6 +86,7 @@ IcsDate? pDate(Prop? prop, [String? dtz]) {
 
 final _durRe = RegExp(r'^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$', caseSensitive: false);
 
+/// An iCalendar DURATION ("PT1H30M", "P1D") in ms, or null.
 int? pDur(String? v) {
   final m = _durRe.firstMatch((v ?? '').trim());
   if (m == null) return null;
@@ -87,6 +95,7 @@ int? pDur(String? v) {
   return m[1] == '-' ? -ms : ms;
 }
 
+/// A span of time, [start] to [end] (epoch ms).
 class Window {
   final int start, end;
   const Window(this.start, this.end);
@@ -324,6 +333,7 @@ class IcsItem {
     this.calId,
   });
 
+  /// The same item under another key (a feed or file prefix keeps keys apart).
   IcsItem withKey(String k) => IcsItem(
     key: k,
     title: title,
@@ -504,6 +514,7 @@ String _dateOnly(int ms) => dstr(ms).replaceAll('-', '');
 
 // ---------- export ----------
 
+/// Every event as an .ics file (repeats as RRULEs), for other calendar apps.
 String exportIcs(AppData s) {
   String e(String v) => v
       .replaceAll('\\', '\\\\')

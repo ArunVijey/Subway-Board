@@ -21,6 +21,8 @@ class QToken {
   const QToken(this.kind, this.text);
 }
 
+/// What quick add read from the typed line: title, day, time, amount, line,
+/// repeat… and where each was found ([tokens]).
 class Quick {
   String title = '';
   String? due; // YYYY-MM-DD
@@ -34,6 +36,8 @@ class Quick {
   int prio = 0; // 1 = highest … 3
   bool income = false;
   final tokens = <QToken>[];
+
+  /// Whether the line said a [k] (a day, a time, an amount…).
   bool has(QKind k) => tokens.any((t) => t.kind == k);
 }
 

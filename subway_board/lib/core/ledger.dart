@@ -241,6 +241,7 @@ int perMonthToGoal(Money m, Goal g, int now) {
   return (left / months).ceil();
 }
 
+/// Money moved into and out of goal (or loan) [g], newest first.
 List<Txn> goalTxns(Money m, Goal g) =>
     m.txns.where((t) => t.goal == g.id).toList()..sort((a, b) => b.at.compareTo(a.at));
 
@@ -292,6 +293,7 @@ List<Txn> planTxns(Money m, Plan p, int now) {
   return out..sort((a, b) => b.at.compareTo(a.at));
 }
 
+/// What trip / event budget [p] has spent so far (refunds taken off).
 int planSpent(Money m, Plan p, int now) =>
     planTxns(m, p, now).fold(0, (a, t) => a + (t.type == 'refund' ? -t.amount : t.amount));
 
@@ -318,6 +320,7 @@ List<Plan> shownPlans(Money m, int now) {
 // ---------------------------------------------------------------------------
 // Reports
 
+/// One month's money in and out, for the cash-flow chart.
 class FlowMonth {
   final int month0, income, spent;
   const FlowMonth(this.month0, this.income, this.spent);
