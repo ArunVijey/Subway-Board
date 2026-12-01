@@ -90,26 +90,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _text,
-          focusNode: _focus,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          keyboardType: TextInputType.text,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          maxLines: null,
-          style: Typo.lead(color: pal.ink),
-          cursorColor: pal.accent,
-          decoration: InputDecoration(
-            hintText: _hint(kind),
-            hintMaxLines: 1,
-            hintStyle: Typo.lead(color: pal.placeholder),
-            border: InputBorder.none,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          ),
-        ),
+        _field(pal, kind),
         // Past titles that start the same way: one tap fills it in (and its category).
         if (suggestions.isNotEmpty)
           Padding(
@@ -129,19 +110,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         ),
 
         if (mode != QMode.spend && _steps.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _StepsEditor(
-              steps: _steps,
-              color: hexColor(app.lineOf(_lineOf(q)).color),
-              onNext: _addStep,
-              onRemove: (i) => setState(() {
-                final (c, f) = _steps.removeAt(i);
-                c.dispose();
-                f.dispose();
-              }),
-            ),
-          ),
+          Padding(padding: const EdgeInsets.only(top: 10), child: _stepsEditor(q)),
         if (_showNote)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -246,6 +215,40 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     CatWhy.keyword => pick.key == '#' ? 'From the #tag' : 'Matched a keyword of ${app.s.money.catOf(pick.cat).name}',
     CatWhy.fallback => q.title.isEmpty ? null : 'Default category · tap to change',
   };
+
+  /// The one line everything is typed into.
+  Widget _field(Pal pal, String kind) => TextField(
+    controller: _text,
+    focusNode: _focus,
+    autofocus: true,
+    textCapitalization: TextCapitalization.sentences,
+    keyboardType: TextInputType.text,
+    textInputAction: TextInputAction.done,
+    onSubmitted: (_) => _submit(),
+    maxLines: null,
+    style: Typo.lead(color: pal.ink),
+    cursorColor: pal.accent,
+    decoration: InputDecoration(
+      hintText: _hint(kind),
+      hintMaxLines: 1,
+      hintStyle: Typo.lead(color: pal.placeholder),
+      border: InputBorder.none,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+    ),
+  );
+
+  /// A task's or event's steps, in its line's colour.
+  Widget _stepsEditor(Quick q) => _StepsEditor(
+    steps: _steps,
+    color: hexColor(app.lineOf(_lineOf(q)).color),
+    onNext: _addStep,
+    onRemove: (i) => setState(() {
+      final (c, f) = _steps.removeAt(i);
+      c.dispose();
+      f.dispose();
+    }),
+  );
 
   // ---------- money: kind, category (or the two accounts), date ----------
 
@@ -408,14 +411,8 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
   // ---------- task / event: when, the tools, and what else it makes ----------
 
   Widget _planBody(Quick q) {
-    final pal = Pal.of(context);
-    final m = app.s.money;
     final due = _dueOf(q), time = _timeOf(q);
-    final spend = _spendOn(q);
-    final also = _alsoChips(q);
     final tools = _planTools(q);
-    final cat = spend ? m.catOf(_catOf(q).cat) : null;
-    final acct = _acctOf(q);
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -456,41 +453,50 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             ),
           ),
         Padding(padding: const EdgeInsets.only(top: 10), child: _ToolGrid(tools)),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (also.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Text('ALSO', style: Typo.tag(color: pal.label)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
-                  ],
+        _planExtras(q),
+      ],
+    );
+  }
+
+  /// What else it makes (ALSO …), and for a bill, its category and account.
+  Widget _planExtras(Quick q) {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final also = _alsoChips(q);
+    final cat = _spendOn(q) ? m.catOf(_catOf(q).cat) : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (also.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Text('ALSO', style: Typo.tag(color: pal.label)),
                 ),
-              ),
-            // A bill: which category it's logged under and which account pays.
-            if (cat != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
-                    if (m.accounts.any((a) => !a.archived))
-                      _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
-                    Text('when paid', style: Typo.caption(color: pal.label)),
-                  ],
-                ),
-              ),
-          ],
-        ),
+                const SizedBox(width: 10),
+                Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
+              ],
+            ),
+          ),
+        // A bill: which category it's logged under and which account pays.
+        if (cat != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
+                if (m.accounts.any((a) => !a.archived))
+                  _MiniChip(text: acctText(m, _acctOf(q)), onTap: () => _pickAcct(q)),
+                Text('when paid', style: Typo.caption(color: pal.label)),
+              ],
+            ),
+          ),
       ],
     );
   }

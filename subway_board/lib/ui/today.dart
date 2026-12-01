@@ -305,49 +305,49 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       out.add(row(ahead[i], live: i == liveIdx, next: i == nextIdx));
     }
 
-    // To-dos: due (or overdue, today), then the ones ticked off this day. One
-    // that's a departure today ticks on its row above instead.
-    final open = app.tasksFor(day, filtered: false);
     final riding = {for (final e in evs) ?e.task};
+    return out
+      ..addAll(_todos(app, day, riding))
+      ..addAll(_money(context, app, d0));
+  }
+
+  /// To-dos: due (or overdue, today), then the ones ticked off this day. One
+  /// that's a departure today ([riding]) ticks on its row above instead.
+  List<Widget> _todos(AppState app, String day, Set<String> riding) {
+    final open = app.tasksFor(day, filtered: false);
     final done = [
       if (app.taskPrefs.showDoneOnToday)
         ...(app.s.tasks.where((t) => t.done && t.doneAt > 0 && dstr(t.doneAt) == day && !riding.contains(t.id)).toList()
           ..sort((a, b) => b.doneAt.compareTo(a.doneAt))),
     ];
-    out.add(GroupHead('TO DO', count: open.isEmpty ? null : open.length));
-    if (open.isEmpty && done.isEmpty) out.add(const MoneyHint('Nothing due.'));
-    for (final t in open) {
-      out.add(TaskRow(key: ValueKey('today-t-${t.id}|${t.due}'), task: t, swipe: true, showDue: false));
-    }
-    for (final t in done) {
-      out.add(TaskRow(key: ValueKey('today-d-${t.id}'), task: t));
-    }
+    return [
+      GroupHead('TO DO', count: open.isEmpty ? null : open.length),
+      if (open.isEmpty && done.isEmpty) const MoneyHint('Nothing due.'),
+      for (final t in open) TaskRow(key: ValueKey('today-t-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
+      for (final t in done) TaskRow(key: ValueKey('today-d-${t.id}'), task: t),
+    ];
+  }
 
-    // Money logged this day, newest first.
+  /// Money logged this day, newest first.
+  List<Widget> _money(BuildContext context, AppState app, int d0) {
     final m = app.s.money;
     final txns = m.txns.where((t) => t.at >= d0 && t.at < addDays(d0, 1)).toList()
       ..sort((a, b) => b.at.compareTo(a.at));
     final spent = txns.fold(0, (a, t) => a + spendOf(t, m));
-    out.add(
+    return [
       GroupHead(
         'MONEY',
         count: txns.isEmpty ? null : txns.length,
         trailing: spent > 0 ? HeadSum('${app.cash(spent)} SPENT') : null,
       ),
-    );
-    if (txns.isEmpty) {
-      out.add(
+      if (txns.isEmpty)
         MoneyHint(
           'Nothing logged.',
           action: 'LOG',
           onAction: () => openQuickAdd(context, mode: QMode.spend),
         ),
-      );
-    }
-    for (final t in txns) {
-      out.add(TxnRow(key: ValueKey('today-x-${t.id}'), txn: t));
-    }
-    return out;
+      for (final t in txns) TxnRow(key: ValueKey('today-x-${t.id}'), txn: t),
+    ];
   }
 
   // ---------- seven days ----------
