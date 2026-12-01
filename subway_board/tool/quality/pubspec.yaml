@@ -1,0 +1,13 @@
+# The code-quality metrics script. Its own package so analyzer stays out of
+# the app's dependencies. Run it through metrics.ps1.
+name: quality_metrics
+publish_to: 'none'
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  analyzer: ^10.1.0
+
+dev_dependencies:
+  lints: ^6.1.0

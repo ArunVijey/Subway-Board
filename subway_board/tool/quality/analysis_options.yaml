@@ -1,0 +1,10 @@
+# Its own package (see pubspec.yaml), so the app's analysis_options leaves it
+# out and tool/check.sh analyzes it on its own.
+include: package:lints/recommended.yaml
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+formatter:
+  page_width: 120
