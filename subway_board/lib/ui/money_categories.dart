@@ -255,51 +255,9 @@ class _CatSheetState extends State<_CatSheet> {
               onChanged: (v) => setState(() => c.income = v),
             ),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  label('Name'),
-                  SheetField(controller: _name, maxLength: 24),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 76,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  label('Emoji'),
-                  SheetField(controller: _emoji, maxLength: 8, center: true),
-                ],
-              ),
-            ),
-          ],
-        ),
+        _nameAndEmoji(label),
         label('Color'),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final x in kPaletteMoney)
-              Pressable(
-                onTap: () => setState(() => c.color = x),
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: hexColor(x),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: x == c.color ? pal.text : Colors.transparent, width: 3),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        _colors(pal),
         if (!c.income) ...[
           label('Monthly limit (${m.currency.trim()})'),
           SheetField(
@@ -327,41 +285,85 @@ class _CatSheetState extends State<_CatSheet> {
           ),
         label('Keywords (sorts new ${c.income ? 'income' : 'spends'} into this category)'),
         SheetField(controller: _kw, hint: c.income ? 'salary, stipend' : 'lunch, swiggy, coffee'),
-        SheetBtn(
-          'Save',
-          kind: BtnKind.yellow,
-          onTap: () {
-            final name = _name.text.trim();
-            if (name.isEmpty) {
-              app.showToast('Give it a name');
-              return;
-            }
-            Navigator.pop(context, c.id);
-            app.saveMCat(
-              c
-                ..name = name
-                ..emoji = _emoji.text.trim().isEmpty ? '•' : _emoji.text.trim()
-                ..budget = c.income ? 0 : (parseAmount(_limit.text) ?? 0)
-                ..kw = _kw.text.trim(),
-            );
-          },
-        ),
-        if (canDelete)
-          SheetBtn(
-            'Delete category',
-            kind: BtnKind.red,
-            onTap: () async {
-              final to = m.catOf(c.income ? m.fallbackIncome : m.fallbackCat).name;
-              final ok = await ask<bool>(context, 'Delete ${c.name}?', 'Its entries move to $to.', const [
-                AskBtn('Delete', true, BtnKind.red),
-              ]);
-              if (ok != true || !context.mounted) return;
-              Navigator.pop(context);
-              app.deleteMCat(c.id);
-            },
-          ),
+        SheetBtn('Save', kind: BtnKind.yellow, onTap: _save),
+        if (canDelete) SheetBtn('Delete category', kind: BtnKind.red, onTap: () => _delete(m)),
       ],
     );
+  }
+
+  /// Name and emoji side by side.
+  Widget _nameAndEmoji(Widget Function(String) label) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label('Name'),
+            SheetField(controller: _name, maxLength: 24),
+          ],
+        ),
+      ),
+      const SizedBox(width: 12),
+      SizedBox(
+        width: 76,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label('Emoji'),
+            SheetField(controller: _emoji, maxLength: 8, center: true),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// The colour swatches; the chosen one has a ring.
+  Widget _colors(Pal pal) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final x in kPaletteMoney)
+        Pressable(
+          onTap: () => setState(() => c.color = x),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: hexColor(x),
+              shape: BoxShape.circle,
+              border: Border.all(color: x == c.color ? pal.text : Colors.transparent, width: 3),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      app.showToast('Give it a name');
+      return;
+    }
+    Navigator.pop(context, c.id);
+    app.saveMCat(
+      c
+        ..name = name
+        ..emoji = _emoji.text.trim().isEmpty ? '•' : _emoji.text.trim()
+        ..budget = c.income ? 0 : (parseAmount(_limit.text) ?? 0)
+        ..kw = _kw.text.trim(),
+    );
+  }
+
+  /// Asks first; its entries move to the fallback category.
+  Future<void> _delete(Money m) async {
+    final to = m.catOf(c.income ? m.fallbackIncome : m.fallbackCat).name;
+    final ok = await ask<bool>(context, 'Delete ${c.name}?', 'Its entries move to $to.', const [
+      AskBtn('Delete', true, BtnKind.red),
+    ]);
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    app.deleteMCat(c.id);
   }
 }
 

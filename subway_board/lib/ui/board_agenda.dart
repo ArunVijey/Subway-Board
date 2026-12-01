@@ -464,7 +464,6 @@ class AgendaCard extends StatelessWidget {
     final sub = _when(app);
     final link = meetLink(ev);
     final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
-    final radius = BorderRadius.circular(14);
     final task = app.taskOfEvent(ev);
     final ticked = task != null && app.linkDone(task, dstr(math.max(ev.start, day0)));
     final subLine = task != null && task.isBill ? '$sub · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : sub;
@@ -490,62 +489,14 @@ class AgendaCard extends StatelessWidget {
               ),
               if (link != null) ...[const SizedBox(width: 8), _JoinChip(link: link)],
               const SizedBox(width: 10),
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                // On the yellow live card the badge keeps the line color, so the line still reads.
-                // On a line-coloured card it's a shade of the card, pushed away from the
-                // letter's colour so the letter keeps its contrast (AA, theme_contrast_test).
-                decoration: BoxDecoration(shape: BoxShape.circle, color: ev.allDay || live ? c : agendaBadgeShade(onC)),
-                child: Text(line.label, style: Typo.tag(color: ev.allDay || live ? onC : fg).tight),
-              ),
+              _badge(line.label, c: c, onC: onC, fg: fg, live: live),
             ],
           ),
         ),
-        if (live)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 3,
-            child: ColoredBox(
-              color: pal.liveProgTrack,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: pct),
-                duration: Motion.smoothDur,
-                curve: Motion.smooth,
-                builder: (_, v, _) => FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: v.clamp(0.0, 1.0),
-                  child: ColoredBox(color: pal.liveProgFill),
-                ),
-              ),
-            ),
-          ),
+        if (live) Positioned(left: 0, right: 0, bottom: 0, height: 3, child: _progress(pal, pct)),
       ],
     );
-
-    BoxDecoration deco(Color color) => BoxDecoration(
-      color: color,
-      borderRadius: radius,
-      border: ev.allDay ? Border.all(color: c, width: 1.6) : null,
-    );
-    final card = ClipRRect(
-      borderRadius: radius,
-      child: live
-          ? _Breathe(
-              animate: !reduce,
-              builder: (color) => DecoratedBox(
-                decoration: deco(color),
-                child: RepaintBoundary(child: body),
-              ),
-            )
-          : DecoratedBox(
-              decoration: deco(ev.allDay ? c.withValues(alpha: pal.light ? .14 : .16) : c),
-              child: body,
-            ),
-    );
+    final card = _card(pal, body, c: c, live: live, reduce: reduce);
 
     return Semantics(
       button: true,
@@ -564,6 +515,60 @@ class AgendaCard extends StatelessWidget {
           child: card,
         ),
       ),
+    );
+  }
+
+  /// The line's letter. On the yellow live card the badge keeps the line
+  /// colour, so the line still reads. On a line-coloured card it's a shade of
+  /// the card, pushed away from the letter's colour so the letter keeps its
+  /// contrast (AA, theme_contrast_test).
+  Widget _badge(String label, {required Color c, required Color onC, required Color fg, required bool live}) =>
+      Container(
+        width: 26,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: ev.allDay || live ? c : agendaBadgeShade(onC)),
+        child: Text(label, style: Typo.tag(color: ev.allDay || live ? onC : fg).tight),
+      );
+
+  /// How far through the live event we are, along the card's bottom edge.
+  static Widget _progress(Pal pal, double pct) => ColoredBox(
+    color: pal.liveProgTrack,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(end: pct),
+      duration: Motion.smoothDur,
+      curve: Motion.smooth,
+      builder: (_, v, _) => FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: v.clamp(0.0, 1.0),
+        child: ColoredBox(color: pal.liveProgFill),
+      ),
+    ),
+  );
+
+  /// The card behind [body]: the line colour, a tint with a border for
+  /// all-day, or the breathing accent while live.
+  Widget _card(Pal pal, Widget body, {required Color c, required bool live, required bool reduce}) {
+    final radius = BorderRadius.circular(14);
+    BoxDecoration deco(Color color) => BoxDecoration(
+      color: color,
+      borderRadius: radius,
+      border: ev.allDay ? Border.all(color: c, width: 1.6) : null,
+    );
+    return ClipRRect(
+      borderRadius: radius,
+      child: live
+          ? _Breathe(
+              animate: !reduce,
+              builder: (color) => DecoratedBox(
+                decoration: deco(color),
+                child: RepaintBoundary(child: body),
+              ),
+            )
+          : DecoratedBox(
+              decoration: deco(ev.allDay ? c.withValues(alpha: pal.light ? .14 : .16) : c),
+              child: body,
+            ),
     );
   }
 

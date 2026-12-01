@@ -87,6 +87,89 @@ class _SearchPageState extends State<SearchPage> {
     final (:events, :tasks, :txns, :things) = _find(context, app, words);
     final total = events.length + tasks.length + txns.length + things.length;
 
+    return Scaffold(
+      backgroundColor: pal.bg,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 14),
+                  child: Row(
+                    children: [
+                      Expanded(child: _field(pal)),
+                      const SizedBox(width: 10),
+                      const CloseCircleBtn(),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: EdgePanel(
+                    child: words.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              'Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
+                              style: Typo.body(height: kProseHeight, color: pal.sub),
+                            ),
+                          )
+                        : total == 0
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text('Nothing matches “${_q.text.trim()}”.', style: Typo.body(color: pal.sub)),
+                          )
+                        : ListView(
+                            padding: EdgeInsets.only(bottom: 40 + pad.bottom),
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            children: _results(pal, events: events, tasks: tasks, txns: txns, things: things),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The search box, with ✕ to clear it.
+  Widget _field(Pal pal) => TextField(
+    controller: _q,
+    autofocus: true,
+    textInputAction: TextInputAction.search,
+    style: Typo.lead(color: pal.ink),
+    cursorColor: pal.accent,
+    decoration: InputDecoration(
+      hintText: 'Search events, tasks, money…',
+      hintStyle: Typo.lead(color: pal.placeholder),
+      prefixIcon: Icon(Icons.search, color: pal.sub),
+      suffixIcon: _q.text.isEmpty
+          ? null
+          : IconButton(
+              onPressed: _q.clear,
+              icon: Icon(Icons.close, color: pal.sub),
+            ),
+      filled: true,
+      fillColor: pal.panel,
+      isDense: true,
+      contentPadding: const EdgeInsets.all(14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+    ),
+  );
+
+  /// The matches in groups: money & lines, events, tasks, transactions.
+  List<Widget> _results(
+    Pal pal, {
+    required List<_EvHit> events,
+    required List<Task> tasks,
+    required List<Txn> txns,
+    required List<(String, String, String, VoidCallback)> things,
+  }) {
     Widget head(String label, int n) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
       child: Text('$label · $n', style: Typo.label(color: pal.sub)),
@@ -98,7 +181,7 @@ class _SearchPageState extends State<SearchPage> {
             child: Text('+ $n more · type more to narrow it down', style: Typo.meta(color: pal.label).strong),
           );
 
-    final items = <Widget>[
+    return [
       if (things.isNotEmpty) ...[
         head('MONEY & LINES', things.length),
         for (final (emoji, title, sub, open) in things)
@@ -126,82 +209,6 @@ class _SearchPageState extends State<SearchPage> {
         more(txns.length - 50),
       ],
     ];
-
-    return Scaffold(
-      backgroundColor: pal.bg,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _q,
-                          autofocus: true,
-                          textInputAction: TextInputAction.search,
-                          style: Typo.lead(color: pal.ink),
-                          cursorColor: pal.accent,
-                          decoration: InputDecoration(
-                            hintText: 'Search events, tasks, money…',
-                            hintStyle: Typo.lead(color: pal.placeholder),
-                            prefixIcon: Icon(Icons.search, color: pal.sub),
-                            suffixIcon: _q.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: _q.clear,
-                                    icon: Icon(Icons.close, color: pal.sub),
-                                  ),
-                            filled: true,
-                            fillColor: pal.panel,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.all(14),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const CloseCircleBtn(),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: EdgePanel(
-                    child: words.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
-                              style: Typo.body(height: kProseHeight, color: pal.sub),
-                            ),
-                          )
-                        : total == 0
-                        ? Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text('Nothing matches “${_q.text.trim()}”.', style: Typo.body(color: pal.sub)),
-                          )
-                        : ListView(
-                            padding: EdgeInsets.only(bottom: 40 + pad.bottom),
-                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                            children: items,
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   /// Everything that matches all of [words]: events (the next time each one

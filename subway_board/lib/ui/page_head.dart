@@ -125,44 +125,13 @@ class PageHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final baseStyle = Typo.title(height: .95, color: pal.text);
-    final muted = titleMuted;
-    final rich = Text.rich(
-      TextSpan(
-        style: baseStyle,
-        children: [
-          TextSpan(text: title.toUpperCase()),
-          if (muted != null && twoLine) ...[
-            if (onTitleTap != null)
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: SvgIcon('chev', color: pal.sub),
-                ),
-              ),
-            TextSpan(text: '\n${muted.toUpperCase()}'),
-          ] else ...[
-            if (muted != null)
-              TextSpan(
-                text: ' ${muted.toUpperCase()}',
-                style: TextStyle(color: pal.sub),
-              ),
-            if (onTitleTap != null)
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: SvgIcon('chev', color: pal.sub),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-
     final reduce = MediaQuery.disableAnimationsOf(context);
-    Widget heading = FittedBox(key: titleKey, fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: rich);
+    Widget heading = FittedBox(
+      key: titleKey,
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: _titleText(pal),
+    );
     if (titleKey != null) {
       heading = AnimatedSwitcher(
         duration: Duration(milliseconds: reduce ? 100 : 180),
@@ -170,69 +139,13 @@ class PageHead extends StatelessWidget {
         child: heading,
       );
     }
-    if (onTitleTap != null) {
-      heading = Semantics(
-        button: true,
-        header: true,
-        label: titleLabel ?? title,
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .98,
-          onTap: onTitleTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: kMinTap),
-            child: Align(alignment: Alignment.centerLeft, child: heading),
-          ),
-        ),
-      );
-    } else {
-      heading = Semantics(
-        header: true,
-        label: titleLabel ?? [title, ?titleMuted].join(' '),
-        excludeSemantics: true,
-        child: heading,
-      );
-    }
+    heading = _withSemantics(heading);
     if (titleHeroTag != null) {
       heading = HeroMode(
         enabled: !reduce,
         child: Hero(
           tag: titleHeroTag!,
-          flightShuttleBuilder: (_, anim, dir, fromCtx, toCtx) {
-            Widget unwrap(BuildContext c) => c.widget is Hero ? (c.widget as Hero).child : c.widget;
-            final card = unwrap(dir == HeroFlightDirection.push ? fromCtx : toCtx);
-            final page = unwrap(dir == HeroFlightDirection.push ? toCtx : fromCtx);
-            return AnimatedBuilder(
-              animation: anim,
-              builder: (_, _) {
-                final t = Curves.easeInOutCubic.transform(anim.value);
-                return Material(
-                  type: MaterialType.transparency,
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      if (t < 1)
-                        Opacity(
-                          opacity: 1 - t,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: card),
-                          ),
-                        ),
-                      if (t > 0)
-                        Opacity(
-                          opacity: t,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: page),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+          flightShuttleBuilder: _heroShuttle,
           child: Material(type: MaterialType.transparency, child: heading),
         ),
       );
@@ -260,6 +173,96 @@ class PageHead extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [?action, trailing]),
         ],
       ),
+    );
+  }
+
+  /// TITLE MUTED ⌄ (or the muted part on a second line), in the title style.
+  Widget _titleText(Pal pal) {
+    final muted = titleMuted;
+    final chev = WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: SvgIcon('chev', color: pal.sub),
+      ),
+    );
+    return Text.rich(
+      TextSpan(
+        style: Typo.title(height: .95, color: pal.text),
+        children: [
+          TextSpan(text: title.toUpperCase()),
+          if (muted != null && twoLine) ...[
+            if (onTitleTap != null) chev,
+            TextSpan(text: '\n${muted.toUpperCase()}'),
+          ] else ...[
+            if (muted != null)
+              TextSpan(
+                text: ' ${muted.toUpperCase()}',
+                style: TextStyle(color: pal.sub),
+              ),
+            if (onTitleTap != null) chev,
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The heading as TalkBack reads it: a header, and a button when it can be tapped.
+  Widget _withSemantics(Widget heading) {
+    if (onTitleTap == null) {
+      return Semantics(
+        header: true,
+        label: titleLabel ?? [title, ?titleMuted].join(' '),
+        excludeSemantics: true,
+        child: heading,
+      );
+    }
+    return Semantics(
+      button: true,
+      header: true,
+      label: titleLabel ?? title,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .98,
+        onTap: onTitleTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTap),
+          child: Align(alignment: Alignment.centerLeft, child: heading),
+        ),
+      ),
+    );
+  }
+
+  /// The Settings card title cross-fading into the page title (and back).
+  static Widget _heroShuttle(
+    BuildContext _,
+    Animation<double> anim,
+    HeroFlightDirection dir,
+    BuildContext fromCtx,
+    BuildContext toCtx,
+  ) {
+    Widget unwrap(BuildContext c) => c.widget is Hero ? (c.widget as Hero).child : c.widget;
+    final card = unwrap(dir == HeroFlightDirection.push ? fromCtx : toCtx);
+    final page = unwrap(dir == HeroFlightDirection.push ? toCtx : fromCtx);
+    Widget layer(double opacity, Widget child) => Opacity(
+      opacity: opacity,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child),
+      ),
+    );
+    return AnimatedBuilder(
+      animation: anim,
+      builder: (_, _) {
+        final t = Curves.easeInOutCubic.transform(anim.value);
+        return Material(
+          type: MaterialType.transparency,
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [if (t < 1) layer(1 - t, card), if (t > 0) layer(t, page)],
+          ),
+        );
+      },
     );
   }
 }

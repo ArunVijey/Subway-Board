@@ -71,6 +71,30 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
         ? (done.isEmpty ? 'NOTHING ON THE LIST' : 'ALL CLEAR')
         : '${open.length} OPEN${overdue > 0 ? ' · $overdue OVERDUE' : ''}${groups[1].$2.isNotEmpty ? ' · ${groups[1].$2.length} TODAY' : ''}';
 
+    final items = _items(app, pal, groups, open: open, done: done);
+
+    return CollapsingPage(
+      scrollKey: const PageStorageKey('tasks'),
+      head: PageHeadConfig(title: 'Tasks', sub: sub, trailing: const GearButton()),
+      subHeader: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _filters(app, pal, byPrio: byPrio),
+        ),
+      ],
+      panelSlivers: [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])],
+    );
+  }
+
+  /// The groups (OVERDUE … SOMEDAY), what to show when nothing's open, and
+  /// the folded COMPLETED list, each sliding in on the page's entrance.
+  List<Widget> _items(
+    AppState app,
+    Pal pal,
+    List<(String, List<Task>, bool)> groups, {
+    required List<Task> open,
+    required List<Task> done,
+  }) {
     final items = <Widget>[];
     var k = 0;
     Widget enter(Widget w) => Entrance(intro: _intro, index: k++, child: w);
@@ -104,76 +128,71 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
         ),
       );
     }
-
-    return CollapsingPage(
-      scrollKey: const PageStorageKey('tasks'),
-      head: PageHeadConfig(title: 'Tasks', sub: sub, trailing: const GearButton()),
-      subHeader: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final chips = LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
-              final controls = Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FilterPill(label: '★ STARRED', on: app.starOnly, onTap: app.toggleStarOnly),
-                  const SizedBox(width: 8),
-                  // Sort: by due day (off) or priority first (on).
-                  Semantics(
-                    button: true,
-                    toggled: byPrio,
-                    label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
-                    excludeSemantics: true,
-                    child: Pressable(
-                      scale: .88,
-                      onTap: () {
-                        tick();
-                        app.taskSort = byPrio ? 'due' : 'prio';
-                        app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
-                      },
-                      child: AnimatedContainer(
-                        duration: Motion.swap,
-                        width: kMinTap,
-                        height: kMinTap,
-                        decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
-                        child: Icon(
-                          byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded,
-                          size: 20,
-                          color: byPrio ? pal.red : pal.chipOffText,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-              final chipsNeed = app.s.lines.length * kMinTap + 4;
-              final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
-              if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
-                return Row(
-                  children: [
-                    Expanded(child: chips),
-                    const SizedBox(width: 10),
-                    controls,
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  chips,
-                  const SizedBox(height: 6),
-                  Align(alignment: Alignment.centerRight, child: controls),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
-      panelSlivers: [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])],
-    );
+    return items;
   }
+
+  /// The line chips, with ★ STARRED and the sort beside them (or under them
+  /// when they don't fit).
+  Widget _filters(AppState app, Pal pal, {required bool byPrio}) => LayoutBuilder(
+    builder: (context, box) {
+      final chips = LineChips(lines: app.s.lines, active: app.activeCat, onTap: app.toggleCat);
+      final controls = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilterPill(label: '★ STARRED', on: app.starOnly, onTap: app.toggleStarOnly),
+          const SizedBox(width: 8),
+          _sortButton(app, pal, byPrio: byPrio),
+        ],
+      );
+      final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+      final chipsNeed = app.s.lines.length * kMinTap + 4;
+      final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
+      if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
+        return Row(
+          children: [
+            Expanded(child: chips),
+            const SizedBox(width: 10),
+            controls,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          chips,
+          const SizedBox(height: 6),
+          Align(alignment: Alignment.centerRight, child: controls),
+        ],
+      );
+    },
+  );
+
+  /// Sort: by due day (off) or priority first (on).
+  Widget _sortButton(AppState app, Pal pal, {required bool byPrio}) => Semantics(
+    button: true,
+    toggled: byPrio,
+    label: byPrio ? 'Sorted by priority. Tap to sort by due day' : 'Sort by priority',
+    excludeSemantics: true,
+    child: Pressable(
+      scale: .88,
+      onTap: () {
+        tick();
+        app.taskSort = byPrio ? 'due' : 'prio';
+        app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
+      },
+      child: AnimatedContainer(
+        duration: Motion.swap,
+        width: kMinTap,
+        height: kMinTap,
+        decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
+        child: Icon(
+          byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+          size: 20,
+          color: byPrio ? pal.red : pal.chipOffText,
+        ),
+      ),
+    ),
+  );
 }
 
 /// The board-colored panel that runs edge to edge, past the page's side padding.

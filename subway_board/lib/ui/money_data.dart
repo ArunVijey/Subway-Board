@@ -47,92 +47,11 @@ class SectionsPage extends StatelessWidget {
                           style: Typo.meta(height: kProseHeight, color: pal.label),
                         ),
                       ),
-                      proxyDecorator: (child, _, anim) => AnimatedBuilder(
-                        animation: anim,
-                        builder: (_, child) {
-                          final t = Curves.easeOutCubic.transform(anim.value);
-                          return Transform.scale(
-                            scale: 1 + .03 * t,
-                            child: Material(
-                              color: Color.lerp(pal.panel, pal.field, t),
-                              borderRadius: BorderRadius.circular(12),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: pal.shadow.withValues(alpha: .9 * t),
-                                      blurRadius: 24,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: child,
-                              ),
-                            ),
-                          );
-                        },
-                        child: child,
-                      ),
-                      itemBuilder: (context, i) {
-                        final s = list[i];
-                        return ReorderableDelayedDragStartListener(
-                          key: ValueKey(s.id),
-                          index: i,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: pal.panelRule)),
-                            ),
-                            child: Row(
-                              children: [
-                                ReorderableDragStartListener(
-                                  index: i,
-                                  child: Semantics(
-                                    label: 'Drag to reorder ${kMoneySections[s.id]}',
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
-                                      child: Icon(Icons.drag_indicator, size: 24, color: pal.placeholder),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: AnimatedOpacity(
-                                    duration: Motion.tint,
-                                    opacity: s.on ? 1 : kFadedOpacity,
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          kMoneySections[s.id]!.toUpperCase(),
-                                          style: Typo.heading(color: pal.ink).heavy,
-                                        ),
-                                        Text(kMoneySectionHints[s.id]!, style: Typo.meta(color: pal.label)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                PillSwitch(value: s.on, onChanged: (v) => app.setSection(s.id, v)),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                      proxyDecorator: (child, _, anim) => _lifted(pal, child, anim),
+                      itemBuilder: (context, i) => _row(app, pal, list[i], i),
                       footer: Padding(
                         padding: const EdgeInsets.only(top: 18),
-                        child: SheetBtn(
-                          'Reset to default',
-                          onTap: () async {
-                            final ok = await ask<bool>(
-                              context,
-                              'Reset the Money tab?',
-                              'Shows every section in the original order.',
-                              const [AskBtn('Reset', true)],
-                            );
-                            if (ok == true) app.resetSections();
-                          },
-                        ),
+                        child: SheetBtn('Reset to default', onTap: () => _reset(context, app)),
                       ),
                     ),
                   ),
@@ -143,6 +62,83 @@ class SectionsPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The row being dragged: a little bigger, on a field-coloured card with a shadow.
+  static Widget _lifted(Pal pal, Widget child, Animation<double> anim) => AnimatedBuilder(
+    animation: anim,
+    builder: (_, child) {
+      final t = Curves.easeOutCubic.transform(anim.value);
+      return Transform.scale(
+        scale: 1 + .03 * t,
+        child: Material(
+          color: Color.lerp(pal.panel, pal.field, t),
+          borderRadius: BorderRadius.circular(12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: pal.shadow.withValues(alpha: .9 * t),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+
+  /// One section: drag handle, name and hint, and its on/off switch.
+  static Widget _row(AppState app, Pal pal, MoneySection s, int i) => ReorderableDelayedDragStartListener(
+    key: ValueKey(s.id),
+    index: i,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: pal.panelRule)),
+      ),
+      child: Row(
+        children: [
+          ReorderableDragStartListener(
+            index: i,
+            child: Semantics(
+              label: 'Drag to reorder ${kMoneySections[s.id]}',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+                child: Icon(Icons.drag_indicator, size: 24, color: pal.placeholder),
+              ),
+            ),
+          ),
+          Expanded(
+            child: AnimatedOpacity(
+              duration: Motion.tint,
+              opacity: s.on ? 1 : kFadedOpacity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kMoneySections[s.id]!.toUpperCase(), style: Typo.heading(color: pal.ink).heavy),
+                  Text(kMoneySectionHints[s.id]!, style: Typo.meta(color: pal.label)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          PillSwitch(value: s.on, onChanged: (v) => app.setSection(s.id, v)),
+        ],
+      ),
+    ),
+  );
+
+  static Future<void> _reset(BuildContext context, AppState app) async {
+    final ok = await ask<bool>(context, 'Reset the Money tab?', 'Shows every section in the original order.', const [
+      AskBtn('Reset', true),
+    ]);
+    if (ok == true) app.resetSections();
   }
 }
 

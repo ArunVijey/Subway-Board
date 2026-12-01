@@ -111,23 +111,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: pal.text, width: 2)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text('SUBWAY BOARD', style: Typo.label(color: pal.text)),
-                      ),
-                      Text(
-                        fmtT(nowMs(), use24h: app.use24h).toUpperCase(),
-                        style: Typo.tag(color: pal.text),
-                      ),
-                    ],
-                  ),
-                ),
+                _topLine(pal, app.use24h),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(0, 24, 0, 10),
                   child: FittedBox(
@@ -151,46 +135,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                     ],
                   ),
                 ),
-                // A live preview of the board, edge to edge like the real one.
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) => OverflowBox(
-                      minWidth: box.maxWidth + 36,
-                      maxWidth: box.maxWidth + 36,
-                      alignment: Alignment.topCenter,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: pal.board,
-                            border: Border(top: BorderSide(color: pal.rule, width: 2)),
-                          ),
-                          child: ClipRect(
-                            child: SingleChildScrollView(
-                              physics: const NeverScrollableScrollPhysics(),
-                              child: Column(
-                                children: [
-                                  for (var i = 0; i < evs.length; i++)
-                                    enter(
-                                      i,
-                                      BoardRow(
-                                        key: ValueKey(evs[i].id),
-                                        ev: evs[i],
-                                        day0: day0,
-                                        isToday: true,
-                                        primaryLive: i == 0,
-                                        next: i == 1,
-                                        onTap: () {},
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                Expanded(child: _board(pal, evs, day0, enter)),
                 const SizedBox(height: 22),
                 enter(
                   4,
@@ -218,4 +163,62 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
       ),
     );
   }
+
+  /// SUBWAY BOARD and the time, over a rule.
+  Widget _topLine(Pal pal, bool use24h) => Container(
+    padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: pal.text, width: 2)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text('SUBWAY BOARD', style: Typo.label(color: pal.text)),
+        ),
+        Text(
+          fmtT(nowMs(), use24h: use24h).toUpperCase(),
+          style: Typo.tag(color: pal.text),
+        ),
+      ],
+    ),
+  );
+
+  /// A live preview of the board, edge to edge like the real one.
+  Widget _board(Pal pal, List<Event> evs, int day0, Widget Function(int, Widget) enter) => LayoutBuilder(
+    builder: (context, box) => OverflowBox(
+      minWidth: box.maxWidth + 36,
+      maxWidth: box.maxWidth + 36,
+      alignment: Alignment.topCenter,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: pal.board,
+            border: Border(top: BorderSide(color: pal.rule, width: 2)),
+          ),
+          child: ClipRect(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  for (var i = 0; i < evs.length; i++)
+                    enter(
+                      i,
+                      BoardRow(
+                        key: ValueKey(evs[i].id),
+                        ev: evs[i],
+                        day0: day0,
+                        isToday: true,
+                        primaryLive: i == 0,
+                        next: i == 1,
+                        onTap: () {},
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -167,120 +167,15 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     final pal = Pal.of(context);
     context.select<AppState, Object>((a) => (a.dataRev, a.clockRev, a.notifyOn, a.sync.connected, a.use24h));
     final st = app.s.settings;
-    final pad = MediaQuery.paddingOf(context);
-    final hidden = app.hiddenCount;
-    final notifyOn = app.notifyOn;
-
-    final (status, statusColor) = _syncStatus(pal);
-
-    const modes = [('none', 'This device only'), ('ical', 'iCal links (read-only)'), ('api', 'Google Calendar')];
-    final syncDirty = _syncDirty;
-    final showSyncBar = syncDirty || mode != 'none' || _syncDone;
-    final syncCanTap = !app.sync.syncing && !_syncDone && (syncDirty || mode != 'none');
-    final syncBtnLabel = app.sync.syncing
-        ? 'SYNCING…'
-        : _syncDone
-        ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
-        : (syncDirty ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW') : 'SYNC NOW');
-    final reduce = MediaQuery.disableAnimationsOf(context);
-
     return SettingsScaffold(
       title: 'Calendar',
       heroId: 'calendar',
-      bottomBar: _StickySyncBar(
-        visible: showSyncBar,
-        enabled: syncCanTap,
-        syncing: app.sync.syncing,
-        done: _syncDone,
-        label: syncBtnLabel,
-        reduce: reduce,
-        padBottom: pad.bottom,
-        onTap: _saveSync,
-      ),
+      bottomBar: _syncBar(st),
       children: [
-        SettingsGroup(
-          title: 'Board',
-          first: true,
-          children: [
-            SettingsLinkRow(
-              label: 'Lines',
-              subtitle: 'Categories, colours and import keywords',
-              trailing: '${app.s.lines.length}',
-              onTap: () => openLinesPage(context),
-            ),
-            if (hidden > 0)
-              SettingsActionRow(
-                label: 'Restore $hidden hidden event${hidden > 1 ? 's' : ''}',
-                chevron: true,
-                onTap: () {
-                  app.restoreHidden();
-                  app.showToast(
-                    st.mode == 'none'
-                        ? 'Hidden events return when you import again'
-                        : 'Hidden events return on next sync',
-                  );
-                },
-              ),
-          ],
-        ),
+        _boardGroup(st),
         const CalendarExtraSettings(),
-        SettingsGroup(
-          title: 'Alerts',
-          children: [
-            if (!notifyOn) const NotificationsOffBanner(),
-            SettingsValueRow(
-              label: 'Event reminder',
-              subtitle: 'Default for new events',
-              value: kRemind[st.remindDefault]!,
-              onTap: () async {
-                final x = await pickOption<int>(
-                  context,
-                  'Event reminder',
-                  kRemind.entries.map((e) => (e.key, e.value)).toList(),
-                  st.remindDefault,
-                );
-                if (x != null) app.setRemindDefault(x);
-              },
-            ),
-            SettingsSwitchRow(
-              label: 'Chime',
-              subtitle: 'Play sound while app is open',
-              value: st.sound,
-              onChanged: app.setSound,
-            ),
-          ],
-        ),
-        SettingsGroup(
-          title: 'Sync',
-          footer: syncDirty ? 'Tap Apply below to save your calendar sync changes.' : null,
-          children: [
-            SettingsValueRow(
-              label: 'Method',
-              value: modes.firstWhere((m) => m.$1 == mode).$2,
-              onTap: () async {
-                final x = await pickOption<String>(context, 'Sync method', modes, mode);
-                if (x != null) setState(() => mode = x);
-              },
-            ),
-            if (mode == 'ical')
-              _FieldRow(
-                caption: 'ICAL LINKS, ONE PER LINE',
-                help: 'Checked every 10 minutes while the app is open. Events from these links are read-only here.',
-                field: SheetField(
-                  controller: _feeds,
-                  hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
-                  maxLines: 5,
-                  keyboard: TextInputType.url,
-                ),
-              ),
-            if (mode == 'api') ..._googleRows(),
-            if (status != null)
-              SettingsInlineRow(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Text(status, style: Typo.meta(height: 1.4, color: statusColor).strong),
-              ),
-          ],
-        ),
+        _alertsGroup(st),
+        _syncGroup(pal),
         SettingsGroup(
           title: 'Import & export',
           children: [
@@ -298,6 +193,119 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  /// APPLY / SYNC NOW at the foot of the page, while there's something to sync.
+  Widget _syncBar(Settings st) {
+    final syncDirty = _syncDirty;
+    final syncing = app.sync.syncing;
+    return _StickySyncBar(
+      visible: syncDirty || mode != 'none' || _syncDone,
+      enabled: !syncing && !_syncDone && (syncDirty || mode != 'none'),
+      syncing: syncing,
+      done: _syncDone,
+      label: syncing
+          ? 'SYNCING…'
+          : _syncDone
+          ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
+          : (syncDirty ? (mode == 'none' ? 'APPLY SYNC SETTINGS' : 'APPLY & SYNC NOW') : 'SYNC NOW'),
+      reduce: MediaQuery.disableAnimationsOf(context),
+      padBottom: MediaQuery.paddingOf(context).bottom,
+      onTap: _saveSync,
+    );
+  }
+
+  /// Lines, and bringing back hidden events.
+  Widget _boardGroup(Settings st) {
+    final hidden = app.hiddenCount;
+    return SettingsGroup(
+      title: 'Board',
+      first: true,
+      children: [
+        SettingsLinkRow(
+          label: 'Lines',
+          subtitle: 'Categories, colours and import keywords',
+          trailing: '${app.s.lines.length}',
+          onTap: () => openLinesPage(context),
+        ),
+        if (hidden > 0)
+          SettingsActionRow(
+            label: 'Restore $hidden hidden event${hidden > 1 ? 's' : ''}',
+            chevron: true,
+            onTap: () {
+              app.restoreHidden();
+              app.showToast(
+                st.mode == 'none' ? 'Hidden events return when you import again' : 'Hidden events return on next sync',
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  /// The default reminder for new events, and the chime.
+  Widget _alertsGroup(Settings st) => SettingsGroup(
+    title: 'Alerts',
+    children: [
+      if (!app.notifyOn) const NotificationsOffBanner(),
+      SettingsValueRow(
+        label: 'Event reminder',
+        subtitle: 'Default for new events',
+        value: kRemind[st.remindDefault]!,
+        onTap: () async {
+          final x = await pickOption<int>(
+            context,
+            'Event reminder',
+            kRemind.entries.map((e) => (e.key, e.value)).toList(),
+            st.remindDefault,
+          );
+          if (x != null) app.setRemindDefault(x);
+        },
+      ),
+      SettingsSwitchRow(
+        label: 'Chime',
+        subtitle: 'Play sound while app is open',
+        value: st.sound,
+        onChanged: app.setSound,
+      ),
+    ],
+  );
+
+  /// How the calendar syncs: the method, its links or Google account, and the last result.
+  Widget _syncGroup(Pal pal) {
+    const modes = [('none', 'This device only'), ('ical', 'iCal links (read-only)'), ('api', 'Google Calendar')];
+    final (status, statusColor) = _syncStatus(pal);
+    return SettingsGroup(
+      title: 'Sync',
+      footer: _syncDirty ? 'Tap Apply below to save your calendar sync changes.' : null,
+      children: [
+        SettingsValueRow(
+          label: 'Method',
+          value: modes.firstWhere((m) => m.$1 == mode).$2,
+          onTap: () async {
+            final x = await pickOption<String>(context, 'Sync method', modes, mode);
+            if (x != null) setState(() => mode = x);
+          },
+        ),
+        if (mode == 'ical')
+          _FieldRow(
+            caption: 'ICAL LINKS, ONE PER LINE',
+            help: 'Checked every 10 minutes while the app is open. Events from these links are read-only here.',
+            field: SheetField(
+              controller: _feeds,
+              hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+              maxLines: 5,
+              keyboard: TextInputType.url,
+            ),
+          ),
+        if (mode == 'api') ..._googleRows(),
+        if (status != null)
+          SettingsInlineRow(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(status, style: Typo.meta(height: 1.4, color: statusColor).strong),
+          ),
       ],
     );
   }
@@ -414,12 +422,11 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
+  /// The button on its strip: accent while it can be tapped, green once done.
+  Widget _bar(Pal pal) {
     final activeBg = widget.done ? pal.green : ((widget.enabled || widget.syncing) ? pal.accent : pal.field);
     final activeFg = widget.done ? onColor(pal.green) : ((widget.enabled || widget.syncing) ? pal.onAccent : pal.sub);
-    final content = Container(
+    return Container(
       padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + widget.padBottom),
       decoration: BoxDecoration(
         color: pal.bg,
@@ -464,6 +471,11 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
         ),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final content = _bar(Pal.of(context));
 
     return AnimatedBuilder(
       animation: _c,
