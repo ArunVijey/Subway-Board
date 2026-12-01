@@ -71,15 +71,40 @@ android {
 
     buildTypes {
         release {
-            // Fall back to the debug key when key.properties is absent (e.g. fresh clone).
-            signingConfig = if (rootProject.file("key.properties").exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Always the release key. There is no debug-key fallback: an APK
+            // signed with another key can't update the installed app, and
+            // installing it anyway means uninstalling, which wipes the data.
+            // The check below stops a release build when the key is missing.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
+
+// Release builds stop here when android/key.properties or the keystore it
+// names is missing, instead of quietly signing with some other key. Debug
+// builds don't need the key, so the check runs only when a release task does.
+val checkReleaseKey by tasks.registering {
+    doLast {
+        val keyPropsFile = rootProject.file("key.properties")
+        if (!keyPropsFile.exists()) {
+            throw GradleException(
+                "Release build needs android/key.properties (storeFile, storePassword, keyAlias, keyPassword). " +
+                    "It is missing, so the build stops rather than sign with another key.",
+            )
+        }
+        val keyProps = Properties()
+        keyPropsFile.inputStream().use { keyProps.load(it) }
+        val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter {
+            keyProps.getProperty(it).isNullOrBlank()
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException("android/key.properties has no ${missing.joinToString()}.")
+        }
+        val store = file(keyProps.getProperty("storeFile"))
+        if (!store.exists()) throw GradleException("The release keystore ${store.path} (from android/key.properties) is missing.")
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseKey) }
 
 kotlin {
     compilerOptions {

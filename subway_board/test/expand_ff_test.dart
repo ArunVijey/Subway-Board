@@ -5,7 +5,7 @@ import 'package:subwayboard/core/ics.dart' as nu;
 import 'package:subwayboard/core/util.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
-import '_old_ics.dart' as old;
+import 'fixtures/old_ics.dart' as old;
 
 void main() {
   test('fast-forwarded RRULE expansion matches the original', () {
