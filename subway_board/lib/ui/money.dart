@@ -8,6 +8,7 @@ import '../app/store.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'money_pages.dart';

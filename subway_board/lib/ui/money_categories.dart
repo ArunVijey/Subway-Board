@@ -243,27 +243,7 @@ class _CatSheetState extends State<_CatSheet> {
       padding: const EdgeInsets.only(top: 12, bottom: 5),
       child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
     );
-    Widget fr(String label, String hint, Widget control) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: pal.panelRule)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
-                Text(hint, style: inter(12, FontWeight.w500, height: 1.4, color: pal.label)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          control,
-        ],
-      ),
-    );
+    Widget fr(String label, String hint, Widget control) => FormRow(label, control, hint: hint, controlFlex: null);
     final canDelete = widget.cat != null && m.cats.where((x) => x.income == c.income).length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

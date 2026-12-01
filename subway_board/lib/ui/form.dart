@@ -8,9 +8,9 @@ import '../app/store.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
+import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
-import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -214,7 +214,7 @@ class _EventFormState extends State<EventForm> {
   }
 
   /// "Save to" row: which Google calendar a new/local event goes to.
-  Widget _saveTo(Widget Function(String, Widget) fr, Widget Function(String, VoidCallback?) chip) {
+  Widget _saveTo() {
     final st = app.s.settings;
     final writable = st.calendars.where((c) => c.writable).toList();
     final opts = <(String, String)>[
@@ -224,9 +224,9 @@ class _EventFormState extends State<EventForm> {
     final label =
         opts.where((o) => o.$1 == calId).firstOrNull?.$2 ?? (calId.isEmpty ? 'This device only' : 'Google Calendar');
     final locked = view?.source == 'gapi'; // already in Google; moving between calendars isn't supported
-    return fr(
+    return FormRow(
       'Save to',
-      chip(
+      FormChip(
         label,
         locked
             ? null
@@ -242,76 +242,7 @@ class _EventFormState extends State<EventForm> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final v = view;
-    final remDefault = kRemind[app.s.settings.remindDefault] ?? kRemind[0]!;
-    final note = ro
-        ? 'From your read-only iCal link. You can change its line and reminder here; edit everything else in Google Calendar.'
-        : v?.seriesId != null
-        ? 'Repeating event. Changes apply to every occurrence.'
-        : v?.source == 'gapi' && app.s.settings.mode == 'api'
-        ? 'Synced with Google Calendar. Changes are sent back.'
-        : '';
-    final line = app.lineOf(cat);
-    final rowLabel = inter(16, FontWeight.w500, color: pal.rowLabel);
-
-    Widget fr(String label, Widget control) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: pal.panelRule)),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: rowLabel)),
-          const SizedBox(width: 10),
-          Flexible(
-            flex: 2,
-            child: Align(alignment: Alignment.centerRight, child: control),
-          ),
-        ],
-      ),
-    );
-
-    Widget chip(String text, VoidCallback? onTap) => Pressable(
-      onTap: onTap,
-      child: Opacity(
-        opacity: onTap == null ? .5 : 1,
-        child: Container(
-          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: inter(15, FontWeight.w500, color: pal.ink),
-          ),
-        ),
-      ),
-    );
-
-    Widget expander(String label, bool open, VoidCallback onTap) => InkWell(
-      onTap: tapped(onTap),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: kMinTap),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: pal.panelRule)),
-        ),
-        child: Row(
-          children: [
-            Text(open ? '⊖' : '⊕', style: inter(15, FontWeight.w500, color: pal.label)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label, style: inter(15, FontWeight.w500, color: pal.label)),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    final dateLabel = dayHeading(date.millisecondsSinceEpoch, year: true);
-    final timeMs = DateTime(2000, 1, 1, time.hour, time.minute).millisecondsSinceEpoch;
-
+    final note = _editNote();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -331,198 +262,15 @@ class _EventFormState extends State<EventForm> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
               children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: pal.panelRule)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('EVENT NAME', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-                      TextField(
-                        controller: _name,
-                        focusNode: _nameFocus,
-                        enabled: !ro,
-                        textInputAction: TextInputAction.done,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _save(),
-                        cursorColor: kYellow,
-                        style: inter(24, FontWeight.w700, color: pal.ink),
-                        decoration: InputDecoration(
-                          hintText: "What's happening?",
-                          hintStyle: inter(24, FontWeight.w700, color: pal.placeholder),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.fromLTRB(0, 6, 0, 2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _nameField(),
                 ?_linkNote(pal),
-                fr(
-                  'All day',
-                  PillSwitch(
-                    value: allDay,
-                    onChanged: ro
-                        ? null
-                        : (x) => setState(() {
-                            allDay = x;
-                            dur = x ? 1 : app.defaultEventLength;
-                          }),
-                  ),
-                ),
-                fr(
-                  'Starts',
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.end,
-                    children: [
-                      chip(
-                        dateLabel,
-                        ro
-                            ? null
-                            : () async {
-                                final d = await pickDate(context, date);
-                                if (d != null) setState(() => date = DateTime(d.year, d.month, d.day));
-                              },
-                      ),
-                      if (!allDay)
-                        chip(
-                          fmtT(timeMs, use24h: app.use24h),
-                          ro
-                              ? null
-                              : () async {
-                                  final t = await pickTime(context, time);
-                                  if (t != null) setState(() => time = t);
-                                },
-                        ),
-                    ],
-                  ),
-                ),
-                fr(
-                  allDay ? 'Lasts' : 'Duration',
-                  chip(
-                    _durOptions.firstWhere((o) => o.$1 == dur).$2,
-                    ro
-                        ? null
-                        : () async {
-                            final x = await pickOption<int>(context, allDay ? 'Lasts' : 'Duration', _durOptions, dur);
-                            if (x != null) setState(() => dur = x);
-                          },
-                  ),
-                ),
-                fr(
-                  'Line',
-                  GestureDetector(
-                    onTap: tapped(() async {
-                      final x = await pickOption<String>(context, 'Line', [
-                        for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
-                      ], cat);
-                      if (x != null) {
-                        setState(() {
-                          cat = x;
-                          lineTouched = true;
-                        });
-                      }
-                    }),
-                    child: Row(
-                      children: [
-                        LineBadge(line, size: 26, fontSize: 12),
-                        const SizedBox(width: 8),
-                        Text(line.name, style: inter(16, FontWeight.w600, color: pal.ink)),
-                        const SizedBox(width: 8),
-                        SvgIcon('chev', size: 14, color: pal.sub),
-                      ],
-                    ),
-                  ),
-                ),
-                if (app.s.settings.mode == 'api') _saveTo(fr, chip),
-                expander('Location & notes', locOpen, () => setState(() => locOpen = !locOpen)),
-                if (locOpen)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Column(
-                      children: [
-                        IgnorePointer(
-                          ignoring: ro,
-                          child: Opacity(
-                            opacity: ro ? .5 : 1,
-                            child: SheetField(controller: _loc, hint: 'Location or meeting link'),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        IgnorePointer(
-                          ignoring: ro,
-                          child: Opacity(
-                            opacity: ro ? .5 : 1,
-                            child: SheetField(controller: _notes, hint: 'Notes', maxLines: 6),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    ),
-                  ),
-                expander('Repeat & reminder', moreOpen, () => setState(() => moreOpen = !moreOpen)),
-                if (moreOpen) ...[
-                  if (v?.source != 'gapi') ...[
-                    fr(
-                      'Repeat',
-                      chip(
-                        kRepeatLabels[repeat]!,
-                        ro
-                            ? null
-                            : () async {
-                                final x = await pickOption<String>(
-                                  context,
-                                  'Repeat',
-                                  kRepeatLabels.entries.map((e) => (e.key, e.value)).toList(),
-                                  repeat,
-                                );
-                                if (x != null) setState(() => repeat = x);
-                              },
-                      ),
-                    ),
-                    if (repeat.isNotEmpty)
-                      fr(
-                        'Until',
-                        Row(
-                          children: [
-                            chip(
-                              until.isEmpty ? 'Forever' : '${monthDay(dms(until))} ${until.substring(0, 4)}',
-                              ro
-                                  ? null
-                                  : () async {
-                                      final d = await pickDate(
-                                        context,
-                                        until.isEmpty ? date : DateTime.fromMillisecondsSinceEpoch(dms(until)),
-                                      );
-                                      if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
-                                    },
-                            ),
-                            if (until.isNotEmpty && !ro)
-                              IconButton(
-                                tooltip: 'Repeat forever',
-                                onPressed: tapped(() => setState(() => until = '')),
-                                icon: Icon(Icons.close, size: 18, color: pal.label),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  fr(
-                    'Reminder',
-                    chip(remind == null ? 'Default (${remDefault.toLowerCase()})' : kRemind[remind]!, () async {
-                      final x = await pickOption<int>(context, 'Reminder', [
-                        (-999, 'Default (${remDefault.toLowerCase()})'),
-                        ...kRemind.entries.map((e) => (e.key, e.value)),
-                      ], remind ?? -999);
-                      if (x != null) setState(() => remind = x == -999 ? null : x);
-                    }),
-                  ),
-                ],
+                ..._whenRows(),
+                _lineRow(),
+                if (app.s.settings.mode == 'api') _saveTo(),
+                _Expander('Location & notes', open: locOpen, onTap: () => setState(() => locOpen = !locOpen)),
+                ..._locationRows(),
+                _Expander('Repeat & reminder', open: moreOpen, onTap: () => setState(() => moreOpen = !moreOpen)),
+                ..._repeatRows(),
                 if (note.isNotEmpty)
                   Container(
                     margin: const EdgeInsets.only(top: 14),
@@ -530,39 +278,297 @@ class _EventFormState extends State<EventForm> {
                     decoration: BoxDecoration(color: pal.infoBg, borderRadius: BorderRadius.circular(10)),
                     child: Text(note, style: inter(13, FontWeight.w500, height: 1.4, color: pal.infoFg)),
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: Material(
-                    color: kYellow,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: tapped(_save),
-                      child: Container(
-                        padding: const EdgeInsets.all(18),
-                        alignment: Alignment.center,
-                        child: Text(
-                          v == null ? 'ADD TO BOARD' : 'SAVE CHANGES',
-                          style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (v != null)
-                  TextButton(
-                    onPressed: tapped(_delete),
-                    style: TextButton.styleFrom(padding: const EdgeInsets.all(14)),
-                    child: Text(
-                      ro ? 'Hide from board' : 'Delete event',
-                      style: inter(15, FontWeight.w700, color: pal.red),
-                    ),
-                  ),
+                ..._buttons(),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  /// Why some fields can't change, or where changes go ('' = nothing to say).
+  String _editNote() {
+    final v = view;
+    if (ro) {
+      return 'From your read-only iCal link. You can change its line and reminder here; edit everything else in Google Calendar.';
+    }
+    if (v?.seriesId != null) return 'Repeating event. Changes apply to every occurrence.';
+    if (v?.source == 'gapi' && app.s.settings.mode == 'api') {
+      return 'Synced with Google Calendar. Changes are sent back.';
+    }
+    return '';
+  }
+
+  Widget _nameField() {
+    final pal = Pal.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: pal.panelRule)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('EVENT NAME', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+          TextField(
+            controller: _name,
+            focusNode: _nameFocus,
+            enabled: !ro,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (_) => _save(),
+            cursorColor: kYellow,
+            style: inter(24, FontWeight.w700, color: pal.ink),
+            decoration: InputDecoration(
+              hintText: "What's happening?",
+              hintStyle: inter(24, FontWeight.w700, color: pal.placeholder),
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.fromLTRB(0, 6, 0, 2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// All day, when it starts, and how long it lasts.
+  List<Widget> _whenRows() {
+    final dateLabel = dayHeading(date.millisecondsSinceEpoch, year: true);
+    final timeMs = DateTime(2000, 1, 1, time.hour, time.minute).millisecondsSinceEpoch;
+    return [
+      FormRow(
+        'All day',
+        PillSwitch(
+          value: allDay,
+          onChanged: ro
+              ? null
+              : (x) => setState(() {
+                  allDay = x;
+                  dur = x ? 1 : app.defaultEventLength;
+                }),
+        ),
+      ),
+      FormRow(
+        'Starts',
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          alignment: WrapAlignment.end,
+          children: [
+            FormChip(
+              dateLabel,
+              ro
+                  ? null
+                  : () async {
+                      final d = await pickDate(context, date);
+                      if (d != null) setState(() => date = DateTime(d.year, d.month, d.day));
+                    },
+            ),
+            if (!allDay)
+              FormChip(
+                fmtT(timeMs, use24h: app.use24h),
+                ro
+                    ? null
+                    : () async {
+                        final t = await pickTime(context, time);
+                        if (t != null) setState(() => time = t);
+                      },
+              ),
+          ],
+        ),
+      ),
+      FormRow(
+        allDay ? 'Lasts' : 'Duration',
+        FormChip(
+          _durOptions.firstWhere((o) => o.$1 == dur).$2,
+          ro
+              ? null
+              : () async {
+                  final x = await pickOption<int>(context, allDay ? 'Lasts' : 'Duration', _durOptions, dur);
+                  if (x != null) setState(() => dur = x);
+                },
+        ),
+      ),
+    ];
+  }
+
+  Widget _lineRow() {
+    final line = app.lineOf(cat);
+    return FormRow(
+      'Line',
+      GestureDetector(
+        onTap: tapped(() async {
+          final x = await pickOption<String>(context, 'Line', [
+            for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
+          ], cat);
+          if (x != null) {
+            setState(() {
+              cat = x;
+              lineTouched = true;
+            });
+          }
+        }),
+        child: LineValue(line),
+      ),
+    );
+  }
+
+  List<Widget> _locationRows() => [
+    if (locOpen)
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(
+          children: [
+            IgnorePointer(
+              ignoring: ro,
+              child: Opacity(
+                opacity: ro ? .5 : 1,
+                child: SheetField(controller: _loc, hint: 'Location or meeting link'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            IgnorePointer(
+              ignoring: ro,
+              child: Opacity(
+                opacity: ro ? .5 : 1,
+                child: SheetField(controller: _notes, hint: 'Notes', maxLines: 6),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+  ];
+
+  List<Widget> _repeatRows() {
+    final pal = Pal.of(context);
+    final v = view;
+    final remDefault = kRemind[app.s.settings.remindDefault] ?? kRemind[0]!;
+    return [
+      if (moreOpen) ...[
+        if (v?.source != 'gapi') ...[
+          FormRow(
+            'Repeat',
+            FormChip(
+              kRepeatLabels[repeat]!,
+              ro
+                  ? null
+                  : () async {
+                      final x = await pickOption<String>(
+                        context,
+                        'Repeat',
+                        kRepeatLabels.entries.map((e) => (e.key, e.value)).toList(),
+                        repeat,
+                      );
+                      if (x != null) setState(() => repeat = x);
+                    },
+            ),
+          ),
+          if (repeat.isNotEmpty)
+            FormRow(
+              'Until',
+              Row(
+                children: [
+                  FormChip(
+                    until.isEmpty ? 'Forever' : '${monthDay(dms(until))} ${until.substring(0, 4)}',
+                    ro
+                        ? null
+                        : () async {
+                            final d = await pickDate(
+                              context,
+                              until.isEmpty ? date : DateTime.fromMillisecondsSinceEpoch(dms(until)),
+                            );
+                            if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
+                          },
+                  ),
+                  if (until.isNotEmpty && !ro)
+                    IconButton(
+                      tooltip: 'Repeat forever',
+                      onPressed: tapped(() => setState(() => until = '')),
+                      icon: Icon(Icons.close, size: 18, color: pal.label),
+                    ),
+                ],
+              ),
+            ),
+        ],
+        FormRow(
+          'Reminder',
+          FormChip(remind == null ? 'Default (${remDefault.toLowerCase()})' : kRemind[remind]!, () async {
+            final x = await pickOption<int>(context, 'Reminder', [
+              (-999, 'Default (${remDefault.toLowerCase()})'),
+              ...kRemind.entries.map((e) => (e.key, e.value)),
+            ], remind ?? -999);
+            if (x != null) setState(() => remind = x == -999 ? null : x);
+          }),
+        ),
+      ],
+    ];
+  }
+
+  /// Save, and for an existing event delete (or hide, when it's read-only).
+  List<Widget> _buttons() {
+    final pal = Pal.of(context);
+    final v = view;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Material(
+          color: kYellow,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: tapped(_save),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              alignment: Alignment.center,
+              child: Text(
+                v == null ? 'ADD TO BOARD' : 'SAVE CHANGES',
+                style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent),
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (v != null)
+        TextButton(
+          onPressed: tapped(_delete),
+          style: TextButton.styleFrom(padding: const EdgeInsets.all(14)),
+          child: Text(ro ? 'Hide from board' : 'Delete event', style: inter(15, FontWeight.w700, color: pal.red)),
+        ),
+    ];
+  }
+}
+
+/// "⊕ Location & notes": a row that opens or closes the fields under it.
+class _Expander extends StatelessWidget {
+  final String label;
+  final bool open;
+  final VoidCallback onTap;
+  const _Expander(this.label, {required this.open, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return InkWell(
+      onTap: tapped(onTap),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: kMinTap),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: pal.panelRule)),
+        ),
+        child: Row(
+          children: [
+            Text(open ? '⊖' : '⊕', style: inter(15, FontWeight.w500, color: pal.label)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(label, style: inter(15, FontWeight.w500, color: pal.label)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

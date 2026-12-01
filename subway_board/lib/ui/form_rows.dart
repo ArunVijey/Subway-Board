@@ -1,0 +1,156 @@
+// The rows the editor sheets are made of (task, event, transaction, category):
+// a label with its control on the right, and the tappable value chip.
+import 'package:flutter/material.dart';
+
+import '../core/model.dart';
+import 'motion.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// A labelled row with a rule under it: the label (and an optional [hint]
+/// under it) on the left, [control] on the right. With [controlFlex] the
+/// control gets that share of the row; with null it takes only what it needs.
+class FormRow extends StatelessWidget {
+  final String label;
+  final String? hint;
+  final Widget control;
+  final int? controlFlex;
+  const FormRow(this.label, this.control, {super.key, this.hint, this.controlFlex = 2});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final title = Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel));
+    final flex = controlFlex;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: pal.panelRule)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: hint == null
+                ? title
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      title,
+                      Text(hint!, style: inter(12, FontWeight.w500, height: 1.4, color: pal.label)),
+                    ],
+                  ),
+          ),
+          const SizedBox(width: 10),
+          if (flex == null)
+            control
+          else
+            Flexible(
+              flex: flex,
+              child: Align(alignment: Alignment.centerRight, child: control),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row's value as a tappable chip ("Mon, Dec 1", "Every week"). Faded when
+/// [onTap] is null; [onClear] adds a ✕ after it; [fill] colours it in.
+class FormChip extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
+  final Widget? lead;
+  final Color? fill;
+  const FormChip(this.text, this.onTap, {super.key, this.onClear, this.lead, this.fill});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final bg = fill;
+    final clear = onClear;
+    final chip = Pressable(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? .5 : 1,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          constraints: BoxConstraints(
+            minWidth: kMinTap,
+            minHeight: kMinTap,
+            maxWidth: MediaQuery.sizeOf(context).width * .55,
+          ),
+          decoration: BoxDecoration(color: bg ?? pal.field, borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (lead case final icon?) ...[icon, const SizedBox(width: 7)],
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: inter(15, FontWeight.w500, color: bg == null ? pal.ink : onColor(bg)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (clear == null) return chip;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: chip),
+        Semantics(
+          button: true,
+          label: 'Clear',
+          excludeSemantics: true,
+          child: Pressable(
+            scale: .8,
+            onTap: clear,
+            child: SizedBox(
+              width: kMinTap,
+              height: kMinTap,
+              child: Center(child: Icon(Icons.close, size: 18, color: pal.label)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small caption over a group of rows ("WHEN", "BILL").
+class FormSectionHead extends StatelessWidget {
+  final String text;
+  const FormSectionHead(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 2),
+    child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: Pal.of(context).label)),
+  );
+}
+
+/// A line as a row's value: its badge, its name and a chevron (tap to change).
+class LineValue extends StatelessWidget {
+  final Line line;
+  const LineValue(this.line, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LineBadge(line, size: 26, fontSize: 12),
+        const SizedBox(width: 8),
+        Text(line.name, style: inter(16, FontWeight.w600, color: pal.ink)),
+        const SizedBox(width: 8),
+        SvgIcon('chev', size: 14, color: pal.sub),
+      ],
+    );
+  }
+}

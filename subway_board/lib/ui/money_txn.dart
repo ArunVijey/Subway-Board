@@ -357,34 +357,7 @@ class _TxnSheetState extends State<_TxnSheet> {
     final canTransfer = m.liveAccounts.length >= 2 || t.type == 'transfer';
     final green = t.type == 'income' || t.type == 'refund';
 
-    Widget chip(String text, VoidCallback onTap) => Pressable(
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .55),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(8)),
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: inter(15, FontWeight.w500, color: pal.ink),
-        ),
-      ),
-    );
-    Widget fr(String label, Widget control) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: pal.panelRule)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
-          ),
-          control,
-        ],
-      ),
-    );
+    Widget fr(String label, Widget control) => FormRow(label, control, controlFlex: null);
     String acctName(String id, {String none = 'None'}) {
       final a = m.acctOf(id);
       return a == null ? none : '${kAcctEmoji[a.type]}  ${a.name}';
@@ -517,23 +490,26 @@ class _TxnSheetState extends State<_TxnSheet> {
         ],
         const SizedBox(height: 8),
         if (t.type == 'transfer') ...[
-          fr('From', chip(acctName(t.acct, none: 'Outside'), () => _pickAcct(dest: false))),
-          fr('To', chip(acctName(t.to, none: 'Outside'), () => _pickAcct(dest: true))),
+          fr('From', FormChip(acctName(t.acct, none: 'Outside'), () => _pickAcct(dest: false))),
+          fr('To', FormChip(acctName(t.to, none: 'Outside'), () => _pickAcct(dest: true))),
         ] else if (hasAccts)
-          fr(t.income || t.type == 'refund' ? 'Into' : 'Account', chip(acctName(t.acct), () => _pickAcct(dest: false))),
+          fr(
+            t.income || t.type == 'refund' ? 'Into' : 'Account',
+            FormChip(acctName(t.acct), () => _pickAcct(dest: false)),
+          ),
         fr(
           'When',
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              chip(dueLabel(dstr(t.at), nowMs()), () async {
+              FormChip(dueLabel(dstr(t.at), nowMs()), () async {
                 final d = await pickDate(context, dt);
                 if (d != null) {
                   setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
                 }
               }),
               const SizedBox(width: 8),
-              chip(fmtT(t.at, use24h: app.use24h), () async {
+              FormChip(fmtT(t.at, use24h: app.use24h), () async {
                 final x = await pickTime(context, TimeOfDay(hour: dt.hour, minute: dt.minute));
                 if (x != null) {
                   setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
@@ -545,7 +521,7 @@ class _TxnSheetState extends State<_TxnSheet> {
         if (t.isSpend && m.plans.any((p) => (!p.archived && p.mode == 'added') || p.id == t.plan))
           fr(
             'Trip or event',
-            chip(
+            FormChip(
               m.planOf(t.plan) == null ? 'None' : '${m.planOf(t.plan)!.emoji}  ${m.planOf(t.plan)!.name}',
               _pickPlan,
             ),
