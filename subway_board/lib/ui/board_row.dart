@@ -66,27 +66,8 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final primary = widget.primaryLive;
     final reduce = MediaQuery.disableAnimationsOf(context);
 
-    String n, u;
-    if (ev.allDay) {
-      final tot = ((ev.end - ev.start) / kDay).round();
-      n = tot > 1 ? '${((d0 - ev.start) / kDay).round() + 1}/$tot' : 'ALL';
-      u = tot > 1 ? 'DAYS' : 'DAY';
-    } else if (widget.done) {
-      n = hm(ev.end);
-      u = 'ENDED';
-    } else if (widget.isToday) {
-      final m = math.max(1, (((live ? ev.end : ev.start) - now) / kMin).ceil());
-      n = m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m';
-      u = live ? (m >= 60 ? 'HRS LEFT' : 'MIN LEFT') : (m >= 60 ? 'HRS' : 'MIN');
-    } else if (ev.start < d0) {
-      n = hm(ev.end);
-      u = 'UNTIL';
-    } else {
-      n = hm(ev.start);
-      u = 'SCHED';
-    }
+    final (n, u) = _countdown(now, live: live);
     final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
-    final link = meetLink(ev);
     final when0 = ev.allDay
         ? 'All day'
         : ev.start < d0
@@ -104,21 +85,6 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         : pal.row;
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
-    final numColor = primary
-        ? pal.onAccent
-        : ticked
-        ? pal.sub
-        : widget.next
-        ? pal.nextNum
-        : pal.text;
-
-    final numStyle = cond(
-      52,
-      FontWeight.w800,
-      ls: -.01,
-      height: .9,
-      color: numColor,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
     final Widget content = Padding(
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
@@ -142,88 +108,12 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
               LineBadge(app.lineOf(ev.cat), outline: primary),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedSize(
-                      duration: Motion.snappyDur,
-                      curve: Motion.snappy,
-                      alignment: Alignment.topLeft,
-                      child: live
-                          ? _LiveTag(onYellow: primary, pulse: primary && !reduce)
-                          : const SizedBox(width: double.infinity),
-                    ),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 400),
-                      style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
-                        decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
-                        decorationColor: primary ? fg : pal.sub,
-                        decorationThickness: 2,
-                      ),
-                      child: Text(ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                    if (ev.loc.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          ev.loc,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: inter(14, FontWeight.w500, color: sub),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${ev.seriesId != null ? '↻ ' : ''}$when',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: cond(16, FontWeight.w700, ls: .02, color: sub),
-                            ),
-                          ),
-                          if (link != null) ...[const SizedBox(width: 6), _JoinChip(link: link)],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                child: _texts(live: live, ticked: ticked, fg: fg, sub: sub, when: when),
               ),
               const SizedBox(width: 16),
               ConstrainedBox(
                 constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // Departure-board seam across the drum of rolling digits.
-                      Stack(
-                        children: [
-                          RollingText(n, style: numStyle, animate: !reduce),
-                          Positioned.fill(
-                            child: Align(
-                              alignment: const Alignment(0, .12),
-                              child: Container(height: 2, color: rowBg),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        child: Text(
-                          u,
-                          key: ValueKey(u),
-                          style: cond(13, FontWeight.w800, ls: .1, color: sub),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                child: _count(n, u, ticked: ticked, rowBg: rowBg, sub: sub),
               ),
             ],
           );
@@ -231,36 +121,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
       ),
     );
 
-    Widget row = Stack(
-      children: [
-        content,
-        if (live) ...[
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 4,
-            child: ColoredBox(color: primary ? pal.liveProgTrack : pal.progTrack),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 4,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: pct),
-              duration: Motion.smoothDur,
-              curve: Motion.smooth,
-              builder: (_, v, _) => FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: v.clamp(0.0, 1.0),
-                child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
+    Widget row = Stack(children: [content, if (live) ..._progress(pct)]);
 
     final glow = _glow;
     // The glow repaints only the row's yellow each frame; the text, badge and
@@ -299,6 +160,169 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
             },
       child: Pressable(scale: .975, onTap: widget.onTap, child: row),
     );
+  }
+
+  /// The big number and its unit: minutes or hours to go (or left, when
+  /// live), the end time once it's over, or the day count of an all-day run.
+  (String, String) _countdown(int now, {required bool live}) {
+    final ev = widget.ev, d0 = widget.day0;
+    if (ev.allDay) {
+      final tot = ((ev.end - ev.start) / kDay).round();
+      return (tot > 1 ? '${((d0 - ev.start) / kDay).round() + 1}/$tot' : 'ALL', tot > 1 ? 'DAYS' : 'DAY');
+    }
+    if (widget.done) return (hm(ev.end), 'ENDED');
+    if (widget.isToday) {
+      final m = math.max(1, (((live ? ev.end : ev.start) - now) / kMin).ceil());
+      return (
+        m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m',
+        live ? (m >= 60 ? 'HRS LEFT' : 'MIN LEFT') : (m >= 60 ? 'HRS' : 'MIN'),
+      );
+    }
+    if (ev.start < widget.day0) return (hm(ev.end), 'UNTIL');
+    return (hm(ev.start), 'SCHED');
+  }
+
+  /// LIVE tag, title (struck through once ticked), place, and when.
+  Widget _texts({
+    required bool live,
+    required bool ticked,
+    required Color fg,
+    required Color sub,
+    required String when,
+  }) {
+    final pal = Pal.of(context);
+    final ev = widget.ev;
+    final primary = widget.primaryLive;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final link = meetLink(ev);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedSize(
+          duration: Motion.snappyDur,
+          curve: Motion.snappy,
+          alignment: Alignment.topLeft,
+          child: live ? _LiveTag(onYellow: primary, pulse: primary && !reduce) : const SizedBox(width: double.infinity),
+        ),
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 400),
+          style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
+            decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+            decorationColor: primary ? fg : pal.sub,
+            decorationThickness: 2,
+          ),
+          child: Text(ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        if (ev.loc.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              ev.loc,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: inter(14, FontWeight.w500, color: sub),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  '${ev.seriesId != null ? '↻ ' : ''}$when',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond(16, FontWeight.w700, ls: .02, color: sub),
+                ),
+              ),
+              if (link != null) ...[const SizedBox(width: 6), _JoinChip(link: link)],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The countdown, with the departure-board seam across its digits.
+  Widget _count(String n, String u, {required bool ticked, required Color rowBg, required Color sub}) {
+    final pal = Pal.of(context);
+    final primary = widget.primaryLive;
+    final numColor = primary
+        ? pal.onAccent
+        : ticked
+        ? pal.sub
+        : widget.next
+        ? pal.nextNum
+        : pal.text;
+    final numStyle = cond(
+      52,
+      FontWeight.w800,
+      ls: -.01,
+      height: .9,
+      color: numColor,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Departure-board seam across the drum of rolling digits.
+          Stack(
+            children: [
+              RollingText(n, style: numStyle, animate: !reduce),
+              Positioned.fill(
+                child: Align(
+                  alignment: const Alignment(0, .12),
+                  child: Container(height: 2, color: rowBg),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: Text(
+              u,
+              key: ValueKey(u),
+              style: cond(13, FontWeight.w800, ls: .1, color: sub),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// How far through a live departure is: a bar along the row's bottom edge.
+  List<Widget> _progress(double pct) {
+    final pal = Pal.of(context);
+    final primary = widget.primaryLive;
+    return [
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 4,
+        child: ColoredBox(color: primary ? pal.liveProgTrack : pal.progTrack),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 4,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: pct),
+          duration: Motion.smoothDur,
+          curve: Motion.smooth,
+          builder: (_, v, _) => FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: v.clamp(0.0, 1.0),
+            child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
+          ),
+        ),
+      ),
+    ];
   }
 }
 
