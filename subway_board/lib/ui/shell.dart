@@ -274,103 +274,6 @@ class _Tabs extends StatelessWidget {
     final app = context.read<AppState>();
     final idx = _slots.indexOf(curTab);
 
-    Widget tab(String id, String icon, String label, {int badge = 0}) {
-      final on = curTab == id;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          label: badge > 0 ? '$label, $badge due' : label,
-          excludeSemantics: true,
-          child: Pressable(
-            scale: .9,
-            onTap: () => app.switchTab(id),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
-              child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: on ? pal.accentInk : pal.tabIdle),
-                duration: const Duration(milliseconds: 250),
-                builder: (_, color, _) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        AnimatedScale(
-                          duration: Motion.bouncyDur,
-                          curve: Motion.bouncy,
-                          scale: on ? 1.08 : 1,
-                          child: SvgIcon(icon, size: 26, color: color),
-                        ),
-                        Positioned(
-                          right: -11,
-                          top: -5,
-                          child: AnimatedScale(
-                            duration: Motion.bouncyDur,
-                            curve: Motion.bouncy,
-                            scale: badge > 0 ? 1 : 0,
-                            child: Container(
-                              constraints: const BoxConstraints(minWidth: 18),
-                              height: 18,
-                              padding: const EdgeInsets.symmetric(horizontal: 5),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: kYellow,
-                                borderRadius: BorderRadius.circular(9),
-                                border: Border.all(color: pal.bg, width: 2),
-                              ),
-                              child: Text(
-                                badge > 99 ? '99+' : '$badge',
-                                style: cond(11, FontWeight.w800, color: pal.onAccent, height: 1),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: cond(14, FontWeight.w800, ls: .08, color: color),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final plus = Expanded(
-      child: Semantics(
-        button: true,
-        label: 'Add a task, event or spend',
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .88,
-          onTap: () => openQuickAdd(context),
-          child: Center(
-            heightFactor: 1,
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: kYellow,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4)),
-                ],
-              ),
-              child: Center(child: SvgIcon('plus', size: 28, color: pal.onAccent)),
-            ),
-          ),
-        ),
-      ),
-    );
-
     return Container(
       decoration: BoxDecoration(
         color: pal.bg,
@@ -386,11 +289,22 @@ class _Tabs extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  tab('today', 'today', 'TODAY'),
-                  tab('board', 'grid', 'BOARD'),
-                  tab('tasks', 'tasks', 'TASKS', badge: due),
-                  tab('money', 'money', 'MONEY'),
-                  plus,
+                  for (final (id, icon, label) in const [
+                    ('today', 'today', 'TODAY'),
+                    ('board', 'grid', 'BOARD'),
+                    ('tasks', 'tasks', 'TASKS'),
+                    ('money', 'money', 'MONEY'),
+                  ])
+                    Expanded(
+                      child: _TabButton(
+                        icon: icon,
+                        label: label,
+                        on: curTab == id,
+                        badge: id == 'tasks' ? due : 0,
+                        onTap: () => app.switchTab(id),
+                      ),
+                    ),
+                  const Expanded(child: _PlusButton()),
                 ],
               ),
               // The yellow bar glides to the active tab on a spring.
@@ -497,6 +411,122 @@ class _ToastState extends State<_Toast> {
                       ),
                     ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tab in the bottom bar: its icon (with a count badge) and name, tinted when on.
+class _TabButton extends StatelessWidget {
+  final String icon, label;
+  final bool on;
+  final int badge;
+  final VoidCallback onTap;
+  const _TabButton({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.badge,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      selected: on,
+      label: badge > 0 ? '$label, $badge due' : label,
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .9,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: on ? pal.accentInk : pal.tabIdle),
+            duration: const Duration(milliseconds: 250),
+            builder: (_, color, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedScale(
+                      duration: Motion.bouncyDur,
+                      curve: Motion.bouncy,
+                      scale: on ? 1.08 : 1,
+                      child: SvgIcon(icon, size: 26, color: color),
+                    ),
+                    Positioned(
+                      right: -11,
+                      top: -5,
+                      child: AnimatedScale(
+                        duration: Motion.bouncyDur,
+                        curve: Motion.bouncy,
+                        scale: badge > 0 ? 1 : 0,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 18),
+                          height: 18,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: kYellow,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: pal.bg, width: 2),
+                          ),
+                          child: Text(
+                            badge > 99 ? '99+' : '$badge',
+                            style: cond(11, FontWeight.w800, color: pal.onAccent, height: 1),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond(14, FontWeight.w800, ls: .08, color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The round yellow + at the end of the tab bar: opens quick add.
+class _PlusButton extends StatelessWidget {
+  const _PlusButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      label: 'Add a task, event or spend',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .88,
+        onTap: () => openQuickAdd(context),
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: kYellow,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4))],
+            ),
+            child: Center(child: SvgIcon('plus', size: 28, color: pal.onAccent)),
           ),
         ),
       ),

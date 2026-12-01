@@ -122,38 +122,7 @@ class _TaskRowState extends State<TaskRow> {
     final done = t.done || _ticking;
     final overdue = t.overdue(now);
 
-    final meta = <InlineSpan>[];
-    void add(String s, {Color? c}) {
-      if (meta.isNotEmpty) {
-        meta.add(
-          TextSpan(
-            text: '  ·  ',
-            style: TextStyle(color: pal.sub.withValues(alpha: .6)),
-          ),
-        );
-      }
-      meta.add(
-        TextSpan(
-          text: s,
-          style: c == null ? null : TextStyle(color: c),
-        ),
-      );
-    }
-
-    if (t.done && t.doneAt > 0) {
-      add('Done ${dueLabel(dstr(t.doneAt), now).toLowerCase()}');
-    } else {
-      final due = widget.showDue || overdue ? dueLabel(t.due, now) : '';
-      final time = t.time != null ? minLabel(t.time!, use24h: app.use24h) : '';
-      final when = [due, time].where((x) => x.isNotEmpty).join(' ');
-      if (when.isNotEmpty) add(when, c: overdue ? pal.red : null);
-    }
-    add(line.name);
-    if (!t.done && app.s.events.any((e) => e.task == t.id)) add('On board');
-    if (t.repeat.isNotEmpty) add('↻ ${repeatLabel(t.repeat).toLowerCase()}');
-    if (!t.done && t.due.isNotEmpty && t.remind != null && t.remind!.isNotEmpty) add('🔔');
-    if (t.subs.isNotEmpty) add('${t.subs.where((x) => x.done).length}/${t.subs.length} steps');
-    if (t.notes.isNotEmpty && t.subs.isEmpty) add('Note');
+    final meta = _meta(app, pal, overdue: overdue);
 
     final title = AnimatedDefaultTextStyle(
       duration: const Duration(milliseconds: 260),
@@ -214,38 +183,7 @@ class _TaskRowState extends State<TaskRow> {
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ],
-          if (!t.done)
-            Semantics(
-              button: true,
-              toggled: t.star,
-              label: t.star ? 'Unstar' : 'Star',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .75,
-                onTap: () {
-                  tick();
-                  app.toggleStar(t.id);
-                },
-                child: SizedBox(
-                  width: kMinTap,
-                  height: kMinTap,
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: Motion.bouncyDur,
-                      switchInCurve: Motion.bouncy,
-                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                      child: SvgIcon(
-                        t.star ? 'star-on' : 'star',
-                        key: ValueKey(t.star),
-                        color: t.star ? pal.accentInk : pal.sub,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 12),
+          if (!t.done) _StarButton(t) else const SizedBox(width: 12),
         ],
       ),
     );
@@ -274,6 +212,47 @@ class _TaskRowState extends State<TaskRow> {
       child: row,
     );
   }
+
+  /// The line under the title: when (red if overdue) or when it was done,
+  /// its line, and markers for the board, repeat, reminder, steps and note.
+  List<InlineSpan> _meta(AppState app, Pal pal, {required bool overdue}) {
+    final t = widget.task;
+    final now = nowMs();
+    final line = app.lineOf(t.cat);
+    final meta = <InlineSpan>[];
+    void add(String s, {Color? c}) {
+      if (meta.isNotEmpty) {
+        meta.add(
+          TextSpan(
+            text: '  ·  ',
+            style: TextStyle(color: pal.sub.withValues(alpha: .6)),
+          ),
+        );
+      }
+      meta.add(
+        TextSpan(
+          text: s,
+          style: c == null ? null : TextStyle(color: c),
+        ),
+      );
+    }
+
+    if (t.done && t.doneAt > 0) {
+      add('Done ${dueLabel(dstr(t.doneAt), now).toLowerCase()}');
+    } else {
+      final due = widget.showDue || overdue ? dueLabel(t.due, now) : '';
+      final time = t.time != null ? minLabel(t.time!, use24h: app.use24h) : '';
+      final when = [due, time].where((x) => x.isNotEmpty).join(' ');
+      if (when.isNotEmpty) add(when, c: overdue ? pal.red : null);
+    }
+    add(line.name);
+    if (!t.done && app.s.events.any((e) => e.task == t.id)) add('On board');
+    if (t.repeat.isNotEmpty) add('↻ ${repeatLabel(t.repeat).toLowerCase()}');
+    if (!t.done && t.due.isNotEmpty && t.remind != null && t.remind!.isNotEmpty) add('🔔');
+    if (t.subs.isNotEmpty) add('${t.subs.where((x) => x.done).length}/${t.subs.length} steps');
+    if (t.notes.isNotEmpty && t.subs.isEmpty) add('Note');
+    return meta;
+  }
 }
 
 class _SwipeBg extends StatelessWidget {
@@ -297,4 +276,45 @@ class _SwipeBg extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The star on a task row; tap to star or unstar.
+class _StarButton extends StatelessWidget {
+  final Task t;
+  const _StarButton(this.t);
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      toggled: t.star,
+      label: t.star ? 'Unstar' : 'Star',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .75,
+        onTap: () {
+          tick();
+          app.toggleStar(t.id);
+        },
+        child: SizedBox(
+          width: kMinTap,
+          height: kMinTap,
+          child: Center(
+            child: AnimatedSwitcher(
+              duration: Motion.bouncyDur,
+              switchInCurve: Motion.bouncy,
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: SvgIcon(
+                t.star ? 'star-on' : 'star',
+                key: ValueKey(t.star),
+                color: t.star ? pal.accentInk : pal.sub,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

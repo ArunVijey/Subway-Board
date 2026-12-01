@@ -1065,76 +1065,9 @@ class _QuickSheetState extends State<_QuickSheet> {
     final pal = Pal.of(context);
     final m = app.s.money;
     final due = _dueOf(q), time = _timeOf(q);
-    final line = app.lineOf(_lineOf(q));
-    final prio = _prioOf(q);
-    final rep = _repOf(q);
-    final dur = _dur ?? q.dur;
     final spend = _spendOn(q);
     final also = _alsoChips(q);
-    Color ic(bool on) => _toolIconColor(pal, on: on);
-    final tools = <Widget>[
-      if (mode == QMode.task) ...[
-        _Tool(
-          time == null ? 'Time' : minLabel(time, use24h: app.use24h),
-          SvgIcon('clock', size: 15, color: ic(time != null)),
-          () => _pickTime(q),
-          on: time != null,
-          onClear: () => _drop(QKind.time),
-        ),
-        _remindTool(q, pal),
-        _Tool(
-          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
-          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
-          () => _pickRepeat(q),
-          on: rep.isNotEmpty,
-          onClear: () => _drop(QKind.repeat),
-        ),
-      ] else ...[
-        _Tool(
-          dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
-          Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
-          () => _pickLength(q),
-          on: dur != null,
-          onClear: () => _drop(QKind.dur),
-        ),
-        _Tool(
-          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
-          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
-          () => _pickEventRepeat(q),
-          on: rep.isNotEmpty,
-          onClear: () => _drop(QKind.repeat),
-        ),
-      ],
-      _Tool(
-        line.name,
-        LineBadge(line, size: 20, fontSize: 10),
-        () => _pickLine(q),
-        on: _line != null || q.has(QKind.line),
-        onClear: () => _drop(QKind.line),
-      ),
-      if (mode == QMode.task) ...[
-        _Tool(
-          prio == 0 ? 'Priority' : 'P$prio',
-          prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
-          () => _pickPrio(q),
-          on: prio > 0,
-          onClear: () => _drop(QKind.prio),
-        ),
-        _Tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: ic(_starOf(q))), () {
-          tick();
-          setState(() => _star = !_starOf(q));
-        }, on: _starOf(q)),
-        _Tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
-      ],
-      _Tool(
-        'Note',
-        Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
-        () => setState(() => _showNote = !_showNote),
-        on: _showNote,
-      ),
-      // "More" opens the full form, which the widget's quick-add window doesn't have.
-      if (app.relay == null) _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () => _morePlan(q)),
-    ];
+    final tools = _planTools(q);
     final cat = spend ? m.catOf(_catOf(q).cat) : null;
     final acct = _acctOf(q);
     return Column(
@@ -1214,6 +1147,81 @@ class _QuickSheetState extends State<_QuickSheet> {
         ),
       ],
     );
+  }
+
+  /// The task or event tools: time, reminder and repeat (or length and
+  /// repeat), line, priority, star, steps, note, and the full form.
+  List<Widget> _planTools(Quick q) {
+    final pal = Pal.of(context);
+    final time = _timeOf(q);
+    final line = app.lineOf(_lineOf(q));
+    final prio = _prioOf(q);
+    final rep = _repOf(q);
+    final dur = _dur ?? q.dur;
+    Color ic(bool on) => _toolIconColor(pal, on: on);
+    return [
+      if (mode == QMode.task) ...[
+        _Tool(
+          time == null ? 'Time' : minLabel(time, use24h: app.use24h),
+          SvgIcon('clock', size: 15, color: ic(time != null)),
+          () => _pickTime(q),
+          on: time != null,
+          onClear: () => _drop(QKind.time),
+        ),
+        _remindTool(q, pal),
+        _Tool(
+          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+          () => _pickRepeat(q),
+          on: rep.isNotEmpty,
+          onClear: () => _drop(QKind.repeat),
+        ),
+      ] else ...[
+        _Tool(
+          dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
+          Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
+          () => _pickLength(q),
+          on: dur != null,
+          onClear: () => _drop(QKind.dur),
+        ),
+        _Tool(
+          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+          () => _pickEventRepeat(q),
+          on: rep.isNotEmpty,
+          onClear: () => _drop(QKind.repeat),
+        ),
+      ],
+      _Tool(
+        line.name,
+        LineBadge(line, size: 20, fontSize: 10),
+        () => _pickLine(q),
+        on: _line != null || q.has(QKind.line),
+        onClear: () => _drop(QKind.line),
+      ),
+      if (mode == QMode.task) ...[
+        _Tool(
+          prio == 0 ? 'Priority' : 'P$prio',
+          prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
+          () => _pickPrio(q),
+          on: prio > 0,
+          onClear: () => _drop(QKind.prio),
+        ),
+        _Tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: ic(_starOf(q))), () {
+          tick();
+          setState(() => _star = !_starOf(q));
+        }, on: _starOf(q)),
+        _Tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
+      ],
+      _Tool(
+        'Note',
+        Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
+        () => setState(() => _showNote = !_showNote),
+        on: _showNote,
+      ),
+      // "More" opens the full form, which the widget's quick-add window doesn't have.
+      if (app.relay == null) _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () => _morePlan(q)),
+    ];
   }
 
   /// The reminder tool: an explicit pick, else the default reminder time

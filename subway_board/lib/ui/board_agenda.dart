@@ -420,26 +420,13 @@ class AgendaCard extends StatelessWidget {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final live = !ev.allDay && now >= ev.start && now <= ev.end;
     final past = !ev.allDay && ev.end < now;
-    String t(int ms) => fmtT(ms, use24h: app.use24h);
 
     final fg = live
         ? Colors.black
         : ev.allDay
         ? pal.text
         : onC;
-    final String sub;
-    if (ev.allDay) {
-      final tot = ((ev.end - ev.start) / kDay).round();
-      final when = tot > 1 ? 'Day ${((day0 - ev.start) / kDay).round() + 1} of $tot' : 'All day';
-      sub = ev.loc.isNotEmpty ? '$when · ${ev.loc}' : when;
-    } else {
-      final when = ev.start < day0 ? 'Until ${t(ev.end)}' : t(ev.start);
-      sub = ev.loc.isNotEmpty
-          ? '$when at ${ev.loc}'
-          : ev.start < day0
-          ? when
-          : '$when – ${t(ev.end)}';
-    }
+    final sub = _when(app);
     final link = meetLink(ev);
     final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
     final radius = BorderRadius.circular(14);
@@ -464,38 +451,7 @@ class AgendaCard extends StatelessWidget {
                       : 'Complete ${task.title}',
                 ),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (live) ...[
-                          _LiveTag(onYellow: true, pulse: !reduce, compact: true),
-                          const SizedBox(width: 7),
-                        ],
-                        Flexible(
-                          child: Text(
-                            ev.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
-                              decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
-                              decorationColor: fg,
-                              decorationThickness: 2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${ev.seriesId != null ? '↻ ' : ''}$subLine',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82)),
-                    ),
-                  ],
-                ),
+                child: _texts(fg: fg, live: live, ticked: ticked, subLine: subLine, reduce: reduce),
               ),
               if (link != null) ...[const SizedBox(width: 8), _JoinChip(link: link)],
               const SizedBox(width: 10),
@@ -574,6 +530,64 @@ class AgendaCard extends StatelessWidget {
           child: card,
         ),
       ),
+    );
+  }
+
+  /// When (and where): "10:00 – 12:00", "Until 14:00 at Hangar 2", "Day 2 of 3".
+  String _when(AppState app) {
+    String t(int ms) => fmtT(ms, use24h: app.use24h);
+    final String sub;
+    if (ev.allDay) {
+      final tot = ((ev.end - ev.start) / kDay).round();
+      final when = tot > 1 ? 'Day ${((day0 - ev.start) / kDay).round() + 1} of $tot' : 'All day';
+      sub = ev.loc.isNotEmpty ? '$when · ${ev.loc}' : when;
+    } else {
+      final when = ev.start < day0 ? 'Until ${t(ev.end)}' : t(ev.start);
+      sub = ev.loc.isNotEmpty
+          ? '$when at ${ev.loc}'
+          : ev.start < day0
+          ? when
+          : '$when – ${t(ev.end)}';
+    }
+    return sub;
+  }
+
+  /// LIVE tag and title (struck through once its task is done), and the line under it.
+  Widget _texts({
+    required Color fg,
+    required bool live,
+    required bool ticked,
+    required String subLine,
+    required bool reduce,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (live) ...[_LiveTag(onYellow: true, pulse: !reduce, compact: true), const SizedBox(width: 7)],
+            Flexible(
+              child: Text(
+                ev.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
+                  decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+                  decorationColor: fg,
+                  decorationThickness: 2,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${ev.seriesId != null ? '↻ ' : ''}$subLine',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82)),
+        ),
+      ],
     );
   }
 }

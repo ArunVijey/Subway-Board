@@ -114,77 +114,12 @@ class LinesView extends StatelessWidget {
               return ReorderableDelayedDragStartListener(
                 key: ValueKey(l.id),
                 index: i,
-                child: InkWell(
-                  onTap: tapped(() {
-                    if (asPage) Navigator.of(context).popUntil((r) => r.isFirst);
-                    app.showLine(l.id);
-                  }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
-                    decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: pal.rule)),
-                    ),
-                    child: Row(
-                      children: [
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: Semantics(
-                            label: 'Drag to reorder ${l.name}',
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
-                              child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
-                            ),
-                          ),
-                        ),
-                        LineBadge(l),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  l.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: cond(26, FontWeight.w700, color: pal.text),
-                                ),
-                              ),
-                              if (i == 0) ...[
-                                const SizedBox(width: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
-                                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
-                                  child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Text(
-                          '${occ.where((e) => e.cat == l.id).length} ${isToday ? 'today' : 'that day'}',
-                          style: inter(13, FontWeight.w600, color: pal.sub),
-                        ),
-                        const SizedBox(width: 6),
-                        Semantics(
-                          button: true,
-                          label: 'Edit line ${l.name}',
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: tapped(() => openLineSheet(context, l.id)),
-                            child: SizedBox(
-                              width: kMinTap,
-                              height: kMinTap,
-                              child: Center(
-                                child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: _LineRow(
+                  line: l,
+                  index: i,
+                  count: occ.where((e) => e.cat == l.id).length,
+                  isToday: isToday,
+                  asPage: asPage,
                 ),
               );
             },
@@ -216,6 +151,96 @@ class LinesView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One line in the list: drag handle, badge, name (DEFAULT on the first),
+/// how many departures it has on the day, and ••• to edit it.
+class _LineRow extends StatelessWidget {
+  final Line line;
+  final int index, count;
+  final bool isToday, asPage;
+  const _LineRow({
+    required this.line,
+    required this.index,
+    required this.count,
+    required this.isToday,
+    required this.asPage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    final pal = Pal.of(context);
+    return InkWell(
+      onTap: tapped(() {
+        if (asPage) Navigator.of(context).popUntil((r) => r.isFirst);
+        app.showLine(line.id);
+      }),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: pal.rule)),
+        ),
+        child: Row(
+          children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: Semantics(
+                label: 'Drag to reorder ${line.name}',
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                  child: Icon(Icons.drag_indicator, size: 22, color: pal.placeholder),
+                ),
+              ),
+            ),
+            LineBadge(line),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      line.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cond(26, FontWeight.w700, color: pal.text),
+                    ),
+                  ),
+                  if (index == 0) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
+                      decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                      child: Text('DEFAULT', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Text('$count ${isToday ? 'today' : 'that day'}', style: inter(13, FontWeight.w600, color: pal.sub)),
+            const SizedBox(width: 6),
+            Semantics(
+              button: true,
+              label: 'Edit line ${line.name}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: tapped(() => openLineSheet(context, line.id)),
+                child: SizedBox(
+                  width: kMinTap,
+                  height: kMinTap,
+                  child: Center(
+                    child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
