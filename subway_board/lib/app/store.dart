@@ -2,6 +2,7 @@
 // the web app's global `S` and its render functions.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' show Timeline;
 import 'dart:io';
 import 'dart:ui' show Color;
 
@@ -306,7 +307,8 @@ abstract class _AppStateBase extends ChangeNotifier {
     _writeTimer?.cancel();
     final f = _file;
     if (f == null) return Future.value();
-    final text = jsonEncode(s.toJson());
+    // Named on the timeline so profile builds show what a save costs.
+    final text = Timeline.timeSync('save: encode', () => jsonEncode(s.toJson()));
     // Writes are chained so they land in order; tmp + rename keeps the file whole.
     return _pending = _pending.then((_) async {
       try {

@@ -1,0 +1,206 @@
+{
+ "meta": {
+  "build": "2.7.1+16 profile, arm64, signed with the release key",
+  "device": "Nothing Phone (2a) A142, Android 17, 120 Hz",
+  "data": "real data: 138 events, 6 tasks, 1,960 transactions, 6 accounts",
+  "date": "2026-12-01",
+  "budget_ms": 8.33,
+  "cold_start_ms_release": [
+   608,
+   358,
+   503,
+   586,
+   417,
+   425
+  ],
+  "memory_release_mb": {
+   "pss": 163,
+   "rss": 276,
+   "graphics": 36
+  }
+ },
+ "scenarios": {
+  "tabs": {
+   "frames": 952,
+   "build_p50": 1.84,
+   "build_p90": 3.39,
+   "build_p99": 8.51,
+   "build_max": 23.58,
+   "raster_p50": 4.36,
+   "raster_p90": 6.08,
+   "raster_p99": 10.93,
+   "raster_max": 19.14,
+   "over_budget": 37,
+   "over_pct": 3.89,
+   "hitch_ms_per_s": 6.95,
+   "spans": {},
+   "seconds": 20
+  },
+  "money": {
+   "frames": 1326,
+   "build_p50": 1.87,
+   "build_p90": 2.87,
+   "build_p99": 5.85,
+   "build_max": 14.27,
+   "raster_p50": 3.29,
+   "raster_p90": 5.35,
+   "raster_p99": 8.69,
+   "raster_max": 13.66,
+   "over_budget": 25,
+   "over_pct": 1.89,
+   "hitch_ms_per_s": 2.25,
+   "spans": {},
+   "seconds": 22
+  },
+  "tasks": {
+   "frames": 617,
+   "build_p50": 0.51,
+   "build_p90": 1.89,
+   "build_p99": 4.01,
+   "build_max": 22.42,
+   "raster_p50": 2.73,
+   "raster_p90": 5.72,
+   "raster_p99": 8.68,
+   "raster_max": 12.27,
+   "over_budget": 10,
+   "over_pct": 1.62,
+   "hitch_ms_per_s": 1.5,
+   "spans": {},
+   "seconds": 18
+  },
+  "today_week": {
+   "frames": 758,
+   "build_p50": 0.52,
+   "build_p90": 2.28,
+   "build_p99": 4.21,
+   "build_max": 31.73,
+   "raster_p50": 3.43,
+   "raster_p90": 6.13,
+   "raster_p99": 9.67,
+   "raster_max": 16.53,
+   "over_budget": 20,
+   "over_pct": 2.64,
+   "hitch_ms_per_s": 3.7,
+   "spans": {},
+   "seconds": 18
+  },
+  "today_day": {
+   "frames": 635,
+   "build_p50": 0.43,
+   "build_p90": 0.94,
+   "build_p99": 2.17,
+   "build_max": 5.95,
+   "raster_p50": 3.08,
+   "raster_p90": 5.18,
+   "raster_p99": 7.64,
+   "raster_max": 11.76,
+   "over_budget": 6,
+   "over_pct": 0.94,
+   "hitch_ms_per_s": 0.76,
+   "spans": {},
+   "seconds": 14
+  },
+  "board_week": {
+   "frames": 653,
+   "build_p50": 0.48,
+   "build_p90": 1.31,
+   "build_p99": 3.19,
+   "build_max": 14.51,
+   "raster_p50": 3.27,
+   "raster_p90": 5.95,
+   "raster_p99": 8.23,
+   "raster_max": 12.29,
+   "over_budget": 6,
+   "over_pct": 0.92,
+   "hitch_ms_per_s": 0.8,
+   "spans": {},
+   "seconds": 18
+  },
+  "board_month": {
+   "frames": 734,
+   "build_p50": 0.55,
+   "build_p90": 1.19,
+   "build_p99": 5.13,
+   "build_max": 28.62,
+   "raster_p50": 3.73,
+   "raster_p90": 6.04,
+   "raster_p99": 8.07,
+   "raster_max": 10.53,
+   "over_budget": 11,
+   "over_pct": 1.5,
+   "hitch_ms_per_s": 3.83,
+   "spans": {},
+   "seconds": 16
+  },
+  "board_views": {
+   "frames": 712,
+   "build_p50": 1.05,
+   "build_p90": 2.46,
+   "build_p99": 10.17,
+   "build_max": 24.47,
+   "raster_p50": 5.21,
+   "raster_p90": 6.38,
+   "raster_p99": 7.98,
+   "raster_max": 16.82,
+   "over_budget": 14,
+   "over_pct": 1.97,
+   "hitch_ms_per_s": 5.94,
+   "spans": {
+    "save: encode": [
+     21.5,
+     16.8,
+     23.3
+    ],
+    "widget: snapshot": [
+     1.5,
+     6.0,
+     5.9
+    ]
+   },
+   "seconds": 14
+  },
+  "sheets": {
+   "frames": 484,
+   "build_p50": 1.24,
+   "build_p90": 5.9,
+   "build_p99": 13.65,
+   "build_max": 55.85,
+   "raster_p50": 4.82,
+   "raster_p90": 6.08,
+   "raster_p99": 8.86,
+   "raster_max": 11.79,
+   "over_budget": 23,
+   "over_pct": 4.75,
+   "hitch_ms_per_s": 6.26,
+   "spans": {},
+   "seconds": 20
+  },
+  "saves": {
+   "frames": 873,
+   "build_p50": 1.15,
+   "build_p90": 2.75,
+   "build_p99": 9.02,
+   "build_max": 25.03,
+   "raster_p50": 5.49,
+   "raster_p90": 6.89,
+   "raster_p99": 8.56,
+   "raster_max": 22.75,
+   "over_budget": 24,
+   "over_pct": 2.75,
+   "hitch_ms_per_s": 4.75,
+   "spans": {
+    "save: encode": [
+     21.9,
+     17.6,
+     22.2
+    ],
+    "widget: snapshot": [
+     4.4,
+     2.3,
+     5.9
+    ]
+   },
+   "seconds": 24
+  }
+ }
+}

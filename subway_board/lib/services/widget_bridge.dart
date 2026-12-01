@@ -8,6 +8,7 @@
 // was closed mid-way never doubles anything.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' show Timeline;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -67,7 +68,7 @@ abstract final class WidgetBridge {
   static Future<void> pushNow(AppData s) async {
     if (!_on) return;
     _debounce?.cancel();
-    final snap = snapshot(s);
+    final snap = Timeline.timeSync('widget: snapshot', () => snapshot(s));
     // Unchanged since the last push (a resume, an edit off the widget's weeks): nothing to send.
     if (snap == _last) return;
     try {
