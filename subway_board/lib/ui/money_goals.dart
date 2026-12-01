@@ -136,9 +136,8 @@ class _GoalSheetState extends State<_GoalSheet> {
           keyboard: const TextInputType.numberWithOptions(decimal: true),
         ),
         _fr(
-          pal,
           'Target date',
-          _Chip(
+          FormChip(
             g.end == 0 ? 'None' : '${monthDay(g.end)}, ${DateTime.fromMillisecondsSinceEpoch(g.end).year}',
             () async {
               final d = await pickDate(
@@ -254,7 +253,6 @@ class _LoanSheetState extends State<_LoanSheet> {
     final pal = Pal.of(context);
     final m = app.s.money;
     final existing = widget.g != null;
-    final left = existing ? goalAmount(m, g) : 0, total = existing ? loanTotal(m, g) : 0;
     final dt = DateTime.fromMillisecondsSinceEpoch(_at);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -271,48 +269,7 @@ class _LoanSheetState extends State<_LoanSheet> {
               }),
             ),
           ),
-        if (existing) ...[
-          Text(
-            left <= 0 ? 'SETTLED' : (_lent ? '${g.name.toUpperCase()} OWES YOU' : 'YOU OWE'),
-            style: cond(13, FontWeight.w800, ls: .1, color: pal.label),
-          ),
-          Text(
-            app.cash(math.max(0, left)),
-            style: cond(
-              48,
-              FontWeight.w800,
-              height: 1,
-              color: left <= 0 ? pal.green : pal.ink,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          if (total > 0) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: MoneyBar(frac: (total - left) / total, color: hexColor(g.color), height: 8),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                '${app.cash(math.max(0, total - left))} of ${app.cash(total)} back',
-                style: inter(13, FontWeight.w600, color: pal.label),
-              ),
-            ),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: SheetBtn('Repayment', kind: BtnKind.yellow, onTap: left > 0 ? () => _move(true) : null),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: SheetBtn(_lent ? 'Lend more' : 'Borrow more', onTap: () => _move(false))),
-            ],
-          ),
-          if (goalTxns(m, g).isNotEmpty) ...[
-            _label(pal, 'HISTORY'),
-            for (final t in goalTxns(m, g).take(10)) _MiniTxn(t),
-          ],
-          _label(pal, 'DETAILS'),
-        ],
+        if (existing) ..._status(),
         _nameEmoji(
           pal,
           _name,
@@ -325,17 +282,15 @@ class _LoanSheetState extends State<_LoanSheet> {
           _AmountField(_amount),
           if (m.accounts.isNotEmpty)
             _fr(
-              pal,
               _lent ? 'From account' : 'Into account',
-              _Chip(_acctLabel(m, _acct), () async {
+              FormChip(_acctLabel(m, _acct), () async {
                 final x = await _pickAcct(context, 'Account', _acct);
                 if (x != null) setState(() => _acct = x);
               }),
             ),
           _fr(
-            pal,
             'When',
-            _Chip(dueLabel(dstr(_at), nowMs()), () async {
+            FormChip(dueLabel(dstr(_at), nowMs()), () async {
               final d = await pickDate(context, dt);
               if (d != null) {
                 setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
@@ -346,9 +301,8 @@ class _LoanSheetState extends State<_LoanSheet> {
         _label(pal, 'Color'),
         _Colors(g.color, (x) => setState(() => g.color = x)),
         _fr(
-          pal,
           'Due',
-          _Chip(
+          FormChip(
             g.end == 0 ? 'No date' : '${monthDay(g.end)}, ${DateTime.fromMillisecondsSinceEpoch(g.end).year}',
             () async {
               final d = await pickDate(
@@ -361,50 +315,11 @@ class _LoanSheetState extends State<_LoanSheet> {
           ),
         ),
         _fr(
-          pal,
           'Long-term',
           PillSwitch(value: g.longTerm, onChanged: (v) => setState(() => g.longTerm = v)),
           hint: 'An EMI or loan that runs for months',
         ),
-        SheetBtn(
-          existing ? 'Save' : 'Add loan',
-          kind: existing ? BtnKind.plain : BtnKind.yellow,
-          onTap: () {
-            final name = _name.text.trim();
-            if (name.isEmpty) {
-              app.showToast(_lent ? 'Who did you lend it to?' : 'Who did you borrow from?');
-              return;
-            }
-            g
-              ..name = name
-              ..emoji = _emoji.text.trim().isEmpty ? (_lent ? '🤝' : '🏦') : _emoji.text.trim();
-            if (existing) {
-              Navigator.pop(context);
-              app.saveGoal(g);
-              return;
-            }
-            final v = parseAmount(_amount.text);
-            if (v == null || v <= 0) {
-              app.showToast('Enter an amount');
-              return;
-            }
-            Navigator.pop(context);
-            g.start = _at;
-            app.saveGoal(
-              g,
-              first: Txn(
-                id: uid(),
-                title: '',
-                cat: m.fallbackCat,
-                at: _at,
-                amount: v,
-                type: g.kind,
-                acct: _acct,
-                goal: g.id,
-              ),
-            );
-          },
-        ),
+        SheetBtn(existing ? 'Save' : 'Add loan', kind: existing ? BtnKind.plain : BtnKind.yellow, onTap: _save),
         if (existing)
           SheetBtn(
             g.archived ? 'Reopen' : 'Mark settled',
@@ -413,23 +328,96 @@ class _LoanSheetState extends State<_LoanSheet> {
               app.saveGoal(g..archived = !g.archived);
             },
           ),
-        if (existing)
-          SheetBtn(
-            'Delete loan',
-            kind: BtnKind.red,
-            onTap: () async {
-              final ok = await ask<bool>(
-                context,
-                'Delete ${g.name}?',
-                'Its history goes too, and account balances change back.',
-                const [AskBtn('Delete', true, BtnKind.red)],
-              );
-              if (ok != true || !context.mounted) return;
-              Navigator.pop(context);
-              app.deleteGoal(g.id);
-            },
-          ),
+        if (existing) SheetBtn('Delete loan', kind: BtnKind.red, onTap: _delete),
       ],
     );
+  }
+
+  /// An existing loan: what's still owed, how much is back, repay or add,
+  /// and its recent history.
+  List<Widget> _status() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final left = goalAmount(m, g), total = loanTotal(m, g);
+    return [
+      Text(
+        left <= 0 ? 'SETTLED' : (_lent ? '${g.name.toUpperCase()} OWES YOU' : 'YOU OWE'),
+        style: cond(13, FontWeight.w800, ls: .1, color: pal.label),
+      ),
+      Text(
+        app.cash(math.max(0, left)),
+        style: cond(
+          48,
+          FontWeight.w800,
+          height: 1,
+          color: left <= 0 ? pal.green : pal.ink,
+        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
+      if (total > 0) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: MoneyBar(frac: (total - left) / total, color: hexColor(g.color), height: 8),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            '${app.cash(math.max(0, total - left))} of ${app.cash(total)} back',
+            style: inter(13, FontWeight.w600, color: pal.label),
+          ),
+        ),
+      ],
+      Row(
+        children: [
+          Expanded(
+            child: SheetBtn('Repayment', kind: BtnKind.yellow, onTap: left > 0 ? () => _move(true) : null),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: SheetBtn(_lent ? 'Lend more' : 'Borrow more', onTap: () => _move(false))),
+        ],
+      ),
+      if (goalTxns(m, g).isNotEmpty) ...[_label(pal, 'HISTORY'), for (final t in goalTxns(m, g).take(10)) _MiniTxn(t)],
+      _label(pal, 'DETAILS'),
+    ];
+  }
+
+  void _save() {
+    final m = app.s.money;
+    final existing = widget.g != null;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      app.showToast(_lent ? 'Who did you lend it to?' : 'Who did you borrow from?');
+      return;
+    }
+    g
+      ..name = name
+      ..emoji = _emoji.text.trim().isEmpty ? (_lent ? '🤝' : '🏦') : _emoji.text.trim();
+    if (existing) {
+      Navigator.pop(context);
+      app.saveGoal(g);
+      return;
+    }
+    final v = parseAmount(_amount.text);
+    if (v == null || v <= 0) {
+      app.showToast('Enter an amount');
+      return;
+    }
+    Navigator.pop(context);
+    g.start = _at;
+    app.saveGoal(
+      g,
+      first: Txn(id: uid(), title: '', cat: m.fallbackCat, at: _at, amount: v, type: g.kind, acct: _acct, goal: g.id),
+    );
+  }
+
+  Future<void> _delete() async {
+    final ok = await ask<bool>(
+      context,
+      'Delete ${g.name}?',
+      'Its history goes too, and account balances change back.',
+      const [AskBtn('Delete', true, BtnKind.red)],
+    );
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    app.deleteGoal(g.id);
   }
 }

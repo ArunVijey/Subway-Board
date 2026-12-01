@@ -220,106 +220,12 @@ class _AccountSheetState extends State<_AccountSheet> {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final m = app.s.money;
     final existing = widget.a != null;
-    final bal = existing ? (app.balancesNow()[a.id] ?? 0) : 0;
-    final recent = existing
-        ? (m.txns.where((t) => t.acct == a.id || t.to == a.id).toList()..sort((x, y) => y.at.compareTo(x.at)))
-        : <Txn>[];
-    final now = nowMs();
-    final startDay = app.budgetStartDay;
-    final (cycleFrom, _) = cycleRange(cycleMonth(now, startDay: startDay), startDay: startDay);
-    final monthChange = existing ? acctChange(m, a.id, cycleFrom, asOfDayEnd(now)) : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHead(existing ? a.name : 'New account'),
-        if (existing) ...[
-          Text(a.debt && bal < 0 ? 'OWED' : 'BALANCE', style: cond(13, FontWeight.w800, ls: .1, color: pal.label)),
-          Text(
-            app.cash(a.debt && bal < 0 ? -bal : bal),
-            style: cond(
-              48,
-              FontWeight.w800,
-              height: 1,
-              color: bal < 0 && !a.debt ? pal.red : pal.ink,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          if (monthChange != 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${app.cash(monthChange, sign: true)} this ${startDay > 1 ? 'cycle' : 'month'}',
-                style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red),
-              ),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: SheetBtn(
-                  'Update balance',
-                  onTap: () async {
-                    final ctl = TextEditingController(text: (bal < 0 ? '-' : '') + plainAmount(bal.abs()));
-                    final v = await showSheet<int>(context, (ctx) {
-                      final p = Pal.of(ctx);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SheetHead('Update balance'),
-                          Text(
-                            'What does ${a.name} show right now? The difference is logged as a balance update${a.debt ? ' (use − for money owed)' : ''}.',
-                            style: inter(14, FontWeight.w500, height: 1.5, color: p.label),
-                          ),
-                          const SizedBox(height: 10),
-                          ChangeNotifierProvider.value(value: app, child: _AmountField(ctl, autofocus: true)),
-                          SheetBtn(
-                            'Update',
-                            kind: BtnKind.yellow,
-                            onTap: () {
-                              final x = _signed(ctl.text);
-                              if (x == null) return;
-                              Navigator.pop(ctx, x);
-                            },
-                          ),
-                        ],
-                      );
-                    });
-                    ctl.dispose();
-                    if (v != null) app.updateBalance(a.id, v);
-                    if (mounted) setState(() {});
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              if (m.liveAccounts.length >= 2)
-                Expanded(
-                  child: SheetBtn(
-                    'Transfer',
-                    onTap: () {
-                      Navigator.pop(context);
-                      openTxnSheet(context, null, type: 'transfer', acct: a.id);
-                    },
-                  ),
-                ),
-            ],
-          ),
-          if (recent.isNotEmpty) ...[
-            _label(pal, 'RECENT'),
-            for (final t in recent.take(6)) _MiniTxn(t),
-            if (recent.length > 6)
-              Pressable(
-                onTap: () => openTxnList(context, acct: a.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'SEE ALL ${recent.length}',
-                    style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk),
-                  ),
-                ),
-              ),
-          ],
-          _label(pal, 'DETAILS'),
-        ],
+        if (existing) ..._status(),
         SheetField(controller: _name, hint: 'Name (HDFC, Cash, Amex…)', maxLength: 28),
         _label(pal, 'Type'),
         Wrap(
@@ -355,39 +261,126 @@ class _AccountSheetState extends State<_AccountSheet> {
           hint: '0',
           keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true),
         ),
-        _fr(
-          pal,
-          'Default for new entries',
-          PillSwitch(value: _default, onChanged: (v) => setState(() => _default = v)),
-        ),
+        _fr('Default for new entries', PillSwitch(value: _default, onChanged: (v) => setState(() => _default = v))),
         if (existing)
           _fr(
-            pal,
             'Hide',
             PillSwitch(value: a.archived, onChanged: (v) => setState(() => a.archived = v)),
             hint: 'Keeps its history; leaves net worth',
           ),
         SheetBtn(existing ? 'Save' : 'Add account', kind: BtnKind.yellow, onTap: _save),
-        if (existing)
-          SheetBtn(
-            'Delete account',
-            kind: BtnKind.red,
-            onTap: () async {
-              final n = m.txns.where((t) => t.acct == a.id || t.to == a.id).length;
-              final ok = await ask<bool>(
-                context,
-                'Delete ${a.name}?',
-                n > 0
-                    ? 'Its $n entries stay in your spending but won’t belong to any account. Hiding it keeps everything instead.'
-                    : '',
-                const [AskBtn('Delete', true, BtnKind.red)],
-              );
-              if (ok != true || !context.mounted) return;
-              Navigator.pop(context);
-              app.deleteAccount(a.id);
-            },
-          ),
+        if (existing) SheetBtn('Delete account', kind: BtnKind.red, onTap: _delete),
       ],
     );
+  }
+
+  /// An existing account: its balance (or what's owed), this month's
+  /// change, update or transfer, and the latest entries.
+  List<Widget> _status() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final bal = app.balancesNow()[a.id] ?? 0;
+    final recent = m.txns.where((t) => t.acct == a.id || t.to == a.id).toList()..sort((x, y) => y.at.compareTo(x.at));
+    final now = nowMs();
+    final startDay = app.budgetStartDay;
+    final (cycleFrom, _) = cycleRange(cycleMonth(now, startDay: startDay), startDay: startDay);
+    final monthChange = acctChange(m, a.id, cycleFrom, asOfDayEnd(now));
+    return [
+      Text(a.debt && bal < 0 ? 'OWED' : 'BALANCE', style: cond(13, FontWeight.w800, ls: .1, color: pal.label)),
+      Text(
+        app.cash(a.debt && bal < 0 ? -bal : bal),
+        style: cond(
+          48,
+          FontWeight.w800,
+          height: 1,
+          color: bal < 0 && !a.debt ? pal.red : pal.ink,
+        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
+      if (monthChange != 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            '${app.cash(monthChange, sign: true)} this ${startDay > 1 ? 'cycle' : 'month'}',
+            style: inter(13, FontWeight.w600, color: monthChange > 0 ? pal.green : pal.red),
+          ),
+        ),
+      Row(
+        children: [
+          Expanded(child: SheetBtn('Update balance', onTap: () => _updateBalance(bal))),
+          const SizedBox(width: 10),
+          if (m.liveAccounts.length >= 2)
+            Expanded(
+              child: SheetBtn(
+                'Transfer',
+                onTap: () {
+                  Navigator.pop(context);
+                  openTxnSheet(context, null, type: 'transfer', acct: a.id);
+                },
+              ),
+            ),
+        ],
+      ),
+      if (recent.isNotEmpty) ...[
+        _label(pal, 'RECENT'),
+        for (final t in recent.take(6)) _MiniTxn(t),
+        if (recent.length > 6)
+          Pressable(
+            onTap: () => openTxnList(context, acct: a.id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text('SEE ALL ${recent.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+            ),
+          ),
+      ],
+      _label(pal, 'DETAILS'),
+    ];
+  }
+
+  /// Asks what the account shows now; the difference is logged as a balance update.
+  Future<void> _updateBalance(int bal) async {
+    final ctl = TextEditingController(text: (bal < 0 ? '-' : '') + plainAmount(bal.abs()));
+    final v = await showSheet<int>(context, (ctx) {
+      final p = Pal.of(ctx);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHead('Update balance'),
+          Text(
+            'What does ${a.name} show right now? The difference is logged as a balance update${a.debt ? ' (use − for money owed)' : ''}.',
+            style: inter(14, FontWeight.w500, height: 1.5, color: p.label),
+          ),
+          const SizedBox(height: 10),
+          ChangeNotifierProvider.value(value: app, child: _AmountField(ctl, autofocus: true)),
+          SheetBtn(
+            'Update',
+            kind: BtnKind.yellow,
+            onTap: () {
+              final x = _signed(ctl.text);
+              if (x == null) return;
+              Navigator.pop(ctx, x);
+            },
+          ),
+        ],
+      );
+    });
+    ctl.dispose();
+    if (v != null) app.updateBalance(a.id, v);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _delete() async {
+    final m = app.s.money;
+    final n = m.txns.where((t) => t.acct == a.id || t.to == a.id).length;
+    final ok = await ask<bool>(
+      context,
+      'Delete ${a.name}?',
+      n > 0
+          ? 'Its $n entries stay in your spending but won’t belong to any account. Hiding it keeps everything instead.'
+          : '',
+      const [AskBtn('Delete', true, BtnKind.red)],
+    );
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    app.deleteAccount(a.id);
   }
 }

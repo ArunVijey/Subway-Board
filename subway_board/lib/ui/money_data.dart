@@ -263,9 +263,8 @@ class _CsvSheetState extends State<_CsvSheet> {
         for (final e in CsvMap.fields.entries)
           if (e.key != 'time' || map.time >= 0 || header.length > 4)
             _fr(
-              pal,
               e.value,
-              _Chip(col(map[e.key]), () async {
+              FormChip(col(map[e.key]), () async {
                 final x = await pickOption<int>(context, e.value, [
                   (-1, 'None'),
                   for (var i = 0; i < header.length; i++) (i, col(i)),
@@ -274,9 +273,8 @@ class _CsvSheetState extends State<_CsvSheet> {
               }),
             ),
         _fr(
-          pal,
           'Date format',
-          _Chip(_fmt == 'auto' ? 'Detect' : _fmt, () async {
+          FormChip(_fmt == 'auto' ? 'Detect' : _fmt, () async {
             final x = await pickOption<String>(context, 'Date format', [
               for (final f in kDateFormats) (f, f == 'auto' ? 'Detect automatically' : f),
             ], _fmt);
@@ -286,28 +284,24 @@ class _CsvSheetState extends State<_CsvSheet> {
         _label(pal, 'OPTIONS'),
         if (m.accounts.isNotEmpty)
           _fr(
-            pal,
             'Import into',
-            _Chip(_acctLabel(m, _acct), () async {
+            FormChip(_acctLabel(m, _acct), () async {
               final x = await _pickAcct(context, 'Import into', _acct);
               if (x != null) setState(() => _acct = x);
             }),
             hint: 'Rows that name one of your accounts go there instead',
           ),
         _fr(
-          pal,
           'Spending is positive',
           PillSwitch(value: _positive, onChanged: (v) => setState(() => _positive = v)),
           hint: 'Turn on if purchases show as 45.00 instead of −45.00',
         ),
         _fr(
-          pal,
           'Create missing categories',
           PillSwitch(value: _createCats, onChanged: (v) => setState(() => _createCats = v)),
           hint: 'Otherwise they’re sorted by keyword',
         ),
         _fr(
-          pal,
           'Mark as reviewed',
           PillSwitch(value: _reviewed, onChanged: (v) => setState(() => _reviewed = v)),
           hint: 'Off: they wait in To Review',

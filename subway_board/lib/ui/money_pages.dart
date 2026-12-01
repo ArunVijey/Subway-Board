@@ -14,6 +14,7 @@ import '../core/ledger.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'money.dart';
@@ -65,78 +66,8 @@ Widget _label(Pal pal, String t) => Padding(
   child: Text(t, style: inter(13, FontWeight.w600, color: pal.label)),
 );
 
-Widget _fr(Pal pal, String label, Widget control, {String? hint}) => Container(
-  padding: const EdgeInsets.symmetric(vertical: 12),
-  decoration: BoxDecoration(
-    border: Border(bottom: BorderSide(color: pal.panelRule)),
-  ),
-  child: Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: inter(16, FontWeight.w500, color: pal.rowLabel)),
-            if (hint != null) Text(hint, style: inter(12, FontWeight.w500, height: 1.4, color: pal.label)),
-          ],
-        ),
-      ),
-      const SizedBox(width: 12),
-      control,
-    ],
-  ),
-);
-
-class _Chip extends StatelessWidget {
-  final String text;
-  final VoidCallback onTap;
-  final VoidCallback? onClear;
-  const _Chip(this.text, this.onTap, {this.onClear});
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Pressable(
-          onTap: onTap,
-          child: Container(
-            constraints: BoxConstraints(
-              minWidth: kMinTap,
-              minHeight: kMinTap,
-              maxWidth: MediaQuery.sizeOf(context).width * .5,
-            ),
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: inter(15, FontWeight.w500, color: pal.ink),
-            ),
-          ),
-        ),
-        if (onClear != null)
-          Semantics(
-            button: true,
-            label: 'Clear',
-            excludeSemantics: true,
-            child: Pressable(
-              onTap: onClear,
-              child: SizedBox(
-                width: kMinTap,
-                height: kMinTap,
-                child: Center(
-                  child: Text('✕', style: TextStyle(fontSize: 14, color: pal.label)),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
+/// A labelled row whose control takes only the room it needs.
+Widget _fr(String label, Widget control, {String? hint}) => FormRow(label, control, hint: hint, controlFlex: null);
 
 class _Colors extends StatelessWidget {
   final String value;
@@ -391,7 +322,6 @@ class _AmountSheetState extends State<_AmountSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final pal = Pal.of(context);
     final m = app.s.money;
     final dt = DateTime.fromMillisecondsSinceEpoch(_at);
     return Column(
@@ -401,17 +331,15 @@ class _AmountSheetState extends State<_AmountSheet> {
         _AmountField(_amt, autofocus: true),
         if (m.accounts.isNotEmpty)
           _fr(
-            pal,
             widget.acctLabel,
-            _Chip(_acctLabel(m, _acct), () async {
+            FormChip(_acctLabel(m, _acct), () async {
               final x = await _pickAcct(context, widget.acctLabel, _acct);
               if (x != null) setState(() => _acct = x);
             }),
           ),
         _fr(
-          pal,
           'When',
-          _Chip(dueLabel(dstr(_at), nowMs()), () async {
+          FormChip(dueLabel(dstr(_at), nowMs()), () async {
             final d = await pickDate(context, dt);
             if (d != null) {
               setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);

@@ -85,83 +85,13 @@ class _PlanSheetState extends State<_PlanSheet> {
     final pal = Pal.of(context);
     final m = app.s.money;
     final existing = widget.p != null;
-    final now = nowMs();
-    final spent = existing ? planSpent(m, p, now) : 0;
-    final txns = existing ? planTxns(m, p, now) : <Txn>[];
-    final (from, to) = planWindow(p, now);
-    final daysLeft = to == 0 ? 0 : ((to - sod(now)) / kDay).round();
     String date(int ms) =>
         ms == 0 ? 'Open' : shortDate(ms, year: DateTime.fromMillisecondsSinceEpoch(ms).year != DateTime.now().year);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHead(existing ? p.name : 'New budget'),
-        if (existing) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                app.cash(spent),
-                style: cond(
-                  48,
-                  FontWeight.w800,
-                  height: 1,
-                  color: spent > p.amount ? pal.red : pal.ink,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 8, bottom: 4),
-                child: Text('of ${app.cash(p.amount)}', style: cond(22, FontWeight.w700, color: pal.label)),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: MoneyBar(
-              frac: p.amount > 0 ? spent / p.amount : 0,
-              color: spent > p.amount ? pal.red : hexColor(p.color),
-              height: 8,
-              mark: to != 0 && now >= from && now < to ? (now - from) / (to - from) : null,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              [
-                rangeLabel(from, to == 0 ? now : to - 1),
-                if (planState(p, now) == 'live' && daysLeft > 0 && spent < p.amount)
-                  '${app.cash((p.amount - spent) ~/ daysLeft)} a day for $daysLeft more day${daysLeft == 1 ? '' : 's'}',
-                if (spent > p.amount) '${app.cash(spent - p.amount)} over',
-              ].join(' · '),
-              style: inter(14, FontWeight.w600, color: pal.label),
-            ),
-          ),
-          if (p.mode == 'added' && planState(p, now) != 'ended')
-            SheetBtn(
-              'Add a spend to it',
-              kind: BtnKind.yellow,
-              onTap: () {
-                Navigator.pop(context);
-                openTxnSheet(context, null, plan: p.id);
-              },
-            ),
-          if (txns.isNotEmpty) ...[
-            _label(pal, 'COUNTED · ${txns.length}'),
-            for (final t in txns.take(8)) _MiniTxn(t),
-            if (txns.length > 8)
-              Pressable(
-                onTap: () => openTxnList(context, plan: p.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'SEE ALL ${txns.length}',
-                    style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk),
-                  ),
-                ),
-              ),
-          ],
-          _label(pal, 'DETAILS'),
-        ],
+        if (existing) ..._status(),
         _nameEmoji(pal, _name, _emoji, hint: 'Goa trip, Diwali, wedding…'),
         _label(pal, 'Budget (${m.currency.trim()})'),
         SheetField(
@@ -172,26 +102,23 @@ class _PlanSheetState extends State<_PlanSheet> {
         _label(pal, 'Color'),
         _Colors(p.color, (x) => setState(() => p.color = x)),
         _fr(
-          pal,
           'Runs',
-          _Chip(_periods.firstWhere((x) => x.$1 == p.period).$2, () async {
+          FormChip(_periods.firstWhere((x) => x.$1 == p.period).$2, () async {
             final x = await pickOption<String>(context, 'Runs', _periods, p.period);
             if (x != null) setState(() => p.period = x);
           }),
         ),
         _fr(
-          pal,
           p.period == 'custom' ? 'Starts' : 'From',
-          _Chip(date(p.start), () async {
+          FormChip(date(p.start), () async {
             final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(p.start));
             if (d != null) setState(() => p.start = d.millisecondsSinceEpoch);
           }),
         ),
         if (p.period == 'custom')
           _fr(
-            pal,
             'Ends',
-            _Chip(date(p.end), () async {
+            FormChip(date(p.end), () async {
               final d = await pickDate(
                 context,
                 DateTime.fromMillisecondsSinceEpoch(p.end == 0 ? addDays(p.start, 6) : p.end),
@@ -199,35 +126,9 @@ class _PlanSheetState extends State<_PlanSheet> {
               if (d != null) setState(() => p.end = d.millisecondsSinceEpoch);
             }, onClear: p.end == 0 ? null : () => setState(() => p.end = 0)),
           ),
-        _label(pal, 'What counts'),
-        Center(
-          child: Segmented<String>(
-            options: const [('added', 'ONLY ONES I ADD'), ('all', 'ALL MATCHING')],
-            value: p.mode,
-            onChanged: (v) => setState(() => p.mode = v),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            p.mode == 'added'
-                ? 'Pick this budget under “Trip or event” when you log a spend.'
-                : 'Every spend in its dates counts, narrowed to the categories and accounts below (none picked = all).',
-            style: inter(13, FontWeight.w500, height: 1.45, color: pal.label),
-          ),
-        ),
-        if (p.mode == 'all') ...[
-          _label(pal, 'Categories'),
-          _toggles<String>(pal, [for (final c in m.spendCats) (c.id, '${c.emoji}  ${c.name}', c.color)], p.cats),
-          if (m.accounts.isNotEmpty) ...[
-            _label(pal, 'Accounts'),
-            _toggles<String>(pal, [
-              for (final a in m.liveAccounts) (a.id, '${kAcctEmoji[a.type]}  ${a.name}', a.color),
-            ], p.accts),
-          ],
-        ],
+        ..._whatCounts(),
         const SizedBox(height: 6),
-        _fr(pal, 'Pin to Money tab', PillSwitch(value: p.pinned, onChanged: (v) => setState(() => p.pinned = v))),
+        _fr('Pin to Money tab', PillSwitch(value: p.pinned, onChanged: (v) => setState(() => p.pinned = v))),
         SheetBtn(
           existing ? 'Save' : 'Create budget',
           kind: existing ? BtnKind.plain : BtnKind.yellow,
@@ -246,20 +147,128 @@ class _PlanSheetState extends State<_PlanSheet> {
               app.savePlan(p..archived = !p.archived);
             },
           ),
-        if (existing)
-          SheetBtn(
-            'Delete budget',
-            kind: BtnKind.red,
-            onTap: () async {
-              final ok = await ask<bool>(context, 'Delete ${p.name}?', 'Spends in it stay in your log.', const [
-                AskBtn('Delete', true, BtnKind.red),
-              ]);
-              if (ok != true || !context.mounted) return;
-              Navigator.pop(context);
-              app.deletePlan(p.id);
-            },
-          ),
+        if (existing) SheetBtn('Delete budget', kind: BtnKind.red, onTap: _delete),
       ],
     );
+  }
+
+  /// An existing budget: spent against it, the time bar, a per-day pace,
+  /// and what it has counted so far.
+  List<Widget> _status() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final now = nowMs();
+    final spent = planSpent(m, p, now);
+    final txns = planTxns(m, p, now);
+    final (from, to) = planWindow(p, now);
+    final daysLeft = to == 0 ? 0 : ((to - sod(now)) / kDay).round();
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            app.cash(spent),
+            style: cond(
+              48,
+              FontWeight.w800,
+              height: 1,
+              color: spent > p.amount ? pal.red : pal.ink,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, bottom: 4),
+            child: Text('of ${app.cash(p.amount)}', style: cond(22, FontWeight.w700, color: pal.label)),
+          ),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: MoneyBar(
+          frac: p.amount > 0 ? spent / p.amount : 0,
+          color: spent > p.amount ? pal.red : hexColor(p.color),
+          height: 8,
+          mark: to != 0 && now >= from && now < to ? (now - from) / (to - from) : null,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          [
+            rangeLabel(from, to == 0 ? now : to - 1),
+            if (planState(p, now) == 'live' && daysLeft > 0 && spent < p.amount)
+              '${app.cash((p.amount - spent) ~/ daysLeft)} a day for $daysLeft more day${daysLeft == 1 ? '' : 's'}',
+            if (spent > p.amount) '${app.cash(spent - p.amount)} over',
+          ].join(' · '),
+          style: inter(14, FontWeight.w600, color: pal.label),
+        ),
+      ),
+      if (p.mode == 'added' && planState(p, now) != 'ended')
+        SheetBtn(
+          'Add a spend to it',
+          kind: BtnKind.yellow,
+          onTap: () {
+            Navigator.pop(context);
+            openTxnSheet(context, null, plan: p.id);
+          },
+        ),
+      if (txns.isNotEmpty) ...[
+        _label(pal, 'COUNTED · ${txns.length}'),
+        for (final t in txns.take(8)) _MiniTxn(t),
+        if (txns.length > 8)
+          Pressable(
+            onTap: () => openTxnList(context, plan: p.id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text('SEE ALL ${txns.length}', style: cond(15, FontWeight.w800, ls: .08, color: pal.accentInk)),
+            ),
+          ),
+      ],
+      _label(pal, 'DETAILS'),
+    ];
+  }
+
+  /// Only spends added to it, or every spend in its dates (narrowed by
+  /// categories and accounts).
+  List<Widget> _whatCounts() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    return [
+      _label(pal, 'What counts'),
+      Center(
+        child: Segmented<String>(
+          options: const [('added', 'ONLY ONES I ADD'), ('all', 'ALL MATCHING')],
+          value: p.mode,
+          onChanged: (v) => setState(() => p.mode = v),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          p.mode == 'added'
+              ? 'Pick this budget under “Trip or event” when you log a spend.'
+              : 'Every spend in its dates counts, narrowed to the categories and accounts below (none picked = all).',
+          style: inter(13, FontWeight.w500, height: 1.45, color: pal.label),
+        ),
+      ),
+      if (p.mode == 'all') ...[
+        _label(pal, 'Categories'),
+        _toggles<String>(pal, [for (final c in m.spendCats) (c.id, '${c.emoji}  ${c.name}', c.color)], p.cats),
+        if (m.accounts.isNotEmpty) ...[
+          _label(pal, 'Accounts'),
+          _toggles<String>(pal, [
+            for (final a in m.liveAccounts) (a.id, '${kAcctEmoji[a.type]}  ${a.name}', a.color),
+          ], p.accts),
+        ],
+      ],
+    ];
+  }
+
+  Future<void> _delete() async {
+    final ok = await ask<bool>(context, 'Delete ${p.name}?', 'Spends in it stay in your log.', const [
+      AskBtn('Delete', true, BtnKind.red),
+    ]);
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    app.deletePlan(p.id);
   }
 }
