@@ -229,7 +229,7 @@ class _WeekStartLocalizationsDelegate extends LocalizationsDelegate<MaterialLoca
 /// Date picker themed to match.
 Future<DateTime?> pickDate(BuildContext context, DateTime initial, {int? weekStart}) {
   final pal = Pal.of(context);
-  final ws = normalizeWeekStart(weekStart ?? _maybeApp(context)?.weekStart);
+  final ws = normalizeWeekStart(weekStart ?? _maybeApp(context)?.calendarPrefs.weekStart);
   return showDatePicker(
     context: context,
     initialDate: initial,

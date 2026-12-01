@@ -27,35 +27,35 @@ void main() {
 
   test('calendar week is the default and follows the week start day', () {
     final app = fresh();
-    expect(app.rollingWeek, isFalse);
-    expect(app.weekViewFirst(wed), day(2026, 11, 30)); // Monday
-    app.setWeekStart(DateTime.sunday);
-    expect(app.weekViewFirst(wed), day(2026, 11, 29));
-    expect(weekTitle(app, app.weekViewFirst(wed)), 'THIS WEEK');
+    expect(app.calendarPrefs.rollingWeek, isFalse);
+    expect(app.calendarPrefs.weekViewFirst(wed), day(2026, 11, 30)); // Monday
+    app.calendarPrefs.setWeekStart(DateTime.sunday);
+    expect(app.calendarPrefs.weekViewFirst(wed), day(2026, 11, 29));
+    expect(weekTitle(app, app.calendarPrefs.weekViewFirst(wed)), 'THIS WEEK');
   });
 
   test('next 7 days starts on the chosen day', () {
-    final app = fresh()..setRollingWeek(true);
-    expect(app.weekViewFirst(wed), day(2026, 12, 2));
-    expect(app.weekViewFirst(day(2026, 12, 9) + 5 * kHour), day(2026, 12, 9));
+    final app = fresh()..calendarPrefs.setRollingWeek(true);
+    expect(app.calendarPrefs.weekViewFirst(wed), day(2026, 12, 2));
+    expect(app.calendarPrefs.weekViewFirst(day(2026, 12, 9) + 5 * kHour), day(2026, 12, 9));
     expect(weekTitle(app, day(2026, 12, 2)), 'NEXT 7 DAYS');
     expect(weekTitle(app, day(2026, 12, 9)), 'WEEK');
   });
 
   test('the setting survives a save and can be turned back off', () {
-    final app = fresh()..setRollingWeek(true);
+    final app = fresh()..calendarPrefs.setRollingWeek(true);
     final back = normalize(jsonDecode(jsonEncode(app.s.toJson())) as Map<String, dynamic>);
     expect(rollingWeekFromSettings(back.settings), isTrue);
-    app.setRollingWeek(false);
+    app.calendarPrefs.setRollingWeek(false);
     expect(app.s.settings.extra.containsKey('weekView'), isFalse);
-    expect(app.rollingWeek, isFalse);
+    expect(app.calendarPrefs.rollingWeek, isFalse);
   });
 
   test('the widget is told which week view to draw', () {
     final app = fresh();
     Map<dynamic, dynamic> snap() => jsonDecode(WidgetBridge.snapshot(app.s)) as Map<dynamic, dynamic>;
     expect(snap().flag('rollingWeek'), isFalse);
-    app.setRollingWeek(true);
+    app.calendarPrefs.setRollingWeek(true);
     expect(snap().flag('rollingWeek'), isTrue);
   });
 }

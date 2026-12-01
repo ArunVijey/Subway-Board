@@ -65,9 +65,9 @@ void main() {
 
   test('defaults match original behaviour', () {
     final app = fresh();
-    expect(app.taskRemindTime, isNull);
-    expect(app.taskAutoClearDays, 0);
-    expect(app.showDoneOnToday, isTrue);
+    expect(app.taskPrefs.taskRemindTime, isNull);
+    expect(app.taskPrefs.taskAutoClearDays, 0);
+    expect(app.taskPrefs.showDoneOnToday, isTrue);
 
     final untimed = Task(id: 'u1', title: 'Untimed', cat: 'A', due: '2026-11-22');
     expect(untimed.reminders, isEmpty);
@@ -81,18 +81,18 @@ void main() {
 
   test('backup round-trip preserves new settings keys and task remindTime', () {
     final app = fresh();
-    app.setTaskRemindTime(10 * 60 + 30);
-    app.setTaskAutoClearDays(7);
-    app.setShowDoneOnToday(false);
+    app.taskPrefs.setTaskRemindTime(10 * 60 + 30);
+    app.taskPrefs.setTaskAutoClearDays(7);
+    app.taskPrefs.setShowDoneOnToday(false);
     app.addTask(Task(id: 't1', title: 'Call bank', cat: 'A', due: '2026-11-22'));
 
     final raw = jsonDecode(jsonEncode(app.s.toJson())) as Map<String, dynamic>;
     final restoredData = normalize(raw);
     final restored = AppState(_FakeAlerts(), GoogleAuth())..s = restoredData;
 
-    expect(restored.taskRemindTime, 630);
-    expect(restored.taskAutoClearDays, 7);
-    expect(restored.showDoneOnToday, isFalse);
+    expect(restored.taskPrefs.taskRemindTime, 630);
+    expect(restored.taskPrefs.taskAutoClearDays, 7);
+    expect(restored.taskPrefs.showDoneOnToday, isFalse);
 
     final task = restored.taskById('t1')!;
     expect(task.remind, [0]);
@@ -100,14 +100,14 @@ void main() {
     expect(task.remindAt(0), dms('2026-11-22') + 630 * kMin);
 
     // Resetting to defaults removes the extra keys and restores defaults on reload.
-    restored.setTaskRemindTime(null);
-    restored.setTaskAutoClearDays(0);
-    restored.setShowDoneOnToday(true);
+    restored.taskPrefs.setTaskRemindTime(null);
+    restored.taskPrefs.setTaskAutoClearDays(0);
+    restored.taskPrefs.setShowDoneOnToday(true);
     final reloaded = AppState(_FakeAlerts(), GoogleAuth())
       ..s = normalize(jsonDecode(jsonEncode(restored.s.toJson())) as Map<String, dynamic>);
-    expect(reloaded.taskRemindTime, isNull);
-    expect(reloaded.taskAutoClearDays, 0);
-    expect(reloaded.showDoneOnToday, isTrue);
+    expect(reloaded.taskPrefs.taskRemindTime, isNull);
+    expect(reloaded.taskPrefs.taskAutoClearDays, 0);
+    expect(reloaded.taskPrefs.showDoneOnToday, isTrue);
 
     app.dispose();
     restored.dispose();
@@ -128,7 +128,7 @@ void main() {
     expect(alerts.lastAlerts.where((a) => a.title.contains('Off task')), isEmpty);
 
     // Enable 10:30 AM default reminder.
-    app.setTaskRemindTime(10 * 60 + 30);
+    app.taskPrefs.setTaskRemindTime(10 * 60 + 30);
 
     // 1) Dated untimed task without explicit reminder gets [0] at 10:30 AM and schedules an Alert.
     app.addTask(Task(id: 'def1', title: 'Default task', cat: 'A', due: '2026-11-22'));
@@ -185,7 +185,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final app = fresh()..setTaskRemindTime(9 * 60 + 30);
+    final app = fresh()..taskPrefs.setTaskRemindTime(9 * 60 + 30);
 
     Widget host(Widget child) => ChangeNotifierProvider.value(
       value: app,
@@ -281,7 +281,7 @@ void main() {
   testWidgets(
     'auto-clear respects boundaries, recurring masters, linked events, undone tasks, bills, and runs on start & resume',
     (tester) async {
-      final app = fresh()..setTaskAutoClearDays(7);
+      final app = fresh()..taskPrefs.setTaskAutoClearDays(7);
       final cat = app.s.lines.first.id;
       final billTxn = Txn(
         id: 'tx-bill',
@@ -391,12 +391,12 @@ void main() {
     expect(find.text('Open item'), findsOneWidget);
     expect(find.text('Finished item'), findsOneWidget);
 
-    app.setShowDoneOnToday(false);
+    app.taskPrefs.setShowDoneOnToday(false);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Open item'), findsOneWidget);
     expect(find.text('Finished item'), findsNothing);
 
-    app.setShowDoneOnToday(true);
+    app.taskPrefs.setShowDoneOnToday(true);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Finished item'), findsOneWidget);
 
@@ -429,20 +429,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('After 7 days'));
     await tester.pumpAndSettle();
-    expect(app.taskAutoClearDays, 7);
+    expect(app.taskPrefs.taskAutoClearDays, 7);
     expect(find.text('After 7 days'), findsOneWidget);
 
     // Toggle Show completed on Today -> false.
     await tester.tap(find.text('Show completed on Today'));
     await tester.pumpAndSettle();
-    expect(app.showDoneOnToday, isFalse);
+    expect(app.taskPrefs.showDoneOnToday, isFalse);
 
     // Pick Default reminder time (opens Material TimePicker; confirm default 9:00 AM).
     await tester.tap(find.text('Default reminder'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(app.taskRemindTime, 9 * 60);
+    expect(app.taskPrefs.taskRemindTime, 9 * 60);
     expect(find.text('9:00 AM'), findsOneWidget);
 
     // Turn Default reminder back Off.
@@ -450,7 +450,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Off'));
     await tester.pumpAndSettle();
-    expect(app.taskRemindTime, isNull);
+    expect(app.taskPrefs.taskRemindTime, isNull);
 
     // Verify 1.5x text scale in light theme has no overflow.
     await tester.binding.setSurfaceSize(const Size(360, 800));

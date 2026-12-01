@@ -33,7 +33,8 @@ class MoneyCtx {
   Map<String, int> get bal => nw.bal;
 
   /// [month] defaults to the cycle the Money tab is showing.
-  factory MoneyCtx(AppState app, {int? month}) => MoneyCtx._(app, month ?? app.moneyMonth, nowMs(), app.budgetStartDay);
+  factory MoneyCtx(AppState app, {int? month}) =>
+      MoneyCtx._(app, month ?? app.moneyMonth, nowMs(), app.moneyPrefs.budgetStartDay);
 
   MoneyCtx._(this.app, this.month, this.now, this.startDay)
     : m = app.s.money,

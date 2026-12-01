@@ -319,7 +319,7 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     top = monthLong(d);
     bottom = '${DateTime.fromMillisecondsSinceEpoch(d).year}';
   } else if (app.boardView == 'week') {
-    final w0 = app.weekViewFirst(d);
+    final w0 = app.calendarPrefs.weekViewFirst(d);
     final end = addDays(w0, 6);
     top = weekTitle(app, w0);
     bottom = rangeLabel(w0, end);
@@ -447,8 +447,8 @@ class _AllDayBtn extends StatelessWidget {
 /// 7 DAYS, from today) for the current one, else WEEK.
 String weekTitle(AppState app, int first) {
   final today = sod(nowMs());
-  if (app.rollingWeek) return first == today ? 'NEXT 7 DAYS' : 'WEEK';
-  return first == app.weekViewFirst(today) ? 'THIS WEEK' : 'WEEK';
+  if (app.calendarPrefs.rollingWeek) return first == today ? 'NEXT 7 DAYS' : 'WEEK';
+  return first == app.calendarPrefs.weekViewFirst(today) ? 'THIS WEEK' : 'WEEK';
 }
 
 /// The line filters, and beside them (or under them, if they don't fit) the

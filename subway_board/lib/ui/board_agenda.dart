@@ -5,7 +5,7 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
   final items = <Widget>[];
   var k = 0;
   Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
-  final w0 = app.weekViewFirst(day0);
+  final w0 = app.calendarPrefs.weekViewFirst(day0);
 
   for (var i = 0; i < 7; i++) {
     final d = addDays(w0, i), d1 = addDays(d, 1);
@@ -80,7 +80,7 @@ List<Widget> _monthSlivers(
   final d = DateTime.fromMillisecondsSinceEpoch(day0);
   final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
   final days = DateTime(d.year, d.month + 1, 0).day;
-  final ws = app.weekStart;
+  final ws = app.calendarPrefs.weekStart;
   final lead = (DateTime(d.year, d.month).weekday - ws + 7) % 7;
   final today = todayStr();
   final (colors, taskDays) = _monthMarks(app, first, days);

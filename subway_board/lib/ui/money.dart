@@ -128,7 +128,7 @@ PageHeadConfig _monthHeadConfig(
 }) {
   final pal = Pal.of(context);
   final year = DateTime.fromMillisecondsSinceEpoch(month).year;
-  final startDay = app.budgetStartDay;
+  final startDay = app.moneyPrefs.budgetStartDay;
   final over = c.st.budget > 0 && c.st.left < 0;
   return PageHeadConfig(
     title: monthLong(month),

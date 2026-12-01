@@ -489,4 +489,43 @@ mixin _StoreTasks on _AppStateBase {
     editing = null;
     commit(sn, 'Added to board · ${dueLabel(dstr(ev.start), nowMs()).toLowerCase()}');
   }
+
+  // ---------- default reminder and auto-clear (see TaskPrefs) ----------
+
+  /// For a dated task with no time: gives it an on-the-day reminder when it has
+  /// none chosen yet, and times its reminders at [TaskPrefs.taskRemindTime] (instead of
+  /// 9:00) when they have no time of their own.
+  @override
+  void applyDefaultTaskReminder(Task t) {
+    final rt = taskPrefs.taskRemindTime;
+    if (rt == null || t.due.isEmpty || t.time != null) return;
+    t.remind ??= [0];
+    if (t.remind!.isNotEmpty) t.remindTime ??= rt;
+  }
+
+  /// Removes tasks completed longer ago than [TaskPrefs.taskAutoClearDays].
+  /// Never removes un-done tasks or recurring masters still repeating.
+  /// Unlinks events like `clearCompleted` and keeps bills' logged spends.
+  @override
+  int autoClearCompleted() {
+    if (headless || noWrite) return 0;
+    final days = taskPrefs.taskAutoClearDays;
+    if (days <= 0) return 0;
+    final cutoff = nowMs() - days * kDay;
+    final gone = <String>{};
+    for (final t in s.tasks) {
+      if (t.done && t.repeat.isEmpty && t.doneAt > 0 && t.doneAt < cutoff) {
+        gone.add(t.id);
+      }
+    }
+    if (gone.isEmpty) return 0;
+    final sn = snap();
+    s.tasks.removeWhere((t) => gone.contains(t.id));
+    for (final e in s.events) {
+      if (gone.contains(e.task)) e.task = null;
+    }
+    final n = gone.length;
+    commit(sn, 'Cleared $n old completed task${n == 1 ? '' : 's'}');
+    return n;
+  }
 }

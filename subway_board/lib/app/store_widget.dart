@@ -20,7 +20,7 @@ mixin _StoreWidget on _AppStateBase {
       case 'task':
       case 'money':
         tab = m['type'] == 'task' ? 'tasks' : 'money';
-        if (tab == 'money' && day != null) moneyMonth = cycleMonth(dms(sel), startDay: budgetStartDay);
+        if (tab == 'money' && day != null) moneyMonth = cycleMonth(dms(sel), startDay: moneyPrefs.budgetStartDay);
         editing = null;
         boardEpoch++;
         notifyListeners();

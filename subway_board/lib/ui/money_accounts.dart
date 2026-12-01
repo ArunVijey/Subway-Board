@@ -11,7 +11,7 @@ class _AccountsList extends StatelessWidget {
     final pal = Pal.of(context);
     final m = app.s.money;
     final now = nowMs();
-    final startDay = app.budgetStartDay;
+    final startDay = app.moneyPrefs.budgetStartDay;
     final nw = netWorthSummary(
       m,
       month0: cycleMonth(now, startDay: startDay),
@@ -272,7 +272,7 @@ class _AccountSheetState extends State<_AccountSheet> {
     final bal = app.balancesNow()[a.id] ?? 0;
     final recent = m.txns.where((t) => t.acct == a.id || t.to == a.id).toList()..sort((x, y) => y.at.compareTo(x.at));
     final now = nowMs();
-    final startDay = app.budgetStartDay;
+    final startDay = app.moneyPrefs.budgetStartDay;
     final (cycleFrom, _) = cycleRange(cycleMonth(now, startDay: startDay), startDay: startDay);
     final monthChange = acctChange(m, a.id, cycleFrom, asOfDayEnd(now));
     return [

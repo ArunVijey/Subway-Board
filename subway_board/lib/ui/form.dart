@@ -60,17 +60,17 @@ class _EventFormState extends State<EventForm> {
       allDay = v.allDay;
     } else if (app.sel == todayStr()) {
       start = (nowMs() / 900000).ceil() * 900000;
-      end = start + app.defaultEventLength * kMin;
+      end = start + app.calendarPrefs.defaultEventLength * kMin;
     } else {
       final d = DateTime.fromMillisecondsSinceEpoch(dms(app.sel));
       start = DateTime(d.year, d.month, d.day, 9).millisecondsSinceEpoch;
-      end = start + app.defaultEventLength * kMin;
+      end = start + app.calendarPrefs.defaultEventLength * kMin;
     }
     final sd = DateTime.fromMillisecondsSinceEpoch(start);
     date = DateTime(sd.year, sd.month, sd.day);
     time = TimeOfDay(hour: sd.hour, minute: sd.minute);
     dur = allDay ? math.max(1, ((end - start) / kDay).round()) : ((end - start) / kMin).round();
-    cat = v?.cat ?? app.activeCat ?? app.defaultEventLine;
+    cat = v?.cat ?? app.activeCat ?? app.calendarPrefs.defaultEventLine;
     _name.text = v?.title ?? '';
     _loc.text = v?.loc ?? '';
     _notes.text = v?.notes ?? '';
@@ -346,7 +346,7 @@ class _EventFormState extends State<EventForm> {
               ? null
               : (x) => setState(() {
                   allDay = x;
-                  dur = x ? 1 : app.defaultEventLength;
+                  dur = x ? 1 : app.calendarPrefs.defaultEventLength;
                 }),
         ),
       ),

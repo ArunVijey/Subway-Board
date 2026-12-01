@@ -304,7 +304,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     final said = _saidAccounts();
     if (said.isNotEmpty) return said.first.$1;
     final inc = _incomeOf(q);
-    return _mem(inc).acctFor(q.title, _mcatOf(q), fallbackAcct: inc ? null : app.defaultSpendAcct);
+    return _mem(inc).acctFor(q.title, _mcatOf(q), fallbackAcct: inc ? null : app.moneyPrefs.defaultSpendAcct);
   }
 
   // ---------- "also" ----------
@@ -645,7 +645,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
       context,
       _remind ?? const [0],
       timed: timed,
-      dayTime: minLabel(app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
+      dayTime: minLabel(app.taskPrefs.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
     );
     if (x == null || !mounted) return;
     setState(() {

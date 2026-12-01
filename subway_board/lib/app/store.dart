@@ -29,15 +29,14 @@ import '../services/widget_bridge.dart';
 import 'app_lock.dart';
 import 'calendar_sync.dart';
 import 'demo.dart';
+import 'prefs.dart';
 
 export 'app_lock.dart';
 export 'calendar_sync.dart';
+export 'prefs.dart';
 
 part 'store_events.dart';
 part 'store_money.dart';
-part 'store_prefs_calendar.dart';
-part 'store_prefs_money.dart';
-part 'store_prefs_tasks.dart';
 part 'store_data.dart';
 part 'store_tasks.dart';
 part 'store_widget.dart';
@@ -194,6 +193,27 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// Calendar sync (iCal or two-way Google) and its status.
   late final CalendarSync sync = createSync();
 
+  /// Calendar, task and money preferences (saved with the data).
+  late final calendarPrefs = CalendarPrefs(data: () => s, changed: _prefsChanged);
+  late final taskPrefs = TaskPrefs(data: () => s, changed: _prefsChanged);
+  late final moneyPrefs = MoneyPrefs(
+    data: () => s,
+    changed: _prefsChanged,
+    onBudgetStartDay: (day) {
+      moneyMonth = cycleMonth(nowMs(), startDay: day);
+      boardEpoch++;
+    },
+    onHideAmounts: (hidden) => todayAmountsHidden = hidden,
+  );
+
+  void _prefsChanged() {
+    save();
+    notifyListeners();
+  }
+
+  /// Whether Today's money hero amounts are currently masked in this session.
+  bool todayAmountsHidden = false;
+
   /// Makes [sync]; tests replace it with a fake.
   @protected
   CalendarSync createSync() =>
@@ -271,7 +291,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       m.budget,
       m.currency,
       s.tasks.length,
-      budgetStartDay,
+      moneyPrefs.budgetStartDay,
     );
     if (day != _cacheDay || sig != _cacheSig) {
       _cacheDay = day;
@@ -368,7 +388,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     }
     loadTimes['data'] = t.elapsedMilliseconds;
     applyMoneyLaunchPrefs();
-    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
+    moneyMonth = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
     if (this.headless) return;
     loadTimes['prefs'] = t.elapsedMilliseconds;
     lock.applyColdStart();
@@ -681,21 +701,11 @@ abstract class _AppStateBase extends ChangeNotifier {
   void saveTxn(Txn t);
   void applyDefaultTaskReminder(Task t);
   int autoClearCompleted();
-  int get budgetStartDay;
   String get effectiveSpendAcct;
   void applyMoneyLaunchPrefs();
 }
 
 /// Application state composed of cohesive domain mixins.
-class AppState extends _AppStateBase
-    with
-        _StoreWidget,
-        _StoreData,
-        _StoreEvents,
-        _StoreTasks,
-        _StorePrefsCalendar,
-        _StorePrefsTasks,
-        _StoreMoney,
-        _StorePrefsMoney {
+class AppState extends _AppStateBase with _StoreWidget, _StoreData, _StoreEvents, _StoreTasks, _StoreMoney {
   AppState(super.alerts, super.google);
 }

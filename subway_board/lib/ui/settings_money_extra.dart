@@ -27,9 +27,9 @@ class MoneyExtraSettings extends StatelessWidget {
     final app = context.watch<AppState>();
     final m = app.s.money;
     final now = nowMs();
-    final startDay = app.budgetStartDay;
+    final startDay = app.moneyPrefs.budgetStartDay;
     final curCycle = cycleMonth(now, startDay: startDay);
-    final spendAcct = app.defaultSpendAcct;
+    final spendAcct = app.moneyPrefs.defaultSpendAcct;
     final spendAcctName = spendAcct.isEmpty
         ? 'Learned from history'
         : (m.acctOf(spendAcct)?.name ?? 'Learned from history');
@@ -46,7 +46,7 @@ class MoneyExtraSettings extends StatelessWidget {
               ('', 'Learned from history'),
               for (final a in m.liveAccounts) (a.id, acctText(m, a.id)),
             ], spendAcct);
-            if (x != null) app.setDefaultSpendAcct(x);
+            if (x != null) app.moneyPrefs.setDefaultSpendAcct(x);
           },
         ),
         SettingsValueRow(
@@ -65,14 +65,14 @@ class MoneyExtraSettings extends StatelessWidget {
                       : '${_ordinal(d)} · ${cycleLabel(cycleMonth(now, startDay: d), startDay: d)}',
                 ),
             ], startDay);
-            if (x != null) app.setBudgetStartDay(x);
+            if (x != null) app.moneyPrefs.setBudgetStartDay(x);
           },
         ),
         SettingsSwitchRow(
           label: 'Hide net worth by default',
           subtitle: 'Net worth & account balances stay masked until you tap',
-          value: app.hideAmountsByDefault,
-          onChanged: app.setHideAmountsByDefault,
+          value: app.moneyPrefs.hideAmountsByDefault,
+          onChanged: app.moneyPrefs.setHideAmountsByDefault,
         ),
       ],
     );

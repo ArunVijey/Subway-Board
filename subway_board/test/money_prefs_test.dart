@@ -58,9 +58,9 @@ void main() {
   group('defaults & backup round-trip', () {
     test('defaults match legacy behaviour', () {
       final app = makeApp();
-      expect(app.defaultSpendAcct, '');
-      expect(app.budgetStartDay, 1);
-      expect(app.hideAmountsByDefault, isFalse);
+      expect(app.moneyPrefs.defaultSpendAcct, '');
+      expect(app.moneyPrefs.budgetStartDay, 1);
+      expect(app.moneyPrefs.hideAmountsByDefault, isFalse);
       expect(app.s.settings.hideNet, isFalse);
       expect(app.todayAmountsHidden, isFalse);
     });
@@ -70,9 +70,9 @@ void main() {
       nowMs = () => t0;
       final app = makeApp();
       app.s.money.accounts.add(Account(id: 'sbi', name: 'SBI', color: '#1d6cf2'));
-      app.setDefaultSpendAcct('sbi');
-      app.setBudgetStartDay(25);
-      app.setHideAmountsByDefault(true);
+      app.moneyPrefs.setDefaultSpendAcct('sbi');
+      app.moneyPrefs.setBudgetStartDay(25);
+      app.moneyPrefs.setHideAmountsByDefault(true);
 
       // Simulate user temporarily revealing net worth before export.
       app.s.settings.hideNet = false;
@@ -82,9 +82,9 @@ void main() {
       final parsed = restored.readBackup(jsonText)!;
       restored.restoreBackup(parsed.$1);
 
-      expect(restored.defaultSpendAcct, 'sbi');
-      expect(restored.budgetStartDay, 25);
-      expect(restored.hideAmountsByDefault, isTrue);
+      expect(restored.moneyPrefs.defaultSpendAcct, 'sbi');
+      expect(restored.moneyPrefs.budgetStartDay, 25);
+      expect(restored.moneyPrefs.hideAmountsByDefault, isTrue);
       expect(restored.s.settings.hideNet, isTrue);
       expect(restored.todayAmountsHidden, isTrue);
       // Nov 27 with startDay 25 belongs to Dec 2026 cycle (25 Nov – 24 Dec).
@@ -92,7 +92,7 @@ void main() {
 
       // Deleted or archived account falls back cleanly to Learned from history.
       restored.s.money.accounts.first.archived = true;
-      expect(restored.defaultSpendAcct, '');
+      expect(restored.moneyPrefs.defaultSpendAcct, '');
     });
   });
 
@@ -183,7 +183,7 @@ void main() {
       final now = DateTime(2026, 11, 10, 12).millisecondsSinceEpoch;
       nowMs = () => now;
       final app = makeApp();
-      app.setBudgetStartDay(25);
+      app.moneyPrefs.setBudgetStartDay(25);
       final m = app.s.money;
       m.accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
       m.cats.firstWhere((c) => c.id == 'food').rollover = true;
@@ -259,7 +259,7 @@ void main() {
       final now = DateTime(2026, 10, 26, 12).millisecondsSinceEpoch;
       nowMs = () => now;
       final app = makeApp();
-      app.setBudgetStartDay(25);
+      app.moneyPrefs.setBudgetStartDay(25);
       app.s.money.budget = 100000;
       // 50% on Oct 25 (in Nov cycle) -> no alert.
       app.saveTxn(
@@ -311,7 +311,7 @@ void main() {
       nowMs = () => t0;
       final app = makeApp();
       app.s.money = sampleMoney(t0);
-      app.setDefaultSpendAcct('cash');
+      app.moneyPrefs.setDefaultSpendAcct('cash');
 
       // QuickAdd: starts on Cash; typing "Bus pass 50" (transit) stays on Cash; typing "Lunch 180" switches to Slice.
       await tester.pumpWidget(
@@ -432,7 +432,7 @@ void main() {
 
       final app = makeApp();
       await app.load(headless: true);
-      expect(app.hideAmountsByDefault, isTrue);
+      expect(app.moneyPrefs.hideAmountsByDefault, isTrue);
       expect(app.s.settings.hideNet, isTrue);
       expect(app.todayAmountsHidden, isTrue);
 
@@ -448,7 +448,7 @@ void main() {
       final app = makeApp();
       app.s.events = [];
       app.s.money.accounts.add(Account(id: 'acc', name: 'Bank', color: '#1d6cf2', opening: 123456700));
-      app.setHideAmountsByDefault(true);
+      app.moneyPrefs.setHideAmountsByDefault(true);
 
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
@@ -475,7 +475,7 @@ void main() {
       expect(find.textContaining('12,34,567'), findsWidgets);
 
       // Also check folded Today hero masks SPENT until tapped.
-      app.setHideAmountsByDefault(true);
+      app.moneyPrefs.setHideAmountsByDefault(true);
       app.s.settings.foldTodayNet = true;
       app.s.money.txns.add(Txn(id: 's1', title: 'Test', cat: 'food', at: nowMs(), amount: 45000, acct: 'acc'));
       await tester.pump(const Duration(seconds: 2));

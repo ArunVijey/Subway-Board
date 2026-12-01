@@ -514,7 +514,11 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         ),
       ] else ...[
         _Tool(
-          dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
+          dur != null
+              ? _durText(dur)
+              : (app.calendarPrefs.defaultEventLength != 30
+                    ? _durText(app.calendarPrefs.defaultEventLength)
+                    : 'Length'),
           Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
           () => _pickLength(q),
           on: dur != null,
@@ -564,7 +568,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
   /// (untimed tasks with a date), else none.
   Widget _remindTool(Quick q, Pal pal) {
     final due = _dueOf(q), time = _timeOf(q);
-    final defRt = app.taskRemindTime;
+    final defRt = app.taskPrefs.taskRemindTime;
     final defaultOn = due != null && time == null && defRt != null;
     final usingDefault = _remind == null && defaultOn;
     final on = usingDefault || (_remind?.isNotEmpty ?? false);
@@ -599,7 +603,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           key: const ValueKey('also-cal'),
           on: cal,
           label: cal && time != null
-              ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.defaultEventLength ? ' · ${_durText(len)}' : ''}'
+              ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.calendarPrefs.defaultEventLength ? ' · ${_durText(len)}' : ''}'
               : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),

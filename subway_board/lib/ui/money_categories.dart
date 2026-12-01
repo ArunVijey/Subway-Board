@@ -36,7 +36,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final m = app.s.money;
-    final st = app.stats(cycleMonth(nowMs(), startDay: app.budgetStartDay));
+    final st = app.stats(cycleMonth(nowMs(), startDay: app.moneyPrefs.budgetStartDay));
     final catSum = st.limit.values.fold(0, (a, b) => a + b);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,7 +102,7 @@ class _CatList extends StatelessWidget {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
-    final month = cycleMonth(nowMs(), startDay: app.budgetStartDay);
+    final month = cycleMonth(nowMs(), startDay: app.moneyPrefs.budgetStartDay);
     Widget row(MCat c) {
       final lim = m.limitIn(c, month);
       final flags = [if (c.rollover) '↻', if (c.excluded) 'not in budget', if (c.archived) 'hidden'].join(' · ');
@@ -219,7 +219,7 @@ class _CatSheetState extends State<_CatSheet> {
   late final _emoji = TextEditingController(text: c.emoji);
   late final int _lim = widget.cat == null
       ? 0
-      : app.s.money.limitIn(widget.cat!, cycleMonth(nowMs(), startDay: app.budgetStartDay));
+      : app.s.money.limitIn(widget.cat!, cycleMonth(nowMs(), startDay: app.moneyPrefs.budgetStartDay));
   late final _limit = TextEditingController(text: _lim > 0 ? plainAmount(_lim) : '');
   late final _kw = TextEditingController(text: c.kw);
 

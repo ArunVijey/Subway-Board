@@ -21,7 +21,7 @@ class _TxnListPageState extends State<TxnListPage> {
       ? 'month:${widget.month}'
       : (widget.review || widget.acct != null || widget.plan != null
             ? 'all'
-            : 'month:${cycleMonth(nowMs(), startDay: context.read<AppState>().budgetStartDay)}');
+            : 'month:${cycleMonth(nowMs(), startDay: context.read<AppState>().moneyPrefs.budgetStartDay)}');
   String _type = 'all';
   late String? _cat = widget.cat, _acct = widget.acct;
   String? _tag;
@@ -70,7 +70,7 @@ class _TxnListPageState extends State<TxnListPage> {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
-    final startDay = app.budgetStartDay;
+    final startDay = app.moneyPrefs.budgetStartDay;
     final pad = MediaQuery.paddingOf(context);
     final (from, to) = _range(startDay);
     final q = _q.text.trim().toLowerCase();

@@ -84,7 +84,7 @@ mixin _StoreData on _AppStateBase {
         ..backupName = '';
     }
     applyMoneyLaunchPrefs();
-    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
+    moneyMonth = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
     _alerted.clear();
     activeCat = null;
     save();

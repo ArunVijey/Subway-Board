@@ -7,7 +7,7 @@ mixin _StoreMoney on _AppStateBase {
   void shiftMonth(int n) => setMoneyMonth(addMonths(moneyMonth, n));
 
   void setMoneyMonth(int ms) {
-    final m = cycleMonth(ms, startDay: budgetStartDay);
+    final m = cycleMonth(ms, startDay: moneyPrefs.budgetStartDay);
     if (m == moneyMonth) return;
     moneyMonth = m;
     boardEpoch++;
@@ -23,7 +23,7 @@ mixin _StoreMoney on _AppStateBase {
     final now = nowMs();
     _syncMoneyCache(now);
     final m = month ?? moneyMonth;
-    return _statsCache.putIfAbsent(m, () => monthStats(s.money, s.tasks, m, now, startDay: budgetStartDay));
+    return _statsCache.putIfAbsent(m, () => monthStats(s.money, s.tasks, m, now, startDay: moneyPrefs.budgetStartDay));
   }
 
   @override
@@ -33,7 +33,7 @@ mixin _StoreMoney on _AppStateBase {
     final m = month ?? moneyMonth;
     final cur = _nwCache;
     if (cur != null && cur.$1 == m) return cur.$2;
-    final res = netWorthSummary(s.money, month0: m, now: now, startDay: budgetStartDay);
+    final res = netWorthSummary(s.money, month0: m, now: now, startDay: moneyPrefs.budgetStartDay);
     _nwCache = (m, res);
     return res;
   }
@@ -60,7 +60,7 @@ mixin _StoreMoney on _AppStateBase {
     }
     final sn = snap();
     final i = s.money.txns.indexWhere((x) => x.id == t.id);
-    final before = t.isSpend && !t.excluded ? stats(cycleMonth(t.at, startDay: budgetStartDay)) : null;
+    final before = t.isSpend && !t.excluded ? stats(cycleMonth(t.at, startDay: moneyPrefs.budgetStartDay)) : null;
     if (i < 0) {
       s.money.txns.add(t);
     } else {
@@ -72,7 +72,7 @@ mixin _StoreMoney on _AppStateBase {
 
   /// A heads-up when a spend takes a category (or the month) past 80% or 100%.
   void _budgetAlert(Txn t, MonthStats before) {
-    final after = stats(cycleMonth(t.at, startDay: budgetStartDay));
+    final after = stats(cycleMonth(t.at, startDay: moneyPrefs.budgetStartDay));
     String? msg;
     final lim = after.limit[t.cat] ?? 0;
     if (lim > 0) {
@@ -128,7 +128,7 @@ mixin _StoreMoney on _AppStateBase {
     final m = s.money;
     final i = m.cats.indexWhere((x) => x.id == c.id);
     final old = i < 0 ? null : m.cats[i];
-    final cur = cycleMonth(nowMs(), startDay: budgetStartDay);
+    final cur = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
     // Rollover carries from the month it was turned on, not from months before.
     if (!c.rollover) {
       c.rollFrom = '';
@@ -143,7 +143,7 @@ mixin _StoreMoney on _AppStateBase {
       if (!earlier) {
         final first = historyStart(m);
         final prev = addMonths(cur, -1);
-        final firstM = first == null ? prev : cycleMonth(first, startDay: budgetStartDay);
+        final firstM = first == null ? prev : cycleMonth(first, startDay: moneyPrefs.budgetStartDay);
         final from = firstM < prev ? firstM : prev;
         (m.limits[monthKey(from)] ??= {})[c.id] = m.limitIn(old, prev);
       }
@@ -437,15 +437,45 @@ mixin _StoreMoney on _AppStateBase {
       m.defaultAcct = top?.key ?? m.liveAccounts.firstOrNull?.id ?? '';
     }
     tab = 'money';
-    moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
+    moneyMonth = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
     commit(sn, replaced > 0 ? 'Refreshed · ${r.txns.length} transactions' : 'Imported ${r.txns.length} transactions');
   }
 
   /// Bills not yet paid: overdue, or due by the end of the viewed cycle.
   List<Task> unpaidBills([int? month]) {
-    final (_, to) = cycleRange(month ?? moneyMonth, startDay: budgetStartDay);
+    final (_, to) = cycleRange(month ?? moneyMonth, startDay: moneyPrefs.budgetStartDay);
     final end = dstr(to - 1);
     return s.tasks.where((t) => !t.done && t.isBill && t.due.isNotEmpty && t.due.compareTo(end) <= 0).toList()
       ..sort(compareTasks);
   }
+
+  // ---------- money preferences in use (see MoneyPrefs) ----------
+
+  /// Initial account for a new spend when no title history applies.
+  @override
+  String get effectiveSpendAcct {
+    final pick = moneyPrefs.defaultSpendAcct;
+    return pick.isNotEmpty ? pick : s.money.newAcct;
+  }
+
+  /// Applies launch-time money privacy preferences (called on app start / restore).
+  @override
+  void applyMoneyLaunchPrefs() {
+    if (moneyPrefs.hideAmountsByDefault) {
+      s.settings.hideNet = true;
+      todayAmountsHidden = true;
+    } else {
+      todayAmountsHidden = false;
+    }
+  }
+
+  /// Reveals Today's masked money hero amounts for the current session.
+  void revealTodayAmounts() {
+    if (!todayAmountsHidden) return;
+    todayAmountsHidden = false;
+    notifyListeners();
+  }
+
+  /// Masked money placeholder matching `netCash`.
+  String get maskedCash => '${s.money.currency} ••••••';
 }

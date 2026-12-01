@@ -13,10 +13,10 @@ class CalendarExtraSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final weekStart = app.weekStart;
-    final timeFormat = app.timeFormat;
-    final defaultLen = app.defaultEventLength;
-    final defaultLine = app.lineOf(app.defaultEventLine);
+    final weekStart = app.calendarPrefs.weekStart;
+    final timeFormat = app.calendarPrefs.timeFormat;
+    final defaultLen = app.calendarPrefs.defaultEventLength;
+    final defaultLine = app.lineOf(app.calendarPrefs.defaultEventLine);
 
     return SettingsGroup(
       title: 'Preferences',
@@ -26,21 +26,21 @@ class CalendarExtraSettings extends StatelessWidget {
           value: kWeekStarts.firstWhere((o) => o.$1 == weekStart).$2,
           onTap: () async {
             final x = await pickOption<int>(context, 'Week starts on', kWeekStarts, weekStart);
-            if (x != null) app.setWeekStart(x);
+            if (x != null) app.calendarPrefs.setWeekStart(x);
           },
         ),
         SettingsValueRow(
           label: 'Week view',
           subtitle: 'Today, the board and the widget',
-          value: app.rollingWeek ? 'Next 7 days' : 'Calendar week',
+          value: app.calendarPrefs.rollingWeek ? 'Next 7 days' : 'Calendar week',
           onTap: () async {
             final x = await pickOption<String>(
               context,
               'Week view',
               kWeekViews,
-              app.rollingWeek ? 'next7' : 'calendar',
+              app.calendarPrefs.rollingWeek ? 'next7' : 'calendar',
             );
-            if (x != null) app.setRollingWeek(x == 'next7');
+            if (x != null) app.calendarPrefs.setRollingWeek(x == 'next7');
           },
         ),
         SettingsValueRow(
@@ -48,7 +48,7 @@ class CalendarExtraSettings extends StatelessWidget {
           value: kTimeFormats.firstWhere((o) => o.$1 == timeFormat).$2,
           onTap: () async {
             final x = await pickOption<String>(context, 'Time format', kTimeFormats, timeFormat);
-            if (x != null) app.setTimeFormat(x);
+            if (x != null) app.calendarPrefs.setTimeFormat(x);
           },
         ),
         SettingsValueRow(
@@ -58,7 +58,7 @@ class CalendarExtraSettings extends StatelessWidget {
             final x = await pickOption<int>(context, 'Default event length', [
               for (final m in kDefaultEventLengths) (m, eventLengthLabel(m)),
             ], defaultLen);
-            if (x != null) app.setDefaultEventLength(x);
+            if (x != null) app.calendarPrefs.setDefaultEventLength(x);
           },
         ),
         SettingsValueRow(
@@ -70,7 +70,7 @@ class CalendarExtraSettings extends StatelessWidget {
             final x = await pickOption<String>(context, 'Default line', [
               for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
             ], defaultLine.id);
-            if (x != null) app.setDefaultEventLine(x);
+            if (x != null) app.calendarPrefs.setDefaultEventLine(x);
           },
         ),
       ],

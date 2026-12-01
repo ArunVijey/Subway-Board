@@ -15,10 +15,10 @@ class TasksExtraSettings extends StatelessWidget {
   static String _clearLabel(int days) => _clearOpts.firstWhere((o) => o.$1 == days, orElse: () => _clearOpts.first).$2;
 
   Future<void> _pickDefaultReminder(BuildContext context, AppState app) async {
-    final cur = app.taskRemindTime;
+    final cur = app.taskPrefs.taskRemindTime;
     if (cur == null) {
       final picked = await pickTime(context, const TimeOfDay(hour: 9, minute: 0));
-      if (picked != null) app.setTaskRemindTime(picked.hour * 60 + picked.minute);
+      if (picked != null) app.taskPrefs.setTaskRemindTime(picked.hour * 60 + picked.minute);
       return;
     }
     final choice = await pickOption<String>(context, 'Default reminder', [
@@ -27,18 +27,18 @@ class TasksExtraSettings extends StatelessWidget {
     ], 'pick');
     if (!context.mounted || choice == null) return;
     if (choice == 'off') {
-      app.setTaskRemindTime(null);
+      app.taskPrefs.setTaskRemindTime(null);
     } else {
       final picked = await pickTime(context, TimeOfDay(hour: cur ~/ 60, minute: cur % 60));
-      if (picked != null) app.setTaskRemindTime(picked.hour * 60 + picked.minute);
+      if (picked != null) app.taskPrefs.setTaskRemindTime(picked.hour * 60 + picked.minute);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final rt = app.taskRemindTime;
-    final clearDays = app.taskAutoClearDays;
+    final rt = app.taskPrefs.taskRemindTime;
+    final clearDays = app.taskPrefs.taskAutoClearDays;
 
     return SettingsGroup(
       title: 'Behaviour',
@@ -56,14 +56,14 @@ class TasksExtraSettings extends StatelessWidget {
           value: _clearLabel(clearDays),
           onTap: () async {
             final x = await pickOption<int>(context, 'Auto-clear completed', _clearOpts, clearDays);
-            if (x != null) app.setTaskAutoClearDays(x);
+            if (x != null) app.taskPrefs.setTaskAutoClearDays(x);
           },
         ),
         SettingsSwitchRow(
           label: 'Show completed on Today',
           subtitle: 'Include tasks done that day in Today’s list',
-          value: app.showDoneOnToday,
-          onChanged: app.setShowDoneOnToday,
+          value: app.taskPrefs.showDoneOnToday,
+          onChanged: app.taskPrefs.setShowDoneOnToday,
         ),
       ],
     );

@@ -281,7 +281,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                   Icon(Icons.notifications_active_rounded, size: 15, color: pal.accentInk),
                   const SizedBox(width: 6),
                   Text(
-                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
+                    '${remindLabel(r, timed: timed)}${!timed ? ', ${minLabel(t.remindTime ?? app.taskPrefs.taskRemindTime ?? kTaskDayBase, use24h: app.use24h)}' : ''}',
                     style: Typo.meta(color: pal.ink).strong,
                   ),
                   Pressable(
@@ -302,7 +302,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                 context,
                 reminders,
                 timed: timed,
-                dayTime: minLabel(t.remindTime ?? app.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
+                dayTime: minLabel(t.remindTime ?? app.taskPrefs.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
               );
               if (x != null) setState(() => t.remind = x);
             },

@@ -58,7 +58,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final pal = Pal.of(context);
     final week = app.todayView == 'week';
     final d0 = dms(app.sel);
-    final c = MoneyCtx(app, month: cycleMonth(nowMs(), startDay: app.budgetStartDay));
+    final c = MoneyCtx(app, month: cycleMonth(nowMs(), startDay: app.moneyPrefs.budgetStartDay));
 
     final items = <Widget>[];
     var k = 0;
@@ -310,7 +310,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final open = app.tasksFor(day, filtered: false);
     final riding = {for (final e in evs) ?e.task};
     final done = [
-      if (app.showDoneOnToday)
+      if (app.taskPrefs.showDoneOnToday)
         ...(app.s.tasks.where((t) => t.done && t.doneAt > 0 && dstr(t.doneAt) == day && !riding.contains(t.id)).toList()
           ..sort((a, b) => b.doneAt.compareTo(a.doneAt))),
     ];
@@ -356,7 +356,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final pal = Pal.of(context);
     final m = app.s.money;
     final out = <Widget>[];
-    final w0 = app.weekViewFirst(d0);
+    final w0 = app.calendarPrefs.weekViewFirst(d0);
     Widget pad(Widget w, {double bottom = 8}) => Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, bottom), child: w);
     for (var i = 0; i < 7; i++) {
       final d = addDays(w0, i), d1 = addDays(d, 1), day = dstr(d);
@@ -425,7 +425,7 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
   final isToday = app.sel == todayStr();
   final String main, rest;
   if (week) {
-    final w0 = app.weekViewFirst(d);
+    final w0 = app.calendarPrefs.weekViewFirst(d);
     final end = addDays(w0, 6);
     main = weekTitle(app, w0);
     rest = rangeLabel(w0, end);

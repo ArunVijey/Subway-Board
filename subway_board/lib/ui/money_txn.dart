@@ -214,7 +214,7 @@ class _TxnSheetState extends State<_TxnSheet> {
       final c = _catTouched || g.why == CatWhy.fallback ? null : g.cat;
       final a = _acctTouched || _title.text.trim().isEmpty
           ? null
-          : _mem.acctFor(_title.text, c ?? t.cat, fallbackAcct: t.isSpend ? app.defaultSpendAcct : null);
+          : _mem.acctFor(_title.text, c ?? t.cat, fallbackAcct: t.isSpend ? app.moneyPrefs.defaultSpendAcct : null);
       if ((c != null && c != t.cat) || (a != null && a != t.acct)) {
         setState(() {
           if (c != null) t.cat = c;
