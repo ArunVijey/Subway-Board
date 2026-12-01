@@ -39,4 +39,7 @@ jobs:
           dart analyze --fatal-infos
       - name: Test
         timeout-minutes: 12
+        # The tests are written for the phone's zone (India, UTC+5:30), as on the home PC.
+        env:
+          TZ: Asia/Kolkata
         run: flutter test
