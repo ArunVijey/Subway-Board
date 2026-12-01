@@ -29,6 +29,8 @@ import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+part 'quick_add_parts.dart';
+
 /// What was typed when the sheet was closed without adding it (back gesture,
 /// ✕, tap outside), put back the next time it opens.
 String _draft = '', _draftNote = '';
@@ -731,57 +733,523 @@ class _QuickSheetState extends State<_QuickSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final q = _q;
-    final now = nowMs();
+    final kind = _kindOf(q);
+    final suggestions = _suggestionsFor(q, kind);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<QMode>(
+                  options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
+                  value: mode,
+                  onChanged: _setMode,
+                  tone: SegmentedTone.accent,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _CloseButton(onTap: () => Navigator.pop(context)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _text,
+          focusNode: _focus,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          maxLines: null,
+          style: inter(23, FontWeight.w700, color: pal.ink),
+          cursorColor: kYellow,
+          decoration: InputDecoration(
+            hintText: _hint(kind),
+            hintMaxLines: 1,
+            hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+          ),
+        ),
+        // Past titles that start the same way: one tap fills it in (and its category).
+        if (suggestions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _TitleSuggestions(titles: suggestions, onPick: (s) => _useTitle(q, s)),
+          ),
+        _parsedChips(q, kind),
+        if (_modeDateNote case final note?) _ModeDateNote(note),
+
+        // The controls: every mode gets a plain spend's height (more only
+        // when it needs it), and the task and event tools spread to fill it.
+        _MatchHeight(
+          ghost: ExcludeFocus(child: TickerMode(enabled: false, child: _moneyBody(q, ghost: true))),
+          child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? _moneyBody(q) : _planBody(q)),
+        ),
+
+        if (mode != QMode.spend && _steps.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _StepsEditor(
+              steps: _steps,
+              color: hexColor(app.lineOf(_lineOf(q)).color),
+              onNext: _addStep,
+              onRemove: (i) => setState(() {
+                final (c, f) = _steps.removeAt(i);
+                c.dispose();
+                f.dispose();
+              }),
+            ),
+          ),
+        if (_showNote)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
+          ),
+        SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
+        if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
+          _LogAnother(
+            text: q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
+            onTap: q.amount != null ? () => _submit(again: true) : null,
+          ),
+        if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
+      ],
+    );
+  }
+
+  /// Placeholder in the empty field.
+  String _hint(String kind) => switch (mode) {
+    QMode.task => 'Submit HW fri 5pm',
+    QMode.event => 'Gym tomorrow 6pm for 1h',
+    QMode.spend => switch (kind) {
+      'income' => 'Salary 50000',
+      'transfer' => 'Card bill 2000',
+      _ => 'Lunch 180',
+    },
+  };
+
+  /// Examples under the button until something is typed.
+  String _example(String kind) => switch (mode) {
+    QMode.task => 'Try “Rent ₹15000 1st monthly”, “Gym every 2 days !1”',
+    QMode.event => 'Try “Lab meeting wed 3pm for 90m” or “Dinner fri 8pm ₹1200”',
+    QMode.spend => switch (kind) {
+      'income' => 'Try “Salary 50000” or “Refund 1.2k yesterday”',
+      'transfer' => 'Try “Card bill 2000” or “Savings 5k”',
+      _ => 'Try “Metro 40”, “Groceries 1.2k yesterday”, “+5000 refund”',
+    },
+  };
+
+  /// The button says what will happen: "Add task + event · ₹3,700".
+  String _cta(Quick q, String kind) {
+    final m = app.s.money;
+    final spend = _spendOn(q);
+    final money = spend ? ' · ${app.cash(q.amount!)}' : '';
+    switch (mode) {
+      case QMode.task:
+        return _calOn(q) ? 'Add task + event$money' : (spend ? 'Add bill$money' : 'Add task');
+      case QMode.event:
+        return 'Add to board${_todoOn(q) ? ' + task' : ''}$money';
+      case QMode.spend:
+        final income = kind == 'income';
+        if (q.amount == null) return kind == 'transfer' ? 'Log transfer' : (income ? 'Log income' : 'Log spend');
+        if (kind == 'transfer') {
+          final mv = _moveOf();
+          return 'Move ${app.cash(q.amount!)} · ${m.acctOf(mv.from)?.name ?? ''} → ${m.acctOf(mv.to)?.name ?? ''}';
+        }
+        final acctName = m.acctOf(_acctOf(q))?.name;
+        return '${income ? 'Log income' : 'Log'} ${app.cash(q.amount!)} · ${m.catOf(_catOf(q).cat).name}'
+            '${acctName != null ? ' · $acctName' : ''}';
+    }
+  }
+
+  /// Past titles that start like the one typed (spends and income only).
+  List<String> _suggestionsFor(Quick q, String kind) {
+    if (mode != QMode.spend || kind == 'transfer' || _text.text.trim().isEmpty) return const [];
+    final title = q.title.toLowerCase();
+    return _mem(kind == 'income').complete(q.title).where((s) => s.toLowerCase() != title).toList();
+  }
+
+  /// What the parser read that no control below shows: for now, the amount
+  /// in Money (every other kind has its own control).
+  Widget _parsedChips(Quick q, String kind) {
+    final chips = <(QKind, String)>[
+      if (mode == QMode.spend && q.amount != null)
+        (QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}'),
+    ];
+    return AnimatedSize(
+      duration: Motion.snappyDur,
+      curve: Motion.snappy,
+      alignment: Alignment.topLeft,
+      child: chips.isEmpty
+          ? const SizedBox(width: double.infinity, height: 6)
+          : Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 2),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (k, label) in chips) _ParsedChip(key: ValueKey(k), label: label, onClear: () => _drop(k)),
+                ],
+              ),
+            ),
+    );
+  }
+
+  /// Why the category is what it is, in words (null: nothing to say yet).
+  String? _catReason(Quick q, ({String cat, CatWhy? why, int times, String key}) pick) => switch (pick.why) {
+    null => 'Your pick',
+    CatWhy.history =>
+      pick.times > 1
+          ? 'What you picked for “${pick.key}” · ${pick.times} times'
+          : 'What you picked for “${pick.key}” last time',
+    CatWhy.keyword => pick.key == '#' ? 'From the #tag' : 'Matched a keyword of ${app.s.money.catOf(pick.cat).name}',
+    CatWhy.fallback => q.title.isEmpty ? null : 'Default category · tap to change',
+  };
+
+  // ---------- money: kind, category (or the two accounts), date ----------
+
+  /// [ghost] builds a plain spend, never shown: every mode is at least as
+  /// tall as it, so switching modes doesn't make the sheet jump.
+  Widget _moneyBody(Quick q, {bool ghost = false}) {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final due = _dueOf(q);
+    final k = ghost ? 'spend' : _kindOf(q);
+    final inc = k == 'income';
+    final top = <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Segmented<String>(
+                  options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
+                  value: k,
+                  onChanged: ghost ? (_) {} : _setKind,
+                  tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
+                ),
+              ),
+            ),
+            if (k != 'transfer') ...[const SizedBox(width: 4), _AllCategories(onTap: ghost ? null : () => _pickCat(q))],
+          ],
+        ),
+      ),
+    ];
+    if (k == 'transfer') {
+      final mv = _moveOf();
+      final bal = app.balancesNow();
+      top.addAll([
+        const _FieldLabel('FROM ACCOUNT'),
+        AcctChips(
+          m: m,
+          selected: mv.from,
+          onPick: (id) => setState(() {
+            if (id == mv.to) _to = mv.from; // the same one both sides: swap them
+            _acct = id;
+          }),
+        ),
+        const _FieldLabel('TO ACCOUNT'),
+        AcctChips(
+          m: m,
+          selected: mv.to,
+          onPick: (id) => setState(() {
+            if (id == mv.from) _acct = mv.to;
+            _to = id;
+          }),
+        ),
+        const SizedBox(height: 4),
+        _TransferPreview(
+          from: m.acctOf(mv.from),
+          to: m.acctOf(mv.to),
+          fromBalance: bal[mv.from] ?? 0,
+          toBalance: bal[mv.to] ?? 0,
+          amount: q.amount ?? 0,
+          cash: app.cash,
+        ),
+      ]);
+    } else {
+      final pick = ghost ? null : _catOf(q);
+      final sel = pick?.cat ?? m.fallbackCat;
+      top.addAll([
+        const SizedBox(height: 10),
+        CatStrip(
+          cats: stripOrder(m, income: inc, selected: sel, recent: _mem(inc).recentCats),
+          selected: sel,
+          tag: pick?.why == CatWhy.history ? 'USUAL' : null,
+          onPick: (id) {
+            if (ghost) return;
+            tick();
+            setState(() => _mcat = id);
+          },
+          onAll: () {
+            if (!ghost) _pickCat(q);
+          },
+        ),
+        _CatReasonLine(
+          text: pick == null ? 'Default category · tap to change' : _catReason(q, pick),
+          unsure: pick?.why == CatWhy.fallback,
+        ),
+        if (m.accounts.any((a) => !a.archived)) ...[
+          _FieldLabel(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
+          AcctChips(
+            m: m,
+            selected: ghost ? app.effectiveSpendAcct : _acctOf(q),
+            onPick: (id) {
+              if (!ghost) setState(() => _acct = id);
+            },
+          ),
+        ],
+      ]);
+    }
+    final tools = [
+      _Tool(
+        due == null ? 'Today' : dueLabel(due, nowMs()),
+        SvgIcon('cal', size: 15, color: _toolIconColor(pal, on: due != null)),
+        ghost ? null : () => _pickDate(q),
+        on: due != null,
+        onClear: ghost ? null : () => _drop(QKind.date),
+      ),
+      _Tool(
+        'Note',
+        Icon(Icons.notes_rounded, size: 16, color: _toolIconColor(pal, on: _showNote)),
+        ghost ? null : () => setState(() => _showNote = !_showNote),
+        on: _showNote,
+      ),
+      if (app.relay == null)
+        _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), ghost ? null : () => _moreMoney(q, k)),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: top),
+        Padding(padding: const EdgeInsets.only(top: 12), child: _ToolGrid(tools)),
+      ],
+    );
+  }
+
+  /// Opens the full transaction form with everything filled in.
+  void _moreMoney(Quick q, String kind) {
+    final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
+    final due = _dueOf(q);
+    final move = kind == 'transfer' ? _moveOf() : null;
+    final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
+    _used = true;
+    Navigator.pop(context);
+    if (!host.mounted) return;
+    openTxnSheet(
+      host,
+      null,
+      title: q.title.trim(),
+      amount: q.amount,
+      cat: move != null ? null : c,
+      type: kind,
+      acct: move?.from ?? a,
+      to: move?.to,
+      note: note,
+      at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour,
+    );
+  }
+
+  // ---------- task / event: when, the tools, and what else it makes ----------
+
+  Widget _planBody(Quick q) {
+    final pal = Pal.of(context);
     final m = app.s.money;
     final due = _dueOf(q), time = _timeOf(q);
     final line = app.lineOf(_lineOf(q));
     final prio = _prioOf(q);
     final rep = _repOf(q);
-    final kind = _kindOf(q);
-    final onBg = pal.onBg;
-    final onFg = pal.onFg;
+    final dur = _dur ?? q.dur;
+    final spend = _spendOn(q);
+    final also = _alsoChips(q);
+    Color ic(bool on) => _toolIconColor(pal, on: on);
+    final tools = <Widget>[
+      if (mode == QMode.task) ...[
+        _Tool(
+          time == null ? 'Time' : minLabel(time, use24h: app.use24h),
+          SvgIcon('clock', size: 15, color: ic(time != null)),
+          () => _pickTime(q),
+          on: time != null,
+          onClear: () => _drop(QKind.time),
+        ),
+        _remindTool(q, pal),
+        _Tool(
+          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+          () => _pickRepeat(q),
+          on: rep.isNotEmpty,
+          onClear: () => _drop(QKind.repeat),
+        ),
+      ] else ...[
+        _Tool(
+          dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
+          Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
+          () => _pickLength(q),
+          on: dur != null,
+          onClear: () => _drop(QKind.dur),
+        ),
+        _Tool(
+          rep.isEmpty ? 'Repeat' : repeatLabel(rep),
+          SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
+          () => _pickEventRepeat(q),
+          on: rep.isNotEmpty,
+          onClear: () => _drop(QKind.repeat),
+        ),
+      ],
+      _Tool(
+        line.name,
+        LineBadge(line, size: 20, fontSize: 10),
+        () => _pickLine(q),
+        on: _line != null || q.has(QKind.line),
+        onClear: () => _drop(QKind.line),
+      ),
+      if (mode == QMode.task) ...[
+        _Tool(
+          prio == 0 ? 'Priority' : 'P$prio',
+          prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
+          () => _pickPrio(q),
+          on: prio > 0,
+          onClear: () => _drop(QKind.prio),
+        ),
+        _Tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: ic(_starOf(q))), () {
+          tick();
+          setState(() => _star = !_starOf(q));
+        }, on: _starOf(q)),
+        _Tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
+      ],
+      _Tool(
+        'Note',
+        Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
+        () => setState(() => _showNote = !_showNote),
+        on: _showNote,
+      ),
+      // "More" opens the full form, which the widget's quick-add window doesn't have.
+      if (app.relay == null) _Tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () => _morePlan(q)),
+    ];
+    final cat = spend ? m.catOf(_catOf(q).cat) : null;
+    final acct = _acctOf(q);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: DatePresets(
+            value: due,
+            onPick: (d) => setState(() {
+              _due = due == d ? null : d;
+              if (_due == null) {
+                _ignoreKind(QKind.date);
+              } else {
+                _ignore.remove(QKind.date);
+              }
+            }),
+            onMore: () => _pickDate(q),
+            oneLine: true,
+          ),
+        ),
+        // Events nearly always need a time: the usual ones, one tap each.
+        if (mode == QMode.event)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _TimePresets(
+              value: time,
+              use24h: app.use24h,
+              onOther: () => _pickTime(q),
+              onPick: (t) => setState(() {
+                _time = time == t ? null : t;
+                if (_time == null) {
+                  _ignoreKind(QKind.time);
+                } else {
+                  _ignore.remove(QKind.time);
+                }
+              }),
+            ),
+          ),
+        Padding(padding: const EdgeInsets.only(top: 10), child: _ToolGrid(tools)),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (also.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
+                  ],
+                ),
+              ),
+            // A bill: which category it's logged under and which account pays.
+            if (cat != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
+                    if (m.accounts.any((a) => !a.archived))
+                      _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
+                    Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
-    // Show parsed tokens that do not already have a dedicated active state chip
-    // in the sheet controls below (avoiding duplicate chips).
-    final dur = mode == QMode.spend ? null : (_dur ?? q.dur);
-    final chips = <(QKind, String, Widget?)>[];
-    if (mode == QMode.spend && q.amount != null) {
-      chips.add((QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}', null));
-    }
-
-    final hint = switch (mode) {
-      QMode.task => 'Submit HW fri 5pm',
-      QMode.event => 'Gym tomorrow 6pm for 1h',
-      QMode.spend => switch (kind) {
-        'income' => 'Salary 50000',
-        'transfer' => 'Card bill 2000',
-        _ => 'Lunch 180',
-      },
+  /// The reminder tool: an explicit pick, else the default reminder time
+  /// (untimed tasks with a date), else none.
+  Widget _remindTool(Quick q, Pal pal) {
+    final due = _dueOf(q), time = _timeOf(q);
+    final defRt = app.taskRemindTime;
+    final defaultOn = due != null && time == null && defRt != null;
+    final usingDefault = _remind == null && defaultOn;
+    final on = usingDefault || (_remind?.isNotEmpty ?? false);
+    final picked = _remind;
+    final text = switch (picked) {
+      null => usingDefault ? minLabel(defRt, use24h: app.use24h) : 'Remind',
+      [] => 'No reminder',
+      [final first, ...final rest] =>
+        '${remindLabel(first, timed: time != null)}${rest.isNotEmpty ? ' +${rest.length}' : ''}',
     };
+    return _Tool(
+      text,
+      Icon(
+        on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+        size: 16,
+        color: _toolIconColor(pal, on: on),
+      ),
+      () => _pickRemind(q),
+      on: on,
+      onClear: () => setState(() => _remind = defaultOn ? const [] : null),
+    );
+  }
+
+  /// "Also": what else this line makes, each a switch.
+  List<Widget> _alsoChips(Quick q) {
     final cal = _calOn(q), spend = _spendOn(q), todo = _todoOn(q);
-    final money = spend ? ' · ${app.cash(q.amount!)}' : '';
-    final income = kind == 'income';
-    final catInfo = (mode == QMode.spend || spend) ? _catOf(q) : null;
-    final cat = catInfo == null ? null : m.catOf(catInfo.cat);
-    final acct = (mode == QMode.spend || spend) ? _acctOf(q) : '';
-    final acctName = m.acctOf(acct)?.name;
-    final move = mode == QMode.spend && kind == 'transfer' ? _moveOf() : null;
-    final cta = switch (mode) {
-      QMode.task => cal ? 'Add task + event$money' : (spend ? 'Add bill$money' : 'Add task'),
-      QMode.event => 'Add to board${todo ? ' + task' : ''}$money',
-      QMode.spend when move != null =>
-        q.amount != null
-            ? 'Move ${app.cash(q.amount!)} · ${m.acctOf(move.from)?.name ?? ''} → ${m.acctOf(move.to)?.name ?? ''}'
-            : 'Log transfer',
-      QMode.spend =>
-        q.amount != null
-            ? '${income ? 'Log income' : 'Log'} ${app.cash(q.amount!)} · ${cat!.name}${acctName != null ? ' · $acctName' : ''}'
-            : (income ? 'Log income' : 'Log spend'),
-    };
-
-    // "Also": what else this line makes, each a switch.
+    final time = _timeOf(q);
     final len = _durOf(q);
-    final also = <Widget>[
+    return [
       if (mode == QMode.task)
         _AlsoChip(
           key: const ValueKey('also-cal'),
@@ -811,1066 +1279,15 @@ class _QuickSheetState extends State<_QuickSheet> {
           onTap: () => _toggleSpend(q),
         ),
     ];
-
-    Color ic(bool on) => on ? onFg : pal.ink;
-
-    // One button of the tool grid: fills its cell, icon and label centred.
-    // When it holds a value and [onClear] is given, its right end is a ✕ that
-    // drops the value (what used to be the parsed chip's ✕).
-    Widget tool(String label, Widget icon, VoidCallback? onTap, {bool on = false, VoidCallback? onClear}) {
-      final clearable = on && onClear != null;
-      final main = Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .92,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: Motion.snappyDur,
-            constraints: const BoxConstraints(minHeight: kMinTap),
-            padding: EdgeInsets.fromLTRB(8, 6, clearable ? 40 : 8, 6),
-            decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                icon,
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, maxLines: 1, style: inter(13, FontWeight.w700, color: on ? onFg : pal.ink)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (!clearable) return main;
-      return Stack(
-        children: [
-          main,
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: kMinTap,
-            child: Semantics(
-              button: true,
-              label: 'Clear $label',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  tick();
-                  onClear();
-                },
-                child: Center(child: Icon(Icons.close_rounded, size: 16, color: onFg.withValues(alpha: .7))),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    // The tools, three to a row; a shorter last row stretches across, so
-    // there's never a hole (event mode, the widget's window without More).
-    Widget grid(List<Widget> tools) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var r = 0; r < tools.length; r += 3)
-          Padding(
-            padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
-            child: Row(
-              children: [
-                for (var c = r; c < math.min(r + 3, tools.length); c++) ...[
-                  if (c > r) const SizedBox(width: 8),
-                  Expanded(child: tools[c]),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 4),
-      child: Text(text, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-    );
-
-    // Why the category is what it is, in words.
-    String? why;
-    if (catInfo != null) {
-      why = switch (catInfo.why) {
-        null => 'Your pick',
-        CatWhy.history =>
-          catInfo.times > 1
-              ? 'What you picked for “${catInfo.key}” · ${catInfo.times} times'
-              : 'What you picked for “${catInfo.key}” last time',
-        CatWhy.keyword => catInfo.key == '#' ? 'From the #tag' : 'Matched a keyword of ${cat!.name}',
-        CatWhy.fallback => q.title.isEmpty ? null : 'Default category · tap to change',
-      };
-    }
-    final tag = catInfo?.why == CatWhy.history ? 'USUAL' : null;
-
-    final suggestions = mode == QMode.spend && kind != 'transfer' && _text.text.trim().isNotEmpty
-        ? _mem(income).complete(q.title).where((s) => s.toLowerCase() != q.title.toLowerCase()).toList()
-        : const <String>[];
-
-    final hasAccts = m.accounts.any((a) => !a.archived);
-
-    // ---------- money: kind, category (or the two accounts), date ----------
-    // [ghost] builds a plain spend, never shown: every mode is at least as
-    // tall as it, so switching modes doesn't make the sheet jump.
-    Widget moneyBody({bool ghost = false}) {
-      final k = ghost ? 'spend' : kind;
-      final inc = k == 'income';
-      final top = <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Segmented<String>(
-                    options: [('spend', 'SPEND'), ('income', 'INCOME'), if (_canMove) ('transfer', 'TRANSFER')],
-                    value: k,
-                    onChanged: ghost ? (_) {} : _setKind,
-                    tone: inc ? SegmentedTone.positive : SegmentedTone.neutral,
-                  ),
-                ),
-              ),
-              if (k != 'transfer') ...[
-                const SizedBox(width: 4),
-                Semantics(
-                  button: true,
-                  label: 'All categories',
-                  excludeSemantics: true,
-                  child: Pressable(
-                    onTap: ghost ? null : () => _pickCat(q),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        widthFactor: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Text('ALL ›', style: cond(14, FontWeight.w800, ls: .1, color: pal.accentInk)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ];
-      if (k == 'transfer') {
-        final mv = move!;
-        final bal = ghost ? const <String, int>{} : app.balancesNow();
-        final fromAcct = m.acctOf(mv.from);
-        final toAcct = m.acctOf(mv.to);
-        final fromBal = bal[mv.from] ?? 0;
-        final toBal = bal[mv.to] ?? 0;
-        final amt = q.amount ?? 0;
-        top.addAll([
-          label('FROM ACCOUNT'),
-          AcctChips(
-            m: m,
-            selected: mv.from,
-            onPick: (id) => setState(() {
-              if (id == mv.to) _to = mv.from; // the same one both sides: swap them
-              _acct = id;
-            }),
-          ),
-          label('TO ACCOUNT'),
-          AcctChips(
-            m: m,
-            selected: mv.to,
-            onPick: (id) => setState(() {
-              if (id == mv.from) _acct = mv.to;
-              _to = id;
-            }),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(12)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        fromAcct?.name.toUpperCase() ?? 'FROM',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label),
-                      ),
-                      Text(
-                        amt > 0 ? '${app.cash(fromBal)} → ${app.cash(fromBal - amt)}' : app.cash(fromBal),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: cond(
-                          13,
-                          FontWeight.w800,
-                          color: amt > 0 ? pal.red : pal.ink,
-                        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: pal.accentInk),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        toAcct?.name.toUpperCase() ?? 'TO',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: cond(10.5, FontWeight.w800, ls: .08, color: pal.label),
-                      ),
-                      Text(
-                        amt > 0 ? '${app.cash(toBal)} → ${app.cash(toBal + amt)}' : app.cash(toBal),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: cond(
-                          13,
-                          FontWeight.w800,
-                          color: amt > 0 ? pal.green : pal.ink,
-                        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ]);
-      } else {
-        final sel = ghost ? m.fallbackCat : catInfo!.cat;
-        final w = ghost ? 'Default category · tap to change' : why;
-        final unsure = !ghost && catInfo!.why == CatWhy.fallback;
-        top.addAll([
-          const SizedBox(height: 10),
-          CatStrip(
-            cats: stripOrder(m, income: inc, selected: sel, recent: _mem(inc).recentCats),
-            selected: sel,
-            tag: ghost ? null : tag,
-            onPick: (id) {
-              if (ghost) return;
-              tick();
-              setState(() => _mcat = id);
-            },
-            onAll: () {
-              if (!ghost) _pickCat(q);
-            },
-          ),
-          // Always takes its line, so the sheet doesn't move as you type.
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              children: [
-                Opacity(
-                  opacity: w == null ? 0 : 1,
-                  child: Icon(
-                    unsure ? Icons.help_outline_rounded : Icons.check_rounded,
-                    size: 14,
-                    color: unsure ? pal.accentInk : pal.label,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    w ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: inter(12, FontWeight.w500, color: pal.label),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (hasAccts) ...[
-            label(inc ? 'INTO ACCOUNT' : 'FROM ACCOUNT'),
-            AcctChips(
-              m: m,
-              selected: ghost ? app.effectiveSpendAcct : acct,
-              onPick: (id) {
-                if (!ghost) setState(() => _acct = id);
-              },
-            ),
-          ],
-        ]);
-      }
-      final tools = [
-        tool(
-          due == null ? 'Today' : dueLabel(due, now),
-          SvgIcon('cal', size: 15, color: ic(due != null)),
-          ghost ? null : () => _pickDate(q),
-          on: due != null,
-          onClear: ghost ? null : () => _drop(QKind.date),
-        ),
-        tool(
-          'Note',
-          Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
-          ghost ? null : () => setState(() => _showNote = !_showNote),
-          on: _showNote,
-        ),
-        if (app.relay == null)
-          tool(
-            'More',
-            Icon(Icons.tune, size: 16, color: pal.ink),
-            ghost
-                ? null
-                : () {
-                    final host = Navigator.of(context).context; // the tab bar that opened this is gone while typing
-                    final c = _mcatOf(q), a = _acctOf(q), note = _note.text.trim();
-                    _used = true;
-                    Navigator.pop(context);
-                    if (host.mounted) {
-                      openTxnSheet(
-                        host,
-                        null,
-                        title: q.title.trim(),
-                        amount: q.amount,
-                        cat: k == 'transfer' ? null : c,
-                        type: k,
-                        acct: move?.from ?? a,
-                        to: move?.to,
-                        note: note,
-                        at: due == null || due == todayStr() ? null : dms(due) + 13 * kHour,
-                      );
-                    }
-                  },
-          ),
-      ];
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: top),
-          Padding(padding: const EdgeInsets.only(top: 12), child: grid(tools)),
-        ],
-      );
-    }
-
-    // ---------- task / event: when, the tools, and what else it makes ----------
-    Widget planBody() {
-      final tools = <Widget>[
-        if (mode == QMode.task) ...[
-          tool(
-            time == null ? 'Time' : minLabel(time, use24h: app.use24h),
-            SvgIcon('clock', size: 15, color: ic(time != null)),
-            () => _pickTime(q),
-            on: time != null,
-            onClear: () => _drop(QKind.time),
-          ),
-          Builder(
-            builder: (_) {
-              final defRt = app.taskRemindTime;
-              final defActive = _remind == null && due != null && time == null && defRt != null;
-              final remindOn = defActive || (_remind?.isNotEmpty == true);
-              final remindText = _remind != null
-                  ? (_remind!.isEmpty
-                        ? 'No reminder'
-                        : '${remindLabel(_remind!.first, timed: time != null)}${_remind!.length > 1 ? ' +${_remind!.length - 1}' : ''}')
-                  : (defActive ? minLabel(defRt, use24h: app.use24h) : 'Remind');
-              return tool(
-                remindText,
-                Icon(
-                  remindOn ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
-                  size: 16,
-                  color: ic(remindOn),
-                ),
-                () => _pickRemind(q),
-                on: remindOn,
-                onClear: () =>
-                    setState(() => _remind = (due != null && time == null && defRt != null) ? const [] : null),
-              );
-            },
-          ),
-          tool(
-            rep.isEmpty ? 'Repeat' : repeatLabel(rep),
-            SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
-            () => _pickRepeat(q),
-            on: rep.isNotEmpty,
-            onClear: () => _drop(QKind.repeat),
-          ),
-        ] else ...[
-          tool(
-            dur != null ? _durText(dur) : (app.defaultEventLength != 30 ? _durText(app.defaultEventLength) : 'Length'),
-            Icon(Icons.timelapse_rounded, size: 16, color: ic(dur != null)),
-            () => _pickLength(q),
-            on: dur != null,
-            onClear: () => _drop(QKind.dur),
-          ),
-          tool(
-            rep.isEmpty ? 'Repeat' : repeatLabel(rep),
-            SvgIcon('repeat', size: 15, color: ic(rep.isNotEmpty)),
-            () => _pickEventRepeat(q),
-            on: rep.isNotEmpty,
-            onClear: () => _drop(QKind.repeat),
-          ),
-        ],
-        tool(
-          line.name,
-          LineBadge(line, size: 20, fontSize: 10),
-          () => _pickLine(q),
-          on: _line != null || q.has(QKind.line),
-          onClear: () => _drop(QKind.line),
-        ),
-        if (mode == QMode.task) ...[
-          tool(
-            prio == 0 ? 'Priority' : 'P$prio',
-            prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
-            () => _pickPrio(q),
-            on: prio > 0,
-            onClear: () => _drop(QKind.prio),
-          ),
-          tool('Star', SvgIcon(_starOf(q) ? 'star-on' : 'star', size: 15, color: _starOf(q) ? pal.onFg : pal.ink), () {
-            tick();
-            setState(() => _star = !_starOf(q));
-          }, on: _starOf(q)),
-          tool('Steps', Icon(Icons.checklist_rounded, size: 16, color: pal.ink), _addStep),
-        ],
-        tool(
-          'Note',
-          Icon(Icons.notes_rounded, size: 16, color: ic(_showNote)),
-          () => setState(() => _showNote = !_showNote),
-          on: _showNote,
-        ),
-        // "More" opens the full form, which the widget's quick-add window doesn't have.
-        if (app.relay == null)
-          tool('More', Icon(Icons.tune, size: 16, color: pal.ink), () {
-            if (mode == QMode.task) return _more(q);
-            final ev = _event(q, q.title.trim());
-            final t = _todoOn(q) ? _taskFor(ev, q) : null;
-            _used = true;
-            Navigator.pop(context);
-            app.openDraft(ev, task: t);
-          }),
-      ];
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: DatePresets(
-              value: due,
-              onPick: (d) => setState(() {
-                _due = due == d ? null : d;
-                if (_due == null) {
-                  _ignoreKind(QKind.date);
-                } else {
-                  _ignore.remove(QKind.date);
-                }
-              }),
-              onMore: () => _pickDate(q),
-              oneLine: true,
-            ),
-          ),
-          // Events nearly always need a time: the usual ones, one tap each.
-          if (mode == QMode.event)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: _TimePresets(
-                value: time,
-                use24h: app.use24h,
-                onOther: () => _pickTime(q),
-                onPick: (t) => setState(() {
-                  _time = time == t ? null : t;
-                  if (_time == null) {
-                    _ignoreKind(QKind.time);
-                  } else {
-                    _ignore.remove(QKind.time);
-                  }
-                }),
-              ),
-            ),
-          Padding(padding: const EdgeInsets.only(top: 10), child: grid(tools)),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (also.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(
-                        child: Text('ALSO', style: cond(13, FontWeight.w800, ls: .12, color: pal.label)),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: also)),
-                    ],
-                  ),
-                ),
-              // A bill: which category it's logged under and which account pays.
-              if (spend && cat != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _MiniChip(
-                        text: '${cat.emoji}  ${cat.name}',
-                        color: hexColor(cat.color),
-                        onTap: () => _pickCat(q),
-                      ),
-                      if (hasAccts) _MiniChip(text: acctText(m, acct), onTap: () => _pickAcct(q)),
-                      Text('when paid', style: inter(12, FontWeight.w500, color: pal.label)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Segmented<QMode>(
-                  options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
-                  value: mode,
-                  onChanged: _setMode,
-                  tone: SegmentedTone.accent,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Semantics(
-              button: true,
-              label: 'Close',
-              excludeSemantics: true,
-              child: Pressable(
-                scale: .85,
-                onTap: () => Navigator.pop(context),
-                child: SizedBox(
-                  width: kMinTap,
-                  height: kMinTap,
-                  child: Center(
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: pal.btn, shape: BoxShape.circle),
-                      child: Icon(Icons.close_rounded, size: 18, color: pal.ink),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _text,
-          focusNode: _focus,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          keyboardType: TextInputType.text,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          maxLines: null,
-          style: inter(23, FontWeight.w700, color: pal.ink),
-          cursorColor: kYellow,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintMaxLines: 1,
-            hintStyle: inter(23, FontWeight.w700, color: pal.placeholder),
-            border: InputBorder.none,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          ),
-        ),
-        // Past titles that start the same way: one tap fills it in (and its category).
-        if (suggestions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(16) + 32,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                children: [
-                  for (final s in suggestions)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Pressable(
-                        scale: .92,
-                        onTap: () => _useTitle(q, s),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: kMinTap),
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: pal.label.withValues(alpha: .45)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.history_rounded, size: 15, color: pal.label),
-                                  const SizedBox(width: 5),
-                                  Text(s, style: inter(13, FontWeight.w600, color: pal.ink)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        AnimatedSize(
-          duration: Motion.snappyDur,
-          curve: Motion.snappy,
-          alignment: Alignment.topLeft,
-          child: chips.isEmpty
-              ? const SizedBox(width: double.infinity, height: 6)
-              : Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 2),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (k, label, icon) in chips)
-                        _ParsedChip(key: ValueKey(k), label: label, icon: icon, onClear: () => _drop(k)),
-                    ],
-                  ),
-                ),
-        ),
-        if (_modeDateNote != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Icon(Icons.swap_horiz_rounded, size: 15, color: pal.accentInk),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(_modeDateNote!, style: inter(12.5, FontWeight.w600, color: pal.label)),
-                ),
-              ],
-            ),
-          ),
-
-        // The controls: every mode gets a plain spend's height (more only
-        // when it needs it), and the task and event tools spread to fill it.
-        _MatchHeight(
-          ghost: ExcludeFocus(child: TickerMode(enabled: false, child: moneyBody(ghost: true))),
-          child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? moneyBody() : planBody()),
-        ),
-
-        if (mode != QMode.spend && _steps.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(
-              children: [
-                for (final (i, (c, f)) in _steps.indexed)
-                  Row(
-                    children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        margin: const EdgeInsets.only(right: 10),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: hexColor(line.color), width: 2),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: c,
-                          focusNode: f,
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.next,
-                          onSubmitted: (_) => _addStep(),
-                          style: inter(15, FontWeight.w500, color: pal.ink),
-                          cursorColor: kYellow,
-                          decoration: InputDecoration(
-                            hintText: 'Step ${i + 1}',
-                            hintStyle: inter(15, FontWeight.w500, color: pal.placeholder),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                          ),
-                        ),
-                      ),
-                      Semantics(
-                        button: true,
-                        label: 'Remove step',
-                        excludeSemantics: true,
-                        child: Pressable(
-                          scale: .8,
-                          onTap: () => setState(() {
-                            final x = _steps.removeAt(i);
-                            x.$1.dispose();
-                            x.$2.dispose();
-                          }),
-                          child: SizedBox(
-                            width: kMinTap,
-                            height: kMinTap,
-                            child: Center(child: Icon(Icons.close, size: 17, color: pal.label)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        if (_showNote)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
-          ),
-        SheetBtn(cta, kind: BtnKind.yellow, onTap: _submit),
-        if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
-          Center(
-            child: Pressable(
-              onTap: q.amount != null ? () => _submit(again: true) : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: kMinTap),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
-                      style: cond(15, FontWeight.w800, ls: .08, color: q.amount != null ? pal.accentInk : pal.label),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        if (_text.text.isEmpty && _logged == 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              switch (mode) {
-                QMode.task => 'Try “Rent ₹15000 1st monthly”, “Gym every 2 days !1”',
-                QMode.event => 'Try “Lab meeting wed 3pm for 90m” or “Dinner fri 8pm ₹1200”',
-                QMode.spend => switch (kind) {
-                  'income' => 'Try “Salary 50000” or “Refund 1.2k yesterday”',
-                  'transfer' => 'Try “Card bill 2000” or “Savings 5k”',
-                  _ => 'Try “Metro 40”, “Groceries 1.2k yesterday”, “+5000 refund”',
-                },
-              },
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Lays out `ghost` only to measure it (never painted, touched or read
-/// out), then gives `child` at least that height. A child Column with
-/// MainAxisSize.min spreads its extra space by its own alignment.
-class _MatchHeight extends MultiChildRenderObjectWidget {
-  _MatchHeight({required Widget ghost, required Widget child}) : super(children: [ghost, child]);
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMatchHeight();
-
-  @override
-  MultiChildRenderObjectElement createElement() => _MatchHeightElement(this);
-}
-
-/// The ghost is offstage, like [Offstage]'s child: finders and inspectors skip it.
-class _MatchHeightElement extends MultiChildRenderObjectElement {
-  _MatchHeightElement(super.widget);
-
-  @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) {
-    if (children.isNotEmpty) visitor(children.last);
-  }
-}
-
-class _MatchData extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderMatchHeight extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _MatchData>, RenderBoxContainerDefaultsMixin<RenderBox, _MatchData> {
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _MatchData) child.parentData = _MatchData();
   }
 
-  RenderBox get _ghost => firstChild!;
-  RenderBox get _body => lastChild!;
-
-  @override
-  void performLayout() {
-    final w = constraints.maxWidth;
-    _ghost.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
-    _body.layout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: _ghost.size.height), parentUsesSize: true);
-    (_body.parentData! as _MatchData).offset = Offset.zero;
-    size = constraints.constrain(Size(w, _body.size.height));
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final w = constraints.maxWidth;
-    final g = _ghost.getDryLayout(BoxConstraints.tightFor(width: w));
-    final b = _body.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: g.height));
-    return constraints.constrain(Size(w, b.height));
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) => context.paintChild(_body, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintOffset(
-    offset: Offset.zero,
-    position: position,
-    hitTest: (r, p) => _body.hitTest(r, position: p),
-  );
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_body);
-}
-
-String _durText(int m) => m % 60 == 0 ? '${m ~/ 60} hr' : (m > 60 ? '${m ~/ 60} hr ${m % 60} min' : '$m min');
-
-/// A small rounded chip that opens a picker (a bill's category or account).
-/// One line of common start times for an event (scrolls if it must).
-class _TimePresets extends StatelessWidget {
-  static const times = [9 * 60, 12 * 60, 15 * 60, 18 * 60, 20 * 60];
-  final int? value;
-  final bool use24h;
-  final ValueChanged<int> onPick;
-
-  /// Opens the clock for a time that isn't one of [times].
-  final VoidCallback onOther;
-  const _TimePresets({required this.value, required this.use24h, required this.onPick, required this.onOther});
-
-  /// "9 AM", "6 PM" (or "09:00" on the 24-hour clock): short enough for one line.
-  String _short(int t) =>
-      use24h ? minLabel(t, use24h: true) : '${(t ~/ 60 + 11) % 12 + 1} ${t < 12 * 60 ? 'AM' : 'PM'}';
-
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    final v = value;
-    final custom = v != null && !times.contains(v);
-    Widget chip(String text, bool on, String label, VoidCallback onTap, {Widget? lead, Widget? tail}) => Semantics(
-      button: true,
-      selected: on,
-      label: label,
-      excludeSemantics: true,
-      child: Pressable(
-        scale: .92,
-        onTap: () {
-          tick();
-          onTap();
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: kMinTap, minWidth: kMinTap),
-          child: Center(
-            child: AnimatedContainer(
-              duration: Motion.snappyDur,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ?lead,
-                    Text(text, style: inter(13, FontWeight.w700, color: on ? pal.onFg : pal.ink)),
-                    ?tail,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    final items = <Widget>[
-      for (final t in times)
-        chip(
-          _short(t),
-          v == t,
-          v == t ? 'At ${minLabel(t, use24h: use24h)}, tap to clear' : 'At ${minLabel(t, use24h: use24h)}',
-          () => onPick(t),
-        ),
-      // Any other time: shown here once picked, and tapping it clears it.
-      custom
-          ? chip(
-              minLabel(v, use24h: use24h),
-              true,
-              'At ${minLabel(v, use24h: use24h)}, tap to clear',
-              () => onPick(v),
-              tail: Padding(
-                padding: const EdgeInsets.only(left: 5),
-                child: Icon(Icons.close_rounded, size: 14, color: pal.onFg),
-              ),
-            )
-          : chip('Other…', false, 'Pick another time', onOther),
-    ];
-    // Six equal cells across the sheet: all visible, nothing to scroll.
-    return Row(
-      children: [
-        for (final (i, w) in items.indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: w)],
-      ],
-    );
-  }
-}
-
-class _MiniChip extends StatelessWidget {
-  final String text;
-  final Color? color;
-  final VoidCallback onTap;
-  const _MiniChip({required this.text, required this.onTap, this.color});
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    final c = color;
-    final fg = c == null ? pal.ink : onColor(c);
-    return Pressable(
-      scale: .92,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: c ?? pal.field, borderRadius: BorderRadius.circular(16)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(text, style: inter(13, FontWeight.w700, color: fg)),
-            const SizedBox(width: 3),
-            Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// An "Also" switch: outlined with a + when off, solid yellow with a tick when on.
-class _AlsoChip extends StatelessWidget {
-  final bool on;
-  final String label, semantics;
-  final VoidCallback onTap;
-  const _AlsoChip({super.key, required this.on, required this.label, required this.semantics, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final fg = on ? pal.onAccent : pal.ink;
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: semantics,
-      excludeSemantics: true,
-      child: Pressable(
-        scale: .92,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: reduce ? Duration.zero : Motion.snappyDur,
-          curve: Motion.snappy,
-          constraints: const BoxConstraints(minHeight: kMinTap),
-          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
-          decoration: BoxDecoration(
-            color: on ? kYellow : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: on ? kYellow : pal.label.withValues(alpha: .55), width: 1.4),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedSwitcher(
-                duration: reduce ? Duration.zero : Motion.snappyDur,
-                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                child: on
-                    ? SvgIcon('check', key: const ValueKey('on'), size: 14, color: fg)
-                    : Icon(Icons.add, key: const ValueKey('off'), size: 16, color: fg),
-              ),
-              const SizedBox(width: 6),
-              Text(label, style: inter(13.5, FontWeight.w700, color: fg)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ParsedChip extends StatelessWidget {
-  final String label;
-  final Widget? icon;
-  final VoidCallback onClear;
-  const _ParsedChip({super.key, required this.label, required this.icon, required this.onClear});
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final chip = Semantics(
-      button: true,
-      label: '$label, tap to remove',
-      excludeSemantics: true,
-      child: Pressable(
-        scale: .9,
-        onTap: onClear,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: kMinTap),
-          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
-          decoration: BoxDecoration(
-            color: kYellow.withValues(alpha: pal.light ? .35 : .16),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: kYellow.withValues(alpha: .7), width: 1.2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[icon!, const SizedBox(width: 6)],
-              Text(label, style: inter(13.5, FontWeight.w700, color: pal.ink)),
-              const SizedBox(width: 4),
-              Icon(Icons.close, size: 14, color: pal.label),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (reduce) return chip;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Motion.bouncyDur,
-      curve: Motion.bouncy,
-      builder: (_, v, child) => Transform.scale(
-        scale: .7 + .3 * v,
-        child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
-      ),
-      child: chip,
-    );
+  /// Opens the full task or event form with everything filled in.
+  void _morePlan(Quick q) {
+    if (mode == QMode.task) return _more(q);
+    final ev = _event(q, q.title.trim());
+    final t = _todoOn(q) ? _taskFor(ev, q) : null;
+    _used = true;
+    Navigator.pop(context);
+    app.openDraft(ev, task: t);
   }
 }
