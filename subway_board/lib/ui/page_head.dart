@@ -1,0 +1,633 @@
+// The page header: the big title that shrinks into a compact bar as the page scrolls, and light mode's header wash.
+part of 'widgets.dart';
+
+/// Light mode's header wash: a soft accent gradient pinned to the top of the
+/// screen, so the header stands apart from the paper list the way the black
+/// header does in dark mode. Every header piece paints the same screen-fixed
+/// gradient, so the top bar, the collapsing title and the sub-header read as
+/// one band however far the page has scrolled. Dark mode paints plain [Pal.bg].
+class HeadWash extends SingleChildRenderObjectWidget {
+  const HeadWash({super.key, super.child});
+
+  /// How far down the screen the wash reaches before it settles into [Pal.bg].
+  static double reach(BuildContext context) => MediaQuery.paddingOf(context).top + 400;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderHeadWash(Pal.of(context), kYellow, reach(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderHeadWash renderObject) => renderObject
+    ..pal = Pal.of(context)
+    ..accent = kYellow
+    ..reach = reach(context);
+}
+
+class RenderHeadWash extends RenderProxyBox {
+  RenderHeadWash(this._pal, this._accent, this._reach);
+  Pal _pal;
+  Color _accent;
+  double _reach;
+  set pal(Pal v) {
+    if (identical(v, _pal)) return;
+    _pal = v;
+    markNeedsPaint();
+  }
+
+  set accent(Color v) {
+    if (v == _accent) return;
+    _accent = v;
+    markNeedsPaint();
+  }
+
+  set reach(double v) {
+    if (v == _reach) return;
+    _reach = v;
+    markNeedsPaint();
+  }
+
+  /// This box's top on screen once transitions settle: page slides and tab
+  /// scale/rise animations are skipped. A route paints once mid-slide and keeps
+  /// that layer, so measuring the animated position would leave the wash
+  /// shifted after the slide ends.
+  double _restingTop() {
+    var dy = 0.0;
+    RenderObject child = this;
+    var p = parent;
+    while (p != null && p is! RenderView) {
+      if (p is! RenderFractionalTranslation && p is! RenderTransform) {
+        final m = Matrix4.identity();
+        p.applyPaintTransform(child, m);
+        dy += m.getTranslation().y;
+      }
+      child = p;
+      p = p.parent;
+    }
+    return dy;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final rect = offset & size;
+    final paint = Paint();
+    if (!_pal.light) {
+      paint.color = _pal.bg;
+    } else {
+      // Where the top of the screen sits in this layer's coordinates.
+      final top = offset.dy - _restingTop();
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.lerp(_pal.bg, _accent, .46)!,
+          Color.lerp(_pal.bg, _accent, .24)!,
+          Color.lerp(_pal.bg, _accent, .08)!,
+          _pal.bg,
+        ],
+        stops: const [0, .45, .8, 1],
+      ).createShader(Rect.fromLTWH(rect.left, top, rect.width, _reach));
+    }
+    context.canvas.drawRect(rect, paint);
+    super.paint(context, offset);
+  }
+}
+
+/// Shared page title block across Today, Board, Tasks, Money and sub-pages.
+class PageHead extends StatelessWidget {
+  final String title;
+  final String? titleMuted;
+  final bool twoLine;
+  final VoidCallback? onTitleTap;
+  final String? titleLabel;
+  final Key? titleKey;
+  final String? sub;
+  final Widget? action;
+  final Widget trailing;
+  final String? titleHeroTag;
+  const PageHead({
+    super.key,
+    required this.title,
+    this.titleMuted,
+    this.twoLine = false,
+    this.onTitleTap,
+    this.titleLabel,
+    this.titleKey,
+    this.sub,
+    this.action,
+    required this.trailing,
+    this.titleHeroTag,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final baseStyle = cond(48, FontWeight.w800, ls: -.01, height: .95, color: pal.text);
+    final muted = titleMuted;
+    final rich = Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          TextSpan(text: title.toUpperCase()),
+          if (muted != null && twoLine) ...[
+            if (onTitleTap != null)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SvgIcon('chev', color: pal.sub),
+                ),
+              ),
+            TextSpan(text: '\n${muted.toUpperCase()}'),
+          ] else ...[
+            if (muted != null)
+              TextSpan(
+                text: ' ${muted.toUpperCase()}',
+                style: TextStyle(color: pal.sub),
+              ),
+            if (onTitleTap != null)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SvgIcon('chev', color: pal.sub),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    Widget heading = FittedBox(key: titleKey, fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: rich);
+    if (titleKey != null) {
+      heading = AnimatedSwitcher(
+        duration: Duration(milliseconds: reduce ? 100 : 180),
+        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
+        child: heading,
+      );
+    }
+    if (onTitleTap != null) {
+      heading = Semantics(
+        button: true,
+        label: titleLabel ?? title,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .98,
+          onTap: onTitleTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kMinTap),
+            child: Align(alignment: Alignment.centerLeft, child: heading),
+          ),
+        ),
+      );
+    }
+    if (titleHeroTag != null) {
+      heading = HeroMode(
+        enabled: !reduce,
+        child: Hero(
+          tag: titleHeroTag!,
+          flightShuttleBuilder: (_, anim, dir, fromCtx, toCtx) {
+            Widget unwrap(BuildContext c) => c.widget is Hero ? (c.widget as Hero).child : c.widget;
+            final card = unwrap(dir == HeroFlightDirection.push ? fromCtx : toCtx);
+            final page = unwrap(dir == HeroFlightDirection.push ? toCtx : fromCtx);
+            return AnimatedBuilder(
+              animation: anim,
+              builder: (_, _) {
+                final t = Curves.easeInOutCubic.transform(anim.value);
+                return Material(
+                  type: MaterialType.transparency,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      if (t < 1)
+                        Opacity(
+                          opacity: 1 - t,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: card),
+                          ),
+                        ),
+                      if (t > 0)
+                        Opacity(
+                          opacity: t,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: page),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+          child: Material(type: MaterialType.transparency, child: heading),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                if (sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(sub!, style: inter(12, FontWeight.w800, ls: .08, color: pal.sub)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Row(mainAxisSize: MainAxisSize.min, children: [?action, trailing]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Configuration for a collapsing [PageHead] inside [CollapsingPage].
+class PageHeadConfig {
+  final String title;
+  final String? titleMuted, sub, titleLabel;
+  final bool twoLine;
+  final Key? titleKey;
+  final VoidCallback? onTitleTap;
+  final Widget? action, compactExtra;
+  final Widget trailing;
+  const PageHeadConfig({
+    required this.title,
+    this.titleMuted,
+    this.sub,
+    this.twoLine = false,
+    this.titleKey,
+    this.titleLabel,
+    this.onTitleTap,
+    this.action,
+    this.compactExtra,
+    required this.trailing,
+  });
+}
+
+/// Shared collapsing scroll layout for Today, Board, Tasks, and Money:
+/// collapses the large [PageHead] into a compact pinned bar on scroll,
+/// scrolls optional [subHeader] widgets away, and paints [panelSlivers]
+/// edge-to-edge on [Pal.board].
+///
+/// The header's two heights come from laying out the real expanded and
+/// compact headers ([SliverResizingHeader] prototypes), so they stay right
+/// at any text size and whatever the header holds; nothing is estimated.
+class CollapsingPage extends StatelessWidget {
+  final PageHeadConfig head;
+  final List<Widget> subHeader;
+  final List<Widget> panelSlivers;
+  final Key? scrollKey;
+  final Widget Function(Widget child)? wrapScroll;
+  final double bottomPad;
+  const CollapsingPage({
+    super.key,
+    required this.head,
+    this.subHeader = const [],
+    required this.panelSlivers,
+    this.scrollKey,
+    this.wrapScroll,
+    this.bottomPad = 120,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    Widget frame(Widget child) => HeadWash(
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: child),
+    );
+    final range = _HeadRange();
+    Widget scroll = CustomScrollView(
+      key: scrollKey,
+      slivers: [
+        SliverResizingHeader(
+          minExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_CompactHead(head)))),
+          maxExtentPrototype: _Prototype(ExcludeSemantics(child: frame(_ExpandedHead(head)))),
+          child: frame(
+            _CrossfadeByHeight(
+              rule: pal.rule,
+              range: range,
+              expanded: _ExpandedHead(head),
+              compact: _CompactHead(head),
+            ),
+          ),
+        ),
+        for (final w in subHeader)
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: w),
+          ),
+        DecoratedSliver(
+          decoration: BoxDecoration(
+            color: pal.board,
+            border: Border(top: BorderSide(color: pal.rule, width: 2)),
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              ...panelSlivers,
+              SliverFillRemaining(hasScrollBody: false, child: SizedBox(height: bottomPad)),
+            ],
+          ),
+        ),
+      ],
+    );
+    // Never rest half-collapsed: let go mid-squeeze and the header settles
+    // open or closed, whichever is nearer (open when the page is too short
+    // to close it all the way).
+    scroll = NotificationListener<ScrollEndNotification>(
+      onNotification: (n) {
+        final m = n.metrics, r = range.value;
+        if (n.depth != 0 || m.axis != Axis.vertical || r <= 0) return false;
+        final off = m.pixels;
+        if (off <= 0 || off >= r) return false;
+        final to = off < r / 2 || m.maxScrollExtent < r ? 0.0 : r;
+        final pos = Scrollable.maybeOf(n.context!)?.position;
+        final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        if (pos != null) {
+          Future.microtask(() {
+            if (pos.hasPixels && (pos.pixels - off).abs() < .5) {
+              reduce
+                  ? pos.jumpTo(to)
+                  : pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Motion.smooth);
+            }
+          });
+        }
+        return false;
+      },
+      child: scroll,
+    );
+    if (wrapScroll != null) scroll = wrapScroll!(scroll);
+    return scroll;
+  }
+}
+
+class _ExpandedHead extends StatelessWidget {
+  final PageHeadConfig head;
+  const _ExpandedHead(this.head);
+  @override
+  Widget build(BuildContext context) => PageHead(
+    title: head.title,
+    titleMuted: head.titleMuted,
+    twoLine: head.twoLine,
+    titleKey: head.titleKey,
+    titleLabel: head.titleLabel,
+    onTitleTap: head.onTitleTap,
+    sub: head.sub,
+    action: head.action,
+    trailing: head.trailing,
+  );
+}
+
+/// The pinned bar: one-line title (and an optional figure) left, actions right.
+class _CompactHead extends StatelessWidget {
+  final PageHeadConfig head;
+  const _CompactHead(this.head);
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final text = '${head.title.toUpperCase()}${head.titleMuted != null ? ' ${head.titleMuted!.toUpperCase()}' : ''}';
+    Widget heading = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text, style: cond(24, FontWeight.w800, ls: .01, color: pal.text)),
+          if (head.onTitleTap != null) ...[const SizedBox(width: 6), SvgIcon('chev', size: 14, color: pal.sub)],
+        ],
+      ),
+    );
+    if (head.onTitleTap != null) {
+      heading = Semantics(
+        button: true,
+        label: head.titleLabel ?? head.title,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .98,
+          onTap: head.onTitleTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kMinTap),
+            child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: heading),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTap),
+        child: Row(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, b) => Row(
+                  children: [
+                    Flexible(child: heading),
+                    if (head.compactExtra != null) ...[
+                      const SizedBox(width: 10),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: b.maxWidth * 0.4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: head.compactExtra,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Row(mainAxisSize: MainAxisSize.min, children: [?head.action, head.trailing]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fills the header's current height: the expanded head fades out over the
+/// first 55% of the squeeze and the compact bar fades in over the rest, with
+/// a hairline under it once it's mostly collapsed. Both are laid out at
+/// their natural heights, so the progress is exact; only the one in front
+/// takes taps and is read out.
+class _CrossfadeByHeight extends MultiChildRenderObjectWidget {
+  final Color rule;
+  final _HeadRange range;
+  _CrossfadeByHeight({required this.rule, required this.range, required Widget expanded, required Widget compact})
+    : super(children: [expanded, compact]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCrossfade(rule)..range = range;
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCrossfade r) => r
+    ..rule = rule
+    ..range = range;
+
+  @override
+  MultiChildRenderObjectElement createElement() => _CrossfadeElement(this);
+}
+
+/// Only the head in front counts as on screen (for finders and inspectors).
+class _CrossfadeElement extends MultiChildRenderObjectElement {
+  _CrossfadeElement(super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {
+    if (children.length < 2) return;
+    final r = renderObject as _RenderCrossfade;
+    visitor(r._compactInFront ? children.last : children.first);
+  }
+}
+
+/// A header laid out only to size [SliverResizingHeader]; never shown, so
+/// it's offstage for finders and inspectors.
+class _Prototype extends SingleChildRenderObjectWidget {
+  const _Prototype(Widget child) : super(child: child);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderProxyBox();
+
+  @override
+  SingleChildRenderObjectElement createElement() => _PrototypeElement(this);
+}
+
+class _PrototypeElement extends SingleChildRenderObjectElement {
+  _PrototypeElement(super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}
+
+class _CrossfadeData extends ContainerBoxParentData<RenderBox> {}
+
+/// The header's squeeze range, written at layout, read when a scroll ends.
+class _HeadRange {
+  double value = 0;
+}
+
+class _RenderCrossfade extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _CrossfadeData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _CrossfadeData> {
+  _RenderCrossfade(this._rule);
+
+  /// How far the header squeezes (expanded − compact height), for snapping.
+  double _range = 0;
+  _HeadRange? _out;
+  set range(_HeadRange v) {
+    _out = v..value = _range;
+  }
+
+  Color _rule;
+  set rule(Color v) {
+    if (v == _rule) return;
+    _rule = v;
+    markNeedsPaint();
+  }
+
+  /// 0 = fully expanded, 1 = fully collapsed.
+  double _t = 0;
+  final _expandedLayer = LayerHandle<OpacityLayer>();
+  final _compactLayer = LayerHandle<OpacityLayer>();
+  final _clipLayer = LayerHandle<ClipRectLayer>();
+
+  RenderBox get _expanded => firstChild!;
+  RenderBox get _compact => lastChild!;
+  bool get _compactInFront => _t >= .55;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CrossfadeData) child.parentData = _CrossfadeData();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth;
+    final loose = BoxConstraints(minWidth: w, maxWidth: w);
+    _expanded.layout(loose, parentUsesSize: true);
+    _compact.layout(loose, parentUsesSize: true);
+    final e = _expanded.size.height, c = _compact.size.height;
+    size = constraints.constrain(Size(w, e));
+    final h = size.height;
+    _t = e - c <= 0 ? 0 : ((e - h) / (e - c)).clamp(0.0, 1.0);
+    _range = math.max(0, e - c);
+    _out?.value = _range;
+    (_expanded.parentData! as _CrossfadeData).offset = Offset.zero;
+    (_compact.parentData! as _CrossfadeData).offset = Offset(0, math.max(0, (h - c) / 2));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final w = constraints.maxWidth;
+    return constraints.constrain(Size(w, _expanded.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w)).height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final a = (1 - _t / .55).clamp(0.0, 1.0);
+    final b = ((_t - .55) / .45).clamp(0.0, 1.0);
+    _clipLayer.layer = context.pushClipRect(needsCompositing, offset, Offset.zero & size, (context, offset) {
+      _expandedLayer.layer = a <= 0
+          ? null
+          : context.pushOpacity(
+              offset,
+              (a * 255).round(),
+              (c, o) => c.paintChild(_expanded, o + _childOffset(_expanded)),
+              oldLayer: _expandedLayer.layer,
+            );
+      _compactLayer.layer = b <= 0
+          ? null
+          : context.pushOpacity(
+              offset,
+              (b * 255).round(),
+              (c, o) => c.paintChild(_compact, o + _childOffset(_compact)),
+              oldLayer: _compactLayer.layer,
+            );
+    }, oldLayer: _clipLayer.layer);
+    final line = _t > .65 ? ((_t - .65) / .35).clamp(0.0, 1.0) : 0.0;
+    if (line > 0) {
+      final y = offset.dy + size.height - 1;
+      context.canvas.drawRect(
+        Rect.fromLTWH(offset.dx - 18, y, size.width + 36, 1),
+        Paint()..color = _rule.withValues(alpha: _rule.a * line),
+      );
+    }
+  }
+
+  Offset _childOffset(RenderBox child) => (child.parentData! as _CrossfadeData).offset;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = _compactInFront ? _compact : _expanded;
+    return result.addWithPaintOffset(
+      offset: _childOffset(child),
+      position: position,
+      hitTest: (r, p) => child.hitTest(r, position: p),
+    );
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_compactInFront ? _compact : _expanded);
+
+  @override
+  void dispose() {
+    _expandedLayer.layer = null;
+    _compactLayer.layer = null;
+    _clipLayer.layer = null;
+    super.dispose();
+  }
+}

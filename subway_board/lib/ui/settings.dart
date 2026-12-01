@@ -17,7 +17,7 @@ import 'settings_tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.6.0';
+const kAppVersion = '2.7.0';
 
 void openSettings(BuildContext context) {
   final pal = Pal.of(context);
