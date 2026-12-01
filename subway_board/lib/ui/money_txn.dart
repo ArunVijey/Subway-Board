@@ -40,10 +40,12 @@ class TxnRow extends StatelessWidget {
       'refund' => 'Refund · ${cat.name}',
       _ => cat.name,
     };
+    // When first, like a task row's line: a long category or account name
+    // is what gets cut, not the time.
     final meta = [
+      showDate ? '${monthDay(t.at)}, ${fmtT(t.at, use24h: app.use24h)}' : fmtT(t.at, use24h: app.use24h),
       kind,
       if (acct != null && t.type != 'transfer') acct.name,
-      showDate ? '${monthDay(t.at)}, ${fmtT(t.at, use24h: app.use24h)}' : fmtT(t.at, use24h: app.use24h),
       if (plan != null) '${plan.emoji} ${plan.name}',
       if (t.task != null) 'bill',
       for (final g in t.tags) '#$g',

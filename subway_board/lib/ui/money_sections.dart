@@ -147,7 +147,7 @@ class EmojiBadge extends StatelessWidget {
       ),
       child: Text(
         emoji,
-        style: TextStyle(fontSize: size * .44, height: 1.1, color: c),
+        style: TextStyle(fontSize: size * .44, height: 1.1, color: c), // type-scale: sized to the tile
       ),
     );
   }
@@ -284,7 +284,7 @@ class _SeeAll extends StatelessWidget {
           children: [
             Text(label, style: Typo.label(color: pal.accentInk)),
             const Spacer(),
-            Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
+            Icon(Icons.chevron_right_rounded, size: 22, color: pal.placeholder),
           ],
         ),
       ),

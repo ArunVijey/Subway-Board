@@ -255,21 +255,27 @@ class GroupHead extends StatelessWidget {
         builder: (context, box) => Row(
           children: [
             Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Typo.label(color: c),
+              // A heading for TalkBack (swipe between sections), said in words.
+              child: Semantics(
+                header: true,
+                label: spoken(count != null ? '$label · $count' : label),
+                excludeSemantics: true,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Typo.label(color: c),
+                      ),
                     ),
-                  ),
-                  if (count != null) ...[
-                    const SizedBox(width: 8),
-                    Text('$count', style: Typo.label(color: c.withValues(alpha: .6))),
+                    if (count != null) ...[
+                      const SizedBox(width: 8),
+                      Text('$count', style: Typo.label(color: color ?? pal.placeholder)),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             if (trailing != null) ...[
@@ -311,7 +317,7 @@ class _CompletedHead extends StatelessWidget {
             children: [
               Text('COMPLETED', style: Typo.label(color: pal.sub)),
               const SizedBox(width: 8),
-              Text('$count', style: Typo.label(color: pal.sub.withValues(alpha: .6))),
+              Text('$count', style: Typo.label(color: pal.placeholder)),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: open ? .5 : 0,

@@ -178,7 +178,12 @@ class SettingsGroup extends StatelessWidget {
           if (title != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text(title!.toUpperCase(), style: Typo.label(color: pal.label)),
+              child: Semantics(
+                header: true,
+                label: title,
+                excludeSemantics: true,
+                child: Text(title!.toUpperCase(), style: Typo.label(color: pal.label)),
+              ),
             ),
           Container(
             decoration: BoxDecoration(

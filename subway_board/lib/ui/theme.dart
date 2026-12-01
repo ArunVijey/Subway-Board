@@ -361,6 +361,36 @@ abstract final class Typo {
 
   /// Hints and help text. Inter 12.
   static TextStyle caption({Color? color, double? height}) => inter(12, FontWeight.w500, color: color, height: height);
+
+  /// Material's 15 text roles mapped onto the scale, so whatever Material
+  /// draws by itself (the date and time pickers, the copy/paste menu, any
+  /// text left without a style) uses the board's type and not Material's.
+  /// No colours: give it to `ThemeData(textTheme:)` or `TextTheme.merge`, and
+  /// the theme's own colours stay.
+  static TextTheme material() => TextTheme(
+    displayLarge: hero(),
+    displayMedium: display(),
+    displaySmall: title(),
+    headlineLarge: headline(),
+    headlineMedium: headline(),
+    headlineSmall: rowTitle(),
+    titleLarge: heading(),
+    titleMedium: lead(),
+    titleSmall: label(),
+    bodyLarge: body(),
+    bodyMedium: body(),
+    bodySmall: meta(),
+    labelLarge: label(),
+    labelMedium: tag(),
+    labelSmall: caption(),
+  );
+}
+
+/// An upper-case label as TalkBack should say it: "TO DO · 3" → "To do, 3".
+/// Read as written, a short all-caps word can be spelled out letter by letter.
+String spoken(String caps) {
+  final s = caps.replaceAll(RegExp(r'\s+·\s+'), ', ').toLowerCase();
+  return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
 /// The scale's modifiers.

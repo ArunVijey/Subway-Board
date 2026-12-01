@@ -427,10 +427,14 @@ class _EmptyDay extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: pal.rule, width: 1.4),
       ),
-      child: Text('NO DEPARTURES', style: Typo.label(color: pal.sub.withValues(alpha: .8))),
+      child: Text('NO DEPARTURES', style: Typo.label(color: pal.placeholder)),
     );
   }
 }
+
+/// The line badge's fill on a line-coloured agenda card, for a letter in
+/// [onC]: darker under white letters, lighter under black ones.
+Color agendaBadgeShade(Color onC) => (onC == Colors.black ? Colors.white : Colors.black).withValues(alpha: .18);
 
 /// Agenda card: filled with the line color (outlined for all-day events),
 /// title over "time at place". The ongoing event turns yellow with progress.
@@ -491,10 +495,9 @@ class AgendaCard extends StatelessWidget {
                 height: 26,
                 alignment: Alignment.center,
                 // On the yellow live card the badge keeps the line color, so the line still reads.
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ev.allDay || live ? c : onC.withValues(alpha: .18),
-                ),
+                // On a line-coloured card it's a shade of the card, pushed away from the
+                // letter's colour so the letter keeps its contrast (AA, theme_contrast_test).
+                decoration: BoxDecoration(shape: BoxShape.circle, color: ev.allDay || live ? c : agendaBadgeShade(onC)),
                 child: Text(line.label, style: Typo.tag(color: ev.allDay || live ? onC : fg).tight),
               ),
             ],
@@ -616,7 +619,7 @@ class AgendaCard extends StatelessWidget {
           '${ev.seriesId != null ? '↻ ' : ''}$subLine',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Typo.meta(color: fg.withValues(alpha: .82)).strong,
+          style: Typo.meta(color: fg).strong,
         ),
       ],
     );

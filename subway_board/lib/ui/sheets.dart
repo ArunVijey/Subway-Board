@@ -64,7 +64,12 @@ class SheetHead extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title.toUpperCase(), style: Typo.headline(color: pal.ink)),
+            child: Semantics(
+              header: true,
+              label: title,
+              excludeSemantics: true,
+              child: Text(title.toUpperCase(), style: Typo.headline(color: pal.ink)),
+            ),
           ),
           Semantics(
             button: true,
@@ -258,7 +263,7 @@ ThemeData pickerTheme(Pal pal) {
   final scheme = pal.light
       ? ColorScheme.light(primary: pal.onBg, onPrimary: kYellow, surface: pal.panel, onSurface: pal.ink)
       : ColorScheme.dark(primary: kYellow, onPrimary: pal.onAccent, surface: pal.panel, onSurface: pal.ink);
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter', textTheme: Typo.material());
   // The pickers speak the board's type too, not Material's own scale.
   return base.copyWith(
     datePickerTheme: DatePickerThemeData(
@@ -276,9 +281,8 @@ ThemeData pickerTheme(Pal pal) {
       dayPeriodTextStyle: Typo.label(),
       dialTextStyle: Typo.body().num,
     ),
+    // (The month and year above the days, "December 2026", is titleSmall: a label.)
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: Typo.label())),
-    // The month and year above the days ("December 2026").
-    textTheme: base.textTheme.copyWith(titleSmall: Typo.label()),
   );
 }
 

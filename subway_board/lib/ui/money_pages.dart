@@ -234,10 +234,7 @@ class _MiniTxn extends StatelessWidget {
           children: [
             SizedBox(
               width: 28,
-              child: Text(
-                t.isSpend || t.income ? cat.emoji : (t.type == 'transfer' ? '⇄' : '•'),
-                style: const TextStyle(fontSize: 16),
-              ),
+              child: Text(t.isSpend || t.income ? cat.emoji : (t.type == 'transfer' ? '⇄' : '•'), style: Typo.body()),
             ),
             Expanded(
               child: Column(

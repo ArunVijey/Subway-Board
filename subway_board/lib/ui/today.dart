@@ -399,7 +399,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: pal.rule, width: 1.4),
               ),
-              child: Text('NOTHING PLANNED', style: Typo.label(color: pal.sub.withValues(alpha: .8))),
+              child: Text('NOTHING PLANNED', style: Typo.label(color: pal.placeholder)),
             ),
           ),
         );
@@ -573,7 +573,7 @@ class _AgendaTxn extends StatelessWidget {
                       style: Typo.heading(height: 1.15, color: pal.text),
                     ),
                     Text(
-                      '${cat.name}  ·  ${fmtT(t.at, use24h: app.use24h)}',
+                      '${fmtT(t.at, use24h: app.use24h)}  ·  ${cat.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Typo.meta(color: pal.sub).strong,

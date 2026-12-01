@@ -130,7 +130,7 @@ class _CatList extends StatelessWidget {
               if (!c.income)
                 Text(lim > 0 ? '${app.cash(lim)} / mo' : 'No limit', style: Typo.body(color: pal.label).strong),
               const SizedBox(width: 6),
-              Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
+              Icon(Icons.chevron_right_rounded, size: 22, color: pal.placeholder),
             ],
           ),
         ),
@@ -165,7 +165,7 @@ class _CatList extends StatelessWidget {
                   style: Typo.body(color: pal.label).strong,
                 ),
                 const SizedBox(width: 6),
-                Text('›', style: TextStyle(fontSize: 24, height: .8, color: pal.placeholder)),
+                Icon(Icons.chevron_right_rounded, size: 22, color: pal.placeholder),
               ],
             ),
           ),

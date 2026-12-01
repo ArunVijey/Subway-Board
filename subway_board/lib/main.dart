@@ -133,6 +133,7 @@ ThemeData appTheme(Pal pal) {
     scaffoldBackgroundColor: pal.bg,
     fontFamily: 'Inter',
     colorScheme: scheme,
+    textTheme: Typo.material(),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: pal.accentInk,
       selectionColor: kYellow.withValues(alpha: .35),

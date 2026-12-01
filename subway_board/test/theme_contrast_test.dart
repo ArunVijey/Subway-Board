@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
+import 'package:subwayboard/ui/board.dart';
 import 'package:subwayboard/ui/theme.dart';
 
 void main() {
@@ -46,6 +47,66 @@ void main() {
       final fg = darkTextOn(hex) ? Colors.black : Colors.white;
       expect(contrastRatio(fg, c), greaterThanOrEqualTo(4.5), reason: 'darkTextOn($hex)');
       expect(contrastRatio(onColor(c), c), greaterThanOrEqualTo(4.5), reason: 'onColor($hex)');
+    }
+  });
+
+  // The 2.9 type pass (docs/typography-2.9). Every Typo style is under WCAG's
+  // "large text" size (24 px, or 18.66 px bold) except hero, display, title,
+  // headline, rowTitle and heading, so the small styles need 4.5:1. Each text
+  // ink is checked on every surface text can sit on, at 4.5:1, which covers
+  // the large styles' 3:1 too. Translucent text is blended onto its surface.
+  double on(Color fg, Color bg) => contrastRatio(Color.alphaBlend(fg, bg), bg);
+
+  test('every text ink is AA on every surface (type scale)', () {
+    for (final pal in [Pal.dark, Pal.lightPal]) {
+      final tag = pal.light ? 'light' : 'dark';
+      final inks = {
+        'text': pal.text, 'sub': pal.sub, 'ink': pal.ink, 'label': pal.label, //
+        'rowLabel': pal.rowLabel, 'placeholder': pal.placeholder, 'accentInk': pal.accentInk,
+        'red': pal.red, 'green': pal.green, 'amber': pal.amber,
+      };
+      final surfaces = {
+        'bg': pal.bg, 'board': pal.board, 'row': pal.row, 'rowNext': pal.rowNext, //
+        'panel': pal.panel, 'field': pal.field,
+      };
+      for (final i in inks.entries) {
+        for (final s in surfaces.entries) {
+          // Amber text is only money's "AHEAD" (on bg and the panel); priority 2
+          // is a flag icon or a filled chip. It's never on the next-departure
+          // row or a field, where light amber would be 3.9:1.
+          if (i.key == 'amber' && (s.key == 'rowNext' || s.key == 'field')) continue;
+          expect(on(i.value, s.value), greaterThanOrEqualTo(4.5), reason: '$tag ${i.key} on ${s.key}');
+        }
+      }
+      // The priority picker's chosen chip: its label on the priority colour.
+      for (final c in [pal.onBg, pal.red, pal.amber, pal.prioBlue]) {
+        expect(on(onColor(c), c), greaterThanOrEqualTo(4.5), reason: '$tag priority chip $c');
+      }
+      // The toast's action ("UNDO") is caption-size yellow on its own chip.
+      expect(on(kYellow, pal.toastActionBg), greaterThanOrEqualTo(4.5), reason: '$tag UNDO');
+      // Swipe labels on a task row (DONE, TOMORROW): label-size white.
+      expect(on(Colors.white, kGreen), greaterThanOrEqualTo(4.5), reason: 'DONE swipe');
+      expect(on(Colors.white, pal.blue), greaterThanOrEqualTo(4.5), reason: '$tag TOMORROW swipe');
+    }
+  });
+
+  test('agenda cards are AA for every line colour', () {
+    for (final pal in [Pal.dark, Pal.lightPal]) {
+      final tag = pal.light ? 'light' : 'dark';
+      for (final hex in kPalette) {
+        final c = hexColor(hex);
+        final onC = darkTextOn(hex) ? Colors.black : Colors.white;
+        // A timed card: title and the meta line in onC on the line colour.
+        expect(on(onC, c), greaterThanOrEqualTo(4.5), reason: '$tag timed card $hex');
+        // Its line badge: a tag-size letter on a shade of the card.
+        final badge = Color.alphaBlend(agendaBadgeShade(onC), c);
+        expect(on(onC, badge), greaterThanOrEqualTo(4.5), reason: '$tag badge on $hex');
+        // An all-day card: pal.text on a tint of the line colour.
+        final tint = Color.alphaBlend(c.withValues(alpha: pal.light ? .14 : .16), pal.bg);
+        expect(on(pal.text, tint), greaterThanOrEqualTo(4.5), reason: '$tag all-day card $hex');
+      }
+      // The live card: black on yellow.
+      expect(on(Colors.black, kYellow), greaterThanOrEqualTo(4.5), reason: 'live card');
     }
   });
 

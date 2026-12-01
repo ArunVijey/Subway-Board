@@ -172,6 +172,7 @@ class PageHead extends StatelessWidget {
     if (onTitleTap != null) {
       heading = Semantics(
         button: true,
+        header: true,
         label: titleLabel ?? title,
         excludeSemantics: true,
         child: Pressable(
@@ -182,6 +183,13 @@ class PageHead extends StatelessWidget {
             child: Align(alignment: Alignment.centerLeft, child: heading),
           ),
         ),
+      );
+    } else {
+      heading = Semantics(
+        header: true,
+        label: titleLabel ?? [title, ?titleMuted].join(' '),
+        excludeSemantics: true,
+        child: heading,
       );
     }
     if (titleHeroTag != null) {
@@ -410,6 +418,7 @@ class _CompactHead extends StatelessWidget {
     if (head.onTitleTap != null) {
       heading = Semantics(
         button: true,
+        header: true,
         label: head.titleLabel ?? head.title,
         excludeSemantics: true,
         child: Pressable(
@@ -420,6 +429,13 @@ class _CompactHead extends StatelessWidget {
             child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: heading),
           ),
         ),
+      );
+    } else {
+      heading = Semantics(
+        header: true,
+        label: head.titleLabel ?? [head.title, ?head.titleMuted].join(' '),
+        excludeSemantics: true,
+        child: heading,
       );
     }
     return Padding(
