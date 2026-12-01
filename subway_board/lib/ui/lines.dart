@@ -215,7 +215,7 @@ class _LineRow extends StatelessWidget {
                     const SizedBox(width: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
-                      decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                      decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(3)),
                       child: Text('DEFAULT', style: Typo.tag(color: pal.onAccent)),
                     ),
                   ],
@@ -415,7 +415,7 @@ class SheetField extends StatelessWidget {
       textAlign: center ? TextAlign.center : TextAlign.start,
       textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.none,
       style: Typo.body(color: pal.ink),
-      cursorColor: kYellow,
+      cursorColor: pal.accent,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: Typo.body(color: pal.placeholder),

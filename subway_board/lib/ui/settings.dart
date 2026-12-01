@@ -161,7 +161,7 @@ class _SettingsPageState extends State<SettingsPage> {
               valueLeading: Container(
                 width: 18,
                 height: 18,
-                decoration: BoxDecoration(color: kYellow, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Pal.of(context).accent, shape: BoxShape.circle),
               ),
               onTap: () => openAccentPicker(context),
             ),

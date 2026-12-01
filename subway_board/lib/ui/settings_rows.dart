@@ -510,7 +510,7 @@ class NotificationsOffBanner extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(10)),
                 child: Text('TURN ON', style: Typo.label(color: pal.onAccent)),
               ),
             ),

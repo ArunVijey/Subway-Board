@@ -146,7 +146,7 @@ class _SearchPageState extends State<SearchPage> {
                           autofocus: true,
                           textInputAction: TextInputAction.search,
                           style: Typo.lead(color: pal.ink),
-                          cursorColor: kYellow,
+                          cursorColor: pal.accent,
                           decoration: InputDecoration(
                             hintText: 'Search events, tasks, money…',
                             hintStyle: Typo.lead(color: pal.placeholder),

@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/accent.dart';
 import '../core/budget_import.dart';
 import '../core/errors.dart';
 import '../core/google.dart';
@@ -29,7 +30,6 @@ import '../services/backup.dart';
 import '../services/google_auth.dart';
 import '../services/platform.dart';
 import '../services/widget_bridge.dart';
-import '../ui/theme.dart' show setAccent, accentFromHex, accentHex, rebuildAll;
 import 'demo.dart';
 
 part 'store_events.dart';
@@ -204,6 +204,18 @@ abstract class _AppStateBase extends ChangeNotifier {
   (int month, NetWorthSummary summary)? _nwCache;
   Map<String, int>? _balCache;
 
+  (Object?, Accent)? _accentCache;
+
+  /// The accent, worked out from the saved pick (null or bad = the Subway
+  /// yellow); kept until the pick changes. The UI gets it through Pal.
+  Accent get accent {
+    final saved = s.settings.extra['accent'];
+    if (_accentCache case (final v, final a) when v == saved) return a;
+    final a = Accent.saved(saved);
+    _accentCache = (saved, a);
+    return a;
+  }
+
   /// Bumped by every save: anything worked out from the data is stale once it moves.
   int get dataRev => _moneyRev;
 
@@ -318,7 +330,6 @@ abstract class _AppStateBase extends ChangeNotifier {
         }
         s = Timeline.timeSync('load: normalize', () => normalize(raw));
         loadTimes['normalize'] = sw.elapsedMilliseconds;
-        setAccent(accentFromHex(s.settings.extra['accent']));
         // A preview seeded before accounts existed: refresh its demo money.
         if (kDemo && s.money.accounts.isEmpty && !s.money.txns.any((t) => t.src == kBudgetSrc)) seedDemoMoney(s);
       } else if (kDemo) {

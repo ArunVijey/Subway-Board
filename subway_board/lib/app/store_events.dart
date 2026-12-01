@@ -315,9 +315,10 @@ mixin _StoreEvents on _AppStateBase {
   /// The accent picked (null = the Subway yellow), as chosen on the wheel.
   Color? get accentPick => accentFromHex(s.settings.extra['accent']);
 
-  /// Sets the accent everywhere, the widget too. Null resets to yellow.
+  /// Sets the accent everywhere, the widget too. Null resets to yellow. The
+  /// pick is saved as lifted (see [Accent.of]).
   void setAccentColor(Color? c) {
-    final used = setAccent(c);
+    final used = Accent.of(c).base;
     if (c == null) {
       s.settings.extra.remove('accent');
     } else {

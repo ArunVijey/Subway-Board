@@ -77,7 +77,10 @@ class PillSwitch extends StatelessWidget {
               width: 50,
               height: 30,
               padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: on ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
+              decoration: BoxDecoration(
+                color: on ? pal.accent : pal.switchOff,
+                borderRadius: BorderRadius.circular(15),
+              ),
               child: AnimatedAlign(
                 duration: reduce ? Motion.reduced : Motion.bouncyDur,
                 curve: reduce ? Curves.linear : Motion.bouncy,
@@ -176,7 +179,7 @@ class JumpBackPill extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(kMinTap / 2)),
+                decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(kMinTap / 2)),
                 child: Text(label, style: Typo.label(color: pal.onAccent)),
               ),
             ),

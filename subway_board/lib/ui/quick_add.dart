@@ -100,7 +100,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           onSubmitted: (_) => _submit(),
           maxLines: null,
           style: Typo.lead(color: pal.ink),
-          cursorColor: kYellow,
+          cursorColor: pal.accent,
           decoration: InputDecoration(
             hintText: _hint(kind),
             hintMaxLines: 1,

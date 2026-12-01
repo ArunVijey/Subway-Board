@@ -72,7 +72,7 @@ class CatTile extends StatelessWidget {
                         top: -6,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(4)),
+                          decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(4)),
                           child: Text(tag!, style: Typo.tag(color: pal.onAccent)),
                         ),
                       ),
@@ -314,7 +314,7 @@ class _CatPickerState extends State<_CatPicker> {
           controller: _q,
           textInputAction: TextInputAction.search,
           style: Typo.body(color: pal.ink),
-          cursorColor: kYellow,
+          cursorColor: pal.accent,
           decoration: InputDecoration(
             hintText: 'Search categories',
             hintStyle: Typo.body(color: pal.placeholder),

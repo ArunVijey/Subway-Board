@@ -76,7 +76,8 @@ class QuickAddApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
-    final pal = palFor(theme, context);
+    final accent = context.select<AppState, Accent>((a) => a.accent);
+    final pal = palFor(theme, context).withAccent(accent);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: appTheme(pal),
@@ -127,7 +128,7 @@ SystemUiOverlayStyle overlayStyleFor(Pal pal) => SystemUiOverlayStyle(
 ThemeData appTheme(Pal pal) {
   final scheme = pal.light
       ? ColorScheme.light(primary: pal.onBg, onPrimary: pal.onFg, surface: pal.panel, onSurface: pal.ink)
-      : ColorScheme.dark(primary: kYellow, surface: pal.panel, onSurface: pal.ink);
+      : ColorScheme.dark(primary: pal.accent, surface: pal.panel, onSurface: pal.ink);
   return ThemeData(
     brightness: pal.light ? Brightness.light : Brightness.dark,
     scaffoldBackgroundColor: pal.bg,
@@ -136,7 +137,7 @@ ThemeData appTheme(Pal pal) {
     textTheme: Typo.material(),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: pal.accentInk,
-      selectionColor: kYellow.withValues(alpha: .35),
+      selectionColor: pal.accent.withValues(alpha: .35),
       selectionHandleColor: pal.accentInk,
     ),
     splashFactory: NoSplash.splashFactory,
@@ -155,7 +156,8 @@ class SubwayApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
-    final pal = palFor(theme, context);
+    final accent = context.select<AppState, Accent>((a) => a.accent);
+    final pal = palFor(theme, context).withAccent(accent);
     return MaterialApp(
       title: 'Subway Board',
       debugShowCheckedModeBanner: false,

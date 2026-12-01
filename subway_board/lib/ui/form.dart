@@ -199,7 +199,7 @@ class _EventFormState extends State<EventForm> {
             height: 20,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: done ? kYellow : null,
+              color: done ? pal.accent : null,
               border: Border.all(color: pal.accentInk, width: 2),
             ),
             child: done ? Center(child: SvgIcon('check', size: 12, color: pal.onAccent)) : null,
@@ -318,7 +318,7 @@ class _EventFormState extends State<EventForm> {
             textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.sentences,
             onSubmitted: (_) => _save(),
-            cursorColor: kYellow,
+            cursorColor: pal.accent,
             style: Typo.lead(color: pal.ink),
             decoration: InputDecoration(
               hintText: "What's happening?",
@@ -515,7 +515,7 @@ class _EventFormState extends State<EventForm> {
       Padding(
         padding: const EdgeInsets.only(top: 20),
         child: Material(
-          color: kYellow,
+          color: pal.accent,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),

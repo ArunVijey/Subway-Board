@@ -83,7 +83,7 @@ void main() {
         expect(on(onColor(c), c), greaterThanOrEqualTo(4.5), reason: '$tag priority chip $c');
       }
       // The toast's action ("UNDO") is caption-size yellow on its own chip.
-      expect(on(kYellow, pal.toastActionBg), greaterThanOrEqualTo(4.5), reason: '$tag UNDO');
+      expect(on(pal.accent, pal.toastActionBg), greaterThanOrEqualTo(4.5), reason: '$tag UNDO');
       // Swipe labels on a task row (DONE, TOMORROW): label-size white.
       expect(on(Colors.white, kGreen), greaterThanOrEqualTo(4.5), reason: 'DONE swipe');
       expect(on(Colors.white, pal.blue), greaterThanOrEqualTo(4.5), reason: '$tag TOMORROW swipe');
@@ -106,7 +106,7 @@ void main() {
         expect(on(pal.text, tint), greaterThanOrEqualTo(4.5), reason: '$tag all-day card $hex');
       }
       // The live card: black on yellow.
-      expect(on(Colors.black, kYellow), greaterThanOrEqualTo(4.5), reason: 'live card');
+      expect(on(Colors.black, pal.accent), greaterThanOrEqualTo(4.5), reason: 'live card');
     }
   });
 

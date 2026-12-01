@@ -314,7 +314,7 @@ class _Tabs extends StatelessWidget {
                         child: Container(
                           width: 28,
                           height: 3,
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(2)),
+                          decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(2)),
                         ),
                       ),
                     ),
@@ -383,7 +383,7 @@ class _TabButton extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: kYellow,
+                            color: pal.accent,
                             borderRadius: BorderRadius.circular(9),
                             border: Border.all(color: pal.bg, width: 2),
                           ),
@@ -432,9 +432,11 @@ class _PlusButton extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: kYellow,
+              color: pal.accent,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: kYellow.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4))],
+              boxShadow: [
+                BoxShadow(color: pal.accent.withValues(alpha: .28), blurRadius: 18, offset: const Offset(0, 4)),
+              ],
             ),
             child: Center(child: SvgIcon('plus', size: 28, color: pal.onAccent)),
           ),

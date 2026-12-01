@@ -39,10 +39,7 @@ void main() {
 
   testWidgets('Settings hub shows area cards, General group, and About', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 1200));
-    addTearDown(() async {
-      setAccent(null);
-      await tester.binding.setSurfaceSize(null);
-    });
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final app = AppState(Alerts(), GoogleAuth())..s.settings.notify = false;
     app.s.money.budget = 3000000;

@@ -68,15 +68,8 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
 
   /// What the pick becomes once lifted for black text, and its glow.
   (Color, Color) get _shown {
-    final base = readableAccent(_picked);
-    final h = HSLColor.fromColor(base);
-    final hi = _picked.toARGB32() == kDefaultAccent.toARGB32()
-        ? const Color(0xFFFFDC3D)
-        : h
-              .withLightness((h.lightness + .11).clamp(0.0, .93))
-              .withSaturation((h.saturation + .05).clamp(0.0, 1.0))
-              .toColor();
-    return (_picked.toARGB32() == kDefaultAccent.toARGB32() ? kDefaultAccent : base, hi);
+    final a = Accent.of(_picked);
+    return (a.base, a.hi);
   }
 
   void _fromWheel(Offset local, double size) {
@@ -92,7 +85,6 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
   void _apply(Color? c) {
     tick();
     app.setAccentColor(c);
-    rebuildAll();
     Navigator.pop(context);
     app.showToast(c == null ? 'Back to Subway yellow' : 'Accent colour set');
   }

@@ -60,7 +60,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onSubmitted: (_) => _save(),
                 style: Typo.display(color: pal.ink),
-                cursorColor: kYellow,
+                cursorColor: pal.accent,
                 decoration: InputDecoration(
                   hintText: catSum > 0 ? '${catSum ~/ 100}' : '0',
                   hintStyle: Typo.display(color: pal.placeholder),

@@ -172,7 +172,7 @@ class _TaskSheetState extends State<_TaskSheet> {
         onChanged: (_) => setState(() {}),
         maxLines: null,
         style: Typo.lead(color: pal.ink),
-        cursorColor: kYellow,
+        cursorColor: pal.accent,
         decoration: InputDecoration(
           hintText: 'What needs doing?',
           hintStyle: Typo.lead(color: pal.placeholder),
@@ -367,7 +367,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             textAlign: TextAlign.right,
             onChanged: (_) => setState(() {}),
             style: Typo.body(color: pal.ink).strong,
-            cursorColor: kYellow,
+            cursorColor: pal.accent,
             decoration: InputDecoration(
               prefixText: m.currency,
               prefixStyle: Typo.body(color: pal.label).strong,
@@ -427,7 +427,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                 controller: _ctl(s),
                 style: Typo.body(color: s.done ? pal.label : pal.ink)
                     .copyWith(decoration: s.done ? TextDecoration.lineThrough : null),
-                cursorColor: kYellow,
+                cursorColor: pal.accent,
                 decoration: const InputDecoration(border: InputBorder.none, isDense: true),
               ),
             ),
@@ -461,7 +461,7 @@ class _TaskSheetState extends State<_TaskSheet> {
               onSubmitted: (_) => _addSub(),
               textInputAction: TextInputAction.next,
               style: Typo.body(color: pal.ink),
-              cursorColor: kYellow,
+              cursorColor: pal.accent,
               decoration: InputDecoration(
                 hintText: 'Add a step',
                 hintStyle: Typo.body(color: pal.placeholder),

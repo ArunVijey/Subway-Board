@@ -4,85 +4,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/accent.dart';
+
+export '../core/accent.dart';
+
 const kBlack = Color(0xFF000000);
-// ---------- accent ----------
-// The Subway yellow is the default accent; Settings → Display → Accent colour
-// swaps it everywhere (and on the widget). Black text and marks sit on the
-// accent all over, so any pick is lifted until black reads well on it.
-
-const kDefaultAccent = Color(0xFFF7C400);
-
-/// The accent (named for the original yellow; it's whatever is chosen).
-Color kYellow = kDefaultAccent;
-
-/// The bright end of the live row's breathing glow.
-Color kYellowHi = const Color(0xFFFFDC3D);
-
-/// The accent as text or a thin mark on the cream (light) board (>= 4.6:1).
-Color kAccentInk = const Color(0xFF7D6200);
-
-/// A deeper accent for filled marks on the cream board.
-Color kAccentDeep = const Color(0xFFE0A800);
-
-/// Lightest black text should need on the accent (contrast about 7:1).
-const _minLum = .30;
-
-/// [c] lifted (lighter, same hue) until black text reads well on it.
-Color readableAccent(Color c) {
-  var h = HSLColor.fromColor(c.withValues(alpha: 1));
-  var out = h.toColor();
-  for (var i = 0; i < 60 && out.computeLuminance() < _minLum; i++) {
-    h = h.withLightness((h.lightness + .01).clamp(0.0, 1.0));
-    out = h.toColor();
-  }
-  return out;
-}
-
-/// Sets the accent everywhere; returns the color actually used.
-Color setAccent(Color? c) {
-  if (c == null || c.toARGB32() == kDefaultAccent.toARGB32()) {
-    kYellow = kDefaultAccent;
-    kYellowHi = const Color(0xFFFFDC3D);
-    kAccentInk = const Color(0xFF7D6200);
-    kAccentDeep = const Color(0xFFE0A800);
-    return kYellow;
-  }
-  final base = readableAccent(c);
-  final h = HSLColor.fromColor(base);
-  kYellow = base;
-  // Same steps the yellow takes: a lighter glow, a dark ink, a deeper fill.
-  kYellowHi = h
-      .withLightness((h.lightness + .11).clamp(0.0, .93))
-      .withSaturation((h.saturation + .05).clamp(0.0, 1.0))
-      .toColor();
-  // Dark enough to read on the cream board (4.6:1 or better), whatever the hue.
-  const cream = 0.8975; // luminance of #F6F3EC
-  var ink = h.withLightness(.30);
-  while ((cream + .05) / (ink.toColor().computeLuminance() + .05) < 4.6 && ink.lightness > .05) {
-    ink = ink.withLightness(ink.lightness - .01);
-  }
-  kAccentInk = ink.toColor();
-  kAccentDeep = h.withLightness((h.lightness - .07).clamp(.25, 1.0)).toColor();
-  return base;
-}
-
-/// The accent saved in settings ('#rrggbb'), or null for the Subway yellow.
-Color? accentFromHex(Object? v) {
-  if (v is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)) return null;
-  return Color(int.parse(v.substring(1), radix: 16) | 0xFF000000);
-}
-
-/// Rebuilds every widget so the new accent shows at once (sheets stay open).
-void rebuildAll() {
-  void mark(Element e) {
-    e.markNeedsBuild();
-    e.visitChildren(mark);
-  }
-
-  WidgetsBinding.instance.rootElement?.visitChildren(mark);
-}
-
-String accentHex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+// The accent lives on [Pal] (see core/accent.dart for how it is worked out).
 
 /// WCAG contrast ratio between two opaque colors.
 double contrastRatio(Color a, Color b) {
@@ -104,14 +31,25 @@ class Pal {
   // scaffold / chrome / board
   final Color bg, board, row, rowNext, rule, text, sub, progTrack;
   final Color? _nextNum;
+  final Accent _accent;
+
+  /// The accent (the Subway yellow unless another is picked): fills, marks
+  /// and the live row. Black reads on it.
+  Color get accent => _accent.base;
+
+  /// The bright end of the live row's breathing glow.
+  Color get accentHi => _accent.hi;
+
+  /// A deeper accent for filled marks on the cream (light) board.
+  Color get accentDeep => _accent.deep;
 
   /// The next departure's countdown: the accent on the dark board, ink on light.
-  Color get nextNum => _nextNum ?? kYellow;
+  Color get nextNum => _nextNum ?? accent;
 
   /// Accent readable as text/icon against [bg], [board] and [panel].
-  Color get accentInk => light ? kAccentInk : kYellow;
+  Color get accentInk => light ? _accent.ink : accent;
 
-  /// Text/icon on top of [kYellow] (guaranteed >= 7:1 by [readableAccent]).
+  /// Text/icon on top of [accent] (guaranteed >= 7:1 by [readableAccent]).
   Color get onAccent => Colors.black;
 
   // form / settings / sheets / controls
@@ -169,8 +107,71 @@ class Pal {
     required this.liveSub,
     required this.liveProgTrack,
     required this.liveProgFill,
+    Accent accent = Accent.subway,
+    // Named parameters can't be private formals, so both are assigned here.
     // ignore: prefer_initializing_formals
-  }) : _nextNum = nextNum;
+  }) : _nextNum = nextNum,
+       // ignore: prefer_initializing_formals
+       _accent = accent;
+
+  /// This palette with the accent [a] (the same palette when it already has it).
+  Pal withAccent(Accent a) => a == _accent
+      ? this
+      : Pal._(
+          light: light,
+          bg: bg,
+          board: board,
+          row: row,
+          rowNext: rowNext,
+          rule: rule,
+          text: text,
+          sub: sub,
+          progTrack: progTrack,
+          panel: panel,
+          ink: ink,
+          panelRule: panelRule,
+          field: field,
+          track: track,
+          chipOffText: chipOffText,
+          label: label,
+          rowLabel: rowLabel,
+          placeholder: placeholder,
+          btn: btn,
+          btnCircle: btnCircle,
+          btnCircleBorder: btnCircleBorder,
+          onBg: onBg,
+          onFg: onFg,
+          segThumbNeutral: segThumbNeutral,
+          switchOff: switchOff,
+          tabIdle: tabIdle,
+          tabBarBorder: tabBarBorder,
+          red: red,
+          redBtn: redBtn,
+          green: green,
+          gainGreen: gainGreen,
+          lossRed: lossRed,
+          amber: amber,
+          blue: blue,
+          prioBlue: prioBlue,
+          infoBg: infoBg,
+          infoFg: infoFg,
+          toastBg: toastBg,
+          toastFg: toastFg,
+          toastActionBg: toastActionBg,
+          scrim: scrim,
+          shadow: shadow,
+          liveSub: liveSub,
+          liveProgTrack: liveProgTrack,
+          liveProgFill: liveProgFill,
+          nextNum: _nextNum,
+          accent: a,
+        );
+
+  @override
+  bool operator ==(Object other) => other is Pal && other.light == light && other._accent == _accent;
+
+  @override
+  int get hashCode => Object.hash(light, _accent);
 
   static const dark = Pal._(
     light: false,

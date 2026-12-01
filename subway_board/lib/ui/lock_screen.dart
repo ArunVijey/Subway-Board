@@ -103,7 +103,7 @@ class LockScreen extends StatelessWidget {
                               style: Typo.label(color: pal.text),
                             ),
                           ),
-                          Text('LOCKED', style: Typo.tag(color: kYellow)),
+                          Text('LOCKED', style: Typo.tag(color: pal.accent)),
                         ],
                       ),
                     ),
@@ -123,7 +123,7 @@ class LockScreen extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   border: Border.all(color: pal.rule, width: 2),
                                 ),
-                                child: Icon(Icons.lock_outline_rounded, size: 34, color: kYellow),
+                                child: Icon(Icons.lock_outline_rounded, size: 34, color: pal.accent),
                               ),
                               const SizedBox(height: 22),
                               Text(
@@ -152,7 +152,7 @@ class LockScreen extends StatelessWidget {
                         child: Container(
                           height: 54,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(27)),
+                          decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(27)),
                           child: Text(authenticating ? 'Unlocking…' : 'Unlock', style: Typo.label(color: pal.onAccent)),
                         ),
                       ),

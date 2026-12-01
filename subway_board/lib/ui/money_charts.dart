@@ -88,7 +88,7 @@ class _PacePainter extends CustomPainter {
   final PaceChart c;
   final Pal pal;
   final double t;
-  final Color accent = kYellow;
+  Color get accent => pal.accent;
   _PacePainter(this.c, this.pal, this.t);
 
   @override
@@ -157,7 +157,7 @@ class _PacePainter extends CustomPainter {
       ..close();
     final last = c.cum[upto - 1];
     final ahead = c.budget > 0 && last > c.budget * (upto / n);
-    final ink = ahead ? pal.amber : (pal.light ? kAccentDeep : kYellow);
+    final ink = ahead ? pal.amber : (pal.light ? pal.accentDeep : pal.accent);
     canvas.drawPath(
       area,
       Paint()
@@ -241,7 +241,7 @@ class FlowChart extends StatelessWidget {
                                 Expanded(
                                   child: _Bar(
                                     frac: t * m.spent / peak,
-                                    color: m.month0 == selected ? kYellow : pal.text.withValues(alpha: .82),
+                                    color: m.month0 == selected ? pal.accent : pal.text.withValues(alpha: .82),
                                   ),
                                 ),
                               ],
@@ -434,7 +434,7 @@ class _MoonPainter extends CustomPainter {
   final double f;
   final Pal pal;
   final bool future, today;
-  final Color accent = kYellow;
+  Color get accent => pal.accent;
   _MoonPainter(this.f, this.pal, {required this.future, required this.today});
 
   @override
@@ -454,7 +454,7 @@ class _MoonPainter extends CustomPainter {
     }
     final lit = f.clamp(0.0, 1.0);
     if (lit > 0.001) {
-      final ink = pal.light ? kAccentInk : kYellow;
+      final ink = pal.accentInk;
       if (lit >= .999) {
         canvas.drawCircle(c, r, Paint()..color = ink);
       } else {

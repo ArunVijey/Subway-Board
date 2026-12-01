@@ -439,7 +439,7 @@ class _TxnSheetState extends State<_TxnSheet> {
             autofocus: isNew && t.amount == 0,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: Typo.hero(color: green ? pal.green : pal.ink),
-            cursorColor: kYellow,
+            cursorColor: pal.accent,
             decoration: InputDecoration(
               hintText: '0',
               hintStyle: Typo.hero(color: pal.placeholder),

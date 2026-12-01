@@ -738,7 +738,7 @@ class _WeekdayPicker extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: selected.contains(d) ? kYellow : pal.field,
+                        color: selected.contains(d) ? pal.accent : pal.field,
                       ),
                       child: Text(
                         'MTWTFSS'[d - 1],

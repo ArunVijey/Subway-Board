@@ -158,7 +158,7 @@ class _AmountField extends StatelessWidget {
             autofocus: autofocus,
             keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
             style: Typo.display(color: pal.ink),
-            cursorColor: kYellow,
+            cursorColor: pal.accent,
             decoration: InputDecoration(
               hintText: '0',
               hintStyle: Typo.display(color: pal.placeholder),

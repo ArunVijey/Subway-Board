@@ -101,7 +101,7 @@ class _AccountCardsState extends State<_AccountCards> {
                         width: i == page ? 16 : 6,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: i == page ? kYellow : Pal.of(context).rule,
+                          color: i == page ? Pal.of(context).accent : Pal.of(context).rule,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),

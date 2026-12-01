@@ -14,12 +14,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/accent.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
-import '../ui/theme.dart' show kYellow, kYellowHi, accentHex;
 
 /// A tap on the widget: type is 'event' (with id), 'day', 'add', 'task' or 'money'; day is YYYY-MM-DD.
 typedef WidgetLaunch = Map<String, String?>;
@@ -182,6 +182,7 @@ abstract final class WidgetBridge {
     }
 
     final tf = timeFormatFromSettings(s.settings);
+    final accent = Accent.saved(s.settings.extra['accent']);
     return jsonEncode({
       'v': 2,
       'theme': s.settings.theme,
@@ -189,8 +190,8 @@ abstract final class WidgetBridge {
       'rollingWeek': rollingWeekFromSettings(s.settings),
       'timeFormat': tf,
       if (tf != 'system') 'use24h': tf == '24h',
-      'accent': accentHex(kYellow),
-      'accentHi': accentHex(kYellowHi),
+      'accent': accentHex(accent.base),
+      'accentHi': accentHex(accent.hi),
       'from': from,
       'to': to,
       'lines': [

@@ -367,7 +367,7 @@ class _StepsEditor extends StatelessWidget {
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => onNext(),
                   style: Typo.body(color: pal.ink),
-                  cursorColor: kYellow,
+                  cursorColor: pal.accent,
                   decoration: InputDecoration(
                     hintText: 'Step ${i + 1}',
                     hintStyle: Typo.body(color: pal.placeholder),
@@ -650,9 +650,9 @@ class _AlsoChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: kMinTap),
           padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
           decoration: BoxDecoration(
-            color: on ? kYellow : Colors.transparent,
+            color: on ? pal.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: on ? kYellow : pal.label.withValues(alpha: .55), width: 1.4),
+            border: Border.all(color: on ? pal.accent : pal.label.withValues(alpha: .55), width: 1.4),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -693,9 +693,9 @@ class _ParsedChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: kMinTap),
           padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
           decoration: BoxDecoration(
-            color: kYellow.withValues(alpha: pal.light ? .35 : .16),
+            color: pal.accent.withValues(alpha: pal.light ? .35 : .16),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: kYellow.withValues(alpha: .7), width: 1.2),
+            border: Border.all(color: pal.accent.withValues(alpha: .7), width: 1.2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

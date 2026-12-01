@@ -312,7 +312,7 @@ class DayHeader extends StatelessWidget {
                           const SizedBox(width: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
-                            decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                            decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(3)),
                             child: Text('TODAY', style: Typo.tag(color: pal.onAccent)),
                           ),
                         ],
@@ -626,7 +626,7 @@ class AgendaCard extends StatelessWidget {
   }
 }
 
-/// Yellow that breathes between kYellow and kYellowHi (3 s), like the live row.
+/// The accent breathing towards its glow, [Pal.accentHi] (3 s), like the live row.
 class _Breathe extends StatefulWidget {
   final bool animate;
   final Widget Function(Color) builder;
@@ -651,10 +651,14 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
   }
 
   @override
-  Widget build(BuildContext context) => !widget.animate
-      ? widget.builder(kYellow)
-      : AnimatedBuilder(
-          animation: _c,
-          builder: (_, _) => widget.builder(Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(_c.value))!),
-        );
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return !widget.animate
+        ? widget.builder(pal.accent)
+        : AnimatedBuilder(
+            animation: _c,
+            builder: (_, _) =>
+                widget.builder(Color.lerp(pal.accent, pal.accentHi, Curves.easeInOutSine.transform(_c.value))!),
+          );
+  }
 }

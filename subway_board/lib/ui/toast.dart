@@ -82,7 +82,7 @@ class _ToastLayerState extends State<ToastLayer> {
                                         color: pal.toastActionBg,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: Text(shown.action!.label, style: Typo.caption(color: kYellow).strong),
+                                      child: Text(shown.action!.label, style: Typo.caption(color: pal.accent).strong),
                                     ),
                                   ),
                                 ),

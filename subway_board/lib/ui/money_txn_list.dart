@@ -113,7 +113,7 @@ class _TxnListPageState extends State<TxnListPage> {
                 TextField(
                   controller: _q,
                   style: Typo.body(color: pal.ink),
-                  cursorColor: kYellow,
+                  cursorColor: pal.accent,
                   decoration: InputDecoration(
                     hintText: 'Search title, note, tag, amount…',
                     hintStyle: Typo.body(color: pal.placeholder),

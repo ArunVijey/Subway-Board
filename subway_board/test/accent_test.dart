@@ -4,8 +4,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';
+import 'package:subwayboard/main.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/services/widget_bridge.dart';
@@ -13,27 +15,27 @@ import 'package:subwayboard/ui/theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(() => setAccent(null));
-
   double contrastWithBlack(Color c) => (c.computeLuminance() + .05) / .05;
 
   test('dark picks are lifted until black text reads (7:1 or better), hue kept', () {
     for (final c in const [Color(0xFF0A1A5C), Color(0xFF5B21B6), Color(0xFF7F1D1D), Color(0xFF064E3B)]) {
-      final used = setAccent(c);
+      final a = Accent.of(c);
+      final used = a.base;
       expect(contrastWithBlack(used), greaterThanOrEqualTo(7));
       expect(HSLColor.fromColor(used).hue, closeTo(HSLColor.fromColor(c).hue, 2));
-      expect(kYellowHi.computeLuminance(), greaterThan(used.computeLuminance()));
+      expect(a.hi.computeLuminance(), greaterThan(used.computeLuminance()));
       // Ink on the cream board reads too.
       final cream = const Color(0xFFF6F3EC).computeLuminance();
-      expect((cream + .05) / (kAccentInk.computeLuminance() + .05), greaterThanOrEqualTo(4.5));
+      expect((cream + .05) / (a.ink.computeLuminance() + .05), greaterThanOrEqualTo(4.5));
     }
   });
 
   test('bright picks stay as they are; reset brings the yellow back', () {
-    expect(setAccent(const Color(0xFF38BDF8)), const Color(0xFF38BDF8));
-    setAccent(null);
-    expect(kYellow, kDefaultAccent);
-    expect(kYellowHi, const Color(0xFFFFDC3D));
+    expect(Accent.of(const Color(0xFF38BDF8)).base, const Color(0xFF38BDF8));
+    expect(Accent.of(null), Accent.subway);
+    expect(Accent.of(null).base, kDefaultAccent);
+    expect(Accent.of(null).hi, const Color(0xFFFFDC3D));
+    expect(Accent.of(kDefaultAccent), Accent.subway);
   });
 
   test('saved in settings, and the widget gets it', () {
@@ -56,5 +58,66 @@ void main() {
     expect(accentFromHex('#12'), isNull);
     expect(accentFromHex(42), isNull);
     expect(accentFromHex('#38BDF8'), const Color(0xFF38BDF8));
+  });
+
+  test('the accent comes from the saved pick, and a restore brings its own', () {
+    final app = AppState(Alerts(), GoogleAuth())..s.events = [];
+    expect(app.accent, Accent.subway);
+    app.setAccentColor(const Color(0xFF0A1A5C)); // lifted when saved
+    final lifted = Accent.of(const Color(0xFF0A1A5C));
+    expect(app.accent, lifted);
+    expect(app.s.settings.extra['accent'], accentHex(lifted.base));
+    // Saved already lifted, so reading it back gives the same accent.
+    expect(Accent.saved(app.s.settings.extra['accent']), lifted);
+
+    final backup = jsonDecode(jsonEncode(app.s.toJson())) as Map<String, dynamic>;
+    app.setAccentColor(null);
+    expect(app.accent, Accent.subway);
+    app.restoreBackup(backup);
+    expect(app.accent, lifted);
+    app.dispose();
+  });
+
+  testWidgets('a new accent reaches the theme and the screen without a full rebuild', (tester) async {
+    final app = AppState(Alerts(), GoogleAuth())
+      ..s.events = []
+      ..s.settings.notify = false
+      ..s.settings.theme = 'dark'; // where Material's primary is the accent
+    await tester.pumpWidget(ChangeNotifierProvider.value(value: app, child: const SubwayApp()));
+    await tester.pump(const Duration(seconds: 2));
+
+    Pal pal() => tester.widget<PalScope>(find.byType(PalScope)).pal;
+    bool painted(Color c) => find
+        .byWidgetPredicate((w) {
+          final d = switch (w) {
+            Container(:final decoration) => decoration,
+            DecoratedBox(:final decoration) => decoration,
+            _ => null,
+          };
+          return d is BoxDecoration && d.color == c;
+        })
+        .evaluate()
+        .isNotEmpty;
+
+    expect(pal().accent, kDefaultAccent);
+    expect(painted(kDefaultAccent), isTrue);
+
+    const sky = Color(0xFF38BDF8);
+    app.setAccentColor(sky);
+    await tester.pump();
+    expect(pal().accent, sky);
+    expect(painted(sky), isTrue);
+    await tester.pump(const Duration(milliseconds: 300)); // Material's theme fade
+    expect(Theme.of(tester.element(find.byType(PalScope))).colorScheme.primary, sky);
+    expect(painted(kDefaultAccent), isFalse);
+
+    app.setAccentColor(null);
+    await tester.pump();
+    expect(pal().accent, kDefaultAccent);
+    expect(painted(sky), isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+    await tester.pump(const Duration(minutes: 1));
   });
 }

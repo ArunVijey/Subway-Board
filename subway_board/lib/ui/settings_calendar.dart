@@ -413,7 +413,7 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final activeBg = widget.done ? pal.green : ((widget.enabled || widget.syncing) ? kYellow : pal.field);
+    final activeBg = widget.done ? pal.green : ((widget.enabled || widget.syncing) ? pal.accent : pal.field);
     final activeFg = widget.done ? onColor(pal.green) : ((widget.enabled || widget.syncing) ? pal.onAccent : pal.sub);
     final content = Container(
       padding: EdgeInsets.fromLTRB(18, 10, 18, 12 + widget.padBottom),

@@ -83,7 +83,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final when = task != null && task.isBill ? '$when0 · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : when0;
 
     final rowBg = primary
-        ? kYellow
+        ? pal.accent
         : widget.next
         ? pal.rowNext
         : pal.row;
@@ -134,7 +134,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         ? AnimatedBuilder(
             animation: glow,
             builder: (_, child) => _RowBox(
-              color: Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(glow.value))!,
+              color: Color.lerp(pal.accent, pal.accentHi, Curves.easeInOutSine.transform(glow.value))!,
               rule: pal.rule,
               child: child!,
             ),
@@ -316,7 +316,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
           builder: (_, v, _) => FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: v.clamp(0.0, 1.0),
-            child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
+            child: ColoredBox(color: primary ? pal.liveProgFill : pal.accent),
           ),
         ),
       ),
@@ -407,14 +407,15 @@ class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) {
     final c = widget.compact;
-    final ring = widget.onYellow ? Colors.black : kYellow;
+    final pal = Pal.of(context);
+    final ring = widget.onYellow ? Colors.black : pal.accent;
     final tag = Container(
       padding: EdgeInsets.symmetric(vertical: c ? 2 : 3, horizontal: c ? 6 : 7),
       decoration: BoxDecoration(
-        color: widget.onYellow ? Colors.black : kYellow,
+        color: widget.onYellow ? Colors.black : pal.accent,
         borderRadius: BorderRadius.circular(3),
       ),
-      child: Text('LIVE', style: Typo.tag(color: widget.onYellow ? kYellow : Colors.black)),
+      child: Text('LIVE', style: Typo.tag(color: widget.onYellow ? pal.accent : Colors.black)),
     );
     final body = !widget.pulse
         ? tag

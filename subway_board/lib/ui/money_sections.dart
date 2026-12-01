@@ -432,7 +432,7 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     _pad(
       Row(
         children: [
-          _Key(color: pal.light ? kAccentDeep : kYellow, label: monthShort(c.month).toUpperCase()),
+          _Key(color: pal.light ? pal.accentDeep : pal.accent, label: monthShort(c.month).toUpperCase()),
           const SizedBox(width: 16),
           _Key(color: pal.sub.withValues(alpha: .5), label: monthShort(addMonths(c.month, -1)).toUpperCase()),
           if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],

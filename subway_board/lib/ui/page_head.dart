@@ -17,12 +17,13 @@ class HeadWash extends SingleChildRenderObjectWidget {
   static double reach(BuildContext context) => MediaQuery.paddingOf(context).top + 400;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => RenderHeadWash(Pal.of(context), kYellow, reach(context));
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderHeadWash(Pal.of(context), Pal.of(context).accent, reach(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderHeadWash renderObject) => renderObject
     ..pal = Pal.of(context)
-    ..accent = kYellow
+    ..accent = Pal.of(context).accent
     ..reach = reach(context);
 }
 

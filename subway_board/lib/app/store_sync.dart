@@ -345,10 +345,8 @@ mixin _StoreSync on _AppStateBase {
         ..backupUri = ''
         ..backupName = '';
     }
-    setAccent(accentFromHex(s.settings.extra['accent']));
     applyMoneyLaunchPrefs();
     moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
-    rebuildAll();
     _alerted.clear();
     activeCat = null;
     save();

@@ -251,7 +251,7 @@ class MoneyHero extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-              decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(20)),
               child: Text('ADD ACCOUNT', style: Typo.label(color: pal.onAccent)),
             ),
           ),

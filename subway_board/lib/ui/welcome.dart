@@ -198,7 +198,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                     child: Container(
                       height: 54,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(27)),
+                      decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(27)),
                       child: Text('GET STARTED', style: Typo.label(color: pal.onAccent)),
                     ),
                   ),

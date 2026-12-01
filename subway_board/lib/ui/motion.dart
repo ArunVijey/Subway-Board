@@ -338,7 +338,7 @@ class Segmented<T> extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final style = Typo.label();
     final (thumb, onFg) = switch (tone) {
-      SegmentedTone.accent => (kYellow, pal.onAccent),
+      SegmentedTone.accent => (pal.accent, pal.onAccent),
       SegmentedTone.positive => (pal.green, onColor(pal.green)),
       SegmentedTone.neutral => (pal.onBg, pal.onFg),
     };
