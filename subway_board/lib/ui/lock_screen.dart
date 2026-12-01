@@ -72,7 +72,8 @@ class LockScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const pal = Pal.dark;
+    // Always the dark board, in the accent that's been picked.
+    final pal = Pal.of(context).darkTwin;
     final mq = MediaQuery.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -89,75 +90,9 @@ class LockScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
-                      decoration: BoxDecoration(
-                        border: Border(bottom: BorderSide(color: pal.text, width: 2)),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'SUBWAY BOARD',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Typo.label(color: pal.text),
-                            ),
-                          ),
-                          Text('LOCKED', style: Typo.tag(color: pal.accent)),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 76,
-                                height: 76,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: pal.board,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: pal.rule, width: 2),
-                                ),
-                                child: Icon(Icons.lock_outline_rounded, size: 34, color: pal.accent),
-                              ),
-                              const SizedBox(height: 22),
-                              Text(
-                                'Subway Board',
-                                textAlign: TextAlign.center,
-                                style: Typo.title(color: pal.text),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Board locked · Confirm your screen lock to continue',
-                                textAlign: TextAlign.center,
-                                style: Typo.body(height: kProseHeight, color: pal.sub),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Semantics(
-                      button: true,
-                      label: 'Unlock',
-                      excludeSemantics: true,
-                      child: Pressable(
-                        scale: .97,
-                        onTap: authenticating ? null : onUnlock,
-                        child: Container(
-                          height: 54,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(27)),
-                          child: Text(authenticating ? 'Unlocking…' : 'Unlock', style: Typo.label(color: pal.onAccent)),
-                        ),
-                      ),
-                    ),
+                    _topLine(pal),
+                    Expanded(child: _middle(pal)),
+                    _unlockBtn(pal),
                   ],
                 ),
               ),
@@ -167,4 +102,76 @@ class LockScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// SUBWAY BOARD and LOCKED, over a rule.
+  static Widget _topLine(Pal pal) => Container(
+    padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: pal.text, width: 2)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'SUBWAY BOARD',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Typo.label(color: pal.text),
+          ),
+        ),
+        Text('LOCKED', style: Typo.tag(color: pal.accent)),
+      ],
+    ),
+  );
+
+  /// The lock badge and what to do.
+  static Widget _middle(Pal pal) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: pal.board,
+              shape: BoxShape.circle,
+              border: Border.all(color: pal.rule, width: 2),
+            ),
+            child: Icon(Icons.lock_outline_rounded, size: 34, color: pal.accent),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            'Subway Board',
+            textAlign: TextAlign.center,
+            style: Typo.title(color: pal.text),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Board locked · Confirm your screen lock to continue',
+            textAlign: TextAlign.center,
+            style: Typo.body(height: kProseHeight, color: pal.sub),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _unlockBtn(Pal pal) => Semantics(
+    button: true,
+    label: 'Unlock',
+    excludeSemantics: true,
+    child: Pressable(
+      scale: .97,
+      onTap: authenticating ? null : onUnlock,
+      child: Container(
+        height: 54,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(27)),
+        child: Text(authenticating ? 'Unlocking…' : 'Unlock', style: Typo.label(color: pal.onAccent)),
+      ),
+    ),
+  );
 }

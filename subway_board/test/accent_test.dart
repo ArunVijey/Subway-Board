@@ -11,6 +11,7 @@ import 'package:subwayboard/main.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/services/widget_bridge.dart';
+import 'package:subwayboard/ui/lock_screen.dart';
 import 'package:subwayboard/ui/theme.dart';
 
 void main() {
@@ -119,5 +120,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     app.dispose();
     await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('the lock screen is dark, in the accent that was picked', (tester) async {
+    const sky = Color(0xFF38BDF8);
+    final light = Pal.lightPal.withAccent(Accent.of(sky));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PalScope(
+          pal: light,
+          child: LockScreen(authenticating: false, onUnlock: () {}),
+        ),
+      ),
+    );
+    final inner = tester.widgetList<PalScope>(find.byType(PalScope)).last.pal;
+    expect(inner.light, isFalse);
+    expect(inner.accent, sky);
+    expect(light.darkTwin, Pal.dark.withAccent(Accent.of(sky)));
+    expect(Pal.dark.darkTwin, Pal.dark);
   });
 }

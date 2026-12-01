@@ -145,93 +145,96 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_liveRow(accent, hi), _controls(pal, accent)],
+      ),
+    );
+  }
+
+  /// A live row in the picked accent, breathing like the board's.
+  Widget _liveRow(Color accent, Color hi) => AnimatedBuilder(
+    animation: _glow,
+    builder: (_, _) => Container(
+      color: Color.lerp(accent, hi, Curves.easeInOutSine.transform(_glow.value)),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
         children: [
-          AnimatedBuilder(
-            animation: _glow,
-            builder: (_, _) => Container(
-              color: Color.lerp(accent, hi, Curves.easeInOutSine.transform(_glow.value)),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
-                    child: Text('A', style: Typo.label(color: Colors.black).tight),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          color: Colors.black,
-                          child: Text('LIVE', style: Typo.tag(color: accent)),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Compressible Flow',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Typo.heading(color: Colors.black),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text('34', style: cond(38, FontWeight.w800, color: Colors.black)),
-                ],
-              ),
-            ),
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2.5)),
+            child: Text('A', style: Typo.label(color: Colors.black).tight),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
-                  child: Text('SPEND', style: Typo.label(color: Colors.black)),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  color: Colors.black,
+                  child: Text('LIVE', style: Typo.tag(color: accent)),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(9, 5, 8, 5),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: pal.light ? .35 : .16),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
-                  ),
-                  child: Text('₹180 ✕', style: Typo.meta(color: pal.ink).strong),
-                ),
-                const Spacer(),
-                Container(
-                  width: 44,
-                  height: 26,
-                  padding: const EdgeInsets.all(3),
-                  alignment: Alignment.centerRight,
-                  decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(13)),
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                  child: const Icon(Icons.add, color: Colors.black, size: 24),
+                const SizedBox(height: 3),
+                Text(
+                  'Compressible Flow',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Typo.heading(color: Colors.black),
                 ),
               ],
             ),
           ),
+          Text('34', style: cond(38, FontWeight.w800, color: Colors.black)),
         ],
       ),
-    );
-  }
+    ),
+  );
+
+  /// A chip, a field, a switch and the + button in the picked accent.
+  Widget _controls(Pal pal, Color accent) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(16)),
+          child: Text('SPEND', style: Typo.label(color: Colors.black)),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(9, 5, 8, 5),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: pal.light ? .35 : .16),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accent.withValues(alpha: .7), width: 1.2),
+          ),
+          child: Text('₹180 ✕', style: Typo.meta(color: pal.ink).strong),
+        ),
+        const Spacer(),
+        Container(
+          width: 44,
+          height: 26,
+          padding: const EdgeInsets.all(3),
+          alignment: Alignment.centerRight,
+          decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(13)),
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+          child: const Icon(Icons.add, color: Colors.black, size: 24),
+        ),
+      ],
+    ),
+  );
 
   /// Hue around the ring, saturation from the middle out; drag to pick.
   Widget _wheel() {

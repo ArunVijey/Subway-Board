@@ -114,6 +114,9 @@ class Pal {
        // ignore: prefer_initializing_formals
        _accent = accent;
 
+  /// The dark palette with this one's accent (the lock screen is always dark).
+  Pal get darkTwin => light ? Pal.dark.withAccent(_accent) : this;
+
   /// This palette with the accent [a] (the same palette when it already has it).
   Pal withAccent(Accent a) => a == _accent
       ? this
