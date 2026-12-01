@@ -46,13 +46,9 @@ object Ink {
         return "${System.identityHashCode(st.face)}/${st.sp}/${st.ls}/${st.tnum}/${m.displayMetrics.density}/${m.configuration.fontScale}"
     }
 
-    /** Barlow Condensed at 600 / 700 / 800, from the app's bundled assets. */
+    /** Barlow Condensed at 700 or 800 (the only weights bundled), from the app's assets. */
     fun cond(c: Context, weight: Int): Typeface = face(c, "cond$weight") {
-        load(c, when (weight) {
-            600 -> "BarlowCondensed-SemiBold.ttf"
-            700 -> "BarlowCondensed-Bold.ttf"
-            else -> "BarlowCondensed-ExtraBold.ttf"
-        }, null)
+        load(c, if (weight <= 700) "BarlowCondensed-Bold.ttf" else "BarlowCondensed-ExtraBold.ttf", null)
     }
 
     /** Inter (variable font) at [weight]. */

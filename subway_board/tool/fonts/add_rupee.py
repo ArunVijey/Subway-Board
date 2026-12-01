@@ -24,7 +24,6 @@ SCALE = 0.72
 INTER = 'tool/fonts-full/Inter.ttf'
 # Barlow weight -> the Inter weight whose ₹ sits well beside it (as in the approved mock-up).
 TARGETS = {
-    'assets/fonts/BarlowCondensed-SemiBold.ttf': 600,
     'assets/fonts/BarlowCondensed-Bold.ttf': 700,
     'assets/fonts/BarlowCondensed-ExtraBold.ttf': 700,
 }

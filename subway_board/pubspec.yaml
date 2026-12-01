@@ -2,7 +2,7 @@ name: subwayboard
 description: "Subway Board: calendar, tasks and money on one departure board"
 publish_to: 'none'
 
-version: 2.8.0+17
+version: 2.9.0+18
 
 environment:
   sdk: ^3.13.5
@@ -33,8 +33,6 @@ flutter:
   fonts:
     - family: BarlowCondensed
       fonts:
-        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
-          weight: 600
         - asset: assets/fonts/BarlowCondensed-Bold.ttf
           weight: 700
         - asset: assets/fonts/BarlowCondensed-ExtraBold.ttf
