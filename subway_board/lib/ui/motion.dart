@@ -346,18 +346,7 @@ class Segmented<T> extends StatelessWidget {
     final i = math.max(0, options.indexWhere((o) => o.$1 == value));
     final n = math.max(1, options.length);
 
-    var maxTextW = 0.0;
-    var textH = 0.0;
-    for (final (_, label) in options) {
-      final tp = TextPainter(
-        text: TextSpan(text: label, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      if (tp.width > maxTextW) maxTextW = tp.width;
-      if (tp.height > textH) textH = tp.height;
-    }
+    final (maxTextW, textH) = _widestLabel(style, scaler);
 
     final visualH = math.max(minHeight, textH + 14);
     final touchH = math.max(kMinTap, visualH);
@@ -376,28 +365,7 @@ class Segmented<T> extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Container(
-                width: totalW,
-                height: visualH,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
-                child: AnimatedAlign(
-                  duration: reduce ? Motion.reduced : Motion.snappyDur,
-                  curve: reduce ? Curves.linear : Motion.snappy,
-                  alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
-                  child: Container(
-                    width: segW,
-                    height: visualH - 6,
-                    decoration: BoxDecoration(
-                      color: thumb,
-                      borderRadius: BorderRadius.circular((visualH - 6) / 2),
-                      boxShadow: [
-                        BoxShadow(color: pal.shadow.withValues(alpha: .28), blurRadius: 6, offset: const Offset(0, 2)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              _track(pal, thumb, width: totalW, height: visualH, segW: segW, i: i, n: n, reduce: reduce),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Row(
@@ -406,33 +374,7 @@ class Segmented<T> extends StatelessWidget {
                       SizedBox(
                         width: segW,
                         height: touchH,
-                        child: Semantics(
-                          button: true,
-                          selected: v == value,
-                          label: label,
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              if (v == value) return;
-                              tick();
-                              onChanged(v);
-                            },
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 5),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: Duration(milliseconds: reduce ? 100 : 220),
-                                    style: style.copyWith(color: v == value ? onFg : offFg),
-                                    child: Text(label, maxLines: 1),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        child: _segment(v, label, style.copyWith(color: v == value ? onFg : offFg), reduce: reduce),
                       ),
                   ],
                 ),
@@ -443,4 +385,80 @@ class Segmented<T> extends StatelessWidget {
       },
     );
   }
+
+  /// The widest and tallest of the labels, as laid out at the current text size.
+  (double, double) _widestLabel(TextStyle style, TextScaler scaler) {
+    var w = 0.0, h = 0.0;
+    for (final (_, label) in options) {
+      final tp = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (tp.width > w) w = tp.width;
+      if (tp.height > h) h = tp.height;
+    }
+    return (w, h);
+  }
+
+  /// The pill track and the thumb sliding to segment [i] of [n].
+  Widget _track(
+    Pal pal,
+    Color thumb, {
+    required double width,
+    required double height,
+    required double segW,
+    required int i,
+    required int n,
+    required bool reduce,
+  }) => Container(
+    width: width,
+    height: height,
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(height / 2)),
+    child: AnimatedAlign(
+      duration: reduce ? Motion.reduced : Motion.snappyDur,
+      curve: reduce ? Curves.linear : Motion.snappy,
+      alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
+      child: Container(
+        width: segW,
+        height: height - 6,
+        decoration: BoxDecoration(
+          color: thumb,
+          borderRadius: BorderRadius.circular((height - 6) / 2),
+          boxShadow: [BoxShadow(color: pal.shadow.withValues(alpha: .28), blurRadius: 6, offset: const Offset(0, 2))],
+        ),
+      ),
+    ),
+  );
+
+  /// One option's label and tap target.
+  Widget _segment(T v, String label, TextStyle style, {required bool reduce}) => Semantics(
+    button: true,
+    selected: v == value,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (v == value) return;
+        tick();
+        onChanged(v);
+      },
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AnimatedDefaultTextStyle(
+              duration: Duration(milliseconds: reduce ? 100 : 220),
+              style: style,
+              child: Text(label, maxLines: 1),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

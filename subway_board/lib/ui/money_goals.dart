@@ -78,46 +78,7 @@ class _GoalSheetState extends State<_GoalSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHead(existing ? g.name : 'New goal'),
-        if (existing) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(app.cash(saved), style: Typo.display(height: 1, color: pal.ink)),
-              if (g.target > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8, bottom: 4),
-                  child: Text('of ${app.cash(g.target)}', style: Typo.heading(color: pal.label)),
-                ),
-            ],
-          ),
-          if (g.target > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: MoneyBar(frac: saved / g.target, color: hexColor(g.color), height: 8),
-            ),
-          if (per > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Put aside ${app.cash(per)} a month to reach it by ${monthDay(g.end)}.',
-                style: Typo.body(color: pal.label).strong,
-              ),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: SheetBtn('Add money', kind: BtnKind.yellow, onTap: () => _move(true)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: SheetBtn('Take out', onTap: saved > 0 ? () => _move(false) : null)),
-            ],
-          ),
-          if (goalTxns(m, g).isNotEmpty) ...[
-            _label(pal, 'HISTORY'),
-            for (final t in goalTxns(m, g).take(8)) _MiniTxn(t),
-          ],
-          _label(pal, 'DETAILS'),
-        ],
+        if (existing) ..._progress(pal, m, saved: saved, per: per),
         _nameEmoji(pal, _name, _emoji, hint: 'Laptop, trip, emergency fund…'),
         _label(pal, 'Color'),
         _Colors(g.color, (x) => setState(() => g.color = x)),
@@ -152,7 +113,7 @@ class _GoalSheetState extends State<_GoalSheet> {
             app.saveGoal(g);
           },
         ),
-        if (existing)
+        if (existing) ...[
           SheetBtn(
             g.archived ? 'Bring back' : 'Mark done',
             onTap: () {
@@ -161,24 +122,62 @@ class _GoalSheetState extends State<_GoalSheet> {
               app.saveGoal(g..archived = !g.archived);
             },
           ),
-        if (existing)
-          SheetBtn(
-            'Delete goal',
-            kind: BtnKind.red,
-            onTap: () async {
-              final ok = await ask<bool>(
-                context,
-                'Delete ${g.name}?',
-                'Its history goes too. Money put into it counts as back in its account.',
-                const [AskBtn('Delete', true, BtnKind.red)],
-              );
-              if (ok != true || !context.mounted) return;
-              Navigator.pop(context);
-              app.deleteGoal(g.id);
-            },
-          ),
+          SheetBtn('Delete goal', kind: BtnKind.red, onTap: _delete),
+        ],
       ],
     );
+  }
+
+  /// Saved so far (and of how much), what to put aside a month, Add money /
+  /// Take out, and the latest moves.
+  List<Widget> _progress(Pal pal, Money m, {required int saved, required int per}) => [
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(app.cash(saved), style: Typo.display(height: 1, color: pal.ink)),
+        if (g.target > 0)
+          Padding(
+            padding: const EdgeInsets.only(left: 8, bottom: 4),
+            child: Text('of ${app.cash(g.target)}', style: Typo.heading(color: pal.label)),
+          ),
+      ],
+    ),
+    if (g.target > 0)
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: MoneyBar(frac: saved / g.target, color: hexColor(g.color), height: 8),
+      ),
+    if (per > 0)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          'Put aside ${app.cash(per)} a month to reach it by ${monthDay(g.end)}.',
+          style: Typo.body(color: pal.label).strong,
+        ),
+      ),
+    Row(
+      children: [
+        Expanded(
+          child: SheetBtn('Add money', kind: BtnKind.yellow, onTap: () => _move(true)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: SheetBtn('Take out', onTap: saved > 0 ? () => _move(false) : null)),
+      ],
+    ),
+    if (goalTxns(m, g).isNotEmpty) ...[_label(pal, 'HISTORY'), for (final t in goalTxns(m, g).take(8)) _MiniTxn(t)],
+    _label(pal, 'DETAILS'),
+  ];
+
+  Future<void> _delete() async {
+    final ok = await ask<bool>(
+      context,
+      'Delete ${g.name}?',
+      'Its history goes too. Money put into it counts as back in its account.',
+      const [AskBtn('Delete', true, BtnKind.red)],
+    );
+    if (ok != true || !mounted) return;
+    Navigator.pop(context);
+    app.deleteGoal(g.id);
   }
 }
 
@@ -245,7 +244,6 @@ class _LoanSheetState extends State<_LoanSheet> {
     final pal = Pal.of(context);
     final m = app.s.money;
     final existing = widget.g != null;
-    final dt = DateTime.fromMillisecondsSinceEpoch(_at);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -269,27 +267,7 @@ class _LoanSheetState extends State<_LoanSheet> {
           nameLabel: _lent ? 'Who has it' : 'Who from (or what for)',
           hint: _lent ? 'Sam' : 'Bike loan, Dad…',
         ),
-        if (!existing) ...[
-          _label(pal, 'Amount'),
-          _AmountField(_amount),
-          if (m.accounts.isNotEmpty)
-            _fr(
-              _lent ? 'From account' : 'Into account',
-              FormChip(_acctLabel(m, _acct), () async {
-                final x = await _pickAcct(context, 'Account', _acct);
-                if (x != null) setState(() => _acct = x);
-              }),
-            ),
-          _fr(
-            'When',
-            FormChip(dueLabel(dstr(_at), nowMs()), () async {
-              final d = await pickDate(context, dt);
-              if (d != null) {
-                setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
-              }
-            }),
-          ),
-        ],
+        if (!existing) ..._firstMove(pal, m),
         _label(pal, 'Color'),
         _Colors(g.color, (x) => setState(() => g.color = x)),
         _fr(
@@ -323,6 +301,32 @@ class _LoanSheetState extends State<_LoanSheet> {
         if (existing) SheetBtn('Delete loan', kind: BtnKind.red, onTap: _delete),
       ],
     );
+  }
+
+  /// A new loan's first move: how much, from (or into) which account, and when.
+  List<Widget> _firstMove(Pal pal, Money m) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(_at);
+    return [
+      _label(pal, 'Amount'),
+      _AmountField(_amount),
+      if (m.accounts.isNotEmpty)
+        _fr(
+          _lent ? 'From account' : 'Into account',
+          FormChip(_acctLabel(m, _acct), () async {
+            final x = await _pickAcct(context, 'Account', _acct);
+            if (x != null) setState(() => _acct = x);
+          }),
+        ),
+      _fr(
+        'When',
+        FormChip(dueLabel(dstr(_at), nowMs()), () async {
+          final d = await pickDate(context, dt);
+          if (d != null) {
+            setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
+          }
+        }),
+      ),
+    ];
   }
 
   /// An existing loan: what's still owed, how much is back, repay or add,

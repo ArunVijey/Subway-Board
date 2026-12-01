@@ -104,54 +104,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
   List<Widget> _netWorth(BuildContext context, AppState app, MoneyCtx c) {
     final pal = Pal.of(context);
     final masked = app.todayAmountsHidden;
-    if (app.s.settings.foldTodayNet) {
-      final over = c.st.budget > 0 && c.st.left < 0;
-      return [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-          child: Row(
-            children: [
-              const TodayNetFold(),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: masked
-                        ? Semantics(
-                            button: true,
-                            label: 'Spent hidden, tap to reveal',
-                            excludeSemantics: true,
-                            child: Pressable(
-                              scale: .95,
-                              onTap: () {
-                                tick();
-                                app.revealTodayAmounts();
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
-                                  const SizedBox(width: 6),
-                                  Text('SPENT ${app.maskedCash}', style: Typo.label(color: pal.sub)),
-                                ],
-                              ),
-                            ),
-                          )
-                        : Text(
-                            'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
-                            style: Typo.label(color: over ? pal.red : pal.accentInk),
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ];
-    }
+    if (app.s.settings.foldTodayNet) return [_foldedNet(app, c, pal, masked: masked)];
     return [
       GroupHead(
         'NET WORTH',
@@ -171,51 +124,97 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
           ],
         ),
       ),
-      if (masked)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-          child: Semantics(
-            button: true,
-            label: 'Net worth hidden, tap to reveal',
-            excludeSemantics: true,
-            child: Pressable(
-              scale: .98,
-              onTap: () {
-                tick();
-                app.revealTodayAmounts();
-              },
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: pal.rule, width: 1.4),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(app.maskedCash, style: Typo.headline(height: 1, color: pal.text)),
-                          const SizedBox(height: 6),
-                          Text('Hidden by default · tap to reveal', style: Typo.meta(color: pal.sub)),
-                        ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+        child: masked ? _hiddenNet(app, pal) : NetWorthCard(m: c.m, money: c.cash),
+      ),
+    ];
+  }
+
+  /// Folded away: NET WORTH ⌄, and what's been spent this month (or that
+  /// it's hidden: tap to show).
+  Widget _foldedNet(AppState app, MoneyCtx c, Pal pal, {required bool masked}) {
+    final over = c.st.budget > 0 && c.st.left < 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+      child: Row(
+        children: [
+          const TodayNetFold(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: masked
+                    ? Semantics(
+                        button: true,
+                        label: 'Spent hidden, tap to reveal',
+                        excludeSemantics: true,
+                        child: Pressable(
+                          scale: .95,
+                          onTap: () {
+                            tick();
+                            app.revealTodayAmounts();
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                              const SizedBox(width: 6),
+                              Text('SPENT ${app.maskedCash}', style: Typo.label(color: pal.sub)),
+                            ],
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
+                        style: Typo.label(color: over ? pal.red : pal.accentInk),
                       ),
-                    ),
-                    Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
-                  ],
-                ),
               ),
             ),
           ),
-        )
-      else
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-          child: NetWorthCard(m: c.m, money: c.cash),
-        ),
-    ];
+        ],
+      ),
+    );
   }
+
+  /// Net worth hidden by default: a card that says so; tap to show it.
+  Widget _hiddenNet(AppState app, Pal pal) => Semantics(
+    button: true,
+    label: 'Net worth hidden, tap to reveal',
+    excludeSemantics: true,
+    child: Pressable(
+      scale: .98,
+      onTap: () {
+        tick();
+        app.revealTodayAmounts();
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: pal.rule, width: 1.4),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(app.maskedCash, style: Typo.headline(height: 1, color: pal.text)),
+                  const SizedBox(height: 6),
+                  Text('Hidden by default · tap to reveal', style: Typo.meta(color: pal.sub)),
+                ],
+              ),
+            ),
+            Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
+          ],
+        ),
+      ),
+    ),
+  );
 
   /// Previous / next day (or week), and the DAY | WEEK switch; they wrap on narrow screens.
   Widget _dayNav(AppState app, {required bool week}) {

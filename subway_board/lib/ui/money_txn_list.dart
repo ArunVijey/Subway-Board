@@ -81,18 +81,7 @@ class _TxnListPageState extends State<TxnListPage> {
     final out = list.fold(0, (a, t) => a + spendOf(t, m));
     final inc = list.where((t) => t.income && !t.excluded).fold(0, (a, t) => a + t.amount);
 
-    // Flatten into day headers and rows.
-    final rows = <Object>[];
-    String? last;
-    for (final t in list) {
-      final d = dstr(t.at);
-      if (d != last) {
-        last = d;
-        rows.add(d);
-      }
-      rows.add(t);
-    }
-
+    final rows = _withDays(list);
     final tags = allTags(m);
     final title = plan != null ? plan.name : (widget.review ? 'To review' : 'Transactions');
 
@@ -111,27 +100,7 @@ class _TxnListPageState extends State<TxnListPage> {
                   sub: '${list.length} · OUT ${app.cash(out)}${inc > 0 ? ' · IN ${app.cash(inc)}' : ''}',
                   trailing: const CloseCircleBtn(),
                 ),
-                TextField(
-                  controller: _q,
-                  style: Typo.body(color: pal.ink),
-                  cursorColor: pal.accent,
-                  decoration: InputDecoration(
-                    hintText: 'Search title, note, tag, amount…',
-                    hintStyle: Typo.body(color: pal.placeholder),
-                    prefixIcon: Icon(Icons.search, color: pal.sub),
-                    suffixIcon: q.isEmpty
-                        ? null
-                        : IconButton(
-                            onPressed: _q.clear,
-                            icon: Icon(Icons.close, color: pal.sub),
-                          ),
-                    filled: true,
-                    fillColor: pal.panel,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.all(12),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                  ),
-                ),
+                _search(pal, q),
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 40,
@@ -151,19 +120,9 @@ class _TxnListPageState extends State<TxnListPage> {
                         : ListView.builder(
                             padding: EdgeInsets.only(bottom: 40 + pad.bottom),
                             itemCount: rows.length,
-                            itemBuilder: (context, i) {
-                              final r = rows[i];
-                              if (r is String) {
-                                final d = dms(r);
-                                final y = DateTime.fromMillisecondsSinceEpoch(d).year;
-                                return DayLine.of(
-                                  context,
-                                  '${dueLabel(r, nowMs())}${y != DateTime.now().year && !dueLabel(r, nowMs()).contains('$y') ? ', $y' : ''}'
-                                      .toUpperCase(),
-                                  list.where((t) => dstr(t.at) == r),
-                                );
-                              }
-                              return TxnRow(key: ValueKey((r as Txn).id), txn: r);
+                            itemBuilder: (context, i) => switch (rows[i]) {
+                              final String day => _dayLine(context, day, list),
+                              final r => TxnRow(key: ValueKey((r as Txn).id), txn: r),
                             },
                           ),
                   ),
@@ -175,6 +134,55 @@ class _TxnListPageState extends State<TxnListPage> {
       ),
     );
   }
+
+  /// The entries with a day heading ('YYYY-MM-DD') before each new day.
+  static List<Object> _withDays(List<Txn> list) {
+    final rows = <Object>[];
+    String? last;
+    for (final t in list) {
+      final d = dstr(t.at);
+      if (d != last) {
+        last = d;
+        rows.add(d);
+      }
+      rows.add(t);
+    }
+    return rows;
+  }
+
+  /// TODAY, YESTERDAY, MON NOV 30 (with the year when it isn't this one), and the day's totals.
+  static Widget _dayLine(BuildContext context, String day, List<Txn> list) {
+    final y = DateTime.fromMillisecondsSinceEpoch(dms(day)).year;
+    final label = dueLabel(day, nowMs());
+    return DayLine.of(
+      context,
+      '$label${y != DateTime.now().year && !label.contains('$y') ? ', $y' : ''}'.toUpperCase(),
+      list.where((t) => dstr(t.at) == day),
+    );
+  }
+
+  /// Search by title, note, tag or amount.
+  Widget _search(Pal pal, String q) => TextField(
+    controller: _q,
+    style: Typo.body(color: pal.ink),
+    cursorColor: pal.accent,
+    decoration: InputDecoration(
+      hintText: 'Search title, note, tag, amount…',
+      hintStyle: Typo.body(color: pal.placeholder),
+      prefixIcon: Icon(Icons.search, color: pal.sub),
+      suffixIcon: q.isEmpty
+          ? null
+          : IconButton(
+              onPressed: _q.clear,
+              icon: Icon(Icons.close, color: pal.sub),
+            ),
+      filled: true,
+      fillColor: pal.panel,
+      isDense: true,
+      contentPadding: const EdgeInsets.all(12),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    ),
+  );
 
   /// The transactions in [from, to) that pass the filters and match the search [q], newest first.
   List<Txn> _matching(Iterable<Txn> base, Money m, int from, int to, String q) {
