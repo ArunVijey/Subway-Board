@@ -1,0 +1,1207 @@
+{
+  "measuredAt": "2026-12-01T21:57:23.771740",
+  "git": "v2.9.0-20-g731ad1b",
+  "dart": {
+    "libFiles": 90,
+    "libLines": 30720,
+    "testFiles": 39,
+    "testLines": 7631,
+    "functions": 1814,
+    "functions100plus": 2,
+    "functionsOver80": 2,
+    "longestFunction": {
+      "file": "lib/app/demo.dart",
+      "line": 111,
+      "name": "seedDemoMoney",
+      "lines": 149
+    },
+    "catchSites": 63,
+    "catchEmpty": 5,
+    "catchEmptyUncommented": 0,
+    "catchWithoutOn": 2,
+    "dynamic": 0,
+    "casts": 33,
+    "notifyListeners": 62,
+    "watchCalls": 0,
+    "watchingWidgets": 0,
+    "selectCalls": 41,
+    "selectingWidgets": 39
+  },
+  "kotlin": {
+    "files": 10,
+    "lines": 2083,
+    "catchSites": 19,
+    "testFiles": 3,
+    "tests": 14
+  },
+  "tests": {
+    "passed": 297,
+    "failed": 0,
+    "skipped": 2
+  },
+  "coverage": {
+    "linesFound": 14697,
+    "linesHit": 11018,
+    "percent": 75.0,
+    "filesNotLoaded": [],
+    "files": [
+      {
+        "file": "lib/app/app_lock.dart",
+        "lines": 50,
+        "hit": 46
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "lines": 180,
+        "hit": 55
+      },
+      {
+        "file": "lib/app/demo.dart",
+        "lines": 116,
+        "hit": 116
+      },
+      {
+        "file": "lib/app/prefs.dart",
+        "lines": 84,
+        "hit": 81
+      },
+      {
+        "file": "lib/app/store.dart",
+        "lines": 325,
+        "hit": 273
+      },
+      {
+        "file": "lib/app/store_data.dart",
+        "lines": 96,
+        "hit": 31
+      },
+      {
+        "file": "lib/app/store_events.dart",
+        "lines": 325,
+        "hit": 148
+      },
+      {
+        "file": "lib/app/store_money.dart",
+        "lines": 299,
+        "hit": 135
+      },
+      {
+        "file": "lib/app/store_tasks.dart",
+        "lines": 315,
+        "hit": 259
+      },
+      {
+        "file": "lib/app/store_widget.dart",
+        "lines": 74,
+        "hit": 46
+      },
+      {
+        "file": "lib/core/accent.dart",
+        "lines": 28,
+        "hit": 26
+      },
+      {
+        "file": "lib/core/budget_import.dart",
+        "lines": 244,
+        "hit": 232
+      },
+      {
+        "file": "lib/core/csv_import.dart",
+        "lines": 199,
+        "hit": 162
+      },
+      {
+        "file": "lib/core/error_log.dart",
+        "lines": 15,
+        "hit": 15
+      },
+      {
+        "file": "lib/core/errors.dart",
+        "lines": 4,
+        "hit": 4
+      },
+      {
+        "file": "lib/core/google.dart",
+        "lines": 34,
+        "hit": 34
+      },
+      {
+        "file": "lib/core/ics.dart",
+        "lines": 292,
+        "hit": 251
+      },
+      {
+        "file": "lib/core/json.dart",
+        "lines": 64,
+        "hit": 59
+      },
+      {
+        "file": "lib/core/ledger.dart",
+        "lines": 203,
+        "hit": 191
+      },
+      {
+        "file": "lib/core/logic.dart",
+        "lines": 139,
+        "hit": 138
+      },
+      {
+        "file": "lib/core/model.dart",
+        "lines": 252,
+        "hit": 233
+      },
+      {
+        "file": "lib/core/money.dart",
+        "lines": 240,
+        "hit": 209
+      },
+      {
+        "file": "lib/core/money_json.dart",
+        "lines": 119,
+        "hit": 114
+      },
+      {
+        "file": "lib/core/money_memory.dart",
+        "lines": 66,
+        "hit": 66
+      },
+      {
+        "file": "lib/core/money_month.dart",
+        "lines": 120,
+        "hit": 119
+      },
+      {
+        "file": "lib/core/quick.dart",
+        "lines": 200,
+        "hit": 192
+      },
+      {
+        "file": "lib/core/tasks.dart",
+        "lines": 235,
+        "hit": 226
+      },
+      {
+        "file": "lib/core/util.dart",
+        "lines": 78,
+        "hit": 71
+      },
+      {
+        "file": "lib/main.dart",
+        "lines": 96,
+        "hit": 29
+      },
+      {
+        "file": "lib/services/alerts.dart",
+        "lines": 64,
+        "hit": 8
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "lines": 51,
+        "hit": 21
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "lines": 63,
+        "hit": 1
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "lines": 49,
+        "hit": 19
+      },
+      {
+        "file": "lib/services/updates.dart",
+        "lines": 75,
+        "hit": 71
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "lines": 146,
+        "hit": 95
+      },
+      {
+        "file": "lib/ui/accent.dart",
+        "lines": 159,
+        "hit": 6
+      },
+      {
+        "file": "lib/ui/board.dart",
+        "lines": 259,
+        "hit": 236
+      },
+      {
+        "file": "lib/ui/board_agenda.dart",
+        "lines": 304,
+        "hit": 232
+      },
+      {
+        "file": "lib/ui/board_row.dart",
+        "lines": 221,
+        "hit": 203
+      },
+      {
+        "file": "lib/ui/error_log_sheet.dart",
+        "lines": 50,
+        "hit": 44
+      },
+      {
+        "file": "lib/ui/files.dart",
+        "lines": 10,
+        "hit": 0
+      },
+      {
+        "file": "lib/ui/form.dart",
+        "lines": 307,
+        "hit": 154
+      },
+      {
+        "file": "lib/ui/form_rows.dart",
+        "lines": 57,
+        "hit": 57
+      },
+      {
+        "file": "lib/ui/haptics.dart",
+        "lines": 8,
+        "hit": 8
+      },
+      {
+        "file": "lib/ui/icons.dart",
+        "lines": 134,
+        "hit": 110
+      },
+      {
+        "file": "lib/ui/lines.dart",
+        "lines": 200,
+        "hit": 18
+      },
+      {
+        "file": "lib/ui/lock_screen.dart",
+        "lines": 69,
+        "hit": 69
+      },
+      {
+        "file": "lib/ui/money.dart",
+        "lines": 261,
+        "hit": 169
+      },
+      {
+        "file": "lib/ui/money_accounts.dart",
+        "lines": 210,
+        "hit": 148
+      },
+      {
+        "file": "lib/ui/money_categories.dart",
+        "lines": 204,
+        "hit": 163
+      },
+      {
+        "file": "lib/ui/money_charts.dart",
+        "lines": 463,
+        "hit": 395
+      },
+      {
+        "file": "lib/ui/money_data.dart",
+        "lines": 192,
+        "hit": 53
+      },
+      {
+        "file": "lib/ui/money_goals.dart",
+        "lines": 239,
+        "hit": 144
+      },
+      {
+        "file": "lib/ui/money_pages.dart",
+        "lines": 155,
+        "hit": 95
+      },
+      {
+        "file": "lib/ui/money_plans.dart",
+        "lines": 155,
+        "hit": 95
+      },
+      {
+        "file": "lib/ui/money_sections.dart",
+        "lines": 206,
+        "hit": 190
+      },
+      {
+        "file": "lib/ui/money_sections_charts.dart",
+        "lines": 134,
+        "hit": 92
+      },
+      {
+        "file": "lib/ui/money_sections_lists.dart",
+        "lines": 233,
+        "hit": 222
+      },
+      {
+        "file": "lib/ui/money_txn.dart",
+        "lines": 330,
+        "hit": 217
+      },
+      {
+        "file": "lib/ui/money_txn_list.dart",
+        "lines": 180,
+        "hit": 137
+      },
+      {
+        "file": "lib/ui/motion.dart",
+        "lines": 190,
+        "hit": 170
+      },
+      {
+        "file": "lib/ui/page_head.dart",
+        "lines": 283,
+        "hit": 263
+      },
+      {
+        "file": "lib/ui/pickers.dart",
+        "lines": 324,
+        "hit": 262
+      },
+      {
+        "file": "lib/ui/pickers_category.dart",
+        "lines": 158,
+        "hit": 149
+      },
+      {
+        "file": "lib/ui/quick_add.dart",
+        "lines": 347,
+        "hit": 276
+      },
+      {
+        "file": "lib/ui/quick_add_logic.dart",
+        "lines": 402,
+        "hit": 256
+      },
+      {
+        "file": "lib/ui/quick_add_parts.dart",
+        "lines": 299,
+        "hit": 247
+      },
+      {
+        "file": "lib/ui/search.dart",
+        "lines": 161,
+        "hit": 113
+      },
+      {
+        "file": "lib/ui/settings.dart",
+        "lines": 149,
+        "hit": 126
+      },
+      {
+        "file": "lib/ui/settings_about.dart",
+        "lines": 99,
+        "hit": 36
+      },
+      {
+        "file": "lib/ui/settings_backup.dart",
+        "lines": 81,
+        "hit": 34
+      },
+      {
+        "file": "lib/ui/settings_calendar.dart",
+        "lines": 340,
+        "hit": 209
+      },
+      {
+        "file": "lib/ui/settings_calendar_extra.dart",
+        "lines": 40,
+        "hit": 36
+      },
+      {
+        "file": "lib/ui/settings_lock_extra.dart",
+        "lines": 32,
+        "hit": 29
+      },
+      {
+        "file": "lib/ui/settings_money.dart",
+        "lines": 100,
+        "hit": 51
+      },
+      {
+        "file": "lib/ui/settings_money_extra.dart",
+        "lines": 40,
+        "hit": 20
+      },
+      {
+        "file": "lib/ui/settings_rows.dart",
+        "lines": 239,
+        "hit": 232
+      },
+      {
+        "file": "lib/ui/settings_tasks.dart",
+        "lines": 28,
+        "hit": 21
+      },
+      {
+        "file": "lib/ui/settings_tasks_extra.dart",
+        "lines": 32,
+        "hit": 30
+      },
+      {
+        "file": "lib/ui/sheets.dart",
+        "lines": 136,
+        "hit": 119
+      },
+      {
+        "file": "lib/ui/shell.dart",
+        "lines": 195,
+        "hit": 162
+      },
+      {
+        "file": "lib/ui/tab_stack.dart",
+        "lines": 99,
+        "hit": 96
+      },
+      {
+        "file": "lib/ui/task_row.dart",
+        "lines": 154,
+        "hit": 127
+      },
+      {
+        "file": "lib/ui/task_sheet.dart",
+        "lines": 282,
+        "hit": 199
+      },
+      {
+        "file": "lib/ui/tasks.dart",
+        "lines": 181,
+        "hit": 129
+      },
+      {
+        "file": "lib/ui/theme.dart",
+        "lines": 119,
+        "hit": 117
+      },
+      {
+        "file": "lib/ui/toast.dart",
+        "lines": 40,
+        "hit": 40
+      },
+      {
+        "file": "lib/ui/today.dart",
+        "lines": 287,
+        "hit": 259
+      },
+      {
+        "file": "lib/ui/welcome.dart",
+        "lines": 100,
+        "hit": 99
+      },
+      {
+        "file": "lib/ui/widgets.dart",
+        "lines": 80,
+        "hit": 78
+      }
+    ]
+  },
+  "detail": {
+    "functionsOver80": [
+      {
+        "file": "lib/app/demo.dart",
+        "line": 111,
+        "name": "seedDemoMoney",
+        "lines": 149
+      },
+      {
+        "file": "lib/ui/icons.dart",
+        "line": 181,
+        "name": "parseSvgPath",
+        "lines": 142
+      }
+    ],
+    "catchSites": [
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 28,
+        "empty": false,
+        "commented": false,
+        "on": "TimeoutException"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 30,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 109,
+        "empty": false,
+        "commented": true,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 118,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 142,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 296,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 307,
+        "empty": false,
+        "commented": false,
+        "on": null
+      },
+      {
+        "file": "lib/app/calendar_sync.dart",
+        "line": 316,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 83,
+        "empty": true,
+        "commented": true,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 105,
+        "empty": false,
+        "commented": false,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 115,
+        "empty": false,
+        "commented": false,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 126,
+        "empty": false,
+        "commented": false,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 364,
+        "empty": true,
+        "commented": true,
+        "on": "UnsupportedError"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 397,
+        "empty": false,
+        "commented": true,
+        "on": "Object"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 403,
+        "empty": false,
+        "commented": false,
+        "on": "FileSystemException"
+      },
+      {
+        "file": "lib/app/store.dart",
+        "line": 509,
+        "empty": false,
+        "commented": false,
+        "on": "FileSystemException"
+      },
+      {
+        "file": "lib/app/store_data.dart",
+        "line": 24,
+        "empty": false,
+        "commented": true,
+        "on": null
+      },
+      {
+        "file": "lib/app/store_data.dart",
+        "line": 64,
+        "empty": false,
+        "commented": true,
+        "on": "FormatException"
+      },
+      {
+        "file": "lib/app/store_data.dart",
+        "line": 151,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/core/budget_import.dart",
+        "line": 67,
+        "empty": false,
+        "commented": true,
+        "on": "FormatException"
+      },
+      {
+        "file": "lib/core/ics.dart",
+        "line": 48,
+        "empty": false,
+        "commented": true,
+        "on": "tz.LocationNotFoundException"
+      },
+      {
+        "file": "lib/core/logic.dart",
+        "line": 201,
+        "empty": false,
+        "commented": true,
+        "on": "FormatException"
+      },
+      {
+        "file": "lib/services/alerts.dart",
+        "line": 47,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/alerts.dart",
+        "line": 134,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/alerts.dart",
+        "line": 150,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "line": 33,
+        "empty": false,
+        "commented": true,
+        "on": "PlatformException"
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "line": 44,
+        "empty": false,
+        "commented": true,
+        "on": "PlatformException"
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "line": 70,
+        "empty": false,
+        "commented": false,
+        "on": "FileSystemException"
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "line": 88,
+        "empty": false,
+        "commented": false,
+        "on": "FileSystemException"
+      },
+      {
+        "file": "lib/services/backup.dart",
+        "line": 106,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 60,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 73,
+        "empty": false,
+        "commented": false,
+        "on": "GoogleSignInException"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 93,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 126,
+        "empty": false,
+        "commented": false,
+        "on": "TimeoutException"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 128,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/google_auth.dart",
+        "line": 142,
+        "empty": true,
+        "commented": true,
+        "on": "FormatException"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 76,
+        "empty": false,
+        "commented": false,
+        "on": "PlatformException"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 88,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 98,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 109,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 122,
+        "empty": false,
+        "commented": true,
+        "on": "MissingPluginException"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 124,
+        "empty": false,
+        "commented": false,
+        "on": "PlatformException"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 133,
+        "empty": true,
+        "commented": true,
+        "on": "MissingPluginException"
+      },
+      {
+        "file": "lib/services/platform.dart",
+        "line": 135,
+        "empty": false,
+        "commented": true,
+        "on": "PlatformException"
+      },
+      {
+        "file": "lib/services/updates.dart",
+        "line": 96,
+        "empty": true,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/updates.dart",
+        "line": 117,
+        "empty": false,
+        "commented": false,
+        "on": "UpdateError"
+      },
+      {
+        "file": "lib/services/updates.dart",
+        "line": 119,
+        "empty": false,
+        "commented": true,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 41,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 77,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 93,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 104,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 114,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 124,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 135,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/services/widget_bridge.dart",
+        "line": 278,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/ui/files.dart",
+        "line": 21,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/ui/pickers.dart",
+        "line": 242,
+        "empty": false,
+        "commented": true,
+        "on": "ProviderNotFoundException"
+      },
+      {
+        "file": "lib/ui/settings_about.dart",
+        "line": 187,
+        "empty": false,
+        "commented": false,
+        "on": "Object"
+      },
+      {
+        "file": "lib/ui/settings_backup.dart",
+        "line": 54,
+        "empty": false,
+        "commented": false,
+        "on": "FileSystemException"
+      },
+      {
+        "file": "lib/ui/settings_calendar.dart",
+        "line": 132,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      },
+      {
+        "file": "lib/ui/settings_calendar.dart",
+        "line": 550,
+        "empty": false,
+        "commented": true,
+        "on": "Object"
+      },
+      {
+        "file": "lib/ui/sheets.dart",
+        "line": 206,
+        "empty": false,
+        "commented": true,
+        "on": "ProviderNotFoundException"
+      },
+      {
+        "file": "lib/ui/shell.dart",
+        "line": 234,
+        "empty": false,
+        "commented": false,
+        "on": "Exception"
+      }
+    ],
+    "catchesByFile": {
+      "lib/app/calendar_sync.dart": 8,
+      "lib/app/store.dart": 8,
+      "lib/services/platform.dart": 8,
+      "lib/services/widget_bridge.dart": 8,
+      "lib/services/google_auth.dart": 6,
+      "lib/services/backup.dart": 5,
+      "lib/app/store_data.dart": 3,
+      "lib/services/alerts.dart": 3,
+      "lib/services/updates.dart": 3,
+      "lib/ui/settings_calendar.dart": 2,
+      "lib/core/budget_import.dart": 1,
+      "lib/core/ics.dart": 1,
+      "lib/core/logic.dart": 1,
+      "lib/ui/files.dart": 1,
+      "lib/ui/pickers.dart": 1,
+      "lib/ui/settings_about.dart": 1,
+      "lib/ui/settings_backup.dart": 1,
+      "lib/ui/sheets.dart": 1,
+      "lib/ui/shell.dart": 1
+    },
+    "castsByFile": {
+      "lib/ui/page_head.dart": 5,
+      "lib/app/store.dart": 4,
+      "lib/core/google.dart": 4,
+      "lib/app/calendar_sync.dart": 3,
+      "lib/services/backup.dart": 2,
+      "lib/services/platform.dart": 2,
+      "lib/services/updates.dart": 2,
+      "lib/services/widget_bridge.dart": 2,
+      "lib/ui/widgets.dart": 2,
+      "lib/app/store_data.dart": 1,
+      "lib/app/store_widget.dart": 1,
+      "lib/core/budget_import.dart": 1,
+      "lib/core/model.dart": 1,
+      "lib/services/google_auth.dart": 1,
+      "lib/ui/money_txn_list.dart": 1,
+      "lib/ui/quick_add_parts.dart": 1
+    },
+    "dynamicByFile": {},
+    "watchers": [],
+    "selects": [
+      {
+        "file": "lib/main.dart",
+        "line": 97,
+        "owner": "QuickAddApp"
+      },
+      {
+        "file": "lib/main.dart",
+        "line": 98,
+        "owner": "QuickAddApp"
+      },
+      {
+        "file": "lib/main.dart",
+        "line": 177,
+        "owner": "SubwayApp"
+      },
+      {
+        "file": "lib/main.dart",
+        "line": 178,
+        "owner": "SubwayApp"
+      },
+      {
+        "file": "lib/ui/board.dart",
+        "line": 47,
+        "owner": "_BoardViewState"
+      },
+      {
+        "file": "lib/ui/board.dart",
+        "line": 503,
+        "owner": "_LineFilter"
+      },
+      {
+        "file": "lib/ui/board.dart",
+        "line": 552,
+        "owner": "_EndedHeading"
+      },
+      {
+        "file": "lib/ui/lines.dart",
+        "line": 67,
+        "owner": "LinesView"
+      },
+      {
+        "file": "lib/ui/lock_screen.dart",
+        "line": 28,
+        "owner": "_LockGateState"
+      },
+      {
+        "file": "lib/ui/money.dart",
+        "line": 44,
+        "owner": "_MoneyViewState"
+      },
+      {
+        "file": "lib/ui/money.dart",
+        "line": 467,
+        "owner": "TodayNetFold"
+      },
+      {
+        "file": "lib/ui/money_accounts.dart",
+        "line": 10,
+        "owner": "_AccountsList"
+      },
+      {
+        "file": "lib/ui/money_categories.dart",
+        "line": 102,
+        "owner": "_CatList"
+      },
+      {
+        "file": "lib/ui/money_data.dart",
+        "line": 10,
+        "owner": "SectionsPage"
+      },
+      {
+        "file": "lib/ui/money_pages.dart",
+        "line": 203,
+        "owner": "_MiniTxn"
+      },
+      {
+        "file": "lib/ui/money_txn.dart",
+        "line": 13,
+        "owner": "TxnRow"
+      },
+      {
+        "file": "lib/ui/money_txn_list.dart",
+        "line": 70,
+        "owner": "_TxnListPageState"
+      },
+      {
+        "file": "lib/ui/pickers.dart",
+        "line": 241,
+        "owner": "_weekStartOf"
+      },
+      {
+        "file": "lib/ui/pickers_category.dart",
+        "line": 281,
+        "owner": "_CatPickerState"
+      },
+      {
+        "file": "lib/ui/search.dart",
+        "line": 81,
+        "owner": "_SearchPageState"
+      },
+      {
+        "file": "lib/ui/settings.dart",
+        "line": 34,
+        "owner": "openSettings"
+      },
+      {
+        "file": "lib/ui/settings.dart",
+        "line": 115,
+        "owner": "_SettingsPageState"
+      },
+      {
+        "file": "lib/ui/settings_backup.dart",
+        "line": 84,
+        "owner": "_BackupSettingsPageState"
+      },
+      {
+        "file": "lib/ui/settings_calendar.dart",
+        "line": 168,
+        "owner": "_CalendarSettingsPageState"
+      },
+      {
+        "file": "lib/ui/settings_calendar_extra.dart",
+        "line": 15,
+        "owner": "CalendarExtraSettings"
+      },
+      {
+        "file": "lib/ui/settings_lock_extra.dart",
+        "line": 52,
+        "owner": "_SettingsLockGroupState"
+      },
+      {
+        "file": "lib/ui/settings_money.dart",
+        "line": 74,
+        "owner": "_MoneySettingsPageState"
+      },
+      {
+        "file": "lib/ui/settings_money_extra.dart",
+        "line": 27,
+        "owner": "MoneyExtraSettings"
+      },
+      {
+        "file": "lib/ui/settings_rows.dart",
+        "line": 132,
+        "owner": "settingsRoute"
+      },
+      {
+        "file": "lib/ui/settings_tasks.dart",
+        "line": 29,
+        "owner": "_TasksSettingsPageState"
+      },
+      {
+        "file": "lib/ui/settings_tasks_extra.dart",
+        "line": 39,
+        "owner": "TasksExtraSettings"
+      },
+      {
+        "file": "lib/ui/shell.dart",
+        "line": 77,
+        "owner": "_ShellState"
+      },
+      {
+        "file": "lib/ui/shell.dart",
+        "line": 146,
+        "owner": "_TopBar"
+      },
+      {
+        "file": "lib/ui/shell.dart",
+        "line": 261,
+        "owner": "_Tabs"
+      },
+      {
+        "file": "lib/ui/task_row.dart",
+        "line": 119,
+        "owner": "_TaskRowState"
+      },
+      {
+        "file": "lib/ui/tasks.dart",
+        "line": 44,
+        "owner": "_TasksViewState"
+      },
+      {
+        "file": "lib/ui/toast.dart",
+        "line": 27,
+        "owner": "_ToastLayerState"
+      },
+      {
+        "file": "lib/ui/today.dart",
+        "line": 48,
+        "owner": "_TodayViewState"
+      },
+      {
+        "file": "lib/ui/today.dart",
+        "line": 457,
+        "owner": "_EndedFold"
+      },
+      {
+        "file": "lib/ui/welcome.dart",
+        "line": 32,
+        "owner": "_AppRootState"
+      },
+      {
+        "file": "lib/ui/welcome.dart",
+        "line": 95,
+        "owner": "_WelcomePageState"
+      }
+    ]
+  }
+}
