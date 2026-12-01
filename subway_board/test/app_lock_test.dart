@@ -52,8 +52,8 @@ void main() {
 
   test('App lock defaults to off', () {
     final app = AppState(Alerts(), GoogleAuth());
-    expect(app.appLock, isFalse);
-    expect(app.locked, isFalse);
+    expect(app.lock.enabled, isFalse);
+    expect(app.lock.locked, isFalse);
     expect(AppData().settings.extra.containsKey('appLock'), isFalse);
     app.dispose();
   });
@@ -73,39 +73,60 @@ void main() {
     expect(shouldLockOnResume(enabled: true, alreadyLocked: true, pausedAtMs: null, nowMs: 120000), isTrue);
   });
 
+  test('locking and unlocking tell the lock gate, not every screen', () async {
+    mockAppChannel();
+    final app = AppState(Alerts(), GoogleAuth());
+    app.s.settings.extra['appLock'] = true;
+    var appNotes = 0, lockNotes = 0;
+    app.addListener(() => appNotes++);
+    app.lock.addListener(() => lockNotes++);
+
+    app.lock.applyColdStart();
+    expect(await app.lock.unlock(), isTrue);
+    expect(app.lock.locked, isFalse);
+    expect(lockNotes, greaterThan(0));
+    expect(appNotes, 0);
+
+    // Turning App lock off is a setting: the settings screen hears it too.
+    expect(await app.lock.setEnabled(false), isTrue);
+    expect(app.lock.enabled, isFalse);
+    expect(appNotes, 1);
+    app.dispose();
+  });
+
   test('AppState lifecycle locks on cold start and >60s background, not <60s', () async {
     final mock = mockAppChannel();
     var now = 1_000_000;
-    final app = AppState(Alerts(), GoogleAuth())..lockClock = () => now;
+    final app = AppState(Alerts(), GoogleAuth())..lock.clock = () => now;
     app.s.settings.extra['appLock'] = true;
 
     // Cold start locks and enables FLAG_SECURE.
-    app.applyColdStartLock();
-    expect(app.locked, isTrue);
+    app.lock.applyColdStart();
+    expect(app.lock.locked, isTrue);
     expect(mock.calls.where((c) => c.method == 'setSecure').last.arguments, isTrue);
 
     // Unlock clears locked and FLAG_SECURE.
-    expect(await app.unlock(), isTrue);
-    expect(app.locked, isFalse);
+    expect(await app.lock.unlock(), isTrue);
+    expect(app.lock.locked, isFalse);
     expect(mock.calls.where((c) => c.method == 'setSecure').last.arguments, isFalse);
 
     // Background for 45 seconds -> remains unlocked.
     app.paused();
     now += 45 * 1000;
     app.resumed();
-    expect(app.locked, isFalse);
+    expect(app.lock.locked, isFalse);
 
     // Background for 61 seconds -> locks again.
     app.paused();
     now += 61 * 1000;
     app.resumed();
-    expect(app.locked, isTrue);
+    expect(app.lock.locked, isTrue);
     expect(mock.calls.where((c) => c.method == 'setSecure').last.arguments, isTrue);
 
     // Failed unlock stays locked.
     mock.setAuthResult(false);
-    expect(await app.unlock(), isFalse);
-    expect(app.locked, isTrue);
+    expect(await app.lock.unlock(), isFalse);
+    expect(app.lock.locked, isTrue);
 
     app.dispose();
   });
@@ -126,11 +147,11 @@ void main() {
     );
     final app = AppState(Alerts(), GoogleAuth());
     app.s.settings.extra['appLock'] = true;
-    app.applyColdStartLock();
+    app.lock.applyColdStart();
 
-    expect(await app.unlock(), isFalse);
-    expect(app.locked, isTrue);
-    expect(app.appLock, isTrue);
+    expect(await app.lock.unlock(), isFalse);
+    expect(app.lock.locked, isTrue);
+    expect(app.lock.enabled, isTrue);
     expect(calls, contains('authenticate'), reason: 'falls back to asking for the screen lock');
 
     app.dispose();
@@ -138,20 +159,20 @@ void main() {
 
   test('Backup restore does not turn app lock on and keeps device lock setting', () {
     final app = AppState(Alerts(), GoogleAuth());
-    expect(app.appLock, isFalse);
+    expect(app.lock.enabled, isFalse);
 
     final backupWithLockOn = {
       'events': <dynamic>[],
       'settings': {'appLock': true},
     };
     app.restoreBackup(backupWithLockOn);
-    expect(app.appLock, isFalse);
+    expect(app.lock.enabled, isFalse);
 
     // Device already has lock on -> restoring a backup without lock keeps it on.
     app.s.settings.extra['appLock'] = true;
     final backupWithoutLock = {'events': <dynamic>[], 'settings': <String, dynamic>{}};
     app.restoreBackup(backupWithoutLock);
-    expect(app.appLock, isTrue);
+    expect(app.lock.enabled, isTrue);
 
     app.dispose();
   });
@@ -160,21 +181,21 @@ void main() {
     final mock = mockAppChannel(canLock: false);
     final app = AppState(Alerts(), GoogleAuth());
 
-    expect(await app.setAppLock(true), isFalse);
-    expect(app.appLock, isFalse);
+    expect(await app.lock.setEnabled(true), isFalse);
+    expect(app.lock.enabled, isFalse);
     expect(mock.calls.where((c) => c.method == 'authenticate'), isEmpty);
 
     // Device has lock, but user cancels authentication -> stays off.
     mock.setCanLock(true);
     mock.setAuthResult(false);
-    expect(await app.setAppLock(true), isFalse);
-    expect(app.appLock, isFalse);
+    expect(await app.lock.setEnabled(true), isFalse);
+    expect(app.lock.enabled, isFalse);
     expect(mock.calls.where((c) => c.method == 'authenticate'), hasLength(1));
 
     // User authenticates -> turns on.
     mock.setAuthResult(true);
-    expect(await app.setAppLock(true), isTrue);
-    expect(app.appLock, isTrue);
+    expect(await app.lock.setEnabled(true), isTrue);
+    expect(app.lock.enabled, isTrue);
 
     app.dispose();
   });
@@ -220,7 +241,7 @@ void main() {
 
     await tester.tap(find.text('App lock'));
     await tester.pumpAndSettle();
-    expect(app.appLock, isFalse);
+    expect(app.lock.enabled, isFalse);
     expect(mock.calls.where((c) => c.method == 'authenticate'), isEmpty);
 
     // Now simulate device having screen lock enabled, in light theme at 1.5x text scale.
@@ -241,7 +262,7 @@ void main() {
     await tester.tap(find.text('App lock'));
     await tester.pumpAndSettle();
     expect(mock.calls.where((c) => c.method == 'authenticate'), hasLength(1));
-    expect(app.appLock, isTrue);
+    expect(app.lock.enabled, isTrue);
 
     app.dispose();
     await tester.pumpWidget(const SizedBox());
@@ -255,7 +276,7 @@ void main() {
     final mock = mockAppChannel(authResult: false);
     final app = AppState(Alerts(), GoogleAuth());
     app.s.settings.extra['appLock'] = true;
-    app.applyColdStartLock();
+    app.lock.applyColdStart();
 
     var contentTapped = false;
     await tester.pumpWidget(
@@ -301,7 +322,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mock.calls.where((c) => c.method == 'authenticate'), hasLength(2));
-    expect(app.locked, isFalse);
+    expect(app.lock.locked, isFalse);
     expect(find.text('Unlock'), findsNothing);
     expect(find.text('Secret Balance'), findsOneWidget);
 

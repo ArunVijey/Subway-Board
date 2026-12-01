@@ -459,23 +459,43 @@ void main() {
 
 class _FakeSyncApp extends AppState {
   _FakeSyncApp() : super(Alerts(), GoogleAuth());
+
+  @override
+  CalendarSync createSync() => _FakeSync(this);
+
+  void completeSync() => (sync as _FakeSync).complete();
+}
+
+/// A sync that runs until the test says it's done.
+class _FakeSync extends CalendarSync {
+  _FakeSync(AppState app)
+    : _app = app,
+      super(
+        google: app.google,
+        data: () => app.s,
+        localTz: () => app.localTz,
+        save: app.save,
+        changed: app.notifyListeners,
+      );
+  final AppState _app;
   Completer<void>? _pending;
 
   @override
-  Future<void> runSync({bool manual = false}) async {
+  Future<void> run({bool manual = false}) async {
     syncing = true;
     notifyListeners();
     _pending = Completer<void>();
     await _pending!.future;
-    s.settings
+    _app.s.settings
       ..lastSync = nowMs()
       ..lastSyncMsg = '0 new, 0 updated, 0 removed'
       ..lastSyncError = '';
     syncing = false;
+    _app.notifyListeners();
     notifyListeners();
   }
 
-  void completeSync() {
+  void complete() {
     _pending?.complete();
     _pending = null;
   }

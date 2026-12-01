@@ -146,7 +146,7 @@ class _TopBar extends StatelessWidget {
       final st = app.s.settings;
       final isSample = app.s.events.any((e) => e.sample);
       final hasSyncErr = st.mode != 'none' && st.lastSyncError.isNotEmpty;
-      final needsReconnect = st.mode == 'api' && !app.gConnected;
+      final needsReconnect = st.mode == 'api' && !app.sync.connected;
       final text = needsReconnect
           ? 'TAP TO RECONNECT GOOGLE'
           : hasSyncErr
@@ -172,7 +172,7 @@ class _TopBar extends StatelessWidget {
                 reconnect
                     ? () async {
                         try {
-                          await app.connectGoogle();
+                          await app.sync.connect();
                           app.showToast('Reconnected');
                         } on Exception catch (e) {
                           debugPrint('reconnect failed: $e');

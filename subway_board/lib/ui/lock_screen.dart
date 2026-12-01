@@ -10,7 +10,7 @@ import '../main.dart' show overlayStyleFor;
 import 'motion.dart';
 import 'theme.dart';
 
-/// Covers the main app UI when `AppState.locked` is true and blanks the
+/// Covers the main app UI when [AppLock.locked] is true and blanks the
 /// underlying content while keeping its navigation and scroll state intact.
 class LockGate extends StatefulWidget {
   final Widget child;
@@ -25,16 +25,20 @@ class _LockGateState extends State<LockGate> {
 
   @override
   Widget build(BuildContext context) {
-    final locked = context.select<AppState, bool>((a) => a.locked);
-    final authenticating = context.select<AppState, bool>((a) => a.authenticating);
+    final lock = context.select<AppState, AppLock>((a) => a.lock);
+    return ListenableBuilder(listenable: lock, builder: (context, _) => _gate(lock));
+  }
+
+  Widget _gate(AppLock lock) {
+    final locked = lock.locked;
+    final authenticating = lock.authenticating;
 
     if (locked && !_promptedThisLock) {
       _promptedThisLock = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final app = context.read<AppState>();
-        if (app.locked && !app.authenticating) {
-          unawaited(app.unlock());
+        if (lock.locked && !lock.authenticating) {
+          unawaited(lock.unlock());
         }
       });
     } else if (!locked) {
@@ -53,10 +57,7 @@ class _LockGateState extends State<LockGate> {
         ),
         if (locked)
           Positioned.fill(
-            child: LockScreen(
-              authenticating: authenticating,
-              onUnlock: () => unawaited(context.read<AppState>().unlock()),
-            ),
+            child: LockScreen(authenticating: authenticating, onUnlock: () => unawaited(lock.unlock())),
           ),
       ],
     );

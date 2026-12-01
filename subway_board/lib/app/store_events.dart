@@ -167,7 +167,7 @@ mixin _StoreEvents on _AppStateBase {
     tab = 'board';
     editing = null;
     commit(sn, master != null ? 'Saved' : (made != null ? 'Added to board + task' : 'Added to board'));
-    if (ev.dirty && google.connected) _schedulePush();
+    if (ev.dirty && google.connected) sync.schedulePush();
     return null;
   }
 
@@ -210,7 +210,7 @@ mixin _StoreEvents on _AppStateBase {
     tab = 'board';
     editing = null;
     commit(sn, both ? 'Event and task deleted' : 'Deleted');
-    if (s.pendingDeletes.isNotEmpty && google.connected) _schedulePush();
+    if (s.pendingDeletes.isNotEmpty && google.connected) sync.schedulePush();
   }
 
   void clearSamples() {
@@ -366,7 +366,7 @@ mixin _StoreEvents on _AppStateBase {
     };
     save();
     notifyListeners();
-    if (s.settings.mode != 'none') runSync(manual: true);
+    if (s.settings.mode != 'none') sync.run(manual: true);
   }
 
   // ---------- reminders ----------

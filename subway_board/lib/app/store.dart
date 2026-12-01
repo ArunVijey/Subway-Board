@@ -10,14 +10,10 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:http/http.dart' as http;
 
 import '../core/accent.dart';
 import '../core/budget_import.dart';
-import '../core/errors.dart';
-import '../core/google.dart';
 import '../core/ics.dart';
-import '../core/json.dart';
 import '../core/ledger.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
@@ -30,15 +26,19 @@ import '../services/backup.dart';
 import '../services/google_auth.dart';
 import '../services/platform.dart';
 import '../services/widget_bridge.dart';
+import 'app_lock.dart';
+import 'calendar_sync.dart';
 import 'demo.dart';
+
+export 'app_lock.dart';
+export 'calendar_sync.dart';
 
 part 'store_events.dart';
 part 'store_money.dart';
 part 'store_prefs_calendar.dart';
-part 'store_prefs_lock.dart';
 part 'store_prefs_money.dart';
 part 'store_prefs_tasks.dart';
-part 'store_sync.dart';
+part 'store_data.dart';
 part 'store_tasks.dart';
 part 'store_widget.dart';
 
@@ -175,6 +175,30 @@ abstract class _AppStateBase extends ChangeNotifier {
   final Alerts alerts;
   final GoogleAuth google;
 
+  /// The lock screen and device authentication. Whether App lock is on is
+  /// the 'appLock' setting, saved with the data.
+  late final AppLock lock = AppLock(
+    isOn: () => s.settings.extra['appLock'] == true,
+    setOn: (on) {
+      if (on) {
+        s.settings.extra['appLock'] = true;
+      } else {
+        s.settings.extra.remove('appLock');
+      }
+      save();
+      notifyListeners();
+    },
+    toast: showToast,
+  );
+
+  /// Calendar sync (iCal or two-way Google) and its status.
+  late final CalendarSync sync = createSync();
+
+  /// Makes [sync]; tests replace it with a fake.
+  @protected
+  CalendarSync createSync() =>
+      CalendarSync(google: google, data: () => s, localTz: () => localTz, save: save, changed: notifyListeners);
+
   /// Device time zone (IANA), sent to Google with timed events.
   String localTz = 'UTC';
 
@@ -279,7 +303,6 @@ abstract class _AppStateBase extends ChangeNotifier {
 
   /// Bumped each time the form is opened, so it reloads its fields.
   int formSeq = 0;
-  bool syncing = false;
   bool _systemUse24h = false;
 
   /// Whether times are formatted in 24-hour clock (honours the Calendar setting override).
@@ -296,7 +319,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   ToastMsg? toast;
   int _toastSeq = 0;
 
-  Timer? _tick, _syncTimer, _toastTimer, _alertsDebounce, _pushTimer;
+  Timer? _tick, _syncTimer, _toastTimer, _alertsDebounce;
   final _alerted = <String>{};
 
   // ---------- load / save ----------
@@ -348,7 +371,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     moneyMonth = cycleMonth(nowMs(), startDay: budgetStartDay);
     if (this.headless) return;
     loadTimes['prefs'] = t.elapsedMilliseconds;
-    (this as AppState)._onLockLoad();
+    lock.applyColdStart();
     autoClearCompleted();
     // Saves the repaired/migrated data shortly, off the launch path.
     _scheduleWrite();
@@ -393,14 +416,14 @@ abstract class _AppStateBase extends ChangeNotifier {
     });
     // Made once, not every minute: re-making it each tick reset its
     // 10 minutes, so it never fired.
-    if (_syncTimer?.isActive != true) _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => runSync());
+    if (_syncTimer?.isActive != true) _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => sync.run());
   }
 
   /// The app went to the background: stop the clock and sync, save now.
   void paused() {
     if (!_foreground) return;
     _foreground = false;
-    (this as AppState)._onLockPaused();
+    lock.paused();
     _tick?.cancel();
     _syncTimer?.cancel();
     unawaited(flush());
@@ -409,11 +432,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// First sync after launch; for Google, quietly restores the last sign-in first.
   Future<void> _startSync() async {
     await _tz;
-    if (s.settings.mode == 'api' && clientId.isNotEmpty) {
-      await google.restore(clientId);
-      notifyListeners();
-    }
-    await runSync();
+    await sync.start();
   }
 
   Future<void> _pending = Future.value();
@@ -476,7 +495,8 @@ abstract class _AppStateBase extends ChangeNotifier {
     _writeTimer?.cancel();
     _toastTimer?.cancel();
     _alertsDebounce?.cancel();
-    _pushTimer?.cancel();
+    lock.dispose();
+    sync.dispose();
     super.dispose();
   }
 
@@ -516,7 +536,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     showToast(
       msg,
       ToastAction('UNDO', () {
-        _pushTimer?.cancel();
+        sync.cancelPush();
         final restored = normalize({...s.toJson(), ...jsonDecode(snapshot) as Map<String, dynamic>});
         s.events = restored.events;
         s.lines = restored.lines;
@@ -620,12 +640,10 @@ abstract class _AppStateBase extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _notify() => notifyListeners();
-
   /// Called when the app comes back to the foreground.
   void resumed() {
     _foreground = true;
-    (this as AppState)._onLockResumed();
+    lock.resumed();
     _startClock();
     _onTick();
     unawaited(refreshNotify());
@@ -633,17 +651,15 @@ abstract class _AppStateBase extends ChangeNotifier {
     autoClearCompleted();
     _maybeAutoBackup();
     WidgetBridge.push(() => s);
-    if (nowMs() - s.settings.lastSync > 120000) runSync();
+    if (nowMs() - s.settings.lastSync > 120000) sync.run();
     drainWidget();
   }
 
   // Cross-mixin contracts resolved on AppState.
-  String get clientId;
   Line lineOf(String id);
   bool readOnly(Event ev);
   Event? masterOf(Event view);
   bool isGoogleEvent(Event ev);
-  void _schedulePush();
   void _checkAlerts();
   void _scheduleAlerts();
   Future<void> refreshNotify();
@@ -654,7 +670,6 @@ abstract class _AppStateBase extends ChangeNotifier {
   bool linkDone(Task t, String day);
   String? _markDone(String id, bool done, {int? at});
   void _taskFollows(Task t, Event ev, [Event? before]);
-  Future<void> runSync({bool manual = false});
   void _maybeAutoBackup();
   Future<void> drainWidget();
   void handleWidgetLaunch(WidgetLaunch m);
@@ -675,7 +690,7 @@ abstract class _AppStateBase extends ChangeNotifier {
 class AppState extends _AppStateBase
     with
         _StoreWidget,
-        _StoreSync,
+        _StoreData,
         _StoreEvents,
         _StoreTasks,
         _StorePrefsCalendar,

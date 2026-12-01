@@ -69,7 +69,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final st = app.s.settings;
     final sync = switch (st.mode) {
       'api' =>
-        app.gConnected
+        app.sync.connected
             ? (st.lastSyncError.isNotEmpty
                   ? 'Google · sync error'
                   : (st.lastSync > 0

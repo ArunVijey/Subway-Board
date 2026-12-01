@@ -84,7 +84,7 @@ mixin _StoreTasks on _AppStateBase {
       }
     }
     commit(sn, withEvent && evs.isNotEmpty ? 'Task and event deleted' : 'Task deleted');
-    if (s.pendingDeletes.isNotEmpty && google.connected) _schedulePush();
+    if (s.pendingDeletes.isNotEmpty && google.connected) sync.schedulePush();
   }
 
   // ---------- task <-> event links ----------
@@ -250,7 +250,7 @@ mixin _StoreTasks on _AppStateBase {
   }
 
   void _pushIfDirty() {
-    if (google.connected && (s.events.any((e) => e.dirty) || s.pendingDeletes.isNotEmpty)) _schedulePush();
+    if (google.connected && (s.events.any((e) => e.dirty) || s.pendingDeletes.isNotEmpty)) sync.schedulePush();
   }
 
   /// Ticks a task off (or back on). A bill logs its payment; a repeating task

@@ -50,7 +50,7 @@ class _SettingsLockGroupState extends State<SettingsLockGroup> with WidgetsBindi
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final on = app.appLock;
+    final on = app.lock.enabled;
     final can = _canLock;
     final subtitle = can == false
         ? 'Set a screen lock in phone settings first'
@@ -67,7 +67,7 @@ class _SettingsLockGroupState extends State<SettingsLockGroup> with WidgetsBindi
               ? (v) async {
                   setState(() => _busy = true);
                   try {
-                    await app.setAppLock(v);
+                    await app.lock.setEnabled(v);
                     await _refreshCanLock();
                   } finally {
                     if (mounted) setState(() => _busy = false);

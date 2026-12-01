@@ -42,6 +42,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     super.initState();
     _feeds.addListener(_onSyncFieldChanged);
     _client.addListener(_onSyncFieldChanged);
+    // "Syncing…" comes from the sync itself, which doesn't go through AppState.
+    app.sync.addListener(_onSyncFieldChanged);
     app.refreshNotify();
   }
 
@@ -54,6 +56,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     _syncDoneTimer?.cancel();
     _feeds.removeListener(_onSyncFieldChanged);
     _client.removeListener(_onSyncFieldChanged);
+    app.sync.removeListener(_onSyncFieldChanged);
     _feeds.dispose();
     _client.dispose();
     super.dispose();
@@ -94,11 +97,11 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
       app.showToast('Add an iCal link first');
       return;
     }
-    if (st.mode == 'api' && app.clientId.isEmpty) {
+    if (st.mode == 'api' && app.sync.clientId.isEmpty) {
       app.showToast('Paste your OAuth Client ID first');
       return;
     }
-    await app.runSync(manual: true);
+    await app.sync.run(manual: true);
     if (!mounted) return;
     if (st.lastSyncError.isEmpty) {
       app.boardEpoch++;
@@ -123,7 +126,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     app.applySync(mode, _urls, _client.text);
     setState(() => _connecting = true);
     try {
-      await app.connectGoogle();
+      await app.sync.connect();
       app.showToast('Connected to Google');
     } on Exception catch (e) {
       debugPrint('Google connect error: $e');
@@ -134,7 +137,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
   }
 
   Future<void> _disconnect() async {
-    await app.disconnectGoogle();
+    await app.sync.disconnect();
     app.showToast('Disconnected');
   }
 
@@ -172,8 +175,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     const modes = [('none', 'This device only'), ('ical', 'iCal links (read-only)'), ('api', 'Google Calendar')];
     final syncDirty = _syncDirty;
     final showSyncBar = syncDirty || mode != 'none' || _syncDone;
-    final syncCanTap = !app.syncing && !_syncDone && (syncDirty || mode != 'none');
-    final syncBtnLabel = app.syncing
+    final syncCanTap = !app.sync.syncing && !_syncDone && (syncDirty || mode != 'none');
+    final syncBtnLabel = app.sync.syncing
         ? 'SYNCING…'
         : _syncDone
         ? (st.mode == 'none' ? 'SAVED' : 'SYNCED')
@@ -186,7 +189,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
       bottomBar: _StickySyncBar(
         visible: showSyncBar,
         enabled: syncCanTap,
-        syncing: app.syncing,
+        syncing: app.sync.syncing,
         done: _syncDone,
         label: syncBtnLabel,
         reduce: reduce,
@@ -305,7 +308,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     String? status;
     var color = pal.label;
     if (mode == st.mode && mode != 'none') {
-      if (app.syncing) {
+      if (app.sync.syncing) {
         status = 'Syncing…';
       } else if (st.lastSyncError.isNotEmpty) {
         status = '⚠ ${st.lastSyncError}';
@@ -317,7 +320,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     }
     if (mode == 'api') {
       final who = app.google.email;
-      final c = app.gConnected ? '● Connected${who != null ? ' as $who' : ''}' : '○ Not connected';
+      final c = app.sync.connected ? '● Connected${who != null ? ' as $who' : ''}' : '○ Not connected';
       status = status == null ? c : '$c · $status';
     }
     return (status, color);
@@ -335,7 +338,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           help: 'Enter your Google Client ID if you use a custom sync setup.',
           field: SheetField(controller: _client, hint: '…apps.googleusercontent.com'),
         ),
-      if (kGoogleClientId.isNotEmpty && !app.gConnected)
+      if (kGoogleClientId.isNotEmpty && !app.sync.connected)
         SettingsInlineRow(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text(
@@ -344,16 +347,16 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           ),
         ),
       SettingsActionRow(
-        label: _connecting ? 'Connecting…' : (app.gConnected ? 'Reconnect' : 'Sign in with Google'),
+        label: _connecting ? 'Connecting…' : (app.sync.connected ? 'Reconnect' : 'Sign in with Google'),
         chevron: true,
         onTap: _connecting ? null : _connect,
       ),
-      if (app.gConnected) SettingsActionRow(label: 'Disconnect', destructive: true, onTap: _disconnect),
+      if (app.sync.connected) SettingsActionRow(label: 'Disconnect', destructive: true, onTap: _disconnect),
       if (st.calendars.isNotEmpty)
         _CalendarChecklist(
           calendars: st.calendars,
           defaultId: st.defaultCalId,
-          onToggle: (c) => app.setCalendarEnabled(c.id, !c.enabled),
+          onToggle: (c) => app.sync.setCalendarEnabled(c.id, !c.enabled),
         ),
     ];
   }
