@@ -1,4 +1,4 @@
-// Extra Calendar preferences: week start, clock format, default event length, and default line.
+// Extra Calendar preferences: week start, week view, clock format, default event length, and default line.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +27,20 @@ class CalendarExtraSettings extends StatelessWidget {
           onTap: () async {
             final x = await pickOption<int>(context, 'Week starts on', kWeekStarts, weekStart);
             if (x != null) app.setWeekStart(x);
+          },
+        ),
+        SettingsValueRow(
+          label: 'Week view',
+          subtitle: 'Today, the board and the widget',
+          value: app.rollingWeek ? 'Next 7 days' : 'Calendar week',
+          onTap: () async {
+            final x = await pickOption<String>(
+              context,
+              'Week view',
+              kWeekViews,
+              app.rollingWeek ? 'next7' : 'calendar',
+            );
+            if (x != null) app.setRollingWeek(x == 'next7');
           },
         ),
         SettingsValueRow(

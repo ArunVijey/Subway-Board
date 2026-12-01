@@ -198,6 +198,16 @@ String weekStartKey(int day) => switch (normalizeWeekStart(day)) {
 
 int weekStartFromSettings(Settings st) => normalizeWeekStart(st.extra['weekStart']);
 
+/// How the week views lay out a week: the calendar week (from the week start
+/// day) or the seven days from the chosen day on.
+const kWeekViews = <(String, String)>[('calendar', 'Calendar week'), ('next7', 'Next 7 days')];
+
+bool rollingWeekFromSettings(Settings st) => st.extra['weekView'] == 'next7';
+
+/// The first day the week views show for a week containing [day].
+int weekViewStart(int day, Settings st) =>
+    rollingWeekFromSettings(st) ? sod(day) : weekStartOf(day, weekStartFromSettings(st));
+
 const kTimeFormats = <(String, String)>[('system', 'System'), ('12h', '12-hour'), ('24h', '24-hour')];
 
 String timeFormatFromSettings(Settings st) {

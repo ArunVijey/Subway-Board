@@ -77,6 +77,8 @@ class WTxn(val id: String, val title: String, val emoji: String, val cat: String
 class Snapshot(
     val theme: String,
     val weekStart: Int = 1,
+    /** Week view shows the 7 days from the selected one, not the calendar week. */
+    val rollingWeek: Boolean = false,
     val timeFormat: String = "system",
     val from: Long,
     val to: Long,
@@ -105,6 +107,7 @@ class Snapshot(
             return Snapshot(
                 theme = o.optString("theme", "system"),
                 weekStart = o.optInt("weekStart", 1).let { if (it == 1 || it == 6 || it == 7) it else 1 },
+                rollingWeek = o.optBoolean("rollingWeek", false),
                 timeFormat = o.optString("timeFormat", "system"),
                 from = o.getLong("from"),
                 to = o.getLong("to"),
@@ -264,6 +267,9 @@ object Time {
     fun ms(d: LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
     fun date(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     fun weekStart(d: LocalDate, startDay: Int): LocalDate = d.minusDays(((d.dayOfWeek.value - startDay + 7) % 7).toLong())
+
+    /** First day the week view shows for the week containing [d], as the app's setting says. */
+    fun weekViewStart(d: LocalDate, s: Snapshot?): LocalDate = if (s?.rollingWeek == true) d else weekStart(d, s?.weekStart ?: 1)
 
     /** HH:MM, 24-hour (the board's SCHED / UNTIL numbers). */
     fun hm(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(hm)

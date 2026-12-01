@@ -186,6 +186,7 @@ abstract final class WidgetBridge {
       'v': 2,
       'theme': s.settings.theme,
       'weekStart': weekStartFromSettings(s.settings),
+      'rollingWeek': rollingWeekFromSettings(s.settings),
       'timeFormat': tf,
       if (tf != 'system') 'use24h': tf == '24h',
       'accent': accentHex(kYellow),

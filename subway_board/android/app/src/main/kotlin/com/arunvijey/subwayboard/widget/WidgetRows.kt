@@ -73,7 +73,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
     fun build(sel: LocalDate, week: Boolean): List<Item> {
         val s = snap ?: return listOf(Item.Msg("OPEN SUBWAY BOARD ONCE TO LOAD YOUR DAY"))
         val today = Time.today()
-        return if (week) week(s, Time.weekStart(sel, s.weekStart), today) else day(s, sel, today)
+        return if (week) week(s, Time.weekViewStart(sel, s), today) else day(s, sel, today)
     }
 
     // Same rules as the board: today hides what has ended; yellow = first live, highlighted = next.

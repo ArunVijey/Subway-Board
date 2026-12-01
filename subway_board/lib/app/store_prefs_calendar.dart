@@ -11,6 +11,22 @@ mixin _StorePrefsCalendar on _AppStateBase {
     notifyListeners();
   }
 
+  /// Week views show the next 7 days instead of the calendar week.
+  bool get rollingWeek => rollingWeekFromSettings(s.settings);
+
+  void setRollingWeek(bool on) {
+    if (on) {
+      s.settings.extra['weekView'] = 'next7';
+    } else {
+      s.settings.extra.remove('weekView');
+    }
+    save();
+    notifyListeners();
+  }
+
+  /// The first day the week views show for the week containing [day].
+  int weekViewFirst(int day) => weekViewStart(day, s.settings);
+
   /// Clock format preference: 'system' | '12h' | '24h'.
   String get timeFormat => timeFormatFromSettings(s.settings);
 

@@ -173,7 +173,7 @@ class BoardWidgetProvider : AppWidgetProvider() {
             rv.setInt(R.id.board_rule, "setColorFilter", pal.rule)
 
             val title = if (week) {
-                val ws = Time.weekStart(sel, snap?.weekStart ?: 1)
+                val ws = Time.weekViewStart(sel, snap)
                 val end = ws.plusDays(6)
                 if (end.month == ws.month) "${ws.format(monthDay)} – ${end.dayOfMonth}" else "${ws.format(monthDay)} – ${end.format(monthDay)}"
             } else {

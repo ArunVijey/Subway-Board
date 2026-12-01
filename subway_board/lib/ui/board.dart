@@ -397,10 +397,9 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
     top = monthLong(d);
     bottom = '${DateTime.fromMillisecondsSinceEpoch(d).year}';
   } else if (app.boardView == 'week') {
-    final w0 = weekStartOf(d, app.weekStart);
+    final w0 = app.weekViewFirst(d);
     final end = addDays(w0, 6);
-    final thisWeek = w0 == weekStartOf(nowMs(), app.weekStart);
-    top = thisWeek ? 'THIS WEEK' : 'WEEK';
+    top = weekTitle(app, w0);
     bottom = rangeLabel(w0, end);
   } else {
     // One line, like Today's header: "TODAY DEC 1", "WED DEC 2".
@@ -520,4 +519,12 @@ class _AllDayBtn extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The week view's heading for the week starting [first]: THIS WEEK (or NEXT
+/// 7 DAYS, from today) for the current one, else WEEK.
+String weekTitle(AppState app, int first) {
+  final today = sod(nowMs());
+  if (app.rollingWeek) return first == today ? 'NEXT 7 DAYS' : 'WEEK';
+  return first == app.weekViewFirst(today) ? 'THIS WEEK' : 'WEEK';
 }

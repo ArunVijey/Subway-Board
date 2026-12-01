@@ -364,7 +364,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final pal = Pal.of(context);
     final m = app.s.money;
     final out = <Widget>[];
-    final w0 = weekStartOf(d0, app.weekStart);
+    final w0 = app.weekViewFirst(d0);
     Widget pad(Widget w, {double bottom = 8}) => Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, bottom), child: w);
     for (var i = 0; i < 7; i++) {
       final d = addDays(w0, i), d1 = addDays(d, 1), day = dstr(d);
@@ -436,10 +436,9 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
   final isToday = app.sel == todayStr();
   final String main, rest;
   if (week) {
-    final w0 = weekStartOf(d, app.weekStart);
+    final w0 = app.weekViewFirst(d);
     final end = addDays(w0, 6);
-    final thisWeek = w0 == weekStartOf(nowMs(), app.weekStart);
-    main = thisWeek ? 'THIS WEEK' : 'WEEK';
+    main = weekTitle(app, w0);
     rest = rangeLabel(w0, end);
   } else {
     main = isToday ? 'TODAY' : weekdayShort(d);

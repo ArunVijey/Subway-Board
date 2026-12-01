@@ -5,7 +5,7 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
   final items = <Widget>[];
   var k = 0;
   Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
-  final w0 = weekStartOf(day0, app.weekStart);
+  final w0 = app.weekViewFirst(day0);
 
   for (var i = 0; i < 7; i++) {
     final d = addDays(w0, i), d1 = addDays(d, 1);
