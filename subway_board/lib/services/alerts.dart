@@ -1,9 +1,9 @@
 // Reminder notifications (scheduled ahead, so they fire with the app closed)
 // and the in-app chime.
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/error_log.dart';
 import 'platform.dart';
 
 /// One alert to schedule.
@@ -44,8 +44,8 @@ class Alerts {
         ),
       );
       _ready = true;
-    } on Exception catch (e) {
-      debugPrint('notifications unavailable: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('notifications setup', e, st);
     }
   }
 
@@ -131,8 +131,8 @@ class Alerts {
         );
       }
       _scheduled = sig;
-    } on Exception catch (e) {
-      debugPrint('scheduling failed: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('schedule reminders', e, st);
     }
   }
 
@@ -147,8 +147,8 @@ class Alerts {
         body: body,
         notificationDetails: _details(Alert(0, title, body, kind: 'money'), sound: true),
       );
-    } on Exception catch (e) {
-      debugPrint('notify failed: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('money alert', e, st);
     }
   }
 

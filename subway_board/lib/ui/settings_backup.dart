@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/error_log.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/backup.dart';
@@ -49,7 +50,8 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     String text;
     try {
       text = await pick.file.readAsString();
-    } on FileSystemException catch (_) {
+    } on FileSystemException catch (e, st) {
+      errorLog.record('read phone copy', e, st);
       app.showToast('Could not read that copy');
       return;
     }

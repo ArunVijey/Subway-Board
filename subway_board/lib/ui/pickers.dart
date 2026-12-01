@@ -240,6 +240,7 @@ int _weekStartOf(BuildContext context) {
   try {
     return context.select<AppState, int>((a) => a.calendarPrefs.weekStart);
   } on ProviderNotFoundException catch (_) {
+    // Shown outside the app (tests, previews): no app state to read.
     return DateTime.monday;
   }
 }

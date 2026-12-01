@@ -115,7 +115,7 @@ Future<Release> _latestFromPage(http.Client client) async {
   } on UpdateError {
     rethrow;
   } on Exception catch (e) {
-    throw UpdateError('$e');
+    throw UpdateError('$e'); // shown by the update check, which records it
   }
 }
 

@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/error_log.dart';
+
 abstract final class AppPlatform {
   static const _ch = MethodChannel('subwayboard/app');
   static bool get _android => !kIsWeb && Platform.isAndroid;
@@ -71,8 +73,8 @@ abstract final class AppPlatform {
     if (!_android) return 'failed';
     try {
       return await _ch.invokeMethod<String>('installApk', {'path': path, 'sha256': sha256}) ?? 'failed';
-    } on PlatformException catch (e) {
-      debugPrint('install: $e');
+    } on PlatformException catch (e, st) {
+      errorLog.record('install update', e, st);
       return 'failed';
     }
   }
@@ -83,7 +85,8 @@ abstract final class AppPlatform {
     try {
       final p = await _ch.invokeMethod<String>('externalDir');
       return p == null ? null : Directory(p);
-    } on Exception catch (_) {
+    } on Exception catch (e, st) {
+      errorLog.record('app folder', e, st);
       return null;
     }
   }
@@ -92,8 +95,8 @@ abstract final class AppPlatform {
     if (!_android) return;
     try {
       await _ch.invokeMethod('chime', boarding);
-    } on Exception catch (e) {
-      debugPrint('chime failed: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('chime', e, st);
     }
   }
 
@@ -104,7 +107,7 @@ abstract final class AppPlatform {
     try {
       return await _ch.invokeMethod<bool>('canLock');
     } on Exception catch (_) {
-      return null;
+      return null; // can't tell: see above
     }
   }
 
@@ -117,8 +120,9 @@ abstract final class AppPlatform {
     try {
       return await _ch.invokeMethod<bool>('authenticate', {'title': title, 'reason': reason}) ?? false;
     } on MissingPluginException {
-      return false;
-    } on PlatformException catch (_) {
+      return false; // unmocked tests and non-Android hosts
+    } on PlatformException catch (e, st) {
+      errorLog.record('authenticate', e, st);
       return false;
     }
   }
@@ -128,6 +132,9 @@ abstract final class AppPlatform {
       await _ch.invokeMethod('setSecure', secure);
     } on MissingPluginException {
       // Unmocked tests and non-Android hosts have no Android window flag.
-    } on PlatformException catch (_) {}
+    } on PlatformException catch (e, st) {
+      // App lock's screenshot block didn't change: worth knowing.
+      errorLog.record('set secure window', e, st);
+    }
   }
 }

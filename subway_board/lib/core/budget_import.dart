@@ -63,7 +63,7 @@ BudgetImport? readBudgetBackup(String text, Money into, {Set<String> existingTas
   try {
     root = jsonDecode(text);
   } on FormatException catch (_) {
-    return null;
+    return null; // not JSON, so not a Budget backup: the caller says so
   }
   final txRows = _findList(root, const ['transactions', 'txns', 'transaction']);
   if (txRows == null) return null;

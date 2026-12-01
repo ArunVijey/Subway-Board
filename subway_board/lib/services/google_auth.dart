@@ -2,10 +2,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/error_log.dart';
 import '../core/errors.dart';
 import '../core/json.dart';
 
@@ -57,8 +57,8 @@ class GoogleAuth {
       if (_token != null) return true;
       _account = await GoogleSignIn.instance.attemptLightweightAuthentication();
       _token = (await _account?.authorizationClient.authorizationForScopes(scopes))?.accessToken;
-    } on Exception catch (e) {
-      debugPrint('google restore: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('Google sign-in restore', e, st);
       _token = null;
     }
     return connected;
@@ -90,8 +90,8 @@ class GoogleAuth {
     if (had) {
       try {
         await GoogleSignIn.instance.disconnect();
-      } on Exception catch (e) {
-        debugPrint('google disconnect: $e');
+      } on Exception catch (e, st) {
+        errorLog.record('Google disconnect', e, st);
       }
     }
   }
@@ -126,6 +126,7 @@ class GoogleAuth {
     } on TimeoutException {
       throw const UserFacingError('Google timed out');
     } on Exception catch (_) {
+      // Offline, DNS, TLS: all mean the same to the user.
       throw const UserFacingError('Could not reach Google');
     }
     if (r.statusCode == 401) {
@@ -138,7 +139,9 @@ class GoogleAuth {
       try {
         final body = jsonDecode(r.body);
         if (body is Map) m = body.obj('error')?.str('message') ?? m;
-      } on FormatException catch (_) {}
+      } on FormatException catch (_) {
+        // Not Google's JSON error body: the status code says enough.
+      }
       throw UserFacingError(m);
     }
     if (r.statusCode == 204 || r.body.isEmpty) return null;

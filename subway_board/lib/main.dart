@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'app/store.dart';
+import 'core/error_log.dart';
 import 'core/quick.dart';
 import 'services/alerts.dart';
 import 'services/google_auth.dart';
@@ -19,6 +20,7 @@ import 'ui/welcome.dart';
 Future<void> main(List<String> args) async {
   final sw = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
+  logUncaughtErrors();
   AppPlatform.useStartArgs(args);
   // Orientation and notifications are set up alongside, not waited for: both
   // go through the Android side, which is busy starting up, and every alert
@@ -37,12 +39,28 @@ Future<void> main(List<String> args) async {
   }
 }
 
+/// Errors nothing caught go to the error log too; Flutter still reports them
+/// as before (the previous handlers run after).
+void logUncaughtErrors() {
+  final flutter = FlutterError.onError;
+  FlutterError.onError = (d) {
+    errorLog.record('uncaught${d.library == null ? '' : ' (${d.library})'}', d.exception, d.stack);
+    flutter?.call(d);
+  };
+  final platform = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (e, st) {
+    errorLog.record('uncaught', e, st);
+    return platform?.call(e, st) ?? false;
+  };
+}
+
 /// Started by the home-screen widget when the app isn't open: applies the
 /// ticks and adds queued on the widget, saves, refreshes the widget, and waits
 /// for more until the widget lets it go.
 @pragma('vm:entry-point')
 Future<void> widgetWorker() async {
   WidgetsFlutterBinding.ensureInitialized();
+  logUncaughtErrors();
   final app = AppState(Alerts(), GoogleAuth());
   await app.load(headless: true);
   Future<void> run() async {
@@ -59,6 +77,7 @@ Future<void> widgetWorker() async {
 @pragma('vm:entry-point')
 Future<void> quickAddMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  logUncaughtErrors();
   final app = AppState(Alerts(), GoogleAuth());
   await app.load(readOnly: true);
   app.relay = WidgetBridge.enqueue;

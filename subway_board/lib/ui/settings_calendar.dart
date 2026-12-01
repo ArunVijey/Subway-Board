@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/error_log.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
@@ -128,8 +129,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     try {
       await app.sync.connect();
       app.showToast('Connected to Google');
-    } on Exception catch (e) {
-      debugPrint('Google connect error: $e');
+    } on Exception catch (e, st) {
+      errorLog.recordUnexplained('Google connect', e, st);
       app.showToast('Could not connect to Google. Try again.');
     } finally {
       if (mounted) setState(() => _connecting = false);
@@ -534,9 +535,9 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
     try {
       final r = await app.importFromUrl(url);
       if (mounted) Navigator.pop(context, r);
-    } on Object catch (e) {
+    } on Object catch (e, st) {
       // A malformed calendar can throw any error while parsing; show it as a failed import.
-      debugPrint('Google iCal import error: $e');
+      errorLog.recordUnexplained('iCal import', e, st);
       if (mounted) {
         setState(() {
           _busy = false;

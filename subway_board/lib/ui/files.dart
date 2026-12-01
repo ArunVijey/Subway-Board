@@ -2,9 +2,9 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 
 import '../app/store.dart';
+import '../core/error_log.dart';
 
 /// Asks for a file and returns its text, or null if nothing was picked.
 Future<String?> pickTextFile() async {
@@ -18,8 +18,8 @@ Future<void> saveTextFile(AppState app, String name, String text, {required Stri
   try {
     final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
     if (uri != null) app.showToast(done);
-  } on Exception catch (e) {
-    debugPrint('saving $name failed: $e');
+  } on Exception catch (e, st) {
+    errorLog.record('save file', e, st);
     app.showToast('Could not save the file');
   }
 }

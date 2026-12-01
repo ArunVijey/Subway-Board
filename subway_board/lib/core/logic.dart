@@ -178,7 +178,7 @@ String feedName(String url) {
     final m = RegExp(r'/ical/([^/]+)').firstMatch(u.path);
     return m != null ? Uri.decodeComponent(m[1]!) : u.host;
   } on FormatException catch (_) {
-    return 'Calendar link';
+    return 'Calendar link'; // only a label: a link we can't parse still gets one
   }
 }
 

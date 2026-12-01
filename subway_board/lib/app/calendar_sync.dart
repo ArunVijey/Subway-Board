@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/error_log.dart';
 import '../core/errors.dart';
 import '../core/google.dart';
 import '../core/ics.dart';
@@ -27,6 +28,7 @@ Future<String> fetchIcal(String raw) async {
   } on TimeoutException {
     throw const UserFacingError('timed out');
   } on Exception catch (_) {
+    // Offline, DNS, TLS: all mean the same to the user, and the sync line says it.
     throw const UserFacingError('could not connect');
   }
   if (r.statusCode == 404) throw const UserFacingError('link not found (check that it is the secret iCal address)');
@@ -104,16 +106,18 @@ class CalendarSync extends ChangeNotifier {
         try {
           final items = parseIcs(await fetchIcal(f.url)).map((it) => it.withKey('${f.id}:${it.key}')).toList();
           total += merge(_s, items, 'ical', f.id, reconcile: true);
-        } on Object catch (e) {
+        } on Object catch (e, st) {
           // A malformed feed can throw any error while parsing; report it and go on to the next feed.
           errs.add('${feedName(f.url)}: $e');
+          errorLog.recordUnexplained('iCal feed', e, st);
         }
       }
       final ids = st.feeds.map((f) => f.id).toSet();
       final gone = _dropEvents((e) => e.source == 'ical' && !ids.contains(e.feed));
       _recordSync(total + MergeResult(0, 0, gone), errs);
-    } on Exception catch (e) {
+    } on Exception catch (e, stack) {
       st.lastSyncError = e.toString();
+      errorLog.recordUnexplained('iCal sync', e, stack);
     } finally {
       _finish();
     }
@@ -135,7 +139,10 @@ class CalendarSync extends ChangeNotifier {
     notifyListeners();
     try {
       await _gCalendarList();
-    } on Exception catch (_) {}
+    } on Exception catch (e, st) {
+      // The sync below still runs, with the calendars already known.
+      errorLog.recordUnexplained('Google calendar list', e, st);
+    }
     await run(manual: true);
   }
 
@@ -286,7 +293,10 @@ class CalendarSync extends ChangeNotifier {
       if (st.calendars.isEmpty) {
         try {
           await _gCalendarList();
-        } on Exception catch (_) {}
+        } on Exception catch (e, stack) {
+          // Synced with the default calendar only; the list is asked for again next time.
+          errorLog.recordUnexplained('Google calendar list', e, stack);
+        }
       }
       var total = MergeResult.none;
       final errs = <String>[];
@@ -294,16 +304,18 @@ class CalendarSync extends ChangeNotifier {
       for (final c in cals) {
         try {
           total += merge(_s, await _gPull(c.id), 'gapi', c.id, reconcile: true);
-        } catch (e) {
+        } catch (e, stack) {
           if (e is GoogleSessionExpired) rethrow;
           errs.add('${c.name}: $e');
+          errorLog.recordUnexplained('Google calendar ${c.name}', e, stack);
         }
       }
       final ids = cals.map((c) => c.id).toSet();
       final gone = _dropEvents((e) => e.source == 'gapi' && !ids.contains(e.feed) && !e.dirty);
       _recordSync(total + MergeResult(0, 0, gone), errs);
-    } on Exception catch (e) {
+    } on Exception catch (e, stack) {
       st.lastSyncError = e.toString();
+      errorLog.recordUnexplained('Google sync', e, stack);
     } finally {
       _finish();
     }

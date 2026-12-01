@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/error_log.dart';
 import '../core/util.dart';
 import 'board.dart';
 import 'form.dart';
@@ -174,8 +175,8 @@ class _TopBar extends StatelessWidget {
                         try {
                           await app.sync.connect();
                           app.showToast('Reconnected');
-                        } on Exception catch (e) {
-                          debugPrint('reconnect failed: $e');
+                        } on Exception catch (e, st) {
+                          errorLog.recordUnexplained('Google reconnect', e, st);
                           app.showToast('Could not reconnect to Google');
                         }
                       }

@@ -1,14 +1,16 @@
 // The foot of Settings: the app and its version (opens the releases on
 // GitHub) and Check for updates, which finds, downloads and installs a newer
-// release. Nothing here runs unless tapped.
+// release, and the error log. Nothing here runs unless tapped.
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/store.dart';
+import '../core/error_log.dart';
 import '../services/platform.dart';
 import '../services/updates.dart';
+import 'error_log_sheet.dart';
 import 'haptics.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
@@ -182,8 +184,8 @@ class _UpdateRowState extends State<UpdateRow> with WidgetsBindingObserver {
       );
       _downloading = false;
       await _install(file.path, r.sha256, r.version);
-    } on Object catch (e) {
-      debugPrint('update check: $e');
+    } on Object catch (e, st) {
+      errorLog.record('update check', e, st);
       _say(null);
       app.showToast("Couldn't reach GitHub. Check your connection and try again");
     } finally {
@@ -195,6 +197,9 @@ class _UpdateRowState extends State<UpdateRow> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => SettingsGroup(
-    children: [SettingsLinkRow(label: 'Check for updates', trailing: _status, fade: !_downloading, onTap: _check)],
+    children: [
+      SettingsLinkRow(label: 'Check for updates', trailing: _status, fade: !_downloading, onTap: _check),
+      const ErrorLogRow(),
+    ],
   );
 }

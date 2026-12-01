@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/accent.dart';
+import '../core/error_log.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
@@ -37,8 +38,8 @@ abstract final class WidgetBridge {
     try {
       final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('takeLaunch');
       return m == null ? null : Map<String, String?>.from(m);
-    } on Exception catch (e) {
-      debugPrint('widget launch: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('widget launch', e, st);
       return null;
     }
   }
@@ -73,8 +74,8 @@ abstract final class WidgetBridge {
     try {
       await _ch.invokeMethod('update', snap);
       _last = snap;
-    } on Exception catch (e) {
-      debugPrint('widget update: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('widget update', e, st);
     }
   }
 
@@ -89,8 +90,8 @@ abstract final class WidgetBridge {
         for (final r in raw)
           if (r is String) jsonDecode(r) as Map<String, dynamic>,
       ];
-    } on Exception catch (e) {
-      debugPrint('widget actions: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('widget actions', e, st);
       return const [];
     }
   }
@@ -100,8 +101,8 @@ abstract final class WidgetBridge {
     if (!_on || ids.isEmpty) return;
     try {
       await _ch.invokeMethod('ackActions', ids);
-    } on Exception catch (e) {
-      debugPrint('widget ack: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('widget ack', e, st);
     }
   }
 
@@ -110,8 +111,8 @@ abstract final class WidgetBridge {
     if (!_on) return;
     try {
       await _ch.invokeMethod('enqueue', jsonEncode(action));
-    } on Exception catch (e) {
-      debugPrint('widget enqueue: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('widget quick add', e, st);
     }
   }
 
@@ -120,7 +121,8 @@ abstract final class WidgetBridge {
     if (!_on) return null;
     try {
       return await _ch.invokeMethod<String>('quickMode');
-    } on Exception catch (_) {
+    } on Exception catch (e, st) {
+      errorLog.record('widget quick-add mode', e, st);
       return null;
     }
   }
@@ -130,7 +132,9 @@ abstract final class WidgetBridge {
     if (!_on) return;
     try {
       await _ch.invokeMethod('idle');
-    } on Exception catch (_) {}
+    } on Exception catch (e, st) {
+      errorLog.record('widget idle', e, st);
+    }
   }
 
   // ---------- snapshot ----------
@@ -256,7 +260,8 @@ abstract final class WidgetBridge {
     if (!_on) return false;
     try {
       return await _ch.invokeMethod<bool>('pin') ?? false;
-    } on Exception catch (_) {
+    } on Exception catch (e, st) {
+      errorLog.record('pin widget', e, st);
       return false;
     }
   }

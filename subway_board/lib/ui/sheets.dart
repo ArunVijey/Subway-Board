@@ -204,6 +204,7 @@ AppState? _maybeApp(BuildContext context) {
   try {
     return Provider.of<AppState>(context, listen: false);
   } on ProviderNotFoundException catch (_) {
+    // Shown outside the app (tests, previews): no app state to read.
     return null;
   }
 }

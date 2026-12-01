@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/error_log.dart';
 import '../core/errors.dart';
 import 'platform.dart';
 
@@ -30,6 +31,7 @@ abstract final class BackupFile {
     try {
       await _ch.invokeMethod('write', {'uri': uri, 'text': text});
     } on PlatformException catch (e) {
+      // Android's reason ("permission denied") is the message the user sees.
       throw UserFacingError(e.message ?? 'could not write the backup');
     }
   }
@@ -40,7 +42,7 @@ abstract final class BackupFile {
     try {
       return await _ch.invokeMethod<bool>('check', {'uri': uri}) ?? false;
     } on PlatformException catch (_) {
-      return false;
+      return false; // can't check it, so treat it as gone: Settings asks to pick the file again
     }
   }
 
@@ -65,8 +67,8 @@ abstract final class BackupFile {
         }
       }
       return out..sort((a, b) => b.at.compareTo(a.at));
-    } on FileSystemException catch (e) {
-      debugPrint('list local backups: $e');
+    } on FileSystemException catch (e, st) {
+      errorLog.record('list phone copies', e, st);
       return const [];
     }
   }
@@ -83,8 +85,8 @@ abstract final class BackupFile {
       for (final x in old.skip(keep)) {
         await x.delete();
       }
-    } on FileSystemException catch (e) {
-      debugPrint('before-restore copy: $e');
+    } on FileSystemException catch (e, st) {
+      errorLog.record('copy before restore', e, st);
     }
   }
 
@@ -101,8 +103,8 @@ abstract final class BackupFile {
         await x.delete();
       }
       return dir.path;
-    } on Exception catch (e) {
-      debugPrint('local backup: $e');
+    } on Exception catch (e, st) {
+      errorLog.record('phone copy', e, st);
       return null;
     }
   }

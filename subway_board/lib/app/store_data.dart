@@ -22,6 +22,7 @@ mixin _StoreData on _AppStateBase {
     try {
       await sync.connect();
     } catch (_) {
+      // Rethrown below: the welcome screen shows it.
       st.mode = 'none';
       save();
       notifyListeners();
@@ -61,7 +62,7 @@ mixin _StoreData on _AppStateBase {
       if (st is! Map || st['events'] is! List) return null;
       return (Map<String, dynamic>.from(st), data['exportedAt'] as String?);
     } on FormatException catch (_) {
-      return null;
+      return null; // not JSON, so not a backup: the caller says so
     }
   }
 
@@ -145,8 +146,9 @@ mixin _StoreData on _AppStateBase {
       backupError = '';
       await _write();
       return true;
-    } on Exception catch (e) {
+    } on Exception catch (e, stack) {
       backupError = '$e';
+      errorLog.recordUnexplained('backup', e, stack);
       return false;
     } finally {
       backingUp = false;

@@ -13,6 +13,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../core/accent.dart';
 import '../core/budget_import.dart';
+import '../core/error_log.dart';
 import '../core/ics.dart';
 import '../core/ledger.dart';
 import '../core/logic.dart';
@@ -63,9 +64,9 @@ abstract final class _SaveWorker {
     final inbox = ReceivePort();
     Isolate.spawn(_run, inbox.sendPort, debugName: 'save').then(
       (_) async => port = await inbox.first as SendPort,
-      onError: (Object e) {
+      onError: (Object e, StackTrace st) {
         inbox.close();
-        debugPrint('save worker unavailable: $e'); // saves keep using a fresh isolate each
+        errorLog.record('save worker start', e, st); // saves keep using a fresh isolate each
       },
     );
   }
@@ -100,8 +101,8 @@ Future<String> encodeInBackground(AppData d) async {
     try {
       port.send((d, reply.sendPort)); // the copy is made here, now
       if (await reply.first case final String text) return text;
-    } on Object catch (e) {
-      debugPrint('save worker failed: $e');
+    } on Object catch (e, st) {
+      errorLog.record('save worker', e, st);
     } finally {
       reply.close();
     }
@@ -110,8 +111,8 @@ Future<String> encodeInBackground(AppData d) async {
   _SaveWorker.start();
   try {
     return await Isolate.run(() => jsonEncode(d.toJson()), debugName: 'save');
-  } on Object catch (e) {
-    debugPrint('background save failed, saving here: $e');
+  } on Object catch (e, st) {
+    errorLog.record('background save (saving here instead)', e, st);
     return jsonEncode(d.toJson());
   }
 }
@@ -121,10 +122,17 @@ Future<String> backupInBackground(AppData d) async {
   final at = DateTime.now().toUtc().toIso8601String();
   try {
     return await Isolate.run(() => backupText(d, at), debugName: 'backup');
-  } on Object catch (e) {
-    debugPrint('background backup failed, encoding here: $e');
+  } on Object catch (e, st) {
+    errorLog.record('background backup (encoding here instead)', e, st);
     return backupText(d, at);
   }
+}
+
+/// Why a save failed, in the system's words ("No space left on device").
+String saveFailReason(FileSystemException e) {
+  final os = e.osError?.message.trim() ?? '';
+  if (os.isNotEmpty) return os;
+  return e.message.trim().isNotEmpty ? e.message.trim() : 'the file could not be written';
 }
 
 String backupText(AppData d, String exportedAt) =>
@@ -352,7 +360,9 @@ abstract class _AppStateBase extends ChangeNotifier {
     try {
       final loc = Platform.localeName;
       defaultCurrency = () => currencyForLocale(loc);
-    } on UnsupportedError catch (_) {}
+    } on UnsupportedError catch (_) {
+      // Hosts without a locale (some test runners): the default currency stays.
+    }
     final t = Stopwatch()..start();
     // Known from the start arguments; otherwise asked now and answered
     // while the data loads (the Android side is busy starting up).
@@ -381,13 +391,15 @@ abstract class _AppStateBase extends ChangeNotifier {
       } else if (kDemo) {
         seedDemo(s);
       }
-    } on Object catch (e) {
+    } on Object catch (e, st) {
       // Saved data can be broken in any way; keep the app usable and the file for recovery.
-      debugPrint('could not read saved data: $e');
+      errorLog.record('read saved data', e, st);
       // Keep the unreadable file for recovery instead of overwriting it.
       try {
         await _file!.copy('${_file!.path}.corrupt-${nowMs()}');
-      } on FileSystemException catch (_) {}
+      } on FileSystemException catch (e2, st2) {
+        errorLog.record('keep the unreadable data file', e2, st2);
+      }
     }
     loadTimes['data'] = t.elapsedMilliseconds;
     applyMoneyLaunchPrefs();
@@ -491,9 +503,10 @@ abstract class _AppStateBase extends ChangeNotifier {
         final tmp = File('${f.path}.tmp');
         await tmp.writeAsString(await text, flush: true);
         await tmp.rename(f.path);
-      } on FileSystemException catch (e) {
-        debugPrint('save failed: $e');
-        showToast('Could not save');
+      } on FileSystemException catch (e, st) {
+        errorLog.record('save', e, st);
+        // Still on screen and in memory: RETRY writes what's there now.
+        showToast('Could not save · ${saveFailReason(e)}', ToastAction('RETRY', () => unawaited(_write())));
       }
     });
   }
