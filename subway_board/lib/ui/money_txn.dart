@@ -349,32 +349,10 @@ class _TxnSheetState extends State<_TxnSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final pal = Pal.of(context);
     final m = app.s.money;
-    final dt = DateTime.fromMillisecondsSinceEpoch(t.at);
     final main = _main.contains(t.type);
-    final hasAccts = m.accounts.isNotEmpty;
     final canTransfer = m.liveAccounts.length >= 2 || t.type == 'transfer';
-    final green = t.type == 'income' || t.type == 'refund';
-
-    Widget fr(String label, Widget control) => FormRow(label, control, controlFlex: null);
-    String acctName(String id, {String none = 'None'}) {
-      final a = m.acctOf(id);
-      return a == null ? none : '${kAcctEmoji[a.type]}  ${a.name}';
-    }
-
-    final head = switch (t.type) {
-      'adjust' => 'Balance update',
-      'save' => 'Into goal',
-      'unsave' => 'Out of goal',
-      'lent' => 'Money lent',
-      'borrowed' => 'Money borrowed',
-      'repay' => 'Repayment',
-      'transfer' => isNew ? 'Log transfer' : 'Transfer',
-      'income' => isNew ? 'Log income' : 'Income',
-      'refund' => isNew ? 'Log refund' : 'Refund',
-      _ => isNew ? 'Log spend' : 'Spend',
-    };
+    final head = _heading;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,69 +368,7 @@ class _TxnSheetState extends State<_TxnSheet> {
             ),
           ),
         const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            if (t.type == 'adjust')
-              Pressable(
-                onTap: () => setState(() => _neg = !_neg),
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Text(_neg ? '−' : '+', style: cond(44, FontWeight.w800, color: _neg ? pal.red : pal.green)),
-                ),
-              ),
-            Text(m.currency.trim(), style: cond(44, FontWeight.w800, color: pal.label)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: TextField(
-                controller: _amount,
-                autofocus: isNew && t.amount == 0,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: cond(
-                  52,
-                  FontWeight.w800,
-                  color: green ? pal.green : pal.ink,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                cursorColor: kYellow,
-                decoration: InputDecoration(
-                  hintText: '0',
-                  hintStyle: cond(52, FontWeight.w800, color: pal.placeholder),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
-              ),
-            ),
-            if (t.type == 'spend' || t.type == 'refund')
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Semantics(
-                  toggled: t.type == 'refund',
-                  label: 'Refund',
-                  child: Pressable(
-                    onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
-                      decoration: BoxDecoration(
-                        color: t.type == 'refund' ? pal.green : pal.field,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        'REFUND',
-                        style: cond(
-                          13,
-                          FontWeight.w800,
-                          ls: .08,
-                          color: t.type == 'refund' ? onColor(pal.green) : pal.label,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        _amountRow(),
         SheetField(
           controller: _title,
           hint: switch (t.type) {
@@ -462,72 +378,9 @@ class _TxnSheetState extends State<_TxnSheet> {
             _ => 'What for? (lunch, metro…)',
           },
         ),
-        if (t.isSpend || t.income) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 8),
-            child: Text('CATEGORY', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-          ),
-          CatStrip(
-            cats: stripOrder(m, income: t.income, selected: t.cat, recent: _mem.recentCats),
-            selected: t.cat,
-            onPick: (id) {
-              tick();
-              setState(() {
-                t.cat = id;
-                _catTouched = true;
-              });
-            },
-            onAll: () async {
-              final x = await pickMoneyCat(context, income: t.income, current: t.cat, recent: _mem.recentCats);
-              if (x != null && mounted) {
-                setState(() {
-                  t.cat = x;
-                  _catTouched = true;
-                });
-              }
-            },
-          ),
-        ],
+        if (t.isSpend || t.income) ..._categoryRows(),
         const SizedBox(height: 8),
-        if (t.type == 'transfer') ...[
-          fr('From', FormChip(acctName(t.acct, none: 'Outside'), () => _pickAcct(dest: false))),
-          fr('To', FormChip(acctName(t.to, none: 'Outside'), () => _pickAcct(dest: true))),
-        ] else if (hasAccts)
-          fr(
-            t.income || t.type == 'refund' ? 'Into' : 'Account',
-            FormChip(acctName(t.acct), () => _pickAcct(dest: false)),
-          ),
-        fr(
-          'When',
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FormChip(dueLabel(dstr(t.at), nowMs()), () async {
-                final d = await pickDate(context, dt);
-                if (d != null) {
-                  setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
-                }
-              }),
-              const SizedBox(width: 8),
-              FormChip(fmtT(t.at, use24h: app.use24h), () async {
-                final x = await pickTime(context, TimeOfDay(hour: dt.hour, minute: dt.minute));
-                if (x != null) {
-                  setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
-                }
-              }),
-            ],
-          ),
-        ),
-        if (t.isSpend && m.plans.any((p) => (!p.archived && p.mode == 'added') || p.id == t.plan))
-          fr(
-            'Trip or event',
-            FormChip(
-              m.planOf(t.plan) == null ? 'None' : '${m.planOf(t.plan)!.emoji}  ${m.planOf(t.plan)!.name}',
-              _pickPlan,
-            ),
-          ),
-        if (t.isSpend || t.income)
-          fr('Leave out of budgets', PillSwitch(value: t.excluded, onChanged: (v) => setState(() => t.excluded = v))),
+        ..._detailRows(),
         const SizedBox(height: 10),
         SheetField(controller: _tags, hint: 'Tags (trip, work…)'),
         const SizedBox(height: 10),
@@ -549,5 +402,176 @@ class _TxnSheetState extends State<_TxnSheet> {
           ),
       ],
     );
+  }
+
+  /// The sheet's title: what kind of entry this is.
+  String get _heading {
+    return switch (t.type) {
+      'adjust' => 'Balance update',
+      'save' => 'Into goal',
+      'unsave' => 'Out of goal',
+      'lent' => 'Money lent',
+      'borrowed' => 'Money borrowed',
+      'repay' => 'Repayment',
+      'transfer' => isNew ? 'Log transfer' : 'Transfer',
+      'income' => isNew ? 'Log income' : 'Income',
+      'refund' => isNew ? 'Log refund' : 'Refund',
+      _ => isNew ? 'Log spend' : 'Spend',
+    };
+  }
+
+  /// The amount, big; ± for a balance update and a REFUND switch for spends.
+  Widget _amountRow() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    final green = t.type == 'income' || t.type == 'refund';
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (t.type == 'adjust')
+          Pressable(
+            onTap: () => setState(() => _neg = !_neg),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Text(_neg ? '−' : '+', style: cond(44, FontWeight.w800, color: _neg ? pal.red : pal.green)),
+            ),
+          ),
+        Text(m.currency.trim(), style: cond(44, FontWeight.w800, color: pal.label)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: TextField(
+            controller: _amount,
+            autofocus: isNew && t.amount == 0,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: cond(
+              52,
+              FontWeight.w800,
+              color: green ? pal.green : pal.ink,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            cursorColor: kYellow,
+            decoration: InputDecoration(
+              hintText: '0',
+              hintStyle: cond(52, FontWeight.w800, color: pal.placeholder),
+              border: InputBorder.none,
+              isDense: true,
+            ),
+          ),
+        ),
+        if (t.type == 'spend' || t.type == 'refund')
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Semantics(
+              toggled: t.type == 'refund',
+              label: 'Refund',
+              child: Pressable(
+                onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
+                  decoration: BoxDecoration(
+                    color: t.type == 'refund' ? pal.green : pal.field,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    'REFUND',
+                    style: cond(
+                      13,
+                      FontWeight.w800,
+                      ls: .08,
+                      color: t.type == 'refund' ? onColor(pal.green) : pal.label,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The category strip, and ALL for the rest.
+  List<Widget> _categoryRows() {
+    final pal = Pal.of(context);
+    final m = app.s.money;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Text('CATEGORY', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+      ),
+      CatStrip(
+        cats: stripOrder(m, income: t.income, selected: t.cat, recent: _mem.recentCats),
+        selected: t.cat,
+        onPick: (id) {
+          tick();
+          setState(() {
+            t.cat = id;
+            _catTouched = true;
+          });
+        },
+        onAll: () async {
+          final x = await pickMoneyCat(context, income: t.income, current: t.cat, recent: _mem.recentCats);
+          if (x != null && mounted) {
+            setState(() {
+              t.cat = x;
+              _catTouched = true;
+            });
+          }
+        },
+      ),
+    ];
+  }
+
+  /// Accounts (from and to, for a transfer), when, trip or event, and budgets.
+  List<Widget> _detailRows() {
+    final m = app.s.money;
+    final dt = DateTime.fromMillisecondsSinceEpoch(t.at);
+    Widget fr(String label, Widget control) => FormRow(label, control, controlFlex: null);
+    String acctName(String id, {String none = 'None'}) {
+      final a = m.acctOf(id);
+      return a == null ? none : '${kAcctEmoji[a.type]}  ${a.name}';
+    }
+
+    return [
+      if (t.type == 'transfer') ...[
+        fr('From', FormChip(acctName(t.acct, none: 'Outside'), () => _pickAcct(dest: false))),
+        fr('To', FormChip(acctName(t.to, none: 'Outside'), () => _pickAcct(dest: true))),
+      ] else if (m.accounts.isNotEmpty)
+        fr(
+          t.income || t.type == 'refund' ? 'Into' : 'Account',
+          FormChip(acctName(t.acct), () => _pickAcct(dest: false)),
+        ),
+      fr(
+        'When',
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FormChip(dueLabel(dstr(t.at), nowMs()), () async {
+              final d = await pickDate(context, dt);
+              if (d != null) {
+                setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
+              }
+            }),
+            const SizedBox(width: 8),
+            FormChip(fmtT(t.at, use24h: app.use24h), () async {
+              final x = await pickTime(context, TimeOfDay(hour: dt.hour, minute: dt.minute));
+              if (x != null) {
+                setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
+              }
+            }),
+          ],
+        ),
+      ),
+      if (t.isSpend && m.plans.any((p) => (!p.archived && p.mode == 'added') || p.id == t.plan))
+        fr(
+          'Trip or event',
+          FormChip(
+            m.planOf(t.plan) == null ? 'None' : '${m.planOf(t.plan)!.emoji}  ${m.planOf(t.plan)!.name}',
+            _pickPlan,
+          ),
+        ),
+      if (t.isSpend || t.income)
+        fr('Leave out of budgets', PillSwitch(value: t.excluded, onChanged: (v) => setState(() => t.excluded = v))),
+    ];
   }
 }

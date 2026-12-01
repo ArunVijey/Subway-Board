@@ -80,78 +80,9 @@ class _SearchPageState extends State<SearchPage> {
     final app = context.watch<AppState>();
     final pal = Pal.of(context);
     final pad = MediaQuery.paddingOf(context);
-    final s = app.s;
-    final m = s.money;
     final words = _q.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final now = nowMs();
 
-    final events = <_EvHit>[];
-    final tasks = <Task>[];
-    final txns = <Txn>[];
-    final things = <(String, String, String, VoidCallback)>[]; // emoji, title, sub, open
-    if (words.isNotEmpty) {
-      // Events: the next time each matching one happens (or the last, if it's over).
-      final upcoming = occurrences(s, sod(now), addDays(sod(now), 366));
-      for (final e in s.events) {
-        if (!_has('${e.title} ${e.loc} ${e.notes} ${s.lineOf(e.cat).name}', words)) continue;
-        final next = upcoming.where((o) => (o.seriesId ?? o.id) == e.id && o.end >= now).firstOrNull;
-        events.add(_EvHit(next ?? e, (next ?? e).start));
-      }
-      events.sort((a, b) {
-        final fa = a.at >= sod(now), fb = b.at >= sod(now);
-        if (fa != fb) return fa ? -1 : 1;
-        return fa ? a.at.compareTo(b.at) : b.at.compareTo(a.at);
-      });
-      for (final t in s.tasks) {
-        if (_has('${t.title} ${t.notes} ${t.subs.map((x) => x.title).join(' ')} ${s.lineOf(t.cat).name}', words)) {
-          tasks.add(t);
-        }
-      }
-      tasks.sort((a, b) => a.done != b.done ? (a.done ? 1 : -1) : compareTasks(a, b));
-      for (final t in m.txns) {
-        final hay =
-            '${t.title} ${t.note} ${t.tags.join(' ')} ${m.catOf(t.cat).name} ${m.acctOf(t.acct)?.name ?? ''} ${plainAmount(t.amount.abs())}';
-        if (_has(hay, words)) txns.add(t);
-      }
-      txns.sort((a, b) => b.at.compareTo(a.at));
-      final bal = app.balancesNow();
-      for (final a in m.accounts) {
-        if (_has(a.name, words)) {
-          things.add((
-            kAcctEmoji[a.type]!,
-            a.name,
-            'Account · ${app.cash(bal[a.id] ?? 0)}',
-            () => openAccountSheet(context, a),
-          ));
-        }
-      }
-      for (final g in m.goals) {
-        if (_has(g.name, words)) {
-          things.add((
-            g.emoji,
-            g.name,
-            g.isLoan ? 'Loan' : 'Goal',
-            () => g.isLoan ? openLoanSheet(context, g) : openGoalSheet(context, g),
-          ));
-        }
-      }
-      for (final p in m.plans) {
-        if (_has(p.name, words)) things.add((p.emoji, p.name, 'Trip / event budget', () => openPlanSheet(context, p)));
-      }
-      for (final l in s.lines) {
-        if (_has(l.name, words)) {
-          things.add((
-            '🚇',
-            'Line ${l.label} · ${l.name}',
-            'Show on the board',
-            () {
-              Navigator.pop(context);
-              app.showLine(l.id);
-            },
-          ));
-        }
-      }
-    }
+    final (:events, :tasks, :txns, :things) = _find(context, app, words);
     final total = events.length + tasks.length + txns.length + things.length;
 
     Widget head(String label, int n) => Padding(
@@ -272,6 +203,86 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ),
     );
+  }
+
+  /// Everything that matches all of [words]: events (the next time each one
+  /// happens, or the last if it's over), tasks, transactions, and accounts,
+  /// goals, trip budgets and lines.
+  ({List<_EvHit> events, List<Task> tasks, List<Txn> txns, List<(String, String, String, VoidCallback)> things}) _find(
+    BuildContext context,
+    AppState app,
+    List<String> words,
+  ) {
+    final s = app.s;
+    final m = s.money;
+    final now = nowMs();
+    final events = <_EvHit>[];
+    final tasks = <Task>[];
+    final txns = <Txn>[];
+    final things = <(String, String, String, VoidCallback)>[]; // emoji, title, sub, open
+    if (words.isEmpty) return (events: events, tasks: tasks, txns: txns, things: things);
+    // Events: the next time each matching one happens (or the last, if it's over).
+    final upcoming = occurrences(s, sod(now), addDays(sod(now), 366));
+    for (final e in s.events) {
+      if (!_has('${e.title} ${e.loc} ${e.notes} ${s.lineOf(e.cat).name}', words)) continue;
+      final next = upcoming.where((o) => (o.seriesId ?? o.id) == e.id && o.end >= now).firstOrNull;
+      events.add(_EvHit(next ?? e, (next ?? e).start));
+    }
+    events.sort((a, b) {
+      final fa = a.at >= sod(now), fb = b.at >= sod(now);
+      if (fa != fb) return fa ? -1 : 1;
+      return fa ? a.at.compareTo(b.at) : b.at.compareTo(a.at);
+    });
+    for (final t in s.tasks) {
+      if (_has('${t.title} ${t.notes} ${t.subs.map((x) => x.title).join(' ')} ${s.lineOf(t.cat).name}', words)) {
+        tasks.add(t);
+      }
+    }
+    tasks.sort((a, b) => a.done != b.done ? (a.done ? 1 : -1) : compareTasks(a, b));
+    for (final t in m.txns) {
+      final hay =
+          '${t.title} ${t.note} ${t.tags.join(' ')} ${m.catOf(t.cat).name} ${m.acctOf(t.acct)?.name ?? ''} ${plainAmount(t.amount.abs())}';
+      if (_has(hay, words)) txns.add(t);
+    }
+    txns.sort((a, b) => b.at.compareTo(a.at));
+    final bal = app.balancesNow();
+    for (final a in m.accounts) {
+      if (_has(a.name, words)) {
+        things.add((
+          kAcctEmoji[a.type]!,
+          a.name,
+          'Account · ${app.cash(bal[a.id] ?? 0)}',
+          () => openAccountSheet(context, a),
+        ));
+      }
+    }
+    for (final g in m.goals) {
+      if (_has(g.name, words)) {
+        things.add((
+          g.emoji,
+          g.name,
+          g.isLoan ? 'Loan' : 'Goal',
+          () => g.isLoan ? openLoanSheet(context, g) : openGoalSheet(context, g),
+        ));
+      }
+    }
+    for (final p in m.plans) {
+      if (_has(p.name, words)) things.add((p.emoji, p.name, 'Trip / event budget', () => openPlanSheet(context, p)));
+    }
+    for (final l in s.lines) {
+      if (_has(l.name, words)) {
+        things.add((
+          '🚇',
+          'Line ${l.label} · ${l.name}',
+          'Show on the board',
+          () {
+            Navigator.pop(context);
+            app.showLine(l.id);
+          },
+        ));
+      }
+    }
+    return (events: events, tasks: tasks, txns: txns, things: things);
   }
 }
 
