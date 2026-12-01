@@ -171,15 +171,7 @@ class _TopBar extends StatelessWidget {
             child: GestureDetector(
               onTap: tapped(
                 reconnect
-                    ? () async {
-                        try {
-                          await app.sync.connect();
-                          app.showToast('Reconnected');
-                        } on Exception catch (e, st) {
-                          errorLog.recordUnexplained('Google reconnect', e, st);
-                          app.showToast('Could not reconnect to Google');
-                        }
-                      }
+                    ? () => _reconnect(app)
                     : syncError
                     ? () => openSettings(context)
                     : null,
@@ -195,42 +187,12 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          Semantics(
-            button: true,
-            label: 'Search',
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: tapped(() => openSearch(context)),
-              child: SizedBox(
-                width: kMinTap,
-                height: kMinTap,
-                child: Center(child: Icon(Icons.search, size: 22, color: pal.text)),
-              ),
-            ),
-          ),
+          _iconBtn('Search', Icon(Icons.search, size: 22, color: pal.text), () => openSearch(context)),
           if (sample)
-            Semantics(
-              button: true,
-              label: 'Clear sample day',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: tapped(() async {
-                  final ok = await ask<bool>(
-                    context,
-                    'Clear the sample day?',
-                    'Removes the example events so you start with your own.',
-                    const [AskBtn('Clear samples', true)],
-                  );
-                  if (ok == true) app.clearSamples();
-                }),
-                child: SizedBox(
-                  width: kMinTap,
-                  height: kMinTap,
-                  child: Center(child: Icon(Icons.close_rounded, size: 20, color: pal.text)),
-                ),
-              ),
+            _iconBtn(
+              'Clear sample day',
+              Icon(Icons.close_rounded, size: 20, color: pal.text),
+              () => _clearSamples(context, app),
             )
           else
             Padding(
@@ -247,6 +209,42 @@ class _TopBar extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// A 48 dp icon button.
+  static Widget _iconBtn(String label, Widget icon, VoidCallback onTap) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tapped(onTap),
+      child: SizedBox(
+        width: kMinTap,
+        height: kMinTap,
+        child: Center(child: icon),
+      ),
+    ),
+  );
+
+  static Future<void> _reconnect(AppState app) async {
+    try {
+      await app.sync.connect();
+      app.showToast('Reconnected');
+    } on Exception catch (e, st) {
+      errorLog.recordUnexplained('Google reconnect', e, st);
+      app.showToast('Could not reconnect to Google');
+    }
+  }
+
+  static Future<void> _clearSamples(BuildContext context, AppState app) async {
+    final ok = await ask<bool>(
+      context,
+      'Clear the sample day?',
+      'Removes the example events so you start with your own.',
+      const [AskBtn('Clear samples', true)],
+    );
+    if (ok == true) app.clearSamples();
   }
 }
 

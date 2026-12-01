@@ -90,7 +90,62 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
 
-    final Widget content = Padding(
+    final content = _content(
+      app,
+      task,
+      ticked: ticked,
+      live: live,
+      fg: fg,
+      sub: sub,
+      when: when,
+      n: n,
+      u: u,
+      rowBg: rowBg,
+    );
+    final row = _background(Stack(children: [content, if (live) ..._progress(pct)]), rowBg, reduce: reduce);
+
+    // One announcement for the whole row (the texts inside would repeat it,
+    // digit by digit for the countdown); a linked task's tick stays
+    // reachable as an action on the row.
+    return Semantics(
+      button: true,
+      label:
+          '${ev.title}, $when, $n $u${task == null
+              ? ''
+              : ticked
+              ? ', done'
+              : ', to do'}',
+      excludeSemantics: true,
+      customSemanticsActions: task == null
+          ? null
+          : {
+              CustomSemanticsAction(
+                label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
+              ): () =>
+                  app.tickLinked(ev),
+            },
+      child: Pressable(scale: .975, onTap: widget.onTap, child: row),
+    );
+  }
+
+  /// Tick (for a linked task), line badge, texts and the countdown; the
+  /// countdown never takes more than its share of the width.
+  Widget _content(
+    AppState app,
+    Task? task, {
+    required bool ticked,
+    required bool live,
+    required Color fg,
+    required Color sub,
+    required String when,
+    required String n,
+    required String u,
+    required Color rowBg,
+  }) {
+    final pal = Pal.of(context);
+    final ev = widget.ev;
+    final primary = widget.primaryLive;
+    return Padding(
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -124,45 +179,24 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         },
       ),
     );
+  }
 
-    Widget row = Stack(children: [content, if (live) ..._progress(pct)]);
-
+  /// The row's background: the live glow breathing on the first live row,
+  /// else its plain colour. The glow repaints only the row's yellow each
+  /// frame; the text, badge and countdown on top are kept as a ready layer
+  /// (RepaintBoundary).
+  Widget _background(Widget row, Color rowBg, {required bool reduce}) {
+    final pal = Pal.of(context);
     final glow = _glow;
-    // The glow repaints only the row's yellow each frame; the text, badge and
-    // countdown on top are kept as a ready layer (RepaintBoundary).
-    row = glow != null
-        ? AnimatedBuilder(
-            animation: glow,
-            builder: (_, child) => _RowBox(
-              color: Color.lerp(pal.accent, pal.accentHi, Curves.easeInOutSine.transform(glow.value))!,
-              rule: pal.rule,
-              child: child!,
-            ),
-            child: RepaintBoundary(child: row),
-          )
-        : _RowBox(color: rowBg, rule: pal.rule, animate: !reduce, child: row);
-
-    // One announcement for the whole row (the texts inside would repeat it,
-    // digit by digit for the countdown); a linked task's tick stays
-    // reachable as an action on the row.
-    return Semantics(
-      button: true,
-      label:
-          '${ev.title}, $when, $n $u${task == null
-              ? ''
-              : ticked
-              ? ', done'
-              : ', to do'}',
-      excludeSemantics: true,
-      customSemanticsActions: task == null
-          ? null
-          : {
-              CustomSemanticsAction(
-                label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
-              ): () =>
-                  app.tickLinked(ev),
-            },
-      child: Pressable(scale: .975, onTap: widget.onTap, child: row),
+    if (glow == null) return _RowBox(color: rowBg, rule: pal.rule, animate: !reduce, child: row);
+    return AnimatedBuilder(
+      animation: glow,
+      builder: (_, child) => _RowBox(
+        color: Color.lerp(pal.accent, pal.accentHi, Curves.easeInOutSine.transform(glow.value))!,
+        rule: pal.rule,
+        child: child!,
+      ),
+      child: RepaintBoundary(child: row),
     );
   }
 

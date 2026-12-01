@@ -247,7 +247,6 @@ class _CsvSheetState extends State<_CsvSheet> {
           )
         : null;
     String col(int i) => i < 0 ? 'None' : (header[i].isEmpty ? 'Column ${i + 1}' : header[i]);
-    final sample = r == null ? <Txn>[] : r.txns.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -276,57 +275,15 @@ class _CsvSheetState extends State<_CsvSheet> {
           }),
         ),
         _label(pal, 'OPTIONS'),
-        if (m.accounts.isNotEmpty)
-          _fr(
-            'Import into',
-            FormChip(_acctLabel(m, _acct), () async {
-              final x = await _pickAcct(context, 'Import into', _acct);
-              if (x != null) setState(() => _acct = x);
-            }),
-            hint: 'Rows that name one of your accounts go there instead',
-          ),
-        _fr(
-          'Spending is positive',
-          PillSwitch(value: _positive, onChanged: (v) => setState(() => _positive = v)),
-          hint: 'Turn on if purchases show as 45.00 instead of −45.00',
-        ),
-        _fr(
-          'Create missing categories',
-          PillSwitch(value: _createCats, onChanged: (v) => setState(() => _createCats = v)),
-          hint: 'Otherwise they’re sorted by keyword',
-        ),
-        _fr(
-          'Mark as reviewed',
-          PillSwitch(value: _reviewed, onChanged: (v) => setState(() => _reviewed = v)),
-          hint: 'Off: they wait in To Review',
-        ),
+        ..._options(m),
         const SizedBox(height: 14),
         if (r == null)
           Text(
             'Pick at least a date column and an amount (or money in / out) column.',
             style: Typo.body(height: kProseHeight, color: pal.red).strong,
           )
-        else ...[
-          Text(
-            [
-              '${r.txns.length} ready to import',
-              if (r.dupes > 0) '${r.dupes} already here (skipped)',
-              if (r.skipped > 0) "${r.skipped} couldn't be read",
-              if (r.newCats.isNotEmpty) '${r.newCats.length} new categor${r.newCats.length == 1 ? 'y' : 'ies'}',
-            ].join(' · '),
-            style: Typo.body(height: kProseHeight, color: pal.ink).strong,
-          ),
-          for (final t in sample)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                '${monthDay(t.at)} ${DateTime.fromMillisecondsSinceEpoch(t.at).year} · ${t.title.isEmpty ? '(no title)' : t.title} · ${t.type == 'income' || t.type == 'refund' ? '+' : ''}${app.cash(t.amount)} · ${m.catOf(t.cat).name == 'Other' ? ([...m.cats, ...r.newCats].where((c) => c.id == t.cat).firstOrNull?.name ?? 'Other') : m.catOf(t.cat).name}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Typo.meta(color: pal.label),
-              ),
-            ),
-        ],
+        else
+          ..._preview(pal, m, r),
         SheetBtn(
           r == null || r.txns.isEmpty ? 'Nothing to import' : 'Import ${r.txns.length}',
           kind: BtnKind.yellow,
@@ -340,4 +297,55 @@ class _CsvSheetState extends State<_CsvSheet> {
       ],
     );
   }
+
+  /// The account to import into, and how to read the file.
+  List<Widget> _options(Money m) => [
+    if (m.accounts.isNotEmpty)
+      _fr(
+        'Import into',
+        FormChip(_acctLabel(m, _acct), () async {
+          final x = await _pickAcct(context, 'Import into', _acct);
+          if (x != null) setState(() => _acct = x);
+        }),
+        hint: 'Rows that name one of your accounts go there instead',
+      ),
+    _fr(
+      'Spending is positive',
+      PillSwitch(value: _positive, onChanged: (v) => setState(() => _positive = v)),
+      hint: 'Turn on if purchases show as 45.00 instead of −45.00',
+    ),
+    _fr(
+      'Create missing categories',
+      PillSwitch(value: _createCats, onChanged: (v) => setState(() => _createCats = v)),
+      hint: 'Otherwise they’re sorted by keyword',
+    ),
+    _fr(
+      'Mark as reviewed',
+      PillSwitch(value: _reviewed, onChanged: (v) => setState(() => _reviewed = v)),
+      hint: 'Off: they wait in To Review',
+    ),
+  ];
+
+  /// How many rows will come in (and what's skipped), and the first few.
+  List<Widget> _preview(Pal pal, Money m, CsvResult r) => [
+    Text(
+      [
+        '${r.txns.length} ready to import',
+        if (r.dupes > 0) '${r.dupes} already here (skipped)',
+        if (r.skipped > 0) "${r.skipped} couldn't be read",
+        if (r.newCats.isNotEmpty) '${r.newCats.length} new categor${r.newCats.length == 1 ? 'y' : 'ies'}',
+      ].join(' · '),
+      style: Typo.body(height: kProseHeight, color: pal.ink).strong,
+    ),
+    for (final t in r.txns.take(3))
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          '${monthDay(t.at)} ${DateTime.fromMillisecondsSinceEpoch(t.at).year} · ${t.title.isEmpty ? '(no title)' : t.title} · ${t.type == 'income' || t.type == 'refund' ? '+' : ''}${app.cash(t.amount)} · ${m.catOf(t.cat).name == 'Other' ? ([...m.cats, ...r.newCats].where((c) => c.id == t.cat).firstOrNull?.name ?? 'Other') : m.catOf(t.cat).name}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Typo.meta(color: pal.label),
+        ),
+      ),
+  ];
 }

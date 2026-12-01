@@ -111,39 +111,63 @@ class _PacePainter extends CustomPainter {
     }
 
     final small = Typo.tag(color: pal.sub);
-    // Even pace: straight from nothing on the 1st to the whole budget on the last day.
-    if (c.budget > 0) {
-      final p = Paint()
-        ..color = pal.sub.withValues(alpha: .55)
-        ..strokeWidth = 1.5;
-      final a = Offset(0, y(0)), b = Offset(w, y(c.budget));
-      const dash = 5.0, gap = 5.0;
-      final len = (b - a).distance, dir = (b - a) / len;
-      for (var d = 0.0; d < len * t; d += dash + gap) {
-        canvas.drawLine(a + dir * d, a + dir * math.min(d + dash, len * t), p);
-      }
-      final lab = _label('BUDGET ${c.money(c.budget)}', small);
-      lab.paint(canvas, Offset(w - lab.width, y(c.budget) - lab.height - 3 < 0 ? 0 : y(c.budget) - lab.height - 3));
-    }
+    if (c.budget > 0) _budgetLine(canvas, small, y: y, w: w);
+    if (c.lastCum.isNotEmpty) _lastMonth(canvas, size, y: y, w: w);
+    _thisMonth(canvas, shown: shown, x: x, y: y, top: top, h: h, w: w);
 
-    // Last month, for comparison.
-    if (c.lastCum.isNotEmpty) {
-      final p = Paint()
-        ..color = pal.sub.withValues(alpha: .35)
-        ..strokeWidth = 1.5
-        ..style = PaintingStyle.stroke;
-      final path = Path()..moveTo(0, y(0));
-      final m = c.lastCum.length;
-      for (var i = 0; i < m; i++) {
-        path.lineTo(w * i / math.max(1, m - 1), y(c.lastCum[i]));
-      }
-      canvas.save();
-      canvas.clipRect(Rect.fromLTWH(0, 0, w * t, size.height));
-      canvas.drawPath(path, p);
-      canvas.restore();
+    // Day labels along the bottom.
+    for (final i in [0, (n - 1) ~/ 2, n - 1]) {
+      final text = c.startDay > 1 && c.fromMs != null ? monthDay(addDays(c.fromMs!, i)) : '${i + 1}';
+      final lab = _label(text, small);
+      final lx = (x(i) - lab.width / 2).clamp(0.0, w - lab.width);
+      lab.paint(canvas, Offset(lx, size.height - lab.height));
     }
+  }
 
-    // This month.
+  /// Even pace: straight from nothing on the 1st to the whole budget on the last day.
+  void _budgetLine(Canvas canvas, TextStyle small, {required double Function(num) y, required double w}) {
+    final p = Paint()
+      ..color = pal.sub.withValues(alpha: .55)
+      ..strokeWidth = 1.5;
+    final a = Offset(0, y(0)), b = Offset(w, y(c.budget));
+    const dash = 5.0, gap = 5.0;
+    final len = (b - a).distance, dir = (b - a) / len;
+    for (var d = 0.0; d < len * t; d += dash + gap) {
+      canvas.drawLine(a + dir * d, a + dir * math.min(d + dash, len * t), p);
+    }
+    final lab = _label('BUDGET ${c.money(c.budget)}', small);
+    lab.paint(canvas, Offset(w - lab.width, y(c.budget) - lab.height - 3 < 0 ? 0 : y(c.budget) - lab.height - 3));
+  }
+
+  /// Last month, for comparison.
+  void _lastMonth(Canvas canvas, Size size, {required double Function(num) y, required double w}) {
+    final p = Paint()
+      ..color = pal.sub.withValues(alpha: .35)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    final path = Path()..moveTo(0, y(0));
+    final m = c.lastCum.length;
+    for (var i = 0; i < m; i++) {
+      path.lineTo(w * i / math.max(1, m - 1), y(c.lastCum[i]));
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, w * t, size.height));
+    canvas.drawPath(path, p);
+    canvas.restore();
+  }
+
+  /// This month so far: the line, a fade under it, and today's dot. Amber
+  /// when spending is ahead of the even pace.
+  void _thisMonth(
+    Canvas canvas, {
+    required int shown,
+    required double Function(int) x,
+    required double Function(num) y,
+    required double top,
+    required double h,
+    required double w,
+  }) {
+    final n = c.cum.length;
     final upto = math.max(1, (shown * t).ceil());
     final line = Path()..moveTo(0, y(0));
     final area = Path()..moveTo(0, top + h);
@@ -180,14 +204,6 @@ class _PacePainter extends CustomPainter {
       final o = Offset(x(c.today), y(c.cum[c.today]));
       canvas.drawCircle(o, 6, Paint()..color = pal.board);
       canvas.drawCircle(o, 4.5, Paint()..color = ink);
-    }
-
-    // Day labels along the bottom.
-    for (final i in [0, (n - 1) ~/ 2, n - 1]) {
-      final text = c.startDay > 1 && c.fromMs != null ? monthDay(addDays(c.fromMs!, i)) : '${i + 1}';
-      final lab = _label(text, small);
-      final lx = (x(i) - lab.width / 2).clamp(0.0, w - lab.width);
-      lab.paint(canvas, Offset(lx, size.height - lab.height));
     }
   }
 
@@ -580,39 +596,7 @@ class _NetWorthCardState extends State<NetWorthCard> {
           style: Typo.label().num,
         ),
         const SizedBox(height: 14),
-        LayoutBuilder(
-          builder: (context, box) => Semantics(
-            label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Drag to read a day.',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-              onHorizontalDragUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-              onHorizontalDragEnd: (_) => setState(() => _scrub = null),
-              onHorizontalDragCancel: () => setState(() => _scrub = null),
-              onLongPressStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-              onLongPressMoveUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
-              onLongPressEnd: (_) => setState(() => _scrub = null),
-              child: SizedBox(
-                height: 190,
-                child: DrawIn(
-                  token: '$_nwRange-${s.length}-$last',
-                  builder: (t) => CustomPaint(
-                    painter: _NetPainter(
-                      s,
-                      pal,
-                      t,
-                      ink,
-                      i,
-                      (v) => widget.money(v, compact: true),
-                      months: _kRanges[_nwRange].$2,
-                    ),
-                    size: Size.infinite,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        _chart(pal, s, ink, scrub: i, last: last),
         const SizedBox(height: 16),
         Segmented<int>(
           options: [for (var k = 0; k < _kRanges.length; k++) (k, _kRanges[k].$1)],
@@ -626,6 +610,41 @@ class _NetWorthCardState extends State<NetWorthCard> {
       ],
     );
   }
+
+  /// The chart: drag (or long-press) along it to read a day.
+  Widget _chart(Pal pal, List<(int, int)> s, Color ink, {required int? scrub, required int last}) => LayoutBuilder(
+    builder: (context, box) => Semantics(
+      label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Drag to read a day.',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+        onHorizontalDragUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+        onHorizontalDragEnd: (_) => setState(() => _scrub = null),
+        onHorizontalDragCancel: () => setState(() => _scrub = null),
+        onLongPressStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+        onLongPressMoveUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
+        onLongPressEnd: (_) => setState(() => _scrub = null),
+        child: SizedBox(
+          height: 190,
+          child: DrawIn(
+            token: '$_nwRange-${s.length}-$last',
+            builder: (t) => CustomPaint(
+              painter: _NetPainter(
+                s,
+                pal,
+                t,
+                ink,
+                scrub,
+                (v) => widget.money(v, compact: true),
+                months: _kRanges[_nwRange].$2,
+              ),
+              size: Size.infinite,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 String _dayLabel(int ms) => dayHeading(ms, year: DateTime.fromMillisecondsSinceEpoch(ms).year != DateTime.now().year);
@@ -645,6 +664,42 @@ class _NetPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const top = 8.0, bottom = 26.0;
     final w = size.width - axisW, h = size.height - top - bottom;
+    final (yMin, yMax, ticks) = _scale();
+    double x(int i) => s.length == 1 ? 0 : w * i / (s.length - 1);
+    double y(num v) => top + h * (1 - (v - yMin) / (yMax - yMin));
+
+    // Scale: round values (steps of 1, 2 or 5 × 10ⁿ) inside the plotted
+    // range, labels on the right; each label is exactly its line's value.
+    final rule = Paint()
+      ..color = pal.rule
+      ..strokeWidth = 1;
+    final small = Typo.caption(color: pal.sub).strong;
+    for (final v in ticks) {
+      final yy = y(v);
+      canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);
+      final lab = _label(money(v.round()).toUpperCase(), small);
+      lab.paint(canvas, Offset(w + 8, (yy - lab.height / 2).clamp(0.0, size.height - bottom - lab.height)));
+    }
+
+    final pts = [for (var i = 0; i < s.length; i++) Offset(x(i), y(s[i].$2))];
+    _curve(canvas, size, pts, top: top, h: h, w: w);
+    if (t >= 1) _dot(canvas, pts, top: top, h: h);
+
+    // Four dates along the bottom.
+    final n = s.length;
+    for (var k = 0; k < 4; k++) {
+      final i = ((n - 1) * k / 3).round();
+      final d = DateTime.fromMillisecondsSinceEpoch(s[i].$1);
+      final text = months == 0 || months >= 12
+          ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}"
+          : monthDay(s[i].$1);
+      final lab = _label(text, small);
+      lab.paint(canvas, Offset((x(i) - lab.width / 2).clamp(0.0, w - lab.width), size.height - lab.height));
+    }
+  }
+
+  /// The plotted range (a little past the values) and its round tick values.
+  (double, double, List<double>) _scale() {
     final values = s.map((p) => p.$2);
     var lo = values.reduce(math.min), hi = values.reduce(math.max);
     if (hi == lo) {
@@ -666,30 +721,17 @@ class _NetPainter extends CustomPainter {
       if (yMax - yMin < step) yMax = yMin + step;
       ticks = [for (var v = (yMin / step).ceil() * step; v <= yMax + 1e-6; v += step) v];
     }
-    double x(int i) => s.length == 1 ? 0 : w * i / (s.length - 1);
-    double y(num v) => top + h * (1 - (v - yMin) / (yMax - yMin));
+    return (yMin.toDouble(), yMax.toDouble(), [for (final v in ticks) v.toDouble()]);
+  }
 
-    // Scale: round values (steps of 1, 2 or 5 × 10ⁿ) inside the plotted
-    // range, labels on the right; each label is exactly its line's value.
-    final rule = Paint()
-      ..color = pal.rule
-      ..strokeWidth = 1;
-    final small = Typo.caption(color: pal.sub).strong;
-    for (final v in ticks) {
-      final yy = y(v);
-      canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);
-      final lab = _label(money(v.round()).toUpperCase(), small);
-      lab.paint(canvas, Offset(w + 8, (yy - lab.height / 2).clamp(0.0, size.height - bottom - lab.height)));
-    }
-
-    // Smooth line through the days (monotone, so it never overshoots a real value).
-    final pts = [for (var i = 0; i < s.length; i++) Offset(x(i), y(s[i].$2))];
+  /// Smooth line through the days (monotone, so it never overshoots a real
+  /// value), a fade under it, drawn in from the left as [t] goes to 1.
+  void _curve(Canvas canvas, Size size, List<Offset> pts, {required double top, required double h, required double w}) {
     final line = _monotone(pts);
     final area = Path.from(line)
       ..lineTo(pts.last.dx, top + h)
       ..lineTo(pts.first.dx, top + h)
       ..close();
-
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(-4, 0, (w + 8) * t, size.height));
     canvas.drawPath(
@@ -714,42 +756,29 @@ class _NetPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
     canvas.restore();
+  }
 
-    // The day being read, or today: a dot with a soft halo.
-    if (t >= 1) {
-      final i = scrub ?? s.length - 1;
-      final p = pts[i];
-      if (scrub != null) {
-        final guide = Paint()
-          ..color = pal.sub.withValues(alpha: .6)
-          ..strokeWidth = 1.2;
-        for (var yy = top; yy < top + h; yy += 8) {
-          canvas.drawLine(Offset(p.dx, yy), Offset(p.dx, math.min(yy + 4, top + h)), guide);
-        }
+  /// The day being read (with a dashed guide), or today: a dot with a soft halo.
+  void _dot(Canvas canvas, List<Offset> pts, {required double top, required double h}) {
+    final p = pts[scrub ?? s.length - 1];
+    if (scrub != null) {
+      final guide = Paint()
+        ..color = pal.sub.withValues(alpha: .6)
+        ..strokeWidth = 1.2;
+      for (var yy = top; yy < top + h; yy += 8) {
+        canvas.drawLine(Offset(p.dx, yy), Offset(p.dx, math.min(yy + 4, top + h)), guide);
       }
-      canvas.drawCircle(p, 11, Paint()..color = ink.withValues(alpha: .28));
-      canvas.drawCircle(p, 6.5, Paint()..color = ink);
-      canvas.drawCircle(
-        p,
-        6.5,
-        Paint()
-          ..color = pal.board
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
     }
-
-    // Four dates along the bottom.
-    final n = s.length;
-    for (var k = 0; k < 4; k++) {
-      final i = ((n - 1) * k / 3).round();
-      final d = DateTime.fromMillisecondsSinceEpoch(s[i].$1);
-      final text = months == 0 || months >= 12
-          ? "${monthShort(s[i].$1)} '${(d.year % 100).toString().padLeft(2, '0')}"
-          : monthDay(s[i].$1);
-      final lab = _label(text, small);
-      lab.paint(canvas, Offset((x(i) - lab.width / 2).clamp(0.0, w - lab.width), size.height - lab.height));
-    }
+    canvas.drawCircle(p, 11, Paint()..color = ink.withValues(alpha: .28));
+    canvas.drawCircle(p, 6.5, Paint()..color = ink);
+    canvas.drawCircle(
+      p,
+      6.5,
+      Paint()
+        ..color = pal.board
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
   }
 
   @override
