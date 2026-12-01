@@ -181,263 +181,297 @@ class MoneyHero extends StatelessWidget {
   /// switch), instead of the Money tab's eye that turns them to dots.
   final bool today;
   const MoneyHero({super.key, required this.c, this.today = false});
+  static const _num = [FontFeature.tabularFigures()];
+
+  TextStyle _small(Pal pal) => cond(15, FontWeight.w800, ls: .06, color: pal.sub);
+
+  /// On Today with amounts hidden: tapping shows them.
+  bool get _maskToday => today && c.app.todayAmountsHidden;
+
+  void _reveal() {
+    tick();
+    c.app.revealTodayAmounts();
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (c.m.accounts.isEmpty) return _noAccounts(context);
+    if (today && c.app.s.settings.foldTodayNet) return _folded(context);
+    return _full(context);
+  }
+
+  /// No accounts yet: spending is the headline, with a way to add one.
+  Widget _noAccounts(BuildContext context) {
     final pal = Pal.of(context);
     final app = c.app;
-    final m = c.m;
     final st = c.st;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final small = cond(15, FontWeight.w800, ls: .06, color: pal.sub);
-    const num = [FontFeature.tabularFigures()];
-
-    final maskToday = today && app.todayAmountsHidden;
-
-    // No accounts yet: spending is the headline, with a way to add one.
-    if (m.accounts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Pressable(
-                scale: .99,
-                onTap: maskToday
-                    ? () {
-                        tick();
-                        app.revealTodayAmounts();
-                      }
-                    : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('SPENT', style: small),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: RollingText(
-                        maskToday ? app.maskedCash : app.cash(st.spent),
-                        style: cond(
-                          54,
-                          FontWeight.w800,
-                          ls: -.01,
-                          height: .95,
-                          color: pal.text,
-                        ).copyWith(fontFeatures: num),
-                        animate: !reduce,
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      maskToday
-                          ? 'TAP TO REVEAL'
-                          : (st.income > 0 ? 'IN ${app.cash(st.income)}' : 'ADD AN ACCOUNT TO SEE NET WORTH'),
-                      style: small,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Pressable(
-              onTap: () => openAccountSheet(context, null),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                child: Text('ADD ACCOUNT', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final nw = c.nw;
-    final net = nw.net;
-    final change = nw.change;
-    final live = m.liveAccounts;
-    final assets = nw.assets;
-    final debts = nw.debts;
-    final hasBudget = st.budget > 0;
-    final over = hasBudget && st.left < 0;
-    final hidden = today ? app.todayAmountsHidden : app.s.settings.hideNet;
-
-    // Today tab, folded: one slim line, the arrow to open it and the month's spending.
-    if (today && app.s.settings.foldTodayNet) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            const TodayNetFold(),
-            const Spacer(),
-            ExcludeSemantics(child: Text('SPENT ', style: small)),
-            Pressable(
-              scale: .95,
+    final small = _small(pal);
+    final maskToday = _maskToday;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Pressable(
+              scale: .99,
               onTap: maskToday
                   ? () {
                       tick();
                       app.revealTodayAmounts();
                     }
                   : null,
-              child: RollingText(
-                maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-                style: cond(
-                  15,
-                  FontWeight.w800,
-                  ls: .06,
-                  color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
-                ).copyWith(fontFeatures: num),
-                animate: !reduce,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('SPENT', style: small),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RollingText(
+                      maskToday ? app.maskedCash : app.cash(st.spent),
+                      style: cond(
+                        54,
+                        FontWeight.w800,
+                        ls: -.01,
+                        height: .95,
+                        color: pal.text,
+                      ).copyWith(fontFeatures: _num),
+                      animate: !MediaQuery.disableAnimationsOf(context),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    maskToday
+                        ? 'TAP TO REVEAL'
+                        : (st.income > 0 ? 'IN ${app.cash(st.income)}' : 'ADD AN ACCOUNT TO SEE NET WORTH'),
+                    style: small,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      );
-    }
+          ),
+          Pressable(
+            onTap: () => openAccountSheet(context, null),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+              decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
+              child: Text('ADD ACCOUNT', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
+  /// Today tab, folded: one slim line, the arrow to open it and the month's spending.
+  Widget _folded(BuildContext context) {
+    final pal = Pal.of(context);
+    final app = c.app;
+    final st = c.st;
+    final maskToday = _maskToday;
+    final over = st.budget > 0 && st.left < 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          const TodayNetFold(),
+          const Spacer(),
+          ExcludeSemantics(child: Text('SPENT ', style: _small(pal))),
+          Pressable(
+            scale: .95,
+            onTap: maskToday
+                ? () {
+                    tick();
+                    app.revealTodayAmounts();
+                  }
+                : null,
+            child: RollingText(
+              maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
+              style: cond(
+                15,
+                FontWeight.w800,
+                ls: .06,
+                color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
+              ).copyWith(fontFeatures: _num),
+              animate: !MediaQuery.disableAnimationsOf(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Net worth (or the month-end figure for a past month), the month's
+  /// spending beside it, and how it moved under them. Tap for the accounts.
+  Widget _full(BuildContext context) {
+    final app = c.app;
+    final st = c.st;
+    final nw = c.nw;
+    final hidden = today ? app.todayAmountsHidden : app.s.settings.hideNet;
+    final maskToday = _maskToday;
     return Semantics(
       button: true,
       label: hidden
           ? (maskToday ? 'Amounts hidden. Tap to reveal.' : 'Net worth hidden. Spent ${app.cash(st.spent)}.')
-          : 'Net worth ${app.cash(net)}, ${app.cash(change, sign: true)} this ${c.period.toLowerCase()}. Spent ${app.cash(st.spent)}.',
+          : 'Net worth ${app.cash(nw.net)}, ${app.cash(nw.change, sign: true)} this ${c.period.toLowerCase()}. Spent ${app.cash(st.spent)}.',
       // Its texts are summed up in the label; only the eye inside stays a button of its own.
       child: Pressable(
         scale: .99,
-        onTap: maskToday
-            ? () {
-                tick();
-                app.revealTodayAmounts();
-              }
-            : () => openAccountsList(context),
+        onTap: maskToday ? _reveal : () => openAccountsList(context),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: ExcludeSemantics(
-                                child: Text(
-                                  c.current ? 'NET WORTH' : 'NET WORTH · ${monthShort(c.month).toUpperCase()} END',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: small,
-                                ),
-                              ),
-                            ),
-                            if (today) ...[
-                              if (maskToday)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
-                                ),
-                              const TodayNetFold(compact: true),
-                            ] else
-                              NetEye(hidden: hidden),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        ExcludeSemantics(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: RollingText(
-                              hidden ? app.maskedCash : app.cash(net),
-                              style: cond(
-                                54,
-                                FontWeight.w800,
-                                ls: -.01,
-                                height: .95,
-                                color: net < 0 && !hidden ? pal.red : pal.text,
-                              ).copyWith(fontFeatures: num),
-                              animate: !reduce,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('SPENT', style: small),
-                        const SizedBox(height: 4),
-                        RollingText(
-                          maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
-                          style: cond(
-                            30,
-                            FontWeight.w800,
-                            color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
-                          ).copyWith(fontFeatures: num),
-                          animate: !reduce,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              _topRow(context, hidden: hidden),
               const SizedBox(height: 10),
-              ExcludeSemantics(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            if (hidden)
-                              const TextSpan(text: '••••')
-                            else
-                              TextSpan(
-                                text: change == 0 ? 'NO CHANGE' : app.cash(change, sign: true, compact: true),
-                                style: TextStyle(color: change > 0 ? pal.green : (change < 0 ? pal.red : pal.sub)),
-                              ),
-                            TextSpan(
-                              text: c.current ? ' THIS ${c.period}' : ' IN ${monthShort(c.month).toUpperCase()}',
-                            ),
-                            if (debts < 0)
-                              TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
-                            if (debts == 0 && assets > 0)
-                              TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
-                          ],
-                        ),
-                        maxLines: 2,
+              _footer(context, hidden: hidden),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// NET WORTH with its figure, and SPENT beside it.
+  Widget _topRow(BuildContext context, {required bool hidden}) {
+    final pal = Pal.of(context);
+    final app = c.app;
+    final st = c.st;
+    final net = c.nw.net;
+    final small = _small(pal);
+    final maskToday = _maskToday;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final over = st.budget > 0 && st.left < 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        c.current ? 'NET WORTH' : 'NET WORTH · ${monthShort(c.month).toUpperCase()} END',
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),
-                      if (hasBudget || st.income > 0)
-                        Text(
-                          maskToday
-                              ? '••••'
-                              : (hasBudget
-                                    ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
-                                    : 'IN ${app.cash(st.income, compact: true)}'),
-                          style: small.copyWith(color: !maskToday && over ? pal.red : pal.sub),
-                        ),
-                    ],
+                    ),
+                  ),
+                  if (today) ...[
+                    if (maskToday)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                      ),
+                    const TodayNetFold(compact: true),
+                  ] else
+                    NetEye(hidden: hidden),
+                ],
+              ),
+              const SizedBox(height: 4),
+              ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: RollingText(
+                    hidden ? app.maskedCash : app.cash(net),
+                    style: cond(
+                      54,
+                      FontWeight.w800,
+                      ls: -.01,
+                      height: .95,
+                      color: net < 0 && !hidden ? pal.red : pal.text,
+                    ).copyWith(fontFeatures: _num),
+                    animate: !reduce,
                   ),
                 ),
               ),
             ],
           ),
+        ),
+        const SizedBox(width: 12),
+        ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('SPENT', style: small),
+              const SizedBox(height: 4),
+              RollingText(
+                maskToday ? app.maskedCash : app.cash(st.spent ~/ 100 * 100),
+                style: cond(
+                  30,
+                  FontWeight.w800,
+                  color: maskToday ? pal.sub : (over ? pal.red : pal.accentInk),
+                ).copyWith(fontFeatures: _num),
+                animate: !reduce,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// How net worth moved, debts or the account count, and what's left.
+  Widget _footer(BuildContext context, {required bool hidden}) {
+    final pal = Pal.of(context);
+    final app = c.app;
+    final st = c.st;
+    final change = c.nw.change, debts = c.nw.debts, assets = c.nw.assets;
+    final live = c.m.liveAccounts;
+    final small = _small(pal);
+    final maskToday = _maskToday;
+    final hasBudget = st.budget > 0;
+    final over = hasBudget && st.left < 0;
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  if (hidden)
+                    const TextSpan(text: '••••')
+                  else
+                    TextSpan(
+                      text: change == 0 ? 'NO CHANGE' : app.cash(change, sign: true, compact: true),
+                      style: TextStyle(color: change > 0 ? pal.green : (change < 0 ? pal.red : pal.sub)),
+                    ),
+                  TextSpan(text: c.current ? ' THIS ${c.period}' : ' IN ${monthShort(c.month).toUpperCase()}'),
+                  if (debts < 0) TextSpan(text: '  ·  DEBTS ${hidden ? '••••' : app.cash(-debts, compact: true)}'),
+                  if (debts == 0 && assets > 0)
+                    TextSpan(text: '  ·  ${live.length} ACCOUNT${live.length == 1 ? '' : 'S'}'),
+                ],
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: small,
+            ),
+            if (hasBudget || st.income > 0)
+              Text(
+                maskToday
+                    ? '••••'
+                    : (hasBudget
+                          ? (over ? '${app.cash(-st.left)} OVER' : '${app.cash(st.left)} LEFT')
+                          : 'IN ${app.cash(st.income, compact: true)}'),
+                style: small.copyWith(color: !maskToday && over ? pal.red : pal.sub),
+              ),
+          ],
         ),
       ),
     );

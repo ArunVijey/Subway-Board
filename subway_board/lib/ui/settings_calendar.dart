@@ -167,24 +167,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     final hidden = app.hiddenCount;
     final notifyOn = app.notifyOn;
 
-    String? status;
-    Color statusColor = pal.label;
-    if (mode == st.mode && mode != 'none') {
-      if (app.syncing) {
-        status = 'Syncing…';
-      } else if (st.lastSyncError.isNotEmpty) {
-        status = '⚠ ${st.lastSyncError}';
-        statusColor = pal.red;
-      } else if (st.lastSync > 0) {
-        status = '✓ Synced ${fmtT(st.lastSync, use24h: app.use24h)} · ${st.lastSyncMsg}';
-        statusColor = pal.green;
-      }
-    }
-    if (mode == 'api') {
-      final who = app.google.email;
-      final c = app.gConnected ? '● Connected${who != null ? ' as $who' : ''}' : '○ Not connected';
-      status = status == null ? c : '$c · $status';
-    }
+    final (status, statusColor) = _syncStatus(pal);
 
     const modes = [('none', 'This device only'), ('ical', 'iCal links (read-only)'), ('api', 'Google Calendar')];
     final syncDirty = _syncDirty;
@@ -276,99 +259,17 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
               },
             ),
             if (mode == 'ical')
-              SettingsInlineRow(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('ICAL LINKS, ONE PER LINE', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-                    const SizedBox(height: 8),
-                    SheetField(
-                      controller: _feeds,
-                      hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
-                      maxLines: 5,
-                      keyboard: TextInputType.url,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Checked every 10 minutes while the app is open. Events from these links are read-only here.',
-                        style: inter(12, FontWeight.w500, height: 1.45, color: pal.label),
-                      ),
-                    ),
-                  ],
+              _FieldRow(
+                caption: 'ICAL LINKS, ONE PER LINE',
+                help: 'Checked every 10 minutes while the app is open. Events from these links are read-only here.',
+                field: SheetField(
+                  controller: _feeds,
+                  hint: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+                  maxLines: 5,
+                  keyboard: TextInputType.url,
                 ),
               ),
-            if (mode == 'api') ...[
-              if (kGoogleClientId.isEmpty)
-                SettingsInlineRow(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('GOOGLE CLIENT ID', style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
-                      const SizedBox(height: 8),
-                      SheetField(controller: _client, hint: '…apps.googleusercontent.com'),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          'Enter your Google Client ID if you use a custom sync setup.',
-                          style: inter(12, FontWeight.w500, height: 1.45, color: pal.label),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (kGoogleClientId.isNotEmpty && !app.gConnected)
-                SettingsInlineRow(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    'Sign in to see and edit your Google Calendar events here. Changes sync both ways.',
-                    style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
-                  ),
-                ),
-              SettingsActionRow(
-                label: _connecting ? 'Connecting…' : (app.gConnected ? 'Reconnect' : 'Sign in with Google'),
-                chevron: true,
-                onTap: _connecting ? null : _connect,
-              ),
-              if (app.gConnected) SettingsActionRow(label: 'Disconnect', destructive: true, onTap: _disconnect),
-              if (st.calendars.isNotEmpty)
-                SettingsInlineRow(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('SHOW CALENDARS', style: cond(13, FontWeight.w800, ls: .08, color: pal.label)),
-                      const SizedBox(height: 6),
-                      for (final c in st.calendars)
-                        InkWell(
-                          onTap: tapped(
-                            c.id == st.defaultCalId ? null : () => app.setCalendarEnabled(c.id, !c.enabled),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    c.enabled || c.id == st.defaultCalId
-                                        ? Icons.check_box
-                                        : Icons.check_box_outline_blank,
-                                    size: 22,
-                                    color: c.id == st.defaultCalId ? pal.placeholder : pal.accentInk,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
+            if (mode == 'api') ..._googleRows(),
             if (status != null)
               SettingsInlineRow(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -395,6 +296,66 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
         ),
       ],
     );
+  }
+
+  /// The line under the sync settings: syncing, the last result or error,
+  /// and for Google whether it's connected. Null text: nothing to say yet.
+  (String?, Color) _syncStatus(Pal pal) {
+    final st = app.s.settings;
+    String? status;
+    var color = pal.label;
+    if (mode == st.mode && mode != 'none') {
+      if (app.syncing) {
+        status = 'Syncing…';
+      } else if (st.lastSyncError.isNotEmpty) {
+        status = '⚠ ${st.lastSyncError}';
+        color = pal.red;
+      } else if (st.lastSync > 0) {
+        status = '✓ Synced ${fmtT(st.lastSync, use24h: app.use24h)} · ${st.lastSyncMsg}';
+        color = pal.green;
+      }
+    }
+    if (mode == 'api') {
+      final who = app.google.email;
+      final c = app.gConnected ? '● Connected${who != null ? ' as $who' : ''}' : '○ Not connected';
+      status = status == null ? c : '$c · $status';
+    }
+    return (status, color);
+  }
+
+  /// Google Calendar: the client id (custom builds), sign in or out, and
+  /// which calendars to show.
+  List<Widget> _googleRows() {
+    final pal = Pal.of(context);
+    final st = app.s.settings;
+    return [
+      if (kGoogleClientId.isEmpty)
+        _FieldRow(
+          caption: 'GOOGLE CLIENT ID',
+          help: 'Enter your Google Client ID if you use a custom sync setup.',
+          field: SheetField(controller: _client, hint: '…apps.googleusercontent.com'),
+        ),
+      if (kGoogleClientId.isNotEmpty && !app.gConnected)
+        SettingsInlineRow(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Text(
+            'Sign in to see and edit your Google Calendar events here. Changes sync both ways.',
+            style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
+          ),
+        ),
+      SettingsActionRow(
+        label: _connecting ? 'Connecting…' : (app.gConnected ? 'Reconnect' : 'Sign in with Google'),
+        chevron: true,
+        onTap: _connecting ? null : _connect,
+      ),
+      if (app.gConnected) SettingsActionRow(label: 'Disconnect', destructive: true, onTap: _disconnect),
+      if (st.calendars.isNotEmpty)
+        _CalendarChecklist(
+          calendars: st.calendars,
+          defaultId: st.defaultCalId,
+          onToggle: (c) => app.setCalendarEnabled(c.id, !c.enabled),
+        ),
+    ];
   }
 }
 
@@ -623,6 +584,78 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
           ),
         SheetBtn(_busy ? 'Importing…' : 'Import', kind: BtnKind.yellow, onTap: _busy ? null : _go),
       ],
+    );
+  }
+}
+
+/// A caption, a text field and a line of help under it, inside a settings group.
+class _FieldRow extends StatelessWidget {
+  final String caption, help;
+  final Widget field;
+  const _FieldRow({required this.caption, required this.help, required this.field});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return SettingsInlineRow(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(caption, style: inter(11, FontWeight.w800, ls: .1, color: pal.label)),
+          const SizedBox(height: 8),
+          field,
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(help, style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Google calendars to show, as checkboxes. The default calendar (where new
+/// events go) is always shown, so its box can't be cleared.
+class _CalendarChecklist extends StatelessWidget {
+  final List<GCal> calendars;
+  final String defaultId;
+  final ValueChanged<GCal> onToggle;
+  const _CalendarChecklist({required this.calendars, required this.defaultId, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return SettingsInlineRow(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('SHOW CALENDARS', style: cond(13, FontWeight.w800, ls: .08, color: pal.label)),
+          const SizedBox(height: 6),
+          for (final c in calendars)
+            InkWell(
+              onTap: tapped(c.id == defaultId ? null : () => onToggle(c)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        c.enabled || c.id == defaultId ? Icons.check_box : Icons.check_box_outline_blank,
+                        size: 22,
+                        color: c.id == defaultId ? pal.placeholder : pal.accentInk,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(c.name, style: inter(15, FontWeight.w500, color: pal.ink)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
