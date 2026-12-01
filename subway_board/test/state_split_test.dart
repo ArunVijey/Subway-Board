@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';
+import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 
@@ -33,6 +34,35 @@ void main() {
     app.sync.addListener(() => heard++);
     await app.sync.run();
     expect(heard, 0, reason: 'mode is none');
+    app.dispose();
+  });
+
+  test('the main screens rebuild for data, the day and filters, not for toasts or the lock', () async {
+    final app = AppState(Alerts(), GoogleAuth())..s.events = [];
+    var sig = app.viewSig;
+    void same(String why) => expect(app.viewSig, sig, reason: why);
+    void moved(String why) {
+      expect(app.viewSig, isNot(sig), reason: why);
+      sig = app.viewSig;
+    }
+
+    app.showToast('Saved');
+    same('a toast');
+    app.runToastAction();
+    same('the toast going away');
+    app.lock.applyColdStart(); // App lock is off: nothing happens
+    same('the lock');
+
+    app.save();
+    moved('a save');
+    app.setSel(dstr(addDays(dms(app.sel), 1)));
+    moved('another day');
+    app.toggleDone();
+    moved('the ended fold');
+    app.taskSort = 'prio'; // written without save()
+    moved('the task sort');
+    app.setTodayView('week');
+    moved('the today view');
     app.dispose();
   });
 }

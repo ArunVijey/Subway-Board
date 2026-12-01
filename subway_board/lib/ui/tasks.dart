@@ -41,7 +41,8 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     if (_epoch != app.boardEpoch) {
       _epoch = app.boardEpoch;

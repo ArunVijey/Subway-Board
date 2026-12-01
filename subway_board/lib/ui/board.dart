@@ -44,7 +44,8 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     if (_epoch != app.boardEpoch) {
       _epoch = app.boardEpoch;
@@ -460,7 +461,8 @@ class _LineFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.activeCat));
+    final app = context.read<AppState>();
     return LayoutBuilder(
       builder: (context, box) {
         if (allDayCount == 0) {
@@ -508,7 +510,8 @@ class _EndedHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, bool>((a) => a.showDone);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final labelStyle = Typo.label(color: pal.sub);
     return Semantics(

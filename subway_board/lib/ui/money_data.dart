@@ -7,7 +7,8 @@ class SectionsPage extends StatelessWidget {
   const SectionsPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final pad = MediaQuery.paddingOf(context);
     final list = app.s.money.sections;

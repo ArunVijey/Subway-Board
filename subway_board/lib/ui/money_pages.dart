@@ -200,7 +200,8 @@ class _MiniTxn extends StatelessWidget {
   const _MiniTxn(this.t);
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.clockRev, a.use24h));
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
     final cat = m.catOf(t.cat);

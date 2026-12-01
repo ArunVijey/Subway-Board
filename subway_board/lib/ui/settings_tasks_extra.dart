@@ -36,7 +36,8 @@ class TasksExtraSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.notifyOn, a.use24h));
+    final app = context.read<AppState>();
     final rt = app.taskPrefs.taskRemindTime;
     final clearDays = app.taskPrefs.taskAutoClearDays;
 

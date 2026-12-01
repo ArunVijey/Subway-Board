@@ -64,7 +64,8 @@ class LinesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final d0 = dms(app.sel), isToday = app.sel == todayStr();
     final occ = occurrences(app.s, d0, addDays(d0, 1));

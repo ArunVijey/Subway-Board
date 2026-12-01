@@ -24,7 +24,8 @@ class MoneyExtraSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.clockRev));
+    final app = context.read<AppState>();
     final m = app.s.money;
     final now = nowMs();
     final startDay = app.moneyPrefs.budgetStartDay;

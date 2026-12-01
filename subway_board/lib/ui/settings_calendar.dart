@@ -164,7 +164,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.clockRev, a.notifyOn, a.sync.connected, a.use24h));
     final st = app.s.settings;
     final pad = MediaQuery.paddingOf(context);
     final hidden = app.hiddenCount;

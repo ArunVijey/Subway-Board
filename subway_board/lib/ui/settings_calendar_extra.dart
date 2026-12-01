@@ -12,7 +12,8 @@ class CalendarExtraSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, int>((a) => a.dataRev);
+    final app = context.read<AppState>();
     final weekStart = app.calendarPrefs.weekStart;
     final timeFormat = app.calendarPrefs.timeFormat;
     final defaultLen = app.calendarPrefs.defaultEventLength;

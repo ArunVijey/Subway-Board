@@ -26,7 +26,8 @@ class _TasksSettingsPageState extends State<TasksSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.taskSort));
+    final app = context.read<AppState>();
     const sorts = [('due', 'Due date'), ('prio', 'Priority')];
     final doneTasks = app.s.tasks.where((t) => t.done).length;
 

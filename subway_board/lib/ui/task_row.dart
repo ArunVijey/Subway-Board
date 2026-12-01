@@ -116,7 +116,8 @@ class _TaskRowState extends State<TaskRow> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.clockRev, a.use24h));
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final t = widget.task;
     final line = app.lineOf(t.cat);

@@ -78,7 +78,9 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    context.watch<AppState>();
+    context.select<AppState, Object>(
+      (a) => (a.dataRev, a.clockRev, a.backingUp, a.backupError, a.s.settings.lastBackup, a.use24h),
+    );
     final st = app.s.settings;
     final statusText = app.backupError.isNotEmpty
         ? '⚠ ${app.backupError}'

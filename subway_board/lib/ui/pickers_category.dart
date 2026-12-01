@@ -278,7 +278,8 @@ class _CatPickerState extends State<_CatPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, int>((a) => a.dataRev);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
     final canEdit = app.relay == null;

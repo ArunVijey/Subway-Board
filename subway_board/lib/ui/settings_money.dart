@@ -70,7 +70,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.notifyOn, a.use24h));
     final st = app.s.settings;
     final m = app.s.money;
     final notifyOn = app.notifyOn;

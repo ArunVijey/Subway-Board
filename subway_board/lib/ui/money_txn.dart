@@ -10,7 +10,8 @@ class TxnRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.clockRev, a.use24h));
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final m = app.s.money;
     final t = txn;

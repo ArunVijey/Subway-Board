@@ -172,8 +172,11 @@ void main() {
     final allDayRect15 = tester.getRect(find.text('◆ 1 ALL-DAY'));
     expect(allDayRect15.top, greaterThanOrEqualTo(chipsRect15.bottom));
 
+    // Data changes reach the screens through save(), as every edit in the app does.
     app.s.events.removeWhere((e) => e.allDay);
-    app.notifyListeners();
+    app
+      ..save()
+      ..notifyListeners();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.textContaining('ALL-DAY'), findsNothing);
 

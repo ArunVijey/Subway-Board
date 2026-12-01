@@ -29,7 +29,8 @@ class _AppRootState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.s.settings.welcomed, a.welcomeAnswered));
+    final app = context.read<AppState>();
     // A forced preview ends at the first answer, like a real first launch.
     if (_forced && app.s.settings.welcomed && app.welcomeAnswered) _forced = false;
     final welcomed = app.s.settings.welcomed && !_forced;
@@ -91,7 +92,8 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final mq = MediaQuery.of(context);
     final evs = _preview(app.s);

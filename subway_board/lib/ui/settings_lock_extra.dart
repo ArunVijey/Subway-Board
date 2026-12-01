@@ -49,7 +49,8 @@ class _SettingsLockGroupState extends State<SettingsLockGroup> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, bool>((a) => a.lock.enabled);
+    final app = context.read<AppState>();
     final on = app.lock.enabled;
     final can = _canLock;
     final subtitle = can == false

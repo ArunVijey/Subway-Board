@@ -45,7 +45,8 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     // Replays the flip-in when the day or view changes (not on edits).
     if (_epoch != app.boardEpoch) {
       _epoch = app.boardEpoch;
@@ -454,7 +455,8 @@ class _EndedFold extends StatelessWidget {
   const _EndedFold({required this.count});
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, bool>((a) => a.showDone);
+    final app = context.read<AppState>();
     final pal = Pal.of(context);
     final open = app.showDone;
     return Semantics(

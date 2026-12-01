@@ -315,6 +315,9 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// DEPARTURES unfolds them. Closes again when the day changes.
   bool showDone = false;
 
+  /// Bumped by each minute's tick (which may also bring a new day).
+  int clockRev = 0;
+
   /// Bumped whenever the board should replay its flip-in animation.
   int boardEpoch = 0;
 
@@ -656,6 +659,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       _lastToday = t;
       showDone = false; // a new day starts with the finished departures folded away
     }
+    clockRev++;
     _checkAlerts();
     notifyListeners();
   }
@@ -708,4 +712,15 @@ abstract class _AppStateBase extends ChangeNotifier {
 /// Application state composed of cohesive domain mixins.
 class AppState extends _AppStateBase with _StoreWidget, _StoreData, _StoreEvents, _StoreTasks, _StoreMoney {
   AppState(super.alerts, super.google);
+
+  /// What the main screens show besides the data itself. A screen that
+  /// selects this rebuilds on every save, each minute, and when the day, tab,
+  /// view, filters or folds change; not for toasts, the lock or sync status.
+  Object get viewSig => (
+    dataRev,
+    clockRev,
+    boardEpoch,
+    (sel, tab, todayView, activeCat, showAllDay, showDone),
+    (moneyMonth, starOnly, showCompleted, taskSort, todayAmountsHidden, use24h),
+  );
 }

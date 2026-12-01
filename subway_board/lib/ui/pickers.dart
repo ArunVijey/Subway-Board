@@ -238,7 +238,7 @@ class DatePresets extends StatefulWidget {
 
 int _weekStartOf(BuildContext context) {
   try {
-    return context.watch<AppState>().calendarPrefs.weekStart;
+    return context.select<AppState, int>((a) => a.calendarPrefs.weekStart);
   } on ProviderNotFoundException catch (_) {
     return DateTime.monday;
   }

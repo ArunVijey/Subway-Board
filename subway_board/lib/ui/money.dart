@@ -41,7 +41,8 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => a.viewSig);
+    final app = context.read<AppState>();
     if (_epoch != app.boardEpoch) {
       _epoch = app.boardEpoch;
       if (MediaQuery.disableAnimationsOf(context)) {
@@ -463,7 +464,7 @@ class TodayNetFold extends StatelessWidget {
   const TodayNetFold({super.key, this.compact = false});
   @override
   Widget build(BuildContext context) {
-    final open = !context.watch<AppState>().s.settings.foldTodayNet;
+    final open = !context.select<AppState, bool>((a) => a.s.settings.foldTodayNet);
     final pal = Pal.of(context);
     final small = Typo.label(color: pal.sub);
     return Semantics(

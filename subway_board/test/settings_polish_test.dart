@@ -112,8 +112,7 @@ void main() {
     expect(find.textContaining('Sorted by priority'), findsOneWidget);
     await tester.pumpAndSettle();
 
-    app.s.money.budget = 250000;
-    app.notifyListeners();
+    app.setMonthBudget(250000);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     expect(find.textContaining('budget ₹2,500'), findsOneWidget);

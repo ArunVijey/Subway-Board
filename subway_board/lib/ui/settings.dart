@@ -112,7 +112,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    context.select<AppState, Object>((a) => (a.dataRev, a.notifyOn, a.sync.connected, a.taskSort, a.use24h));
+    final app = context.read<AppState>();
     final st = app.s.settings;
     const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
     final accentName = accentPresetName(app.accentPick);
