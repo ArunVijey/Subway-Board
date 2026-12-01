@@ -85,34 +85,7 @@ class LinesView extends StatelessWidget {
             itemCount: app.s.lines.length,
             onReorderStart: (_) => buzz(),
             onReorderItem: app.moveLine,
-            proxyDecorator: (child, _, anim) => AnimatedBuilder(
-              animation: anim,
-              builder: (_, child) {
-                final t = Curves.easeOutCubic.transform(anim.value);
-                return Transform.scale(
-                  scale: 1 + .03 * t,
-                  child: Material(
-                    color: Color.lerp(pal.bg, pal.rowNext, t),
-                    borderRadius: BorderRadius.circular(12),
-                    shadowColor: Colors.transparent,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: pal.shadow.withValues(alpha: .9 * t),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: child,
-                    ),
-                  ),
-                );
-              },
-              child: child,
-            ),
+            proxyDecorator: (child, _, anim) => _lifted(pal, child, anim),
             itemBuilder: (context, i) {
               final l = app.s.lines[i];
               return ReorderableDelayedDragStartListener(
@@ -127,36 +100,69 @@ class LinesView extends StatelessWidget {
                 ),
               );
             },
-            footer: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Hold and drag to reorder. The top line is the default for new events.',
-                    style: Typo.caption(height: kProseHeight, color: pal.placeholder),
-                  ),
-                ),
-                if (app.s.lines.length < kLetters.length)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: OutlinedButton(
-                      onPressed: tapped(() => openLineSheet(context, null)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.all(16),
-                        side: BorderSide(color: pal.text, width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: Text('ADD LINE', style: Typo.label(color: pal.text)),
-                    ),
-                  ),
-              ],
-            ),
+            footer: _footer(context, app, pal),
           ),
         ),
       ],
     );
   }
+
+  /// The row being dragged: a little bigger, on the next-row colour with a shadow.
+  static Widget _lifted(Pal pal, Widget child, Animation<double> anim) => AnimatedBuilder(
+    animation: anim,
+    builder: (_, child) {
+      final t = Curves.easeOutCubic.transform(anim.value);
+      return Transform.scale(
+        scale: 1 + .03 * t,
+        child: Material(
+          color: Color.lerp(pal.bg, pal.rowNext, t),
+          borderRadius: BorderRadius.circular(12),
+          shadowColor: Colors.transparent,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: pal.shadow.withValues(alpha: .9 * t),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+
+  /// How to reorder, and ADD LINE while there are letters left.
+  static Widget _footer(BuildContext context, AppState app, Pal pal) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(
+          'Hold and drag to reorder. The top line is the default for new events.',
+          style: Typo.caption(height: kProseHeight, color: pal.placeholder),
+        ),
+      ),
+      if (app.s.lines.length < kLetters.length)
+        Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: OutlinedButton(
+            onPressed: tapped(() => openLineSheet(context, null)),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.all(16),
+              side: BorderSide(color: pal.text, width: 1.5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text('ADD LINE', style: Typo.label(color: pal.text)),
+          ),
+        ),
+    ],
+  );
 }
 
 /// One line in the list: drag handle, badge, name (DEFAULT on the first),
@@ -337,51 +343,52 @@ class _LineSheetState extends State<_LineSheet> {
           ],
         ),
         label('Color'),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final c in kPalette)
-              Semantics(
-                button: true,
-                selected: c == _color,
-                label: 'Color $c',
-                child: GestureDetector(
-                  onTap: tapped(() => setState(() => _color = c)),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: hexColor(c),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: c == _color ? (pal.light ? Colors.black : Colors.white) : Colors.transparent,
-                        width: 3,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        _colors(pal),
         label('Keywords (sorts imported events onto this line)'),
         SheetField(controller: _kw, hint: 'meeting, sync, standup'),
-        SheetBtn(
-          'Save line',
-          kind: BtnKind.yellow,
-          onTap: () {
-            final name = _name.text.trim();
-            if (name.isEmpty) {
-              app.showToast('Give the line a name');
-              return;
-            }
-            Navigator.pop(context);
-            app.saveLine(widget.id, name, _color, _kw.text.trim(), _badge.text);
-          },
-        ),
+        SheetBtn('Save line', kind: BtnKind.yellow, onTap: _save),
         if (line != null && app.s.lines.length > 1) SheetBtn('Delete line', kind: BtnKind.red, onTap: _delete),
       ],
     );
+  }
+
+  /// The palette; the chosen colour has a ring.
+  Widget _colors(Pal pal) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final c in kPalette)
+        Semantics(
+          button: true,
+          selected: c == _color,
+          label: 'Color $c',
+          child: GestureDetector(
+            onTap: tapped(() => setState(() => _color = c)),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: hexColor(c),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: c == _color ? (pal.light ? Colors.black : Colors.white) : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      app.showToast('Give the line a name');
+      return;
+    }
+    Navigator.pop(context);
+    app.saveLine(widget.id, name, _color, _kw.text.trim(), _badge.text);
   }
 }
 

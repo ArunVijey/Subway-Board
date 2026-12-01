@@ -114,10 +114,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     context.select<AppState, Object>((a) => (a.dataRev, a.notifyOn, a.sync.connected, a.taskSort, a.use24h));
     final app = context.read<AppState>();
-    final st = app.s.settings;
-    const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
-    final accentName = accentPresetName(app.accentPick);
-
     return SettingsScaffold(
       title: 'Settings',
       hub: true,
@@ -145,60 +141,68 @@ class _SettingsPageState extends State<SettingsPage> {
           summary: _moneySummary(app),
           onTap: () => openMoneySettings(context),
         ),
-        SettingsGroup(
-          title: 'General',
-          children: [
-            SettingsValueRow(
-              label: 'Appearance',
-              value: themes.firstWhere((t) => t.$1 == st.theme).$2,
-              onTap: () async {
-                final x = await pickOption<String>(context, 'Appearance', themes, st.theme);
-                if (x != null) app.setTheme(x);
-              },
-            ),
-            SettingsValueRow(
-              label: 'Accent colour',
-              value: accentName,
-              valueLeading: Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(color: Pal.of(context).accent, shape: BoxShape.circle),
-              ),
-              onTap: () => openAccentPicker(context),
-            ),
-            SettingsSwitchRow(
-              label: 'Vibration',
-              value: st.haptics,
-              onChanged: (v) {
-                hapticsOn = v;
-                app.setHaptics(v);
-              },
-            ),
-            SettingsSwitchRow(
-              label: 'Notifications',
-              subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
-              value: app.notifyOn,
-              onChanged: (v) async {
-                final ok = await app.setNotify(v);
-                if (v && !ok) app.showToast('Notifications are blocked in phone settings');
-                await app.refreshNotify();
-              },
-            ),
-            SettingsLinkRow(
-              label: 'Add widget to home screen',
-              onTap: () async {
-                if (!await WidgetBridge.pin()) app.showToast('Long-press your home screen → Widgets → Subway Board');
-              },
-            ),
-            SettingsLinkRow(
-              label: 'Backup & restore',
-              trailing: _backupSummary(app),
-              onTap: () => openBackupSettings(context),
-            ),
-          ],
-        ),
+        _general(app),
         const Padding(padding: EdgeInsets.only(top: 22), child: AboutCard()),
         const UpdateRow(),
+      ],
+    );
+  }
+
+  /// Appearance, accent, vibration, notifications, the widget and backups.
+  Widget _general(AppState app) {
+    final st = app.s.settings;
+    const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
+    final accentName = accentPresetName(app.accentPick);
+    return SettingsGroup(
+      title: 'General',
+      children: [
+        SettingsValueRow(
+          label: 'Appearance',
+          value: themes.firstWhere((t) => t.$1 == st.theme).$2,
+          onTap: () async {
+            final x = await pickOption<String>(context, 'Appearance', themes, st.theme);
+            if (x != null) app.setTheme(x);
+          },
+        ),
+        SettingsValueRow(
+          label: 'Accent colour',
+          value: accentName,
+          valueLeading: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(color: Pal.of(context).accent, shape: BoxShape.circle),
+          ),
+          onTap: () => openAccentPicker(context),
+        ),
+        SettingsSwitchRow(
+          label: 'Vibration',
+          value: st.haptics,
+          onChanged: (v) {
+            hapticsOn = v;
+            app.setHaptics(v);
+          },
+        ),
+        SettingsSwitchRow(
+          label: 'Notifications',
+          subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
+          value: app.notifyOn,
+          onChanged: (v) async {
+            final ok = await app.setNotify(v);
+            if (v && !ok) app.showToast('Notifications are blocked in phone settings');
+            await app.refreshNotify();
+          },
+        ),
+        SettingsLinkRow(
+          label: 'Add widget to home screen',
+          onTap: () async {
+            if (!await WidgetBridge.pin()) app.showToast('Long-press your home screen → Widgets → Subway Board');
+          },
+        ),
+        SettingsLinkRow(
+          label: 'Backup & restore',
+          trailing: _backupSummary(app),
+          onTap: () => openBackupSettings(context),
+        ),
       ],
     );
   }
@@ -228,22 +232,7 @@ class _AreaCard extends StatelessWidget {
         onTap: onTap,
         child: Stack(
           children: [
-            Positioned.fill(
-              child: HeroMode(
-                enabled: !reduce,
-                child: Hero(
-                  tag: 'settings-surface-$heroId',
-                  createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: pal.panel,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: pal.panelRule),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            Positioned.fill(child: _surface(pal, reduce: reduce)),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 72),
               child: Padding(
@@ -258,45 +247,7 @@ class _AreaCard extends StatelessWidget {
                       child: SvgIcon(icon, color: pal.accentInk),
                     ),
                     const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          HeroMode(
-                            enabled: !reduce,
-                            child: Hero(
-                              tag: 'settings-title-$heroId',
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Typo.heading(color: pal.ink).heavy,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          AnimatedSwitcher(
-                            duration: Duration(milliseconds: reduce ? 120 : 240),
-                            switchInCurve: Motion.smooth,
-                            switchOutCurve: Curves.easeOut,
-                            layoutBuilder: (cur, prev) =>
-                                Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-                            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
-                            child: Text(
-                              summary,
-                              key: ValueKey(summary),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Typo.meta(color: pal.label),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: _texts(pal, reduce: reduce)),
                     const SizedBox(width: 8),
                     Icon(Icons.chevron_right_rounded, size: 24, color: pal.placeholder),
                   ],
@@ -308,6 +259,60 @@ class _AreaCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The card, which grows into the page it opens (a shared hero).
+  Widget _surface(Pal pal, {required bool reduce}) => HeroMode(
+    enabled: !reduce,
+    child: Hero(
+      tag: 'settings-surface-$heroId',
+      createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: pal.panel,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: pal.panelRule),
+        ),
+      ),
+    ),
+  );
+
+  /// The title (which flies to the page's title) and its summary.
+  Widget _texts(Pal pal, {required bool reduce}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      HeroMode(
+        enabled: !reduce,
+        child: Hero(
+          tag: 'settings-title-$heroId',
+          child: Material(
+            type: MaterialType.transparency,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.heading(color: pal.ink).heavy,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 2),
+      AnimatedSwitcher(
+        duration: Duration(milliseconds: reduce ? 120 : 240),
+        switchInCurve: Motion.smooth,
+        switchOutCurve: Curves.easeOut,
+        layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+        transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+        child: Text(
+          summary,
+          key: ValueKey(summary),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Typo.meta(color: pal.label),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Settings gear used on the Board and Lines headers.

@@ -104,39 +104,7 @@ class _CatList extends StatelessWidget {
     final pal = Pal.of(context);
     final m = app.s.money;
     final month = cycleMonth(nowMs(), startDay: app.moneyPrefs.budgetStartDay);
-    Widget row(MCat c) {
-      final lim = m.limitIn(c, month);
-      final flags = [if (c.rollover) '↻', if (c.excluded) 'not in budget', if (c.archived) 'hidden'].join(' · ');
-      return Pressable(
-        scale: .98,
-        onTap: () => openCatSheet(context, c),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: pal.panelRule)),
-          ),
-          child: Row(
-            children: [
-              Opacity(opacity: c.archived ? kFadedOpacity : 1, child: CatBadge(c, size: 34)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.name, style: Typo.body(color: c.archived ? pal.label : pal.ink).strong),
-                    if (flags.isNotEmpty) Text(flags, style: Typo.caption(color: pal.label).strong),
-                  ],
-                ),
-              ),
-              if (!c.income)
-                Text(lim > 0 ? '${app.cash(lim)} / mo' : 'No limit', style: Typo.body(color: pal.label).strong),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded, size: 22, color: pal.placeholder),
-            ],
-          ),
-        ),
-      );
-    }
+    Widget row(MCat c) => _row(context, app, pal, c, month);
 
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 4),
@@ -177,6 +145,42 @@ class _CatList extends StatelessWidget {
         for (final c in m.cats.where((c) => c.income)) row(c),
         SheetBtn('Add category', onTap: () => openCatSheet(context, null)),
       ],
+    );
+  }
+
+  /// One category: badge, name and flags, and its monthly limit.
+  static Widget _row(BuildContext context, AppState app, Pal pal, MCat c, int month) {
+    final m = app.s.money;
+    final lim = m.limitIn(c, month);
+    final flags = [if (c.rollover) '↻', if (c.excluded) 'not in budget', if (c.archived) 'hidden'].join(' · ');
+    return Pressable(
+      scale: .98,
+      onTap: () => openCatSheet(context, c),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: pal.panelRule)),
+        ),
+        child: Row(
+          children: [
+            Opacity(opacity: c.archived ? kFadedOpacity : 1, child: CatBadge(c, size: 34)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c.name, style: Typo.body(color: c.archived ? pal.label : pal.ink).strong),
+                  if (flags.isNotEmpty) Text(flags, style: Typo.caption(color: pal.label).strong),
+                ],
+              ),
+            ),
+            if (!c.income)
+              Text(lim > 0 ? '${app.cash(lim)} / mo' : 'No limit', style: Typo.body(color: pal.label).strong),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded, size: 22, color: pal.placeholder),
+          ],
+        ),
+      ),
     );
   }
 }

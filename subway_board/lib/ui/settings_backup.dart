@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/error_log.dart';
+import '../core/model.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/backup.dart';
@@ -95,38 +96,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     return SettingsScaffold(
       title: 'Backup',
       children: [
-        SettingsGroup(
-          title: 'Automatic backup',
-          first: true,
-          children: [
-            SettingsSwitchRow(
-              label: 'Auto-backup daily',
-              value: st.autoBackup && st.backupUri.isNotEmpty,
-              onChanged: (v) async {
-                if (v && st.backupUri.isEmpty) {
-                  await app.chooseBackupFile();
-                } else {
-                  app.setAutoBackup(v);
-                }
-              },
-            ),
-            SettingsLinkRow(
-              label: st.backupUri.isEmpty ? 'Choose auto-backup file' : 'Auto-backup file',
-              trailing: st.backupUri.isEmpty ? null : st.backupName,
-              onTap: app.chooseBackupFile,
-            ),
-            if (st.backupUri.isNotEmpty)
-              SettingsActionRow(
-                label: app.backingUp ? 'Backing up…' : 'Update auto-backup now',
-                chevron: true,
-                onTap: app.backingUp
-                    ? null
-                    : () async {
-                        if (await app.backupNow()) app.showToast('Backed up to ${st.backupName}');
-                      },
-              ),
-          ],
-        ),
+        _autoGroup(st),
         SettingsGroup(
           title: 'Manual',
           children: [
@@ -160,4 +130,38 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
       ],
     );
   }
+
+  /// Daily backup to a chosen file: on/off, which file, and update it now.
+  Widget _autoGroup(Settings st) => SettingsGroup(
+    title: 'Automatic backup',
+    first: true,
+    children: [
+      SettingsSwitchRow(
+        label: 'Auto-backup daily',
+        value: st.autoBackup && st.backupUri.isNotEmpty,
+        onChanged: (v) async {
+          if (v && st.backupUri.isEmpty) {
+            await app.chooseBackupFile();
+          } else {
+            app.setAutoBackup(v);
+          }
+        },
+      ),
+      SettingsLinkRow(
+        label: st.backupUri.isEmpty ? 'Choose auto-backup file' : 'Auto-backup file',
+        trailing: st.backupUri.isEmpty ? null : st.backupName,
+        onTap: app.chooseBackupFile,
+      ),
+      if (st.backupUri.isNotEmpty)
+        SettingsActionRow(
+          label: app.backingUp ? 'Backing up…' : 'Update auto-backup now',
+          chevron: true,
+          onTap: app.backingUp
+              ? null
+              : () async {
+                  if (await app.backupNow()) app.showToast('Backed up to ${st.backupName}');
+                },
+        ),
+    ],
+  );
 }

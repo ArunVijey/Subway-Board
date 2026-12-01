@@ -80,39 +80,40 @@ class SettingsScaffold extends StatelessWidget {
                 Positioned.fill(
                   child: DecoratedBox(decoration: BoxDecoration(color: pal.bg)),
                 ),
-                Positioned.fill(
-                  child: HeroMode(
-                    enabled: !reduce,
-                    child: Hero(
-                      tag: 'settings-surface-$heroId',
-                      createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
-                      flightShuttleBuilder: (_, anim, _, _, _) => AnimatedBuilder(
-                        animation: anim,
-                        builder: (_, _) {
-                          final t = Curves.easeOutCubic.transform(anim.value);
-                          final shuttleOpacity =
-                              1.0 - const Interval(0.35, 0.75, curve: Curves.easeOut).transform(anim.value);
-                          return Opacity(
-                            opacity: shuttleOpacity,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: Color.lerp(pal.panel, pal.bg, t),
-                                borderRadius: BorderRadius.circular(16 * (1 - t)),
-                                border: Border.all(color: pal.panelRule.withValues(alpha: pal.panelRule.a * (1 - t))),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: _surface(pal, reduce: reduce)),
                 body,
               ],
             ),
     );
   }
+
+  /// The page's surface: the Settings card growing into the page (it fades
+  /// as it lands, so the page shows through).
+  Widget _surface(Pal pal, {required bool reduce}) => HeroMode(
+    enabled: !reduce,
+    child: Hero(
+      tag: 'settings-surface-$heroId',
+      createRectTween: (begin, end) => MaterialRectArcTween(begin: begin, end: end),
+      flightShuttleBuilder: (_, anim, _, _, _) => AnimatedBuilder(
+        animation: anim,
+        builder: (_, _) {
+          final t = Curves.easeOutCubic.transform(anim.value);
+          final shuttleOpacity = 1.0 - const Interval(0.35, 0.75, curve: Curves.easeOut).transform(anim.value);
+          return Opacity(
+            opacity: shuttleOpacity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color.lerp(pal.panel, pal.bg, t),
+                borderRadius: BorderRadius.circular(16 * (1 - t)),
+                border: Border.all(color: pal.panelRule.withValues(alpha: pal.panelRule.a * (1 - t))),
+              ),
+            ),
+          );
+        },
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
 }
 
 /// Pushes a settings sub-page while preserving AppState and PalScope (live in the app, captured in tests).

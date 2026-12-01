@@ -128,16 +128,6 @@ class _TaskRowState extends State<TaskRow> {
 
     final meta = _meta(app, pal, overdue: overdue);
 
-    final title = AnimatedDefaultTextStyle(
-      duration: Motion.swap,
-      style: Typo.rowTitle(height: 1.12, color: done ? pal.sub : pal.text).copyWith(
-        decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
-        decorationColor: pal.sub,
-        decorationThickness: 2,
-      ),
-      child: Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-    );
-
     Widget row = Container(
       decoration: BoxDecoration(
         color: pal.row,
@@ -155,27 +145,7 @@ class _TaskRowState extends State<TaskRow> {
           const SizedBox(width: 4),
           if (t.prio > 0 && !t.done)
             Padding(padding: const EdgeInsets.only(right: 4), child: PrioFlag(t.prio, size: 17)),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  title,
-                  if (meta.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text.rich(
-                        TextSpan(children: meta),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Typo.meta(color: pal.sub).strong,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          Expanded(child: _texts(pal, meta, done: done)),
           if (t.isBill) ...[
             const SizedBox(width: 10),
             Text(app.cash(t.amount), style: Typo.heading(color: done ? pal.sub : pal.text).num.heavy),
@@ -192,6 +162,41 @@ class _TaskRowState extends State<TaskRow> {
     );
 
     if (!widget.swipe || t.done) return row;
+    return _swipeable(app, pal, row);
+  }
+
+  /// The title (struck through once done) and the line under it.
+  Widget _texts(Pal pal, List<InlineSpan> meta, {required bool done}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedDefaultTextStyle(
+          duration: Motion.swap,
+          style: Typo.rowTitle(height: 1.12, color: done ? pal.sub : pal.text).copyWith(
+            decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+            decorationColor: pal.sub,
+            decorationThickness: 2,
+          ),
+          child: Text(widget.task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ),
+        if (meta.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text.rich(
+              TextSpan(children: meta),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.meta(color: pal.sub).strong,
+            ),
+          ),
+      ],
+    ),
+  );
+
+  /// Swipe right: done. Swipe left: due tomorrow.
+  Widget _swipeable(AppState app, Pal pal, Widget row) {
+    final t = widget.task;
     return Dismissible(
       key: ValueKey('swipe-${t.id}|${t.due}'),
       background: const _SwipeBg(left: true, label: 'DONE', color: kGreen),
