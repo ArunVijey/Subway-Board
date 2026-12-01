@@ -1,0 +1,429 @@
+// One departure on the board: the row, its live tag and its join chip.
+part of 'board.dart';
+
+/// One departure. Keyed by event id, so the countdown keeps its state and
+/// rolls its digits on the 10 s refresh.
+class BoardRow extends StatefulWidget {
+  final Event ev;
+  final int day0;
+  final bool isToday, primaryLive, next;
+
+  /// Already over (today's folded-away departures): shows when it ended.
+  final bool done;
+  final VoidCallback onTap;
+  const BoardRow({
+    super.key,
+    required this.ev,
+    required this.day0,
+    required this.isToday,
+    this.done = false,
+    required this.primaryLive,
+    required this.next,
+    required this.onTap,
+  });
+  @override
+  State<BoardRow> createState() => _BoardRowState();
+}
+
+class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
+  AnimationController? _glow;
+
+  void _syncGlow() {
+    final want = widget.primaryLive && !MediaQuery.disableAnimationsOf(context);
+    if (want && _glow == null) {
+      _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
+    } else if (!want && _glow != null) {
+      _glow!.dispose();
+      _glow = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncGlow();
+  }
+
+  @override
+  void didUpdateWidget(BoardRow old) {
+    super.didUpdateWidget(old);
+    if (old.primaryLive != widget.primaryLive) _syncGlow();
+  }
+
+  @override
+  void dispose() {
+    _glow?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final app = context.read<AppState>();
+    final ev = widget.ev;
+    final now = nowMs(), d0 = widget.day0;
+    final live = widget.isToday && !ev.allDay && now >= ev.start && now <= ev.end;
+    final primary = widget.primaryLive;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+
+    String n, u;
+    if (ev.allDay) {
+      final tot = ((ev.end - ev.start) / kDay).round();
+      n = tot > 1 ? '${((d0 - ev.start) / kDay).round() + 1}/$tot' : 'ALL';
+      u = tot > 1 ? 'DAYS' : 'DAY';
+    } else if (widget.done) {
+      n = hm(ev.end);
+      u = 'ENDED';
+    } else if (widget.isToday) {
+      final m = math.max(1, (((live ? ev.end : ev.start) - now) / kMin).ceil());
+      n = m >= 60 ? '${m ~/ 60}:${pad(m % 60)}' : '$m';
+      u = live ? (m >= 60 ? 'HRS LEFT' : 'MIN LEFT') : (m >= 60 ? 'HRS' : 'MIN');
+    } else if (ev.start < d0) {
+      n = hm(ev.end);
+      u = 'UNTIL';
+    } else {
+      n = hm(ev.start);
+      u = 'SCHED';
+    }
+    final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
+    final link = meetLink(ev);
+    final when0 = ev.allDay
+        ? 'All day'
+        : ev.start < d0
+        ? 'Since ${monthDay(ev.start)}'
+        : fmtT(ev.start, use24h: app.use24h);
+    // Made with a task: its tick rides on this row, and a bill shows its amount.
+    final task = app.taskOfEvent(ev);
+    final ticked = task != null && app.linkDone(task, dstr(math.max(ev.start, d0)));
+    final when = task != null && task.isBill ? '$when0 · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : when0;
+
+    final rowBg = primary
+        ? kYellow
+        : widget.next
+        ? pal.rowNext
+        : pal.row;
+    final fg = primary ? pal.onAccent : pal.text;
+    final sub = primary ? pal.liveSub : pal.sub;
+    final numColor = primary
+        ? pal.onAccent
+        : ticked
+        ? pal.sub
+        : widget.next
+        ? pal.nextNum
+        : pal.text;
+
+    final numStyle = cond(
+      52,
+      FontWeight.w800,
+      ls: -.01,
+      height: .9,
+      color: numColor,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+    final Widget content = Padding(
+      padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
+          return Row(
+            children: [
+              if (task != null) ...[
+                TaskCheck(
+                  done: ticked,
+                  color: primary ? pal.onAccent : inkFor(hexColor(app.lineOf(ev.cat).color), pal),
+                  size: 24,
+                  onTap: () => app.tickLinked(ev),
+                  label: ticked
+                      ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done')
+                      : 'Complete ${task.title}',
+                ),
+                const SizedBox(width: 2),
+              ],
+              LineBadge(app.lineOf(ev.cat), outline: primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedSize(
+                      duration: Motion.snappyDur,
+                      curve: Motion.snappy,
+                      alignment: Alignment.topLeft,
+                      child: live
+                          ? _LiveTag(onYellow: primary, pulse: primary && !reduce)
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 400),
+                      style: cond(25, FontWeight.w700, height: 1.1, color: ticked && !primary ? pal.sub : fg).copyWith(
+                        decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+                        decorationColor: primary ? fg : pal.sub,
+                        decorationThickness: 2,
+                      ),
+                      child: Text(ev.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    if (ev.loc.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          ev.loc,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: inter(14, FontWeight.w500, color: sub),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${ev.seriesId != null ? '↻ ' : ''}$when',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: cond(16, FontWeight.w700, ls: .02, color: sub),
+                            ),
+                          ),
+                          if (link != null) ...[const SizedBox(width: 6), _JoinChip(link: link)],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              ConstrainedBox(
+                constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Departure-board seam across the drum of rolling digits.
+                      Stack(
+                        children: [
+                          RollingText(n, style: numStyle, animate: !reduce),
+                          Positioned.fill(
+                            child: Align(
+                              alignment: const Alignment(0, .12),
+                              child: Container(height: 2, color: rowBg),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 300),
+                        child: Text(
+                          u,
+                          key: ValueKey(u),
+                          style: cond(13, FontWeight.w800, ls: .1, color: sub),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    Widget row = Stack(
+      children: [
+        content,
+        if (live) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 4,
+            child: ColoredBox(color: primary ? pal.liveProgTrack : pal.progTrack),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 4,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: pct),
+              duration: Motion.smoothDur,
+              curve: Motion.smooth,
+              builder: (_, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v.clamp(0.0, 1.0),
+                child: ColoredBox(color: primary ? pal.liveProgFill : kYellow),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final glow = _glow;
+    // The glow repaints only the row's yellow each frame; the text, badge and
+    // countdown on top are kept as a ready layer (RepaintBoundary).
+    row = glow != null
+        ? AnimatedBuilder(
+            animation: glow,
+            builder: (_, child) => _RowBox(
+              color: Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(glow.value))!,
+              rule: pal.rule,
+              child: child!,
+            ),
+            child: RepaintBoundary(child: row),
+          )
+        : _RowBox(color: rowBg, rule: pal.rule, animate: !reduce, child: row);
+
+    // One announcement for the whole row (the texts inside would repeat it,
+    // digit by digit for the countdown); a linked task's tick stays
+    // reachable as an action on the row.
+    return Semantics(
+      button: true,
+      label:
+          '${ev.title}, $when, $n $u${task == null
+              ? ''
+              : ticked
+              ? ', done'
+              : ', to do'}',
+      excludeSemantics: true,
+      customSemanticsActions: task == null
+          ? null
+          : {
+              CustomSemanticsAction(
+                label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
+              ): () =>
+                  app.tickLinked(ev),
+            },
+      child: Pressable(scale: .975, onTap: widget.onTap, child: row),
+    );
+  }
+}
+
+class _RowBox extends StatelessWidget {
+  final Color color, rule;
+  final bool animate;
+  final Widget child;
+  const _RowBox({required this.color, required this.rule, required this.child, this.animate = false});
+  @override
+  Widget build(BuildContext context) {
+    final deco = BoxDecoration(
+      color: color,
+      border: Border(bottom: BorderSide(color: rule)),
+    );
+    // Rows that become "next" fade into their new color.
+    return animate
+        ? AnimatedContainer(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+            decoration: deco,
+            child: child,
+          )
+        : DecoratedBox(decoration: deco, child: child);
+  }
+}
+
+class _JoinChip extends StatelessWidget {
+  final String link;
+  const _JoinChip({required this.link});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Join meeting',
+    excludeSemantics: true,
+    child: Pressable(
+      scale: .9,
+      onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 9),
+            decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(4)),
+            child: Text('JOIN', style: cond(10, FontWeight.w800, ls: .06, color: Colors.white)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The LIVE tag. On the yellow row (and agenda cards) it pulses.
+class _LiveTag extends StatefulWidget {
+  final bool onYellow, pulse, compact;
+  const _LiveTag({required this.onYellow, required this.pulse, this.compact = false});
+  @override
+  State<_LiveTag> createState() => _LiveTagState();
+}
+
+class _LiveTagState extends State<_LiveTag> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pulse) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_LiveTag old) {
+    super.didUpdateWidget(old);
+    if (widget.pulse && !_c.isAnimating) _c.repeat();
+    if (!widget.pulse && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.compact;
+    final ring = widget.onYellow ? Colors.black : kYellow;
+    final tag = Container(
+      padding: EdgeInsets.symmetric(vertical: c ? 2 : 3, horizontal: c ? 6 : 7),
+      decoration: BoxDecoration(
+        color: widget.onYellow ? Colors.black : kYellow,
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        'LIVE',
+        style: cond(c ? 11 : 13, FontWeight.w800, ls: .1, color: widget.onYellow ? kYellow : Colors.black),
+      ),
+    );
+    final body = !widget.pulse
+        ? tag
+        // Its own layer, so the pulse doesn't repaint the row around it.
+        : RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (_, child) {
+                final v = Curves.easeOutCubic.transform(_c.value);
+                return Transform.scale(
+                  scale: 1 + .06 * math.sin(_c.value * math.pi), // 1 → 1.06 → 1
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ring.withValues(alpha: .5 * (1 - v)),
+                          spreadRadius: 6 * v,
+                        ),
+                      ],
+                    ),
+                    child: child,
+                  ),
+                );
+              },
+              child: tag,
+            ),
+          );
+    return c ? body : Padding(padding: const EdgeInsets.only(bottom: 6), child: body);
+  }
+}

@@ -1,0 +1,612 @@
+// The week and month views, and the agenda cards and day headers they share with Today.
+part of 'board.dart';
+
+List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0, required Animation<double> intro}) {
+  final items = <Widget>[];
+  var k = 0;
+  Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
+  final w0 = weekStartOf(day0, app.weekStart);
+
+  for (var i = 0; i < 7; i++) {
+    final d = addDays(w0, i), d1 = addDays(d, 1);
+    final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
+    final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
+    final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
+    items.add(
+      enter(
+        DayHeader(
+          day: d,
+          count: evs.length,
+          first: i == 0,
+          onTap: () {
+            app.setSel(dstr(d));
+            app.setBoardView('day');
+          },
+        ),
+      ),
+    );
+    final tasks = app.tasksFor(dstr(d));
+    if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
+    for (final ev in [...allDay, ...timed]) {
+      items.add(
+        enter(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
+          ),
+        ),
+      );
+    }
+    for (final t in tasks) {
+      items.add(
+        enter(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t),
+          ),
+        ),
+      );
+    }
+  }
+  return [
+    SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      sliver: SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
+    ),
+  ];
+}
+
+// Month view: a calendar grid (dots in each day's line colors, a ring for
+// tasks due), and the picked day's agenda underneath.
+
+List<Widget> _monthSlivers(
+  BuildContext context,
+  AppState app,
+  Pal pal, {
+  required int day0,
+  required Animation<double> intro,
+}) {
+  final d = DateTime.fromMillisecondsSinceEpoch(day0);
+  final first = DateTime(d.year, d.month).millisecondsSinceEpoch;
+  final days = DateTime(d.year, d.month + 1, 0).day;
+  final ws = app.weekStart;
+  final lead = (DateTime(d.year, d.month).weekday - ws + 7) % 7;
+  final today = todayStr();
+
+  // Each day's line colors (distinct, in board order) and open tasks due.
+  final evs = occurrences(
+    app.s,
+    first,
+    addDays(first, days),
+  ).where((e) => app.activeCat == null || e.cat == app.activeCat);
+  final colors = <String, List<String>>{};
+  for (final e in evs) {
+    // Multi-day events mark every day they cover.
+    for (var t = sod(e.start); t < e.end && t < addDays(first, days); t = addDays(t, 1)) {
+      if (t < first) continue;
+      final k = dstr(t);
+      final list = colors.putIfAbsent(k, () => []);
+      if (!list.contains(e.cat)) list.add(e.cat);
+    }
+  }
+  final taskDays = <String, int>{};
+  for (final t in app.s.tasks) {
+    if (t.done || t.due.isEmpty || (app.activeCat != null && t.cat != app.activeCat)) continue;
+    taskDays[t.due] = (taskDays[t.due] ?? 0) + 1;
+  }
+
+  Widget cell(int i) {
+    if (i < 0 || i >= days) return const Expanded(child: SizedBox(height: 56));
+    final t = DateTime(d.year, d.month, i + 1).millisecondsSinceEpoch;
+    final k = dstr(t);
+    final sel = k == app.sel, isToday = k == today;
+    final lines = (colors[k] ?? const <String>[]).map(app.lineOf).toList();
+    final hasTasks = (taskDays[k] ?? 0) > 0;
+    final numColor = sel ? pal.onFg : (isToday ? pal.accentInk : pal.text);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: sel,
+        label:
+            '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .9,
+          onTap: () {
+            if (sel) {
+              app.setBoardView('day');
+            } else {
+              app.setSel(k);
+            }
+          },
+          child: SizedBox(
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: sel ? pal.onBg : Colors.transparent,
+                    border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: cond(
+                      19,
+                      FontWeight.w800,
+                      color: numColor,
+                    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final l in lines.take(3))
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle),
+                        ),
+                      if (hasTasks)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: pal.sub, width: 1.4),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  final rows = ((lead + days) / 7).ceil();
+  final headStyle = cond(12, FontWeight.w800, ls: .1, color: pal.sub);
+  final grid = Padding(
+    padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            for (final w in weekdayInitials(ws))
+              Expanded(
+                child: Center(child: Text(w, style: headStyle)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c - lead)]),
+      ],
+    ),
+  );
+
+  // The picked day, as in the week agenda.
+  final sel = dms(app.sel);
+  final dayEvs =
+      occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
+        ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
+  final tasks = app.tasksFor(app.sel);
+  final items = <Widget>[];
+  var k = 0;
+  Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
+  items.add(enter(DayHeader(day: sel, count: dayEvs.length, first: true, onTap: () => app.setBoardView('day'))));
+  if (dayEvs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
+  for (final ev in dayEvs) {
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
+        ),
+      ),
+    );
+  }
+  for (final t in tasks) {
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t),
+        ),
+      ),
+    );
+  }
+
+  return [
+    SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          grid,
+          Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 16), color: pal.rule),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+          ),
+        ],
+      ),
+    ),
+  ];
+}
+
+/// Day heading in the agenda; tapping it opens that day on the board.
+class DayHeader extends StatelessWidget {
+  final int day, count;
+  final bool first;
+  final VoidCallback onTap;
+
+  /// Replaces "N DEPARTURES" (the Today tab's "3 DEPARTURES · 2 TO DO · ₹569").
+  final String? summary;
+  const DayHeader({
+    super.key,
+    required this.day,
+    required this.count,
+    required this.first,
+    required this.onTap,
+    this.summary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final isToday = dstr(day) == todayStr();
+    final dt = DateTime.fromMillisecondsSinceEpoch(day);
+    final big = cond(23, FontWeight.w800, ls: .02, color: isToday ? pal.accentInk : pal.text);
+    return Semantics(
+      button: true,
+      label: 'Open ${dayHeading(day, long: true)}',
+      child: Pressable(
+        scale: .98,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(2, first ? 14 : 22, 2, 10),
+          child: Row(
+            children: [
+              Text(weekdayShort(day).toUpperCase(), style: big),
+              const SizedBox(width: 7),
+              Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
+              if (isToday) ...[
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 7),
+                  decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(3)),
+                  child: Text('TODAY', style: cond(12, FontWeight.w800, ls: .1, color: pal.onAccent)),
+                ),
+              ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  summary ?? (count > 0 ? '$count ${count == 1 ? 'DEPARTURE' : 'DEPARTURES'}' : ''),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond(12, FontWeight.w800, ls: .1, color: pal.sub),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Opacity(
+                opacity: .5,
+                child: Transform.rotate(
+                  angle: -math.pi / 2,
+                  child: SvgIcon('chev', size: 14, color: pal.sub),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A task in the week agenda: an outlined card with a round check.
+class AgendaTask extends StatelessWidget {
+  final Task task;
+  const AgendaTask({super.key, required this.task});
+  @override
+  Widget build(BuildContext context) {
+    final app = context.read<AppState>();
+    final pal = Pal.of(context);
+    final t = task;
+    final line = app.lineOf(t.cat);
+    final overdue = t.overdue(nowMs());
+    final sub = [
+      if (overdue) dueLabel(t.due, nowMs()),
+      if (t.time != null) minLabel(t.time!, use24h: app.use24h),
+      if (t.isBill) app.cash(t.amount),
+      if (t.repeat.isNotEmpty) '↻',
+    ].join('  ·  ');
+    return Semantics(
+      button: true,
+      label: 'Task: ${t.title}',
+      child: Pressable(
+        scale: .97,
+        onTap: () => openTaskSheet(context, t),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(2, 2, 14, 2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: pal.rule, width: 1.4),
+          ),
+          child: Row(
+            children: [
+              TaskCheck(
+                done: false,
+                color: inkFor(hexColor(line.color), pal),
+                size: 22,
+                onTap: () => app.setTaskDone(t.id, true),
+                label: 'Complete ${t.title}',
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cond(20, FontWeight.w700, height: 1.15, color: pal.text),
+                    ),
+                    if (sub.isNotEmpty)
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: inter(13, FontWeight.w600, color: overdue ? pal.red : pal.sub),
+                      ),
+                  ],
+                ),
+              ),
+              if (t.star) SvgIcon('star-on', size: 18, color: pal.accentInk),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyDay extends StatelessWidget {
+  const _EmptyDay();
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Container(
+      height: 46,
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: pal.rule, width: 1.4),
+      ),
+      child: Text('NO DEPARTURES', style: cond(14, FontWeight.w700, ls: .08, color: pal.sub.withValues(alpha: .8))),
+    );
+  }
+}
+
+/// Agenda card: filled with the line color (outlined for all-day events),
+/// title over "time at place". The ongoing event turns yellow with progress.
+class AgendaCard extends StatelessWidget {
+  final Event ev;
+  final int day0;
+  final VoidCallback onTap;
+  const AgendaCard({super.key, required this.ev, required this.day0, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final app = context.read<AppState>();
+    final line = app.lineOf(ev.cat);
+    final c = hexColor(line.color);
+    final onC = darkTextOn(line.color) ? Colors.black : Colors.white;
+    final now = nowMs();
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final live = !ev.allDay && now >= ev.start && now <= ev.end;
+    final past = !ev.allDay && ev.end < now;
+    String t(int ms) => fmtT(ms, use24h: app.use24h);
+
+    final fg = live
+        ? Colors.black
+        : ev.allDay
+        ? pal.text
+        : onC;
+    final String sub;
+    if (ev.allDay) {
+      final tot = ((ev.end - ev.start) / kDay).round();
+      final when = tot > 1 ? 'Day ${((day0 - ev.start) / kDay).round() + 1} of $tot' : 'All day';
+      sub = ev.loc.isNotEmpty ? '$when · ${ev.loc}' : when;
+    } else {
+      final when = ev.start < day0 ? 'Until ${t(ev.end)}' : t(ev.start);
+      sub = ev.loc.isNotEmpty
+          ? '$when at ${ev.loc}'
+          : ev.start < day0
+          ? when
+          : '$when – ${t(ev.end)}';
+    }
+    final link = meetLink(ev);
+    final pct = live ? ((now - ev.start) / math.max(1, ev.end - ev.start)).clamp(0.0, 1.0) : 0.0;
+    final radius = BorderRadius.circular(14);
+    final task = app.taskOfEvent(ev);
+    final ticked = task != null && app.linkDone(task, dstr(math.max(ev.start, day0)));
+    final subLine = task != null && task.isBill ? '$sub · ${app.cash(task.amount)}${ticked ? ' paid' : ''}' : sub;
+
+    final body = Stack(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(task != null ? 3 : 14, task != null ? 4 : 11, 12, task != null ? 5 : 12),
+          child: Row(
+            children: [
+              if (task != null)
+                TaskCheck(
+                  done: ticked,
+                  color: fg,
+                  size: 22,
+                  onTap: () => app.tickLinked(ev),
+                  label: ticked
+                      ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done')
+                      : 'Complete ${task.title}',
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (live) ...[
+                          _LiveTag(onYellow: true, pulse: !reduce, compact: true),
+                          const SizedBox(width: 7),
+                        ],
+                        Flexible(
+                          child: Text(
+                            ev.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: cond(21, FontWeight.w700, height: 1.15, color: fg).copyWith(
+                              decoration: ticked ? TextDecoration.lineThrough : TextDecoration.none,
+                              decorationColor: fg,
+                              decorationThickness: 2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${ev.seriesId != null ? '↻ ' : ''}$subLine',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: inter(13.5, FontWeight.w600, color: fg.withValues(alpha: .82)),
+                    ),
+                  ],
+                ),
+              ),
+              if (link != null) ...[const SizedBox(width: 8), _JoinChip(link: link)],
+              const SizedBox(width: 10),
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                // On the yellow live card the badge keeps the line color, so the line still reads.
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ev.allDay || live ? c : onC.withValues(alpha: .18),
+                ),
+                child: Text(line.label, style: cond(13, FontWeight.w800, color: ev.allDay || live ? onC : fg)),
+              ),
+            ],
+          ),
+        ),
+        if (live)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 3,
+            child: ColoredBox(
+              color: pal.liveProgTrack,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: pct),
+                duration: Motion.smoothDur,
+                curve: Motion.smooth,
+                builder: (_, v, _) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v.clamp(0.0, 1.0),
+                  child: ColoredBox(color: pal.liveProgFill),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    BoxDecoration deco(Color color) => BoxDecoration(
+      color: color,
+      borderRadius: radius,
+      border: ev.allDay ? Border.all(color: c, width: 1.6) : null,
+    );
+    final card = ClipRRect(
+      borderRadius: radius,
+      child: live
+          ? _Breathe(
+              animate: !reduce,
+              builder: (color) => DecoratedBox(
+                decoration: deco(color),
+                child: RepaintBoundary(child: body),
+              ),
+            )
+          : DecoratedBox(
+              decoration: deco(ev.allDay ? c.withValues(alpha: pal.light ? .14 : .16) : c),
+              child: body,
+            ),
+    );
+
+    return Semantics(
+      button: true,
+      label:
+          '${ev.title}, $subLine${task == null
+              ? ''
+              : ticked
+              ? ', done'
+              : ', to do'}',
+      child: Pressable(
+        scale: .97,
+        onTap: onTap,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 400),
+          opacity: past ? kFadedOpacity : 1,
+          child: card,
+        ),
+      ),
+    );
+  }
+}
+
+/// Yellow that breathes between kYellow and kYellowHi (3 s), like the live row.
+class _Breathe extends StatefulWidget {
+  final bool animate;
+  final Widget Function(Color) builder;
+  const _Breathe({required this.animate, required this.builder});
+  @override
+  State<_Breathe> createState() => _BreatheState();
+}
+
+class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !widget.animate
+      ? widget.builder(kYellow)
+      : AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => widget.builder(Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(_c.value))!),
+        );
+}
