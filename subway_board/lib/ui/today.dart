@@ -69,185 +69,15 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       items.add(enter(w));
     }
     if (c.m.accounts.isNotEmpty) {
-      final masked = app.todayAmountsHidden;
-      if (app.s.settings.foldTodayNet) {
-        final over = c.st.budget > 0 && c.st.left < 0;
-        items.add(
-          enter(
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-              child: Row(
-                children: [
-                  const TodayNetFold(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: masked
-                            ? Semantics(
-                                button: true,
-                                label: 'Spent hidden, tap to reveal',
-                                excludeSemantics: true,
-                                child: Pressable(
-                                  scale: .95,
-                                  onTap: () {
-                                    tick();
-                                    app.revealTodayAmounts();
-                                  },
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'SPENT ${app.maskedCash}',
-                                        style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
-                                style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk),
-                              ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      } else {
-        items.add(
-          enter(
-            GroupHead(
-              'NET WORTH',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (c.startDay > 1) ...[
-                    Text(
-                      cycleLabel(c.month, startDay: c.startDay).toUpperCase(),
-                      style: cond(12, FontWeight.w800, ls: .08, color: pal.sub),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  const TodayNetFold(compact: true),
-                  const SizedBox(width: 4),
-                  HeadAction('ACCOUNTS', () => openAccountsList(context)),
-                ],
-              ),
-            ),
-          ),
-        );
-        if (masked) {
-          items.add(
-            enter(
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                child: Semantics(
-                  button: true,
-                  label: 'Net worth hidden, tap to reveal',
-                  excludeSemantics: true,
-                  child: Pressable(
-                    scale: .98,
-                    onTap: () {
-                      tick();
-                      app.revealTodayAmounts();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: pal.rule, width: 1.4),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Hidden by default · tap to reveal',
-                                  style: inter(13, FontWeight.w500, color: pal.sub),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        } else {
-          items.add(
-            enter(
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                child: NetWorthCard(m: c.m, money: c.cash),
-              ),
-            ),
-          );
-        }
+      for (final w in _netWorth(context, app, c)) {
+        items.add(enter(w));
       }
     }
 
     return CollapsingPage(
       scrollKey: PageStorageKey('today-${app.todayView}-${app.sel}'),
       head: _headConfig(context, app, pal, week: week),
-      subHeader: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: LayoutBuilder(
-            builder: (_, box) {
-              final arrows = Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Step(
-                    left: true,
-                    label: week ? 'Previous week' : 'Previous day',
-                    onTap: () => app.shiftDay(week ? -7 : -1),
-                  ),
-                  const SizedBox(width: 8),
-                  _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
-                ],
-              );
-              final seg = Segmented<String>(
-                options: const [('day', 'DAY'), ('week', 'WEEK')],
-                value: app.todayView,
-                onChanged: app.setTodayView,
-              );
-              if (box.maxWidth < 260) {
-                return Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [arrows, seg],
-                );
-              }
-              return Row(
-                children: [
-                  arrows,
-                  const Spacer(),
-                  Flexible(child: seg),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
+      subHeader: [_dayNav(app, week: week)],
       wrapScroll: (child) => GestureDetector(
         behavior: HitTestBehavior.translucent,
         onHorizontalDragStart: (d) => _s0 = _s1 = d.globalPosition,
@@ -265,6 +95,171 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         child: child,
       ),
       panelSlivers: [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])],
+    );
+  }
+
+  /// Net worth under the day: folded to one line with the month's spending,
+  /// or the heading and the card (or its hidden stand-in).
+  List<Widget> _netWorth(BuildContext context, AppState app, MoneyCtx c) {
+    final pal = Pal.of(context);
+    final masked = app.todayAmountsHidden;
+    if (app.s.settings.foldTodayNet) {
+      final over = c.st.budget > 0 && c.st.left < 0;
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+          child: Row(
+            children: [
+              const TodayNetFold(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: masked
+                        ? Semantics(
+                            button: true,
+                            label: 'Spent hidden, tap to reveal',
+                            excludeSemantics: true,
+                            child: Pressable(
+                              scale: .95,
+                              onTap: () {
+                                tick();
+                                app.revealTodayAmounts();
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.visibility_off_outlined, size: 15, color: pal.sub),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'SPENT ${app.maskedCash}',
+                                    style: cond(15, FontWeight.w800, ls: .06, color: pal.sub),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : Text(
+                            'SPENT ${app.cash(c.st.spent ~/ 100 * 100)}',
+                            style: cond(15, FontWeight.w800, ls: .06, color: over ? pal.red : pal.accentInk),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      GroupHead(
+        'NET WORTH',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (c.startDay > 1) ...[
+              Text(
+                cycleLabel(c.month, startDay: c.startDay).toUpperCase(),
+                style: cond(12, FontWeight.w800, ls: .08, color: pal.sub),
+              ),
+              const SizedBox(width: 6),
+            ],
+            const TodayNetFold(compact: true),
+            const SizedBox(width: 4),
+            HeadAction('ACCOUNTS', () => openAccountsList(context)),
+          ],
+        ),
+      ),
+      if (masked)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          child: Semantics(
+            button: true,
+            label: 'Net worth hidden, tap to reveal',
+            excludeSemantics: true,
+            child: Pressable(
+              scale: .98,
+              onTap: () {
+                tick();
+                app.revealTodayAmounts();
+              },
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: pal.rule, width: 1.4),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(app.maskedCash, style: cond(32, FontWeight.w800, height: 1, color: pal.text)),
+                          const SizedBox(height: 6),
+                          Text('Hidden by default · tap to reveal', style: inter(13, FontWeight.w500, color: pal.sub)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.visibility_off_outlined, size: 20, color: pal.sub),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          child: NetWorthCard(m: c.m, money: c.cash),
+        ),
+    ];
+  }
+
+  /// Previous / next day (or week), and the DAY | WEEK switch; they wrap on narrow screens.
+  Widget _dayNav(AppState app, {required bool week}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final arrows = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _Step(
+                left: true,
+                label: week ? 'Previous week' : 'Previous day',
+                onTap: () => app.shiftDay(week ? -7 : -1),
+              ),
+              const SizedBox(width: 8),
+              _Step(left: false, label: week ? 'Next week' : 'Next day', onTap: () => app.shiftDay(week ? 7 : 1)),
+            ],
+          );
+          final seg = Segmented<String>(
+            options: const [('day', 'DAY'), ('week', 'WEEK')],
+            value: app.todayView,
+            onChanged: app.setTodayView,
+          );
+          if (box.maxWidth < 260) {
+            return Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [arrows, seg],
+            );
+          }
+          return Row(
+            children: [
+              arrows,
+              const Spacer(),
+              Flexible(child: seg),
+            ],
+          );
+        },
+      ),
     );
   }
 

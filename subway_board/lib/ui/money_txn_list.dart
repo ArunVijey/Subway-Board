@@ -76,27 +76,7 @@ class _TxnListPageState extends State<TxnListPage> {
     final q = _q.text.trim().toLowerCase();
     final plan = m.planOf(_plan ?? '');
     final base = plan != null ? planTxns(m, plan, nowMs()) : m.txns;
-    final list = base.where((t) {
-      if (t.at < from || t.at >= to) return false;
-      if (_review && !t.review) return false;
-      if (_cat != null && t.cat != _cat) return false;
-      if (_acct != null && t.acct != _acct && t.to != _acct) return false;
-      if (_tag != null && !t.tags.contains(_tag)) return false;
-      switch (_type) {
-        case 'spend':
-          if (!t.isSpend) return false;
-        case 'income':
-          if (!t.income) return false;
-        case 'moves':
-          if (!t.isMove) return false;
-      }
-      if (q.isNotEmpty) {
-        final hay = '${t.title} ${t.note} ${m.catOf(t.cat).name} ${t.tags.join(' ')} ${m.acctOf(t.acct)?.name ?? ''}'
-            .toLowerCase();
-        if (!hay.contains(q) && !plainAmount(t.amount.abs()).contains(q)) return false;
-      }
-      return true;
-    }).toList()..sort((a, b) => b.at.compareTo(a.at));
+    final list = _matching(base, m, from, to, q);
     final out = list.fold(0, (a, t) => a + spendOf(t, m));
     final inc = list.where((t) => t.income && !t.excluded).fold(0, (a, t) => a + t.amount);
 
@@ -112,30 +92,6 @@ class _TxnListPageState extends State<TxnListPage> {
       rows.add(t);
     }
 
-    Widget filter(String label, bool on, VoidCallback onTap, {VoidCallback? onClear}) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Pressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: EdgeInsets.fromLTRB(14, 9, onClear != null ? 10 : 14, 9),
-          decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText)),
-              if (onClear != null) ...[
-                const SizedBox(width: 6),
-                GestureDetector(
-                  onTap: onClear,
-                  child: Icon(Icons.close, size: 16, color: on ? pal.onFg : pal.chipOffText),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
     final tags = allTags(m);
     final title = plan != null ? plan.name : (widget.review ? 'To review' : 'Transactions');
 
@@ -178,76 +134,7 @@ class _TxnListPageState extends State<TxnListPage> {
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      if (plan == null)
-                        filter(_periodLabel(startDay).toUpperCase(), true, () async {
-                          final cur = cycleMonth(nowMs(), startDay: startDay);
-                          final prev = addMonths(cur, -1);
-                          final x = await pickOption<String>(context, 'Period', [
-                            (
-                              'month:$cur',
-                              startDay > 1 ? 'This cycle (${cycleLabel(cur, startDay: startDay)})' : 'This month',
-                            ),
-                            (
-                              'month:$prev',
-                              startDay > 1 ? 'Last cycle (${cycleLabel(prev, startDay: startDay)})' : 'Last month',
-                            ),
-                            ('30', 'Last 30 days'),
-                            ('90', 'Last 90 days'),
-                            ('year', 'This year'),
-                            ('all', 'All time'),
-                          ], _period);
-                          if (x != null) setState(() => _period = x);
-                        }),
-                      filter(
-                        const {
-                          'all': 'ALL TYPES',
-                          'spend': 'SPENDING',
-                          'income': 'INCOME',
-                          'moves': 'TRANSFERS & MOVES',
-                        }[_type]!,
-                        _type != 'all',
-                        () async {
-                          final x = await pickOption<String>(context, 'Type', const [
-                            ('all', 'Everything'),
-                            ('spend', 'Spending & refunds'),
-                            ('income', 'Income'),
-                            ('moves', 'Transfers, goals & loans'),
-                          ], _type);
-                          if (x != null) setState(() => _type = x);
-                        },
-                        onClear: _type == 'all' ? null : () => setState(() => _type = 'all'),
-                      ),
-                      filter(_cat == null ? 'CATEGORY' : m.catOf(_cat!).name.toUpperCase(), _cat != null, () async {
-                        final x = await pickOption<String>(context, 'Category', [
-                          for (final c in m.cats) (c.id, '${c.emoji}  ${c.name}${c.income ? '  (income)' : ''}'),
-                        ], _cat ?? '');
-                        if (x != null) setState(() => _cat = x);
-                      }, onClear: _cat == null ? null : () => setState(() => _cat = null)),
-                      if (m.accounts.isNotEmpty)
-                        filter(
-                          _acct == null ? 'ACCOUNT' : (m.acctOf(_acct!)?.name ?? 'ACCOUNT').toUpperCase(),
-                          _acct != null,
-                          () async {
-                            final x = await pickOption<String>(context, 'Account', [
-                              for (final a in m.accounts) (a.id, '${kAcctEmoji[a.type]}  ${a.name}'),
-                            ], _acct ?? '');
-                            if (x != null) setState(() => _acct = x);
-                          },
-                          onClear: _acct == null ? null : () => setState(() => _acct = null),
-                        ),
-                      if (tags.isNotEmpty)
-                        filter(_tag == null ? 'TAG' : '#${_tag!.toUpperCase()}', _tag != null, () async {
-                          final x = await pickOption<String>(context, 'Tag', [
-                            for (final g in tags) (g, '#$g'),
-                          ], _tag ?? '');
-                          if (x != null) setState(() => _tag = x);
-                        }, onClear: _tag == null ? null : () => setState(() => _tag = null)),
-                      filter('TO REVIEW', _review, () => setState(() => _review = !_review)),
-                    ],
-                  ),
+                  child: _filters(context, m, startDay, plan: plan, tags: tags),
                 ),
                 const SizedBox(height: 12),
                 Expanded(
@@ -282,6 +169,131 @@ class _TxnListPageState extends State<TxnListPage> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The transactions in [from, to) that pass the filters and match the search [q], newest first.
+  List<Txn> _matching(Iterable<Txn> base, Money m, int from, int to, String q) {
+    return base.where((t) {
+      if (t.at < from || t.at >= to) return false;
+      if (_review && !t.review) return false;
+      if (_cat != null && t.cat != _cat) return false;
+      if (_acct != null && t.acct != _acct && t.to != _acct) return false;
+      if (_tag != null && !t.tags.contains(_tag)) return false;
+      switch (_type) {
+        case 'spend':
+          if (!t.isSpend) return false;
+        case 'income':
+          if (!t.income) return false;
+        case 'moves':
+          if (!t.isMove) return false;
+      }
+      if (q.isNotEmpty) {
+        final hay = '${t.title} ${t.note} ${m.catOf(t.cat).name} ${t.tags.join(' ')} ${m.acctOf(t.acct)?.name ?? ''}'
+            .toLowerCase();
+        if (!hay.contains(q) && !plainAmount(t.amount.abs()).contains(q)) return false;
+      }
+      return true;
+    }).toList()..sort((a, b) => b.at.compareTo(a.at));
+  }
+
+  /// Period, type, category, account, tag and review filters, in a sideways row.
+  Widget _filters(BuildContext context, Money m, int startDay, {required Plan? plan, required List<String> tags}) {
+    return ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        if (plan == null)
+          _FilterChip(_periodLabel(startDay).toUpperCase(), true, () async {
+            final cur = cycleMonth(nowMs(), startDay: startDay);
+            final prev = addMonths(cur, -1);
+            final x = await pickOption<String>(context, 'Period', [
+              ('month:$cur', startDay > 1 ? 'This cycle (${cycleLabel(cur, startDay: startDay)})' : 'This month'),
+              ('month:$prev', startDay > 1 ? 'Last cycle (${cycleLabel(prev, startDay: startDay)})' : 'Last month'),
+              ('30', 'Last 30 days'),
+              ('90', 'Last 90 days'),
+              ('year', 'This year'),
+              ('all', 'All time'),
+            ], _period);
+            if (x != null) setState(() => _period = x);
+          }),
+        _FilterChip(
+          const {'all': 'ALL TYPES', 'spend': 'SPENDING', 'income': 'INCOME', 'moves': 'TRANSFERS & MOVES'}[_type]!,
+          _type != 'all',
+          () async {
+            final x = await pickOption<String>(context, 'Type', const [
+              ('all', 'Everything'),
+              ('spend', 'Spending & refunds'),
+              ('income', 'Income'),
+              ('moves', 'Transfers, goals & loans'),
+            ], _type);
+            if (x != null) setState(() => _type = x);
+          },
+          onClear: _type == 'all' ? null : () => setState(() => _type = 'all'),
+        ),
+        _FilterChip(_cat == null ? 'CATEGORY' : m.catOf(_cat!).name.toUpperCase(), _cat != null, () async {
+          final x = await pickOption<String>(context, 'Category', [
+            for (final c in m.cats) (c.id, '${c.emoji}  ${c.name}${c.income ? '  (income)' : ''}'),
+          ], _cat ?? '');
+          if (x != null) setState(() => _cat = x);
+        }, onClear: _cat == null ? null : () => setState(() => _cat = null)),
+        if (m.accounts.isNotEmpty)
+          _FilterChip(
+            _acct == null ? 'ACCOUNT' : (m.acctOf(_acct!)?.name ?? 'ACCOUNT').toUpperCase(),
+            _acct != null,
+            () async {
+              final x = await pickOption<String>(context, 'Account', [
+                for (final a in m.accounts) (a.id, '${kAcctEmoji[a.type]}  ${a.name}'),
+              ], _acct ?? '');
+              if (x != null) setState(() => _acct = x);
+            },
+            onClear: _acct == null ? null : () => setState(() => _acct = null),
+          ),
+        if (tags.isNotEmpty)
+          _FilterChip(_tag == null ? 'TAG' : '#${_tag!.toUpperCase()}', _tag != null, () async {
+            final x = await pickOption<String>(context, 'Tag', [for (final g in tags) (g, '#$g')], _tag ?? '');
+            if (x != null) setState(() => _tag = x);
+          }, onClear: _tag == null ? null : () => setState(() => _tag = null)),
+        _FilterChip('TO REVIEW', _review, () => setState(() => _review = !_review)),
+      ],
+    );
+  }
+}
+
+/// One filter in the row: filled when it narrows the list, with a ✕ to drop it.
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+  const _FilterChip(this.label, this.on, this.onTap, {this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final clear = onClear;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: EdgeInsets.fromLTRB(14, 9, clear != null ? 10 : 14, 9),
+          decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText)),
+              if (clear != null) ...[
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: clear,
+                  child: Icon(Icons.close, size: 16, color: on ? pal.onFg : pal.chipOffText),
+                ),
+              ],
+            ],
           ),
         ),
       ),
