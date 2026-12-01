@@ -29,54 +29,30 @@ object WidgetActions {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun load(c: Context): JSONArray = try {
-        JSONArray(prefs(c).getString(KEY, "[]"))
-    } catch (_: Exception) {
-        JSONArray()
-    }
+    private fun raw(c: Context) = prefs(c).getString(KEY, "[]")
+
+    private fun store(c: Context, raw: String) = prefs(c).edit().putString(KEY, raw).commit()
 
     /** Adds an action (JSON object text); stamps it with an id and the time it was made. */
     @Synchronized
     fun enqueue(c: Context, json: String) {
-        val o = JSONObject(json)
-        if (!o.has("aid")) o.put("aid", UUID.randomUUID().toString())
-        if (!o.has("at")) o.put("at", System.currentTimeMillis())
-        val all = load(c).put(o)
-        prefs(c).edit().putString(KEY, all.toString()).commit()
+        store(c, ActionQueue.enqueue(raw(c), json, UUID.randomUUID().toString(), System.currentTimeMillis()))
     }
 
     /** A tick (or un-tick) of [task] as seen on [day]. */
-    fun tick(c: Context, task: String, day: String, done: Boolean) =
-        enqueue(c, JSONObject().put("type", "tick").put("task", task).put("day", day).put("done", done).toString())
+    fun tick(c: Context, task: String, day: String, done: Boolean) = enqueue(c, ActionQueue.tick(task, day, done))
 
     @Synchronized
-    fun peek(c: Context): List<String> {
-        val a = load(c)
-        return (0 until a.length()).map { a.getJSONObject(it).toString() }
-    }
+    fun peek(c: Context): List<String> = ActionQueue.peek(raw(c))
 
     @Synchronized
     fun ack(c: Context, ids: Collection<String>) {
-        val a = load(c)
-        val keep = JSONArray()
-        for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            if (o.optString("aid") !in ids) keep.put(o)
-        }
-        prefs(c).edit().putString(KEY, keep.toString()).commit()
+        store(c, ActionQueue.ack(raw(c), ids))
     }
 
     /** Ticks not applied yet: "task|day" to the state they were set to. Later ones win. */
     @Synchronized
-    fun pendingTicks(c: Context): Map<String, Boolean> {
-        val a = load(c)
-        val out = HashMap<String, Boolean>()
-        for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            if (o.optString("type") == "tick") out["${o.optString("task")}|${o.optString("day")}"] = o.optBoolean("done")
-        }
-        return out
-    }
+    fun pendingTicks(c: Context): Map<String, Boolean> = ActionQueue.pendingTicks(raw(c))
 
     /**
      * Gets the queue applied: by the open app, or by a background worker.
@@ -92,6 +68,59 @@ object WidgetActions {
                 Worker.kick(c.applicationContext, done)
             }
         }
+    }
+}
+
+/**
+ * The queue's rules on its stored JSON text (an array of action objects),
+ * kept apart from SharedPreferences so they can be unit tested.
+ * A stored queue that can't be read counts as empty.
+ */
+object ActionQueue {
+    private fun load(raw: String?): JSONArray = try {
+        JSONArray(raw ?: "[]")
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    /** [raw] with [json] added, stamped with [aid] and [at] unless it has its own. */
+    fun enqueue(raw: String?, json: String, aid: String, at: Long): String {
+        val o = JSONObject(json)
+        if (!o.has("aid")) o.put("aid", aid)
+        if (!o.has("at")) o.put("at", at)
+        return load(raw).put(o).toString()
+    }
+
+    /** The action for a tick (or un-tick) of [task] as seen on [day]. */
+    fun tick(task: String, day: String, done: Boolean): String =
+        JSONObject().put("type", "tick").put("task", task).put("day", day).put("done", done).toString()
+
+    /** Each waiting action, as JSON text, oldest first. */
+    fun peek(raw: String?): List<String> {
+        val a = load(raw)
+        return (0 until a.length()).map { a.getJSONObject(it).toString() }
+    }
+
+    /** [raw] without the actions whose ids are in [ids] (they've been applied and saved). */
+    fun ack(raw: String?, ids: Collection<String>): String {
+        val a = load(raw)
+        val keep = JSONArray()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            if (o.optString("aid") !in ids) keep.put(o)
+        }
+        return keep.toString()
+    }
+
+    /** Ticks not applied yet: "task|day" to the state they were set to. Later ones win. */
+    fun pendingTicks(raw: String?): Map<String, Boolean> {
+        val a = load(raw)
+        val out = HashMap<String, Boolean>()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            if (o.optString("type") == "tick") out["${o.optString("task")}|${o.optString("day")}"] = o.optBoolean("done")
+        }
+        return out
     }
 }
 

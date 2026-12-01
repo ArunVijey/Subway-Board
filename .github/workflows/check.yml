@@ -43,3 +43,12 @@ jobs:
         env:
           TZ: Asia/Kolkata
         run: flutter test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Kotlin tests
+        timeout-minutes: 15
+        run: |
+          flutter build apk --config-only
+          cd android && ./gradlew :app:testDebugUnitTest --console=plain

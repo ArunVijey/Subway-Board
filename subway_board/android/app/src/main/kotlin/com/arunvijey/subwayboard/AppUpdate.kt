@@ -13,6 +13,8 @@ import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 
 /**
@@ -48,27 +50,34 @@ object AppUpdate {
         }.start()
     }
 
+    /** Copies [input] to [out] and returns the SHA-256 of the bytes copied, as lower-case hex. */
+    fun copyHashing(input: InputStream, out: OutputStream): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(1 shl 16)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            digest.update(buf, 0, n)
+            out.write(buf, 0, n)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Whether the file's hash [got] is the release's [want] (any case). No [want]: not checked. */
+    fun checksumOk(got: String, want: String?) = want == null || got.equals(want, ignoreCase = true)
+
     private fun installNow(c: Context, apk: File, sha256: String?): String {
         val installer = c.packageManager.packageInstaller
         val id = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
         val session = installer.openSession(id)
         try {
             // Hashed while it's copied in, so the bytes checked are the bytes installed.
-            val digest = MessageDigest.getInstance("SHA-256")
-            apk.inputStream().use { input ->
+            val got = apk.inputStream().use { input ->
                 session.openWrite("base.apk", 0, apk.length()).use { out ->
-                    val buf = ByteArray(1 shl 16)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        digest.update(buf, 0, n)
-                        out.write(buf, 0, n)
-                    }
-                    session.fsync(out)
+                    copyHashing(input, out).also { session.fsync(out) }
                 }
             }
-            val got = digest.digest().joinToString("") { "%02x".format(it) }
-            if (sha256 != null && !got.equals(sha256, ignoreCase = true)) {
+            if (!checksumOk(got, sha256)) {
                 session.abandon()
                 apk.delete()
                 return "checksum"

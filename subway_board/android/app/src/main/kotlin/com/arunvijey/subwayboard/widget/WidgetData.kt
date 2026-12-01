@@ -5,7 +5,6 @@ package com.arunvijey.subwayboard.widget
 
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Color
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -19,11 +18,33 @@ var YELLOW = 0xFFF7C400.toInt()
 var YELLOW_HI = 0xFFFFDC3D.toInt()
 const val BLACK = 0xFF000000.toInt()
 const val WHITE = 0xFFFFFFFF.toInt()
+const val GRAY = 0xFF888888.toInt()
+
+// Colour channels and parsing in plain Kotlin (the same results as
+// android.graphics.Color), so this file runs in JVM unit tests.
+fun red(c: Int) = (c shr 16) and 0xFF
+fun green(c: Int) = (c shr 8) and 0xFF
+fun blue(c: Int) = c and 0xFF
+fun rgb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
+/** "#rrggbb" (opaque) or "#aarrggbb", as Color.parseColor reads them; null for anything else. */
+fun hexColor(hex: String): Int? {
+    if (!hex.startsWith('#')) return null
+    val v = hex.substring(1).toLongOrNull(16) ?: return null
+    return when (hex.length) {
+        7 -> (v or 0xFF000000L).toInt()
+        9 -> v.toInt()
+        else -> null
+    }
+}
+
+/** The app's brightness test (BT.601 luma) for black-on-colour. */
+fun luma(c: Int) = 0.299 * red(c) + 0.587 * green(c) + 0.114 * blue(c)
 
 /** A line (category): badge text, name and color. */
 class WLine(val id: String, val label: String, val color: Int, val name: String = "") {
     /** Same threshold as the app's darkTextOn. */
-    val darkText = 0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color) > 165
+    val darkText = luma(color) > 165
 }
 
 /** One event, or one occurrence of a repeating event (the app expands repeats). */
@@ -90,7 +111,7 @@ class Snapshot(
     val days: Map<String, Pair<String?, String?>> = emptyMap(),
 ) {
     private val byId = lines.associateBy { it.id }
-    fun line(id: String) = byId[id] ?: lines.firstOrNull() ?: WLine("A", "A", Color.GRAY)
+    fun line(id: String) = byId[id] ?: lines.firstOrNull() ?: WLine("A", "A", GRAY)
     fun covers(d0: Long, d1: Long) = d0 >= from && d1 <= to
 
     companion object {
@@ -146,11 +167,7 @@ class Snapshot(
             )
         }
 
-        private fun parseColor(hex: String) = try {
-            Color.parseColor(hex)
-        } catch (_: IllegalArgumentException) {
-            Color.GRAY
-        }
+        private fun parseColor(hex: String) = hexColor(hex) ?: GRAY
     }
 }
 
@@ -238,7 +255,7 @@ class Pal private constructor(val light: Boolean) {
     val red = 0xFFEF4444.toInt()
 
     /** The app's inkFor: a line color that still reads on this board (yellow darkens on light). */
-    fun ink(color: Int) = if (light && 0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color) > 165) blend(color, BLACK, .62) else color
+    fun ink(color: Int) = if (light && luma(color) > 165) blend(color, BLACK, .62) else color
     val track = if (light) 0xFFE2DDD1.toInt() else 0xFF1C1C20.toInt()
 
     companion object {
@@ -253,7 +270,7 @@ class Pal private constructor(val light: Boolean) {
 /** [a] over [b] at [t] (0..1), opaque. Stands in for alpha, which RemoteViews can't animate or reliably set. */
 fun blend(a: Int, b: Int, t: Double): Int {
     fun ch(x: Int, y: Int) = (x * t + y * (1 - t)).toInt().coerceIn(0, 255)
-    return Color.rgb(ch(Color.red(a), Color.red(b)), ch(Color.green(a), Color.green(b)), ch(Color.blue(a), Color.blue(b)))
+    return rgb(ch(red(a), red(b)), ch(green(a), green(b)), ch(blue(a), blue(b)))
 }
 
 object Time {
