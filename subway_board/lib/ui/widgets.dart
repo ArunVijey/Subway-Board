@@ -1,4 +1,5 @@
 // Small shared widgets: icons, line badges, switch, sheets, pickers.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -113,8 +114,8 @@ class CircleBtn extends StatelessWidget {
         scale: .9,
         onTap: onTap,
         child: Container(
-          width: 48,
-          height: 48,
+          width: kMinTap,
+          height: kMinTap,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -316,7 +317,7 @@ class PageHead extends StatelessWidget {
           scale: .98,
           onTap: onTitleTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: kMinTap),
             child: Align(alignment: Alignment.centerLeft, child: heading),
           ),
         ),
@@ -556,7 +557,7 @@ class _CompactHead extends StatelessWidget {
           scale: .98,
           onTap: head.onTitleTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: kMinTap),
             child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: heading),
           ),
         ),
@@ -565,7 +566,7 @@ class _CompactHead extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: kMinTap),
         child: Row(
           children: [
             Expanded(
@@ -843,8 +844,8 @@ class SheetHead extends StatelessWidget {
               scale: .85,
               onTap: () => Navigator.pop(context),
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: kMinTap,
+                height: kMinTap,
                 child: Center(
                   child: Container(
                     width: 34,
@@ -888,7 +889,7 @@ class SheetBtn extends StatelessWidget {
           opacity: onTap == null ? .5 : 1,
           child: Container(
             width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: kMinTap),
             padding: const EdgeInsets.all(14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
@@ -1025,4 +1026,65 @@ ThemeData pickerTheme(Pal pal) {
       ? ColorScheme.light(primary: pal.onBg, onPrimary: kYellow, surface: pal.panel, onSurface: pal.ink)
       : ColorScheme.dark(primary: kYellow, onPrimary: pal.onAccent, surface: pal.panel, onSurface: pal.ink);
   return ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
+}
+
+/// The yellow pill in a page header that jumps back to today (or this month).
+/// Pops in when [show] turns on and out when it turns off.
+class JumpBackPill extends StatelessWidget {
+  final String label;
+  final bool show;
+  final VoidCallback onTap;
+  const JumpBackPill({super.key, required this.label, required this.show, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return AnimatedSwitcher(
+      duration: Motion.bouncyDur,
+      reverseDuration: const Duration(milliseconds: 180),
+      switchInCurve: Motion.bouncy,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(scale: anim.drive(Tween(begin: .6, end: 1)), child: child),
+      ),
+      child: !show
+          ? const SizedBox.shrink(key: ValueKey('hidden'))
+          : Pressable(
+              key: const ValueKey('shown'),
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(kMinTap / 2)),
+                child: Text(label, style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
+              ),
+            ),
+    );
+  }
+}
+
+/// Scrolls a sideways row (only the row, not the sheet or page around it) so
+/// the item built at [item] is fully on screen. [row] is the row's own context.
+void revealInRow(ScrollController scroll, BuildContext row, BuildContext? item) {
+  final box = item?.findRenderObject() as RenderBox?;
+  final rowBox = row.findRenderObject() as RenderBox?;
+  if (box == null || rowBox == null || !scroll.hasClients || !box.attached) return;
+  final x = box.localToGlobal(Offset.zero, ancestor: rowBox).dx;
+  final double to;
+  if (x < 0) {
+    to = scroll.offset + x;
+  } else if (x + box.size.width > rowBox.size.width) {
+    to = scroll.offset + x + box.size.width - rowBox.size.width;
+  } else {
+    return;
+  }
+  final target = to.clamp(0.0, scroll.position.maxScrollExtent);
+  if (MediaQuery.disableAnimationsOf(row)) {
+    scroll.jumpTo(target);
+  } else {
+    unawaited(scroll.animateTo(target, duration: Motion.snappyDur, curve: Motion.smooth));
+  }
 }

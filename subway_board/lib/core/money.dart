@@ -871,21 +871,6 @@ int daysInMonth(int ms) {
   return DateTime(d.year, d.month + 1, 0).day;
 }
 
-String monthLong(int ms) => const [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-][DateTime.fromMillisecondsSinceEpoch(ms).month - 1];
-
 // ---------------------------------------------------------------------------
 // Budget cycles
 //

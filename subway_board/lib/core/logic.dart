@@ -72,6 +72,13 @@ List<Event> occurrences(AppData s, int from, int to) {
 class MergeResult {
   final int added, updated, removed;
   const MergeResult(this.added, this.updated, this.removed);
+
+  static const none = MergeResult(0, 0, 0);
+
+  MergeResult operator +(MergeResult o) => MergeResult(added + o.added, updated + o.updated, removed + o.removed);
+
+  /// "3 new, 1 updated, 0 removed"
+  String get summary => '$added new, $updated updated, $removed removed';
 }
 
 /// Merges imported items into the store. Items are matched by key; a local

@@ -6,8 +6,8 @@ import '../app/store.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
-import 'board.dart';
 import 'haptics.dart';
+import 'settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -174,8 +174,8 @@ class LinesView extends StatelessWidget {
                             behavior: HitTestBehavior.opaque,
                             onTap: tapped(() => openLineSheet(context, l.id)),
                             child: SizedBox(
-                              width: 48,
-                              height: 48,
+                              width: kMinTap,
+                              height: kMinTap,
                               child: Center(
                                 child: Text('•••', style: inter(18, FontWeight.w500, ls: .05, color: pal.sub)),
                               ),

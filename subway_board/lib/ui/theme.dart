@@ -304,3 +304,6 @@ TextStyle inter(double size, FontWeight w, {double ls = 0, Color? color, double?
 Color hexColor(String hex) => Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
 const kEase = Cubic(.22, 1, .36, 1);
+
+/// The smallest touch target, in logical pixels (Android and Material guidance).
+const kMinTap = 48.0;

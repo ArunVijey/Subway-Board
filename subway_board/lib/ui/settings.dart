@@ -335,3 +335,11 @@ class _AreaCard extends StatelessWidget {
     );
   }
 }
+
+/// Settings gear used on the Board and Lines headers.
+class GearButton extends StatelessWidget {
+  const GearButton({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      CircleBtn(label: 'Settings', onTap: () => openSettings(context), child: const SvgIcon('gear'));
+}

@@ -102,7 +102,7 @@ class HeadAction extends StatelessWidget {
     child: Pressable(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -430,12 +430,9 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     _pad(
       Row(
         children: [
-          _Key(color: pal.light ? kAccentDeep : kYellow, label: monthLong(c.month).substring(0, 3).toUpperCase()),
+          _Key(color: pal.light ? kAccentDeep : kYellow, label: monthShort(c.month).toUpperCase()),
           const SizedBox(width: 16),
-          _Key(
-            color: pal.sub.withValues(alpha: .5),
-            label: monthLong(addMonths(c.month, -1)).substring(0, 3).toUpperCase(),
-          ),
+          _Key(color: pal.sub.withValues(alpha: .5), label: monthShort(addMonths(c.month, -1)).toUpperCase()),
           if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],
         ],
       ),
@@ -939,7 +936,7 @@ List<Widget> _cashflow(BuildContext context, MoneyCtx c, bool first) {
       'INCOME VS SPENDING',
       first: first,
       trailing: HeadSum(
-        '${monthLong(c.month).substring(0, 3).toUpperCase()} ${c.cash(net, sign: true, compact: true)}',
+        '${monthShort(c.month).toUpperCase()} ${c.cash(net, sign: true, compact: true)}',
         color: net >= 0 ? pal.green : pal.red,
       ),
     ),

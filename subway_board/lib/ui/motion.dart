@@ -119,6 +119,67 @@ class Entrance extends StatelessWidget {
   );
 }
 
+/// How faded finished, past or archived things sit (ended departures,
+/// past week cards, archived accounts and categories).
+const kFadedOpacity = .45;
+
+/// Unfolds [child] downward from the top edge (height and fade); fully closed
+/// it takes no space and builds nothing. Open, it fades in to [dimTo].
+class Fold extends StatefulWidget {
+  final bool open;
+  final double dimTo;
+  final Widget child;
+  const Fold({super.key, required this.open, this.dimTo = 1, required this.child});
+  @override
+  State<Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<Fold> with SingleTickerProviderStateMixin {
+  static const _closeDur = Duration(milliseconds: 360);
+
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Motion.smoothDur,
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(Fold old) {
+    super.didUpdateWidget(old);
+    if (widget.open == old.open) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = widget.open ? 1 : 0;
+    } else if (widget.open) {
+      _c.animateTo(1, curve: Motion.smooth);
+    } else {
+      _c.animateBack(0, duration: _closeDur, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) {
+      if (_c.value == 0 && !widget.open) return const SizedBox(width: double.infinity);
+      final v = _c.value.clamp(0.0, 1.0);
+      return ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: v,
+          child: Opacity(opacity: widget.dimTo * Curves.easeOut.transform(v), child: child),
+        ),
+      );
+    },
+    child: widget.child,
+  );
+}
+
 /// Text whose characters roll to their new value, like SwiftUI's
 /// `.contentTransition(.numericText())`. Counting down rolls downward.
 class RollingText extends StatefulWidget {
@@ -287,7 +348,7 @@ class Segmented<T> extends StatelessWidget {
     }
 
     final visualH = math.max(minHeight, textH + 14);
-    final touchH = math.max(48.0, visualH);
+    final touchH = math.max(kMinTap, visualH);
 
     return LayoutBuilder(
       builder: (context, box) {

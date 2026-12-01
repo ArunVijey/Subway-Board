@@ -1,7 +1,4 @@
 // Money settings sub-page: currency, budget, categories, accounts, sections, alerts, and import/export.
-import 'dart:convert';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +7,7 @@ import '../core/budget_import.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'files.dart';
 import 'money.dart';
 import 'money_pages.dart';
 import 'settings_lock_extra.dart';
@@ -36,25 +34,9 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
     app.refreshNotify();
   }
 
-  Future<String?> _pickText() async {
-    final files = await FilePicker.pickFiles();
-    if (files.isEmpty) return null;
-    return utf8.decode(await files.first.readAsBytes(), allowMalformed: true);
-  }
-
-  Future<void> _save(String name, String text, String mime, String done) async {
-    try {
-      final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
-      if (uri != null) app.showToast(done);
-    } on Exception catch (e) {
-      debugPrint('Money export error: $e');
-      app.showToast('Could not save the file');
-    }
-  }
-
   /// Reads a backup from the Budget app (Settings → Back Up Now there) and adds its spending.
   Future<void> _importBudget() async {
-    final text = await _pickText();
+    final text = await pickTextFile();
     if (text == null || !mounted) return;
     final home = app.s.lines.where((l) => l.name.toLowerCase() == 'personal').firstOrNull?.id ?? app.s.lines.first.id;
     final r = readBudgetBackup(text, app.s.money, existingTasks: app.s.tasks.map((t) => t.id).toSet(), lineId: home);
@@ -191,8 +173,13 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
             ),
             SettingsLinkRow(
               label: 'Export transactions (.csv)',
-              onTap: () =>
-                  _save('subway-board-money-${todayStr()}.csv', moneyCsv(m), 'text/csv', 'Transactions exported'),
+              onTap: () => saveTextFile(
+                app,
+                'subway-board-money-${todayStr()}.csv',
+                moneyCsv(m),
+                mime: 'text/csv',
+                done: 'Transactions exported',
+              ),
             ),
           ],
         ),

@@ -206,8 +206,8 @@ class _TopBar extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: tapped(() => openSearch(context)),
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: kMinTap,
+                height: kMinTap,
                 child: Center(child: Icon(Icons.search, size: 22, color: pal.text)),
               ),
             ),
@@ -229,8 +229,8 @@ class _TopBar extends StatelessWidget {
                   if (ok == true) app.clearSamples();
                 }),
                 child: SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: kMinTap,
+                  height: kMinTap,
                   child: Center(child: Icon(Icons.close_rounded, size: 20, color: pal.text)),
                 ),
               ),
@@ -477,7 +477,7 @@ class _ToastState extends State<_Toast> {
                               behavior: HitTestBehavior.opaque,
                               onTap: tapped(app.runToastAction),
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
                                 child: Center(
                                   widthFactor: 1,
                                   heightFactor: 1,

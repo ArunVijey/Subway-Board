@@ -7,6 +7,9 @@ import 'package:timezone/timezone.dart' as tz;
 import 'platform.dart';
 
 /// One alert to schedule.
+/// iOS keeps at most 64 pending notifications; stay under that everywhere.
+const kMaxScheduledAlerts = 60;
+
 class Alert {
   final int at;
   final String title, body;

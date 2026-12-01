@@ -1,8 +1,6 @@
 // Calendar settings sub-page: board lines, reminders, sync, and .ics import/export.
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +9,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
 import '../services/google_auth.dart';
+import 'files.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'motion.dart';
@@ -139,14 +138,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     app.showToast('Disconnected');
   }
 
-  Future<String?> _pickText() async {
-    final files = await FilePicker.pickFiles();
-    if (files.isEmpty) return null;
-    return utf8.decode(await files.first.readAsBytes(), allowMalformed: true);
-  }
-
   Future<void> _importIcs() async {
-    final text = await _pickText();
+    final text = await pickTextFile();
     if (text == null || !mounted) return;
     if (!RegExp('BEGIN:VCALENDAR', caseSensitive: false).hasMatch(text)) {
       app.showToast("That isn't an .ics calendar file");
@@ -155,16 +148,6 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     final r = app.importIcs(text);
     Navigator.of(context).popUntil((r) => r.isFirst);
     app.showToast('Imported ${r.added} new, ${r.updated} updated');
-  }
-
-  Future<void> _save(String name, String text, String mime, String done) async {
-    try {
-      final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
-      if (uri != null) app.showToast(done);
-    } on Exception catch (e) {
-      debugPrint('Calendar export error: $e');
-      app.showToast('Could not save the file');
-    }
   }
 
   Future<void> _googleImport() async {
@@ -400,7 +383,13 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
             SettingsLinkRow(label: 'Import .ics file', onTap: _importIcs),
             SettingsLinkRow(
               label: 'Export .ics file',
-              onTap: () => _save('subway-board.ics', app.exportIcsText(), 'text/calendar', 'Calendar exported'),
+              onTap: () => saveTextFile(
+                app,
+                'subway-board.ics',
+                app.exportIcsText(),
+                mime: 'text/calendar',
+                done: 'Calendar exported',
+              ),
             ),
           ],
         ),

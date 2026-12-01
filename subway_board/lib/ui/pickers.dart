@@ -402,26 +402,7 @@ class _AcctChipsState extends State<AcctChips> {
   }
 
   /// Scrolls only this row (not the sheet around it) so the selected chip shows.
-  void _reveal() {
-    final chip = _keys[widget.selected]?.currentContext?.findRenderObject() as RenderBox?;
-    final row = context.findRenderObject() as RenderBox?;
-    if (chip == null || row == null || !_scroll.hasClients || !chip.attached) return;
-    final x = chip.localToGlobal(Offset.zero, ancestor: row).dx;
-    final w = row.size.width, cw = chip.size.width;
-    double? to;
-    if (x < 0) {
-      to = _scroll.offset + x;
-    } else if (x + cw > w) {
-      to = _scroll.offset + x + cw - w + 8;
-    }
-    if (to == null) return;
-    to = to.clamp(0.0, _scroll.position.maxScrollExtent);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _scroll.jumpTo(to);
-    } else {
-      _scroll.animateTo(to, duration: Motion.snappyDur, curve: Motion.smooth);
-    }
-  }
+  void _reveal() => revealInRow(_scroll, context, _keys[widget.selected]?.currentContext);
 
   @override
   Widget build(BuildContext context) {
@@ -437,7 +418,7 @@ class _AcctChipsState extends State<AcctChips> {
       for (final a in m.accounts)
         if (!a.archived || a.id == selected) a,
     ];
-    final h = (MediaQuery.textScalerOf(context).scale(14) + 34).clamp(48.0, 84.0);
+    final h = (MediaQuery.textScalerOf(context).scale(14) + 34).clamp(kMinTap, 84.0);
     return SizedBox(
       height: h,
       child: ListView(
@@ -461,7 +442,7 @@ class _AcctChipsState extends State<AcctChips> {
                 child: AnimatedContainer(
                   duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.snappyDur,
                   curve: Motion.snappy,
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints: const BoxConstraints(minHeight: kMinTap),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -558,7 +539,7 @@ class PrioPicker extends StatelessWidget {
             },
             child: AnimatedContainer(
               duration: Motion.snappyDur,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(color: on ? col : pal.field, borderRadius: BorderRadius.circular(10)),
               // Centred but sized to the label: a plain `alignment` would make
@@ -634,26 +615,7 @@ class _DatePresetsState extends State<DatePresets> {
 
   /// Scrolls the one-line row (not the sheet) so the picked day's chip shows:
   /// a picked or typed date sits at the end, past the edge on narrow screens.
-  void _reveal() {
-    final chip = _onKey.currentContext?.findRenderObject() as RenderBox?;
-    final row = context.findRenderObject() as RenderBox?;
-    if (chip == null || row == null || !_scroll.hasClients || !chip.attached) return;
-    final x = chip.localToGlobal(Offset.zero, ancestor: row).dx;
-    final w = row.size.width, cw = chip.size.width;
-    double? to;
-    if (x < 0) {
-      to = _scroll.offset + x;
-    } else if (x + cw > w) {
-      to = _scroll.offset + x + cw - w;
-    }
-    if (to == null) return;
-    to = to.clamp(0.0, _scroll.position.maxScrollExtent);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _scroll.jumpTo(to);
-    } else {
-      _scroll.animateTo(to, duration: Motion.snappyDur, curve: Motion.smooth);
-    }
-  }
+  void _reveal() => revealInRow(_scroll, context, _onKey.currentContext);
 
   @override
   Widget build(BuildContext context) {
@@ -677,7 +639,7 @@ class _DatePresetsState extends State<DatePresets> {
       },
       child: AnimatedContainer(
         duration: Motion.snappyDur,
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
         child: Row(
@@ -700,7 +662,7 @@ class _DatePresetsState extends State<DatePresets> {
       ),
     ];
     if (widget.oneLine) {
-      final h = (MediaQuery.textScalerOf(context).scale(13) + 34).clamp(48.0, 84.0);
+      final h = (MediaQuery.textScalerOf(context).scale(13) + 34).clamp(kMinTap, 84.0);
       return SizedBox(
         height: h,
         child: ListView.separated(
@@ -891,7 +853,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       },
       child: AnimatedContainer(
         duration: Motion.snappyDur,
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: on ? pal.onBg : pal.field, borderRadius: BorderRadius.circular(10)),
@@ -909,8 +871,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         setState(f);
       },
       child: Container(
-        width: 48,
-        height: 48,
+        width: kMinTap,
+        height: kMinTap,
         alignment: Alignment.center,
         child: Icon(i, size: 18, color: pal.ink),
       ),
@@ -991,7 +953,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                                 setState(() => days.contains(d) ? days.remove(d) : days.add(d));
                               },
                               child: SizedBox(
-                                height: 48,
+                                height: kMinTap,
                                 child: Center(
                                   child: AnimatedContainer(
                                     duration: Motion.snappyDur,

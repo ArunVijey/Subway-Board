@@ -474,7 +474,7 @@ mixin _StoreEvents on _AppStateBase {
         }
       }
       list.sort((a, b) => a.at.compareTo(b.at));
-      await alerts.schedule(list.take(60).toList(), sound: s.settings.sound);
+      await alerts.schedule(list.take(kMaxScheduledAlerts).toList(), sound: s.settings.sound);
     });
   }
 }

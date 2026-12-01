@@ -39,28 +39,20 @@ mixin _StoreSync on _AppStateBase {
     notifyListeners();
     try {
       if (st.feeds.isEmpty) throw const UserFacingError('Add an iCal link');
-      var a = 0, u = 0, r = 0;
+      var total = MergeResult.none;
       final errs = <String>[];
       for (final f in List.of(st.feeds)) {
         try {
           final items = parseIcs(await fetchIcal(f.url)).map((it) => it.withKey('${f.id}:${it.key}')).toList();
-          final m = merge(s, items, 'ical', f.id, reconcile: true);
-          a += m.added;
-          u += m.updated;
-          r += m.removed;
+          total += merge(s, items, 'ical', f.id, reconcile: true);
         } on Object catch (e) {
           // A malformed feed can throw any error while parsing; report it and go on to the next feed.
           errs.add('${feedName(f.url)}: $e');
         }
       }
       final ids = st.feeds.map((f) => f.id).toSet();
-      final b = s.events.length;
-      s.events.removeWhere((e) => e.source == 'ical' && !ids.contains(e.feed));
-      r += b - s.events.length;
-      st
-        ..lastSync = nowMs()
-        ..lastSyncMsg = '$a new, $u updated, $r removed'
-        ..lastSyncError = errs.join(' · ');
+      final gone = _dropEvents((e) => e.source == 'ical' && !ids.contains(e.feed));
+      _recordSync(total + MergeResult(0, 0, gone), errs);
     } on Exception catch (e) {
       st.lastSyncError = e.toString();
     } finally {
@@ -262,28 +254,20 @@ mixin _StoreSync on _AppStateBase {
           await _gCalendarList();
         } on Exception catch (_) {}
       }
-      var a = 0, u = 0, r = 0;
+      var total = MergeResult.none;
       final errs = <String>[];
       final cals = _enabledCals();
       for (final c in cals) {
         try {
-          final m = merge(s, await _gPull(c.id), 'gapi', c.id, reconcile: true);
-          a += m.added;
-          u += m.updated;
-          r += m.removed;
+          total += merge(s, await _gPull(c.id), 'gapi', c.id, reconcile: true);
         } catch (e) {
           if (e is GoogleSessionExpired) rethrow;
           errs.add('${c.name}: $e');
         }
       }
       final ids = cals.map((c) => c.id).toSet();
-      final b = s.events.length;
-      s.events.removeWhere((e) => e.source == 'gapi' && !ids.contains(e.feed) && !e.dirty);
-      r += b - s.events.length;
-      st
-        ..lastSync = nowMs()
-        ..lastSyncMsg = '$a new, $u updated, $r removed'
-        ..lastSyncError = errs.join(' · ');
+      final gone = _dropEvents((e) => e.source == 'gapi' && !ids.contains(e.feed) && !e.dirty);
+      _recordSync(total + MergeResult(0, 0, gone), errs);
     } on Exception catch (e) {
       st.lastSyncError = e.toString();
     } finally {
@@ -291,6 +275,21 @@ mixin _StoreSync on _AppStateBase {
       save();
       notifyListeners();
     }
+  }
+
+  /// Removes the events that [test] picks and returns how many went.
+  int _dropEvents(bool Function(Event e) test) {
+    final before = s.events.length;
+    s.events.removeWhere(test);
+    return before - s.events.length;
+  }
+
+  /// Notes a finished sync: what changed, and which sources failed.
+  void _recordSync(MergeResult total, List<String> errors) {
+    s.settings
+      ..lastSync = nowMs()
+      ..lastSyncMsg = total.summary
+      ..lastSyncError = errors.join(' · ');
   }
 
   // ---------- import / export ----------

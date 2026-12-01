@@ -14,6 +14,7 @@ import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/ui/board.dart';
 import 'package:subwayboard/ui/money.dart';
+import 'package:subwayboard/ui/settings.dart' show GearButton;
 import 'package:subwayboard/ui/tasks.dart';
 import 'package:subwayboard/ui/theme.dart';
 import 'package:subwayboard/ui/today.dart';

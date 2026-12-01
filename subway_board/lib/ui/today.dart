@@ -21,6 +21,7 @@ import 'money_pages.dart';
 import 'money_sections.dart';
 import 'motion.dart';
 import 'quick_add.dart';
+import 'settings.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -453,29 +454,7 @@ PageHeadConfig _headConfig(BuildContext context, AppState app, Pal pal, {require
       final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
       if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
     },
-    action: AnimatedSwitcher(
-      duration: Motion.bouncyDur,
-      reverseDuration: const Duration(milliseconds: 180),
-      switchInCurve: Motion.bouncy,
-      transitionBuilder: (c, a) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
-      ),
-      child: isToday
-          ? const SizedBox.shrink(key: ValueKey('now'))
-          : Pressable(
-              key: const ValueKey('back'),
-              onTap: () => app.setSel(todayStr()),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 40),
-                margin: const EdgeInsets.only(right: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-              ),
-            ),
-    ),
+    action: JumpBackPill(label: 'TODAY', show: !isToday, onTap: () => app.setSel(todayStr())),
     trailing: const GearButton(),
   );
 }
@@ -543,8 +522,8 @@ class _Step extends StatelessWidget {
           onTap();
         },
         child: SizedBox(
-          width: 48,
-          height: 48,
+          width: kMinTap,
+          height: kMinTap,
           child: Center(
             child: Container(
               width: 38,

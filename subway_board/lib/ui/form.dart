@@ -275,7 +275,7 @@ class _EventFormState extends State<EventForm> {
       child: Opacity(
         opacity: onTap == null ? .5 : 1,
         child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
@@ -292,7 +292,7 @@ class _EventFormState extends State<EventForm> {
     Widget expander(String label, bool open, VoidCallback onTap) => InkWell(
       onTap: tapped(onTap),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: kMinTap),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: pal.panelRule)),

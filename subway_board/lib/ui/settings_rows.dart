@@ -231,37 +231,11 @@ class SettingsSwitchRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
-                      ),
-                      if (subtitle != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: AnimatedSwitcher(
-                            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                            layoutBuilder: (cur, prev) =>
-                                Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-                            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
-                            child: Text(
-                              subtitle!,
-                              key: ValueKey(subtitle),
-                              style: inter(
-                                12.5,
-                                FontWeight.w500,
-                                height: 1.35,
-                                color: enabled ? pal.label : pal.placeholder,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                  child: _RowText(
+                    label: label,
+                    subtitle: subtitle,
+                    labelStyle: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                    subtitleColor: enabled ? pal.label : pal.placeholder,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -312,37 +286,11 @@ class SettingsValueRow extends StatelessWidget {
               builder: (context, box) => Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
-                        ),
-                        if (subtitle != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: AnimatedSwitcher(
-                              duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
-                              layoutBuilder: (cur, prev) =>
-                                  Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
-                              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
-                              child: Text(
-                                subtitle!,
-                                key: ValueKey(subtitle),
-                                style: inter(
-                                  12.5,
-                                  FontWeight.w500,
-                                  height: 1.35,
-                                  color: enabled ? pal.label : pal.placeholder,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: _RowText(
+                      label: label,
+                      subtitle: subtitle,
+                      labelStyle: inter(16, FontWeight.w500, color: enabled ? pal.rowLabel : pal.placeholder),
+                      subtitleColor: enabled ? pal.label : pal.placeholder,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -408,22 +356,11 @@ class SettingsLinkRow extends StatelessWidget {
               builder: (context, box) => Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: inter(16, FontWeight.w500, color: pal.rowLabel),
-                        ),
-                        if (subtitle != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(subtitle!, style: inter(12.5, FontWeight.w500, height: 1.35, color: pal.label)),
-                          ),
-                      ],
+                    child: _RowText(
+                      label: label,
+                      subtitle: subtitle,
+                      labelStyle: inter(16, FontWeight.w500, color: pal.rowLabel),
+                      subtitleColor: pal.label,
                     ),
                   ),
                   if (trailing != null) ...[
@@ -492,22 +429,11 @@ class SettingsActionRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg),
-                      ),
-                      if (subtitle != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(subtitle!, style: inter(12.5, FontWeight.w500, height: 1.35, color: pal.label)),
-                        ),
-                    ],
+                  child: _RowText(
+                    label: label,
+                    subtitle: subtitle,
+                    labelStyle: inter(16, destructive ? FontWeight.w600 : FontWeight.w500, color: fg),
+                    subtitleColor: pal.label,
                   ),
                 ),
                 if (chevron) ...[
@@ -560,7 +486,7 @@ class NotificationsOffBanner extends StatelessWidget {
               await app.refreshNotify();
             },
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+              constraints: const BoxConstraints(minWidth: kMinTap, minHeight: 40),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 alignment: Alignment.center,
@@ -573,4 +499,36 @@ class NotificationsOffBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row's label with its optional subtitle under it; a changed subtitle crossfades.
+class _RowText extends StatelessWidget {
+  final String label;
+  final String? subtitle;
+  final TextStyle labelStyle;
+  final Color subtitleColor;
+  const _RowText({required this.label, required this.subtitle, required this.labelStyle, required this.subtitleColor});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: labelStyle),
+      if (subtitle case final sub?)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: AnimatedSwitcher(
+            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 120 : 200),
+            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
+            transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+            child: Text(
+              sub,
+              key: ValueKey(sub),
+              style: inter(12.5, FontWeight.w500, height: 1.35, color: subtitleColor),
+            ),
+          ),
+        ),
+    ],
+  );
 }

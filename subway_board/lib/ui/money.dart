@@ -8,13 +8,13 @@ import '../app/store.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
-import 'board.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'money_pages.dart';
 import 'money_sections.dart';
 import 'motion.dart';
 import 'pickers.dart';
+import 'settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -163,29 +163,7 @@ PageHeadConfig _monthHeadConfig(
               ),
             ),
           ),
-    action: AnimatedSwitcher(
-      duration: Motion.bouncyDur,
-      reverseDuration: const Duration(milliseconds: 180),
-      switchInCurve: Motion.bouncy,
-      transitionBuilder: (c, a) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(scale: a.drive(Tween(begin: .6, end: 1)), child: c),
-      ),
-      child: current
-          ? const SizedBox.shrink(key: ValueKey('now'))
-          : Pressable(
-              key: const ValueKey('back'),
-              onTap: () => app.setMoneyMonth(nowMs()),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                margin: const EdgeInsets.only(right: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(24)),
-                child: Text('NOW', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-              ),
-            ),
-    ),
+    action: JumpBackPill(label: 'NOW', show: !current, onTap: () => app.setMoneyMonth(nowMs())),
     trailing: const GearButton(),
   );
 }
@@ -1249,7 +1227,7 @@ class _CatList extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Opacity(opacity: c.archived ? .45 : 1, child: CatBadge(c, size: 34)),
+              Opacity(opacity: c.archived ? kFadedOpacity : 1, child: CatBadge(c, size: 34)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

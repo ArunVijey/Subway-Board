@@ -84,9 +84,10 @@ String dayHeading(int ms, {bool long = false, bool year = false}) {
 }
 
 /// Consistent month title: "November 2026".
-String monthYearLabel(int ms) => '${monthLongName(ms)} ${_local(ms).year}';
+String monthYearLabel(int ms) => '${monthLong(ms)} ${_local(ms).year}';
 
-String monthLongName(int ms) => _mo[_local(ms).month - 1];
+/// "November"
+String monthLong(int ms) => _mo[_local(ms).month - 1];
 
 /// Days from [from] to [to] as "Nov 18 – 24" / "Nov 28 – Dec 3".
 String rangeLabel(int from, int to) {

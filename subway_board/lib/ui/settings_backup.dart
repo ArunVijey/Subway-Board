@@ -1,8 +1,6 @@
 // Backup & restore settings sub-page: automatic daily backup, manual save, and restore.
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +8,7 @@ import '../app/store.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/backup.dart';
+import 'files.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -27,24 +26,8 @@ class BackupSettingsPage extends StatefulWidget {
 class _BackupSettingsPageState extends State<BackupSettingsPage> {
   late final AppState app = context.read<AppState>();
 
-  Future<String?> _pickText() async {
-    final files = await FilePicker.pickFiles();
-    if (files.isEmpty) return null;
-    return utf8.decode(await files.first.readAsBytes(), allowMalformed: true);
-  }
-
-  Future<void> _save(String name, String text, String mime, String done) async {
-    try {
-      final uri = await FilePicker.saveFile(fileName: name, bytes: utf8.encode(text), mimeType: mime);
-      if (uri != null) app.showToast(done);
-    } on Exception catch (e) {
-      debugPrint('Backup file save error: $e');
-      app.showToast('Could not save the file');
-    }
-  }
-
   Future<void> _restore() async {
-    final text = await _pickText();
+    final text = await pickTextFile();
     if (text == null || !mounted) return;
     await _restoreText(text);
   }
@@ -145,8 +128,13 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
           children: [
             SettingsLinkRow(
               label: 'Save backup file (.json)',
-              onTap: () =>
-                  _save('subway-board-backup-${todayStr()}.json', app.backupJson(), 'application/json', 'Backup saved'),
+              onTap: () => saveTextFile(
+                app,
+                'subway-board-backup-${todayStr()}.json',
+                app.backupJson(),
+                mime: 'application/json',
+                done: 'Backup saved',
+              ),
             ),
             SettingsActionRow(label: 'Restore from backup file', destructive: true, chevron: true, onTap: _restore),
             if (BackupFile.supported)

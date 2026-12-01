@@ -828,7 +828,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           onTap: onTap,
           child: AnimatedContainer(
             duration: Motion.snappyDur,
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: kMinTap),
             padding: EdgeInsets.fromLTRB(8, 6, clearable ? 40 : 8, 6),
             decoration: BoxDecoration(color: on ? onBg : pal.field, borderRadius: BorderRadius.circular(20)),
             child: Row(
@@ -855,7 +855,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             right: 0,
             top: 0,
             bottom: 0,
-            width: 48,
+            width: kMinTap,
             child: Semantics(
               button: true,
               label: 'Clear $label',
@@ -951,7 +951,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                   child: Pressable(
                     onTap: ghost ? null : () => _pickCat(q),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
                       child: Align(
                         alignment: Alignment.centerRight,
                         widthFactor: 1,
@@ -1369,8 +1369,8 @@ class _QuickSheetState extends State<_QuickSheet> {
                 scale: .85,
                 onTap: () => Navigator.pop(context),
                 child: SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: kMinTap,
+                  height: kMinTap,
                   child: Center(
                     child: Container(
                       width: 34,
@@ -1423,7 +1423,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                         scale: .92,
                         onTap: () => _useTitle(q, s),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
+                          constraints: const BoxConstraints(minHeight: kMinTap),
                           child: Center(
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1534,8 +1534,8 @@ class _QuickSheetState extends State<_QuickSheet> {
                             x.$2.dispose();
                           }),
                           child: SizedBox(
-                            width: 48,
-                            height: 48,
+                            width: kMinTap,
+                            height: kMinTap,
                             child: Center(child: Icon(Icons.close, size: 17, color: pal.label)),
                           ),
                         ),
@@ -1556,7 +1556,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             child: Pressable(
               onTap: q.amount != null ? () => _submit(again: true) : null,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
+                constraints: const BoxConstraints(minHeight: kMinTap),
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1693,7 +1693,7 @@ class _TimePresets extends StatelessWidget {
           onTap();
         },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          constraints: const BoxConstraints(minHeight: kMinTap, minWidth: kMinTap),
           child: Center(
             child: AnimatedContainer(
               duration: Motion.snappyDur,
@@ -1798,7 +1798,7 @@ class _AlsoChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: reduce ? Duration.zero : Motion.snappyDur,
           curve: Motion.snappy,
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: kMinTap),
           padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
           decoration: BoxDecoration(
             color: on ? kYellow : Colors.transparent,
@@ -1842,7 +1842,7 @@ class _ParsedChip extends StatelessWidget {
         scale: .9,
         onTap: onClear,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: kMinTap),
           padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
           decoration: BoxDecoration(
             color: kYellow.withValues(alpha: pal.light ? .35 : .16),

@@ -94,7 +94,11 @@ class _Chip extends StatelessWidget {
         Pressable(
           onTap: onTap,
           child: Container(
-            constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width * .5),
+            constraints: BoxConstraints(
+              minWidth: kMinTap,
+              minHeight: kMinTap,
+              maxWidth: MediaQuery.sizeOf(context).width * .5,
+            ),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(10)),
@@ -114,8 +118,8 @@ class _Chip extends StatelessWidget {
             child: Pressable(
               onTap: onClear,
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: kMinTap,
+                height: kMinTap,
                 child: Center(
                   child: Text('✕', style: TextStyle(fontSize: 14, color: pal.label)),
                 ),
@@ -506,7 +510,7 @@ class _AccountsList extends StatelessWidget {
                         child: Row(
                           children: [
                             Opacity(
-                              opacity: a.archived ? .45 : 1,
+                              opacity: a.archived ? kFadedOpacity : 1,
                               child: EmojiBadge(kAcctEmoji[a.type]!, a.color, size: 34),
                             ),
                             const SizedBox(width: 12),
@@ -1584,9 +1588,7 @@ class _TxnListPageState extends State<TxnListPage> {
   String _periodLabel(int startDay) {
     if (_period.startsWith('month:')) {
       final m0 = int.parse(_period.substring(6));
-      return startDay > 1
-          ? cycleLabel(m0, startDay: startDay)
-          : '${monthLong(m0)} ${DateTime.fromMillisecondsSinceEpoch(m0).year}';
+      return startDay > 1 ? cycleLabel(m0, startDay: startDay) : monthYearLabel(m0);
     }
     return const {'30': 'Last 30 days', '90': 'Last 90 days', 'year': 'This year', 'all': 'All time'}[_period]!;
   }

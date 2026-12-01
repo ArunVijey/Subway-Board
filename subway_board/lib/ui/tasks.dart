@@ -12,8 +12,12 @@ import 'haptics.dart';
 import 'lines.dart';
 import 'motion.dart';
 import 'pickers.dart';
+import 'settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Done tasks listed under COMPLETED; older ones stay out of the way.
+const kCompletedShown = 60;
 
 class TasksView extends StatefulWidget {
   const TasksView({super.key});
@@ -87,9 +91,11 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
     if (done.isNotEmpty) {
       items.add(enter(_CompletedHead(count: done.length, open: app.showCompleted)));
       items.add(
-        _FoldList(
+        Fold(
           open: app.showCompleted,
-          children: [for (final t in done.take(60)) TaskRow(key: ValueKey('done-${t.id}'), task: t)],
+          child: Column(
+            children: [for (final t in done.take(kCompletedShown)) TaskRow(key: ValueKey('done-${t.id}'), task: t)],
+          ),
         ),
       );
     }
@@ -123,8 +129,8 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 260),
-                        width: 48,
-                        height: 48,
+                        width: kMinTap,
+                        height: kMinTap,
                         decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
                         child: Icon(
                           byPrio ? Icons.flag_rounded : Icons.outlined_flag_rounded,
@@ -137,7 +143,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
                 ],
               );
               final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-              final chipsNeed = app.s.lines.length * 48.0 + 4;
+              final chipsNeed = app.s.lines.length * kMinTap + 4;
               final ctrlNeed = 104.0 * textScale.clamp(1.0, 1.8) + 56.0;
               if (chipsNeed + 10 + ctrlNeed <= box.maxWidth) {
                 return Row(
@@ -205,7 +211,7 @@ class FilterPill extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
           child: Center(
             widthFactor: 1,
             child: AnimatedContainer(
@@ -340,59 +346,6 @@ class _CompletedHead extends StatelessWidget {
   }
 }
 
-/// A folding list (height + fade from the top edge); closed, it builds nothing.
-class _FoldList extends StatefulWidget {
-  final bool open;
-  final List<Widget> children;
-  const _FoldList({required this.open, required this.children});
-  @override
-  State<_FoldList> createState() => _FoldListState();
-}
-
-class _FoldListState extends State<_FoldList> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: Motion.smoothDur,
-    value: widget.open ? 1 : 0,
-  );
-
-  @override
-  void didUpdateWidget(_FoldList old) {
-    super.didUpdateWidget(old);
-    if (widget.open == old.open) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.value = widget.open ? 1 : 0;
-    } else if (widget.open) {
-      _c.animateTo(1, curve: Motion.smooth);
-    } else {
-      _c.animateBack(0, duration: const Duration(milliseconds: 340), curve: Curves.easeOutCubic);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, child) {
-      if (_c.value == 0 && !widget.open) return const SizedBox(width: double.infinity);
-      final v = _c.value.clamp(0.0, 1.0);
-      return ClipRect(
-        child: Align(
-          alignment: Alignment.topCenter,
-          heightFactor: v,
-          child: Opacity(opacity: Curves.easeOut.transform(v), child: child),
-        ),
-      );
-    },
-    child: Column(children: widget.children),
-  );
-}
-
 class _Empty extends StatelessWidget {
   final bool anyDone, filtered;
   const _Empty({required this.anyDone, required this.filtered});
@@ -475,7 +428,7 @@ class TaskCheck extends StatelessWidget {
         onTap: onTap,
         // Minimum 48x48dp tap target around the circle.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
@@ -650,8 +603,8 @@ class _TaskRowState extends State<TaskRow> {
                   app.toggleStar(t.id);
                 },
                 child: SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: kMinTap,
+                  height: kMinTap,
                   child: Center(
                     child: AnimatedSwitcher(
                       duration: Motion.bouncyDur,
@@ -908,7 +861,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             onTap: onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
               decoration: BoxDecoration(color: fill ?? pal.field, borderRadius: BorderRadius.circular(10)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -936,8 +889,8 @@ class _TaskSheetState extends State<_TaskSheet> {
               scale: .8,
               onTap: onClear,
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: kMinTap,
+                height: kMinTap,
                 child: Center(child: Icon(Icons.close, size: 18, color: pal.label)),
               ),
             ),
@@ -1214,8 +1167,8 @@ class _TaskSheetState extends State<_TaskSheet> {
                   scale: .8,
                   onTap: () => setState(() => t.subs.remove(s)),
                   child: SizedBox(
-                    width: 48,
-                    height: 48,
+                    width: kMinTap,
+                    height: kMinTap,
                     child: Center(child: Icon(Icons.close, size: 18, color: pal.label)),
                   ),
                 ),

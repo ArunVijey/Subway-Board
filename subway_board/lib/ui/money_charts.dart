@@ -237,7 +237,7 @@ class FlowChart extends StatelessWidget {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          monthLong(m.month0).substring(0, 3).toUpperCase(),
+                          monthShort(m.month0).toUpperCase(),
                           style: cond(
                             12,
                             FontWeight.w800,
@@ -398,7 +398,7 @@ class MoonGrid extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap == null || future ? null : () => onTap!(i),
         child: SizedBox(
-          height: math.max(48.0, 32 + MediaQuery.textScalerOf(context).scale(12) * 1.4),
+          height: math.max(kMinTap, 32 + MediaQuery.textScalerOf(context).scale(12) * 1.4),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

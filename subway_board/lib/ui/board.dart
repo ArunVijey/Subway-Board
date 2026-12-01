@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/store.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
-import '../core/money.dart' show monthKey, monthLong;
+import '../core/money.dart' show monthKey;
 import '../core/tasks.dart';
 import '../core/util.dart';
 import 'haptics.dart';
@@ -94,8 +94,8 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                 textScaler: scaler,
                 maxLines: 1,
               )..layout();
-              final chipsNeed = math.max(0.0, app.s.lines.length * 48.0 - 4.0);
-              final btnNeed = math.max(48.0, btnTp.width + 20.0);
+              final chipsNeed = math.max(0.0, app.s.lines.length * kMinTap - 4.0);
+              final btnNeed = math.max(kMinTap, btnTp.width + 20.0);
               if (chipsNeed + 6.0 + btnNeed <= box.maxWidth) {
                 return Row(
                   children: [
@@ -151,7 +151,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
                               app.toggleDone();
                             },
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 widthFactor: 1,
@@ -304,8 +304,9 @@ List<Widget> _daySlivers(
       : Entrance(
           intro: intro,
           index: 0,
-          child: _Fold(
+          child: Fold(
             open: app.showDone,
+            dimTo: kFadedOpacity,
             child: Column(
               children: [
                 for (final ev in done)
@@ -384,60 +385,6 @@ List<Widget> _daySlivers(
   ];
 }
 
-/// Unfolds [child] downward from the top edge (height + fade); fully closed, it
-/// takes no space and builds nothing.
-class _Fold extends StatefulWidget {
-  final bool open;
-  final Widget child;
-  const _Fold({required this.open, required this.child});
-  @override
-  State<_Fold> createState() => _FoldState();
-}
-
-class _FoldState extends State<_Fold> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: Motion.smoothDur,
-    value: widget.open ? 1 : 0,
-  );
-
-  @override
-  void didUpdateWidget(_Fold old) {
-    super.didUpdateWidget(old);
-    if (widget.open == old.open) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.value = widget.open ? 1 : 0;
-    } else if (widget.open) {
-      _c.animateTo(1, curve: Motion.smooth);
-    } else {
-      _c.animateBack(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, child) {
-      if (_c.value == 0 && !widget.open) return const SizedBox(width: double.infinity);
-      return ClipRect(
-        child: Align(
-          alignment: Alignment.topCenter,
-          heightFactor: _c.value.clamp(0.0, 1.0),
-          // Finished rows sit faded back, like past cards in the week view.
-          child: Opacity(opacity: .45 * Curves.easeOut.transform(_c.value.clamp(0.0, 1.0)), child: child),
-        ),
-      );
-    },
-    child: widget.child,
-  );
-}
-
 PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
   final d = dms(app.sel);
   final isToday = app.sel == todayStr();
@@ -467,30 +414,7 @@ PageHeadConfig _boardHeadConfig(BuildContext context, AppState app, Pal pal) {
       final picked = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(d));
       if (picked != null) app.setSel(dstr(picked.millisecondsSinceEpoch));
     },
-    action: AnimatedSwitcher(
-      duration: Motion.bouncyDur,
-      reverseDuration: const Duration(milliseconds: 180),
-      switchInCurve: Motion.bouncy,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, anim) => FadeTransition(
-        opacity: anim.drive(CurveTween(curve: const Interval(0, .4))),
-        child: ScaleTransition(scale: anim.drive(Tween(begin: .6, end: 1)), child: child),
-      ),
-      child: isToday
-          ? const SizedBox.shrink(key: ValueKey('no-today'))
-          : Pressable(
-              key: const ValueKey('today'),
-              onTap: () => app.setSel(todayStr()),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 40),
-                margin: const EdgeInsets.only(right: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(20)),
-                child: Text('TODAY', style: cond(15, FontWeight.w800, ls: .06, color: pal.onAccent)),
-              ),
-            ),
-    ),
+    action: JumpBackPill(label: 'TODAY', show: !isToday, onTap: () => app.setSel(todayStr())),
     trailing: const GearButton(),
   );
 }
@@ -520,8 +444,8 @@ class LineChips extends StatelessWidget {
                   scale: .88,
                   onTap: () => onTap(l.id),
                   child: SizedBox(
-                    width: 48,
-                    height: 48,
+                    width: kMinTap,
+                    height: kMinTap,
                     child: Center(
                       child: AnimatedOpacity(
                         duration: const Duration(milliseconds: 260),
@@ -570,7 +494,7 @@ class _AllDayBtn extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
           child: Center(
             widthFactor: 1,
             child: AnimatedOpacity(
@@ -931,7 +855,7 @@ class _JoinChip extends StatelessWidget {
       scale: .9,
       onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: kMinTap, minHeight: kMinTap),
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
@@ -1592,7 +1516,11 @@ class AgendaCard extends StatelessWidget {
       child: Pressable(
         scale: .97,
         onTap: onTap,
-        child: AnimatedOpacity(duration: const Duration(milliseconds: 400), opacity: past ? .45 : 1, child: card),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 400),
+          opacity: past ? kFadedOpacity : 1,
+          child: card,
+        ),
       ),
     );
   }
@@ -1629,12 +1557,4 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
           animation: _c,
           builder: (_, _) => widget.builder(Color.lerp(kYellow, kYellowHi, Curves.easeInOutSine.transform(_c.value))!),
         );
-}
-
-/// Settings gear used on the Board and Lines headers.
-class GearButton extends StatelessWidget {
-  const GearButton({super.key});
-  @override
-  Widget build(BuildContext context) =>
-      CircleBtn(label: 'Settings', onTap: () => openSettings(context), child: const SvgIcon('gear'));
 }
