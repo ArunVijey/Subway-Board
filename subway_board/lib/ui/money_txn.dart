@@ -467,7 +467,7 @@ class _TxnSheetState extends State<_TxnSheet> {
               child: Pressable(
                 onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Motion.tint,
                   padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
                   decoration: BoxDecoration(
                     color: t.type == 'refund' ? pal.green : pal.field,

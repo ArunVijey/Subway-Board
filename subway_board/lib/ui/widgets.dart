@@ -79,7 +79,7 @@ class PillSwitch extends StatelessWidget {
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(color: on ? kYellow : pal.switchOff, borderRadius: BorderRadius.circular(15)),
               child: AnimatedAlign(
-                duration: reduce ? const Duration(milliseconds: 100) : Motion.bouncyDur,
+                duration: reduce ? Motion.reduced : Motion.bouncyDur,
                 curve: reduce ? Curves.linear : Motion.bouncy,
                 alignment: on ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(

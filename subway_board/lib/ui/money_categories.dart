@@ -74,7 +74,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
         if (catSum > 0)
           Text(
             'Leave it empty to use your category limits (${app.cash(catSum)} this month).',
-            style: inter(13, FontWeight.w500, height: 1.45, color: pal.label),
+            style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
           ),
         SheetBtn('Save budget', kind: BtnKind.yellow, onTap: _save),
         if (m.budget > 0)

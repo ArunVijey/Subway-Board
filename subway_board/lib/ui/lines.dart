@@ -130,7 +130,7 @@ class LinesView extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     'Hold and drag to reorder. The top line is the default for new events.',
-                    style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder),
+                    style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.placeholder),
                   ),
                 ),
                 if (app.s.lines.length < kLetters.length)

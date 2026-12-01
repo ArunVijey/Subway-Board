@@ -43,7 +43,7 @@ class SectionsPage extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
                         child: Text(
                           'Turn sections on or off, and drag the handle to change the order. The month and what’s left stay at the top.',
-                          style: inter(13, FontWeight.w500, height: 1.45, color: pal.label),
+                          style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
                         ),
                       ),
                       proxyDecorator: (child, _, anim) => AnimatedBuilder(
@@ -97,8 +97,8 @@ class SectionsPage extends StatelessWidget {
                                 ),
                                 Expanded(
                                   child: AnimatedOpacity(
-                                    duration: const Duration(milliseconds: 200),
-                                    opacity: s.on ? 1 : .45,
+                                    duration: Motion.tint,
+                                    opacity: s.on ? 1 : kFadedOpacity,
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
@@ -310,7 +310,7 @@ class _CsvSheetState extends State<_CsvSheet> {
         if (r == null)
           Text(
             'Pick at least a date column and an amount (or money in / out) column.',
-            style: inter(14, FontWeight.w600, height: 1.45, color: pal.red),
+            style: inter(14, FontWeight.w600, height: kProseHeight, color: pal.red),
           )
         else ...[
           Text(
@@ -320,7 +320,7 @@ class _CsvSheetState extends State<_CsvSheet> {
               if (r.skipped > 0) "${r.skipped} couldn't be read",
               if (r.newCats.isNotEmpty) '${r.newCats.length} new categor${r.newCats.length == 1 ? 'y' : 'ies'}',
             ].join(' · '),
-            style: inter(14, FontWeight.w700, height: 1.45, color: pal.ink),
+            style: inter(14, FontWeight.w700, height: kProseHeight, color: pal.ink),
           ),
           for (final t in sample)
             Padding(

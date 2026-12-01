@@ -14,7 +14,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
     backgroundColor: Colors.transparent,
     barrierColor: pal.scrim,
     sheetAnimationStyle: AnimationStyle(
-      duration: reduce ? const Duration(milliseconds: 120) : Motion.smoothDur,
+      duration: reduce ? Motion.reduced : Motion.smoothDur,
       reverseDuration: Duration(milliseconds: reduce ? 100 : 280),
       curve: reduce ? Curves.linear : Motion.smooth,
     ),
@@ -148,7 +148,10 @@ Future<T?> ask<T>(BuildContext context, String title, String text, List<AskBtn<T
         if (text.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(text, style: inter(14, FontWeight.w500, color: pal.label, height: 1.45)),
+            child: Text(
+              text,
+              style: inter(14, FontWeight.w500, color: pal.label, height: kProseHeight),
+            ),
           ),
         for (final b in btns) SheetBtn(b.label, kind: b.kind, onTap: () => Navigator.pop(ctx, b.value)),
         SheetBtn('Cancel', onTap: () => Navigator.pop(ctx)),

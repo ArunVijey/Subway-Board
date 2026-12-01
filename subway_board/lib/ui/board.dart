@@ -22,6 +22,9 @@ import 'widgets.dart';
 part 'board_agenda.dart';
 part 'board_row.dart';
 
+/// Line filter: the lines not picked fade back this far.
+const _kOtherLineOpacity = .3;
+
 class BoardView extends StatefulWidget {
   const BoardView({super.key});
   @override
@@ -91,7 +94,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
           child: LayoutBuilder(
             builder: (context, box) {
               final heading = AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
+                duration: Motion.tint,
                 layoutBuilder: (cur, prev) => Stack(alignment: Alignment.centerLeft, children: [...prev, ?cur]),
                 child: doneCount == 0
                     ? Align(
@@ -369,14 +372,14 @@ class LineChips extends StatelessWidget {
                     height: kMinTap,
                     child: Center(
                       child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 260),
-                        opacity: active == null || active == l.id ? 1 : .3,
+                        duration: Motion.swap,
+                        opacity: active == null || active == l.id ? 1 : _kOtherLineOpacity,
                         child: AnimatedScale(
                           duration: Motion.bouncyDur,
                           curve: Motion.bouncy,
                           scale: active == l.id ? 1.12 : 1,
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
+                            duration: Motion.tint,
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
@@ -419,15 +422,15 @@ class _AllDayBtn extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
+              duration: Motion.tint,
               opacity: onTap == null ? .35 : 1,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
+                duration: Motion.swap,
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
                 decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
                 child: AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 260),
+                  duration: Motion.swap,
                   style: cond(14, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
                   child: Text('◆ $count ALL-DAY'),
                 ),

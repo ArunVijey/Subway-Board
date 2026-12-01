@@ -135,7 +135,7 @@ class LockScreen extends StatelessWidget {
                               Text(
                                 'Board locked · Confirm your screen lock to continue',
                                 textAlign: TextAlign.center,
-                                style: inter(14, FontWeight.w500, height: 1.45, color: pal.sub),
+                                style: inter(14, FontWeight.w500, height: kProseHeight, color: pal.sub),
                               ),
                             ],
                           ),

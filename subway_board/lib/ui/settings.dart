@@ -17,7 +17,7 @@ import 'settings_tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.7.0';
+const kAppVersion = '2.7.1';
 
 void openSettings(BuildContext context) {
   final pal = Pal.of(context);
@@ -25,8 +25,8 @@ void openSettings(BuildContext context) {
   final reduce = MediaQuery.disableAnimationsOf(context);
   Navigator.of(context).push(
     PageRouteBuilder<void>(
-      transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
-      reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 320),
+      transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
+      reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 320),
       pageBuilder: (ctx, _, _) {
         if (hasOuterPal) return const SettingsPage();
         final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);

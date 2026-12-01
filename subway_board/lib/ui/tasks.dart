@@ -132,7 +132,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
                         app.showToast(byPrio ? 'Sorted by due day' : 'Priority first');
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 260),
+                        duration: Motion.swap,
                         width: kMinTap,
                         height: kMinTap,
                         decoration: BoxDecoration(color: byPrio ? pal.onBg : pal.track, shape: BoxShape.circle),
@@ -219,13 +219,13 @@ class FilterPill extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
+              duration: Motion.swap,
               curve: Curves.easeOutCubic,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
               decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(22)),
               child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 260),
+                duration: Motion.swap,
                 style: cond(15, FontWeight.w800, ls: .04, color: on ? pal.onFg : pal.chipOffText),
                 child: Text(label),
               ),
@@ -321,7 +321,7 @@ class _CompletedHead extends StatelessWidget {
               ),
               const Spacer(),
               AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
+                duration: Motion.tint,
                 opacity: open ? 1 : 0,
                 child: IgnorePointer(
                   ignoring: !open,

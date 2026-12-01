@@ -60,10 +60,31 @@ final _countWords = RegExp(
 /// Parses [input]. Kinds in [ignore] are left in the title (the user tapped
 /// that chip away). [now] is the clock; spends read dates as past, plans as future.
 Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> ignore = const {}, int? now}) {
+  final p = _QuickParser(input, mode, ignore, sod(now ?? nowMs()))
+    ..repeat()
+    ..date()
+    ..time()
+    ..duration()
+    ..tags(s, money)
+    ..prioAndStar()
+    ..amount()
+    ..finishTitle(s, money);
+  return p.q;
+}
+
+/// One parse. [text] shrinks as each part is found and blanked out of it.
+class _QuickParser {
+  final QMode mode;
+  final Set<QKind> ignore;
+  final bool past;
+  final DateTime today;
   final q = Quick();
-  final t0 = sod(now ?? nowMs());
-  final past = mode == QMode.spend;
-  var text = ' ${input.replaceAll(RegExp(r'\s+'), ' ')} ';
+  String text;
+
+  _QuickParser(String input, this.mode, this.ignore, int t0)
+    : past = mode == QMode.spend,
+      today = DateTime.fromMillisecondsSinceEpoch(t0),
+      text = ' ${input.replaceAll(RegExp(r'\s+'), ' ')} ';
 
   /// Finds [re] once; on a match, records it and blanks it out of the text.
   bool take(QKind kind, RegExp re, bool Function(RegExpMatch m) use) {
@@ -79,11 +100,10 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
   }
 
   String day(DateTime d) => dstr(d.millisecondsSinceEpoch);
-  final today = DateTime.fromMillisecondsSinceEpoch(t0);
 
   // A calendar date that's already gone means next year for plans. For spends a
   // date well ahead means last year; a few days ahead is a slip, kept as typed.
-  final soon = DateTime(today.year, today.month, today.day + 7);
+  DateTime get soon => DateTime(today.year, today.month, today.day + 7);
   String fixYear(int month, int dayN) {
     var d = DateTime(today.year, month, dayN);
     if (d.month != month) return '';
@@ -94,178 +114,140 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
   }
 
   // ---------- repeat ----------
-  if (mode != QMode.spend) {
-    // "every 3 days", "every 2 weeks", "every other month" (tasks; the board keeps to presets)
-    if (mode == QMode.task) {
+  void repeat() {
+    if (mode != QMode.spend) {
+      // "every 3 days", "every 2 weeks", "every other month" (tasks; the board keeps to presets)
+      if (mode == QMode.task) {
+        take(
+          QKind.repeat,
+          RegExp(
+            r'\s(?:repeat\s+)?every\s+(\d{1,3}|other|second)\s*(days?|d|weeks?|w|wks?|months?|mo|mths?|years?|yrs?|y)(?=\s)',
+            caseSensitive: false,
+          ),
+          (m) {
+            final raw = m[1]!.toLowerCase();
+            final n = raw == 'other' || raw == 'second' ? 2 : int.parse(raw);
+            if (n < 1) return false;
+            final u = m[2]!.toLowerCase();
+            final unit = u.startsWith('d') ? 'd' : (u.startsWith('w') ? 'w' : (u.startsWith('m') ? 'm' : 'y'));
+            q.repeat = makeRepeat(n, unit);
+            return true;
+          },
+        );
+      }
       take(
         QKind.repeat,
         RegExp(
-          r'\s(?:repeat\s+)?every\s+(\d{1,3}|other|second)\s*(days?|d|weeks?|w|wks?|months?|mo|mths?|years?|yrs?|y)(?=\s)',
+          r'\s(every\s*day|daily|every\s*week\s*days?|weekdays|every\s*week|weekly|every\s*month|monthly|every\s*year|yearly|annually)(?=\s)',
           caseSensitive: false,
         ),
         (m) {
-          final raw = m[1]!.toLowerCase();
-          final n = raw == 'other' || raw == 'second' ? 2 : int.parse(raw);
-          if (n < 1) return false;
-          final u = m[2]!.toLowerCase();
-          final unit = u.startsWith('d') ? 'd' : (u.startsWith('w') ? 'w' : (u.startsWith('m') ? 'm' : 'y'));
-          q.repeat = makeRepeat(n, unit);
+          final w = m[1]!.toLowerCase().replaceAll(RegExp(r'\s'), '');
+          q.repeat = w.contains('weekday')
+              ? 'weekdays'
+              : (w.contains('day') || w == 'daily')
+              ? 'daily'
+              : (w.contains('week'))
+              ? 'weekly'
+              : (w.contains('month'))
+              ? 'monthly'
+              : 'yearly';
           return true;
         },
       );
     }
-    take(
-      QKind.repeat,
-      RegExp(
-        r'\s(every\s*day|daily|every\s*week\s*days?|weekdays|every\s*week|weekly|every\s*month|monthly|every\s*year|yearly|annually)(?=\s)',
-        caseSensitive: false,
-      ),
-      (m) {
-        final w = m[1]!.toLowerCase().replaceAll(RegExp(r'\s'), '');
-        q.repeat = w.contains('weekday')
-            ? 'weekdays'
-            : (w.contains('day') || w == 'daily')
-            ? 'daily'
-            : (w.contains('week'))
-            ? 'weekly'
-            : (w.contains('month'))
-            ? 'monthly'
-            : 'yearly';
-        return true;
-      },
-    );
   }
 
   // ---------- date ----------
-  final dateRes = <(RegExp, String? Function(RegExpMatch))>[
-    (RegExp(r'\s(?:on\s+|by\s+)?(today|tonight|tod)(?=\s)', caseSensitive: false), (m) => day(today)),
-    (
-      RegExp(r'\s(?:on\s+|by\s+)?(tomorrow|tmrw|tmr)(?=\s)', caseSensitive: false),
-      (m) => day(DateTime(today.year, today.month, today.day + 1)),
-    ),
-    (
-      RegExp(r'\s(yesterday|yday)(?=\s)', caseSensitive: false),
-      (m) => day(DateTime(today.year, today.month, today.day - 1)),
-    ),
-    (
-      RegExp(r'\s(?:on\s+|by\s+)?next\s+week(?=\s)', caseSensitive: false),
-      (m) => day(DateTime(today.year, today.month, today.day + 7)),
-    ),
-    (
-      RegExp(r'\sin\s+(\d{1,3})\s*(days?|d|weeks?|w)(?=\s)', caseSensitive: false),
-      (m) {
-        final n = int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1);
-        return day(DateTime(today.year, today.month, today.day + n));
-      },
-    ),
-    (
-      RegExp(
-        r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+'
-        '$_monthRe'
-        r'(?=\s)',
-        caseSensitive: false,
-      ),
-      (m) => _orNull(fixYear(_months.indexOf(m[2]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[1]!))),
-    ),
-    (
-      RegExp(
-        r'\s(?:on\s+|by\s+)?'
-        '$_monthRe'
-        r'\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)',
-        caseSensitive: false,
-      ),
-      (m) => _orNull(fixYear(_months.indexOf(m[1]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[2]!))),
-    ),
-    (
-      RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})/(\d{1,2})(?=\s)'),
-      (m) {
-        final dd = int.parse(m[1]!), mm = int.parse(m[2]!);
-        return mm >= 1 && mm <= 12 ? _orNull(fixYear(mm, dd)) : null;
-      },
-    ),
-    // "1st", "15th": the next such day (the last one, for spends). A month
-    // without it is skipped: "31st" in November is Dec 31, never Dec 1.
-    (
-      RegExp(r'\s(?:on\s+(?:the\s+)?|by\s+(?:the\s+)?)?(\d{1,2})(st|nd|rd|th)(?=\s)', caseSensitive: false),
-      (m) {
-        final n = int.parse(m[1]!);
-        if (n < 1 || n > 31) return null;
-        for (var i = 0; i < 12; i++) {
-          final k = past ? -i : i;
-          final d = DateTime(today.year, today.month + k, n);
-          if (d.day != n) continue; // that month is too short
-          if (!past && d.isBefore(today)) continue;
-          if (past && d.isAfter(soon)) continue;
-          return day(d);
-        }
-        return null;
-      },
-    ),
-    (
-      RegExp(
-        r'\s(?:on\s+|by\s+)?(next\s+|this\s+|last\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=\s)',
-        caseSensitive: false,
-      ),
-      (m) {
-        final wd = _wdays[m[2]!.toLowerCase().substring(0, 3)]!;
-        final mod = (m[1] ?? '').trim().toLowerCase();
-        var diff = (wd - today.weekday) % 7;
-        if (past || mod == 'last') {
-          diff = -((today.weekday - wd) % 7);
-          if (mod == 'last' && diff == 0) diff = -7;
-        } else if (mod == 'next' && diff == 0) {
-          diff = 7;
-        }
-        return day(DateTime(today.year, today.month, today.day + diff));
-      },
-    ),
-  ];
-  for (final (re, fn) in dateRes) {
-    if (take(QKind.date, re, (m) {
-      final d = fn(m);
-      if (d == null) return false;
-      q.due = d;
-      return true;
-    })) {
-      break;
-    }
-  }
-
-  // ---------- time ----------
-  if (mode != QMode.spend) {
-    final timeRes = <(RegExp, int? Function(RegExpMatch))>[
+  void date() {
+    final dateRes = <(RegExp, String? Function(RegExpMatch))>[
+      (RegExp(r'\s(?:on\s+|by\s+)?(today|tonight|tod)(?=\s)', caseSensitive: false), (m) => day(today)),
       (
-        RegExp(r'\s(?:at\s+|@\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)(?=\s)', caseSensitive: false),
+        RegExp(r'\s(?:on\s+|by\s+)?(tomorrow|tmrw|tmr)(?=\s)', caseSensitive: false),
+        (m) => day(DateTime(today.year, today.month, today.day + 1)),
+      ),
+      (
+        RegExp(r'\s(yesterday|yday)(?=\s)', caseSensitive: false),
+        (m) => day(DateTime(today.year, today.month, today.day - 1)),
+      ),
+      (
+        RegExp(r'\s(?:on\s+|by\s+)?next\s+week(?=\s)', caseSensitive: false),
+        (m) => day(DateTime(today.year, today.month, today.day + 7)),
+      ),
+      (
+        RegExp(r'\sin\s+(\d{1,3})\s*(days?|d|weeks?|w)(?=\s)', caseSensitive: false),
         (m) {
-          var h = int.parse(m[1]!);
-          final mi = int.parse(m[2] ?? '0');
-          if (h < 1 || h > 12 || mi > 59) return null;
-          final pm = m[3]!.toLowerCase().startsWith('p');
-          if (h == 12) h = 0;
-          return (h + (pm ? 12 : 0)) * 60 + mi;
+          final n = int.parse(m[1]!) * (m[2]!.toLowerCase().startsWith('w') ? 7 : 1);
+          return day(DateTime(today.year, today.month, today.day + n));
         },
       ),
       (
-        RegExp(r'\s(?:at\s+|@\s*)?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)'),
-        (m) => int.parse(m[1]!) * 60 + int.parse(m[2]!),
+        RegExp(
+          r'\s(?:on\s+|by\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+'
+          '$_monthRe'
+          r'(?=\s)',
+          caseSensitive: false,
+        ),
+        (m) => _orNull(fixYear(_months.indexOf(m[2]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[1]!))),
       ),
-      (RegExp(r'\s(?:at\s+)?(noon|midday)(?=\s)', caseSensitive: false), (m) => 12 * 60),
-      (RegExp(r'\s(?:at\s+)?midnight(?=\s)', caseSensitive: false), (m) => 0),
-      // "at 5": before 8 means the evening.
       (
-        RegExp(r'\s(?:at|@)\s*(\d{1,2})(?=\s)', caseSensitive: false),
+        RegExp(
+          r'\s(?:on\s+|by\s+)?'
+          '$_monthRe'
+          r'\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)',
+          caseSensitive: false,
+        ),
+        (m) => _orNull(fixYear(_months.indexOf(m[1]!.toLowerCase().substring(0, 3)) + 1, int.parse(m[2]!))),
+      ),
+      (
+        RegExp(r'\s(?:on\s+|by\s+)?(\d{1,2})/(\d{1,2})(?=\s)'),
         (m) {
-          final h = int.parse(m[1]!);
-          if (h > 23) return null;
-          return (h >= 1 && h < 8 ? h + 12 : h) * 60;
+          final dd = int.parse(m[1]!), mm = int.parse(m[2]!);
+          return mm >= 1 && mm <= 12 ? _orNull(fixYear(mm, dd)) : null;
+        },
+      ),
+      // "1st", "15th": the next such day (the last one, for spends). A month
+      // without it is skipped: "31st" in November is Dec 31, never Dec 1.
+      (
+        RegExp(r'\s(?:on\s+(?:the\s+)?|by\s+(?:the\s+)?)?(\d{1,2})(st|nd|rd|th)(?=\s)', caseSensitive: false),
+        (m) {
+          final n = int.parse(m[1]!);
+          if (n < 1 || n > 31) return null;
+          for (var i = 0; i < 12; i++) {
+            final k = past ? -i : i;
+            final d = DateTime(today.year, today.month + k, n);
+            if (d.day != n) continue; // that month is too short
+            if (!past && d.isBefore(today)) continue;
+            if (past && d.isAfter(soon)) continue;
+            return day(d);
+          }
+          return null;
+        },
+      ),
+      (
+        RegExp(
+          r'\s(?:on\s+|by\s+)?(next\s+|this\s+|last\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=\s)',
+          caseSensitive: false,
+        ),
+        (m) {
+          final wd = _wdays[m[2]!.toLowerCase().substring(0, 3)]!;
+          final mod = (m[1] ?? '').trim().toLowerCase();
+          var diff = (wd - today.weekday) % 7;
+          if (past || mod == 'last') {
+            diff = -((today.weekday - wd) % 7);
+            if (mod == 'last' && diff == 0) diff = -7;
+          } else if (mod == 'next' && diff == 0) {
+            diff = 7;
+          }
+          return day(DateTime(today.year, today.month, today.day + diff));
         },
       ),
     ];
-    for (final (re, fn) in timeRes) {
-      if (take(QKind.time, re, (m) {
-        final v = fn(m);
-        if (v == null) return false;
-        q.time = v;
+    for (final (re, fn) in dateRes) {
+      if (take(QKind.date, re, (m) {
+        final d = fn(m);
+        if (d == null) return false;
+        q.due = d;
         return true;
       })) {
         break;
@@ -273,65 +255,113 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
     }
   }
 
+  // ---------- time ----------
+  void time() {
+    if (mode != QMode.spend) {
+      final timeRes = <(RegExp, int? Function(RegExpMatch))>[
+        (
+          RegExp(r'\s(?:at\s+|@\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)(?=\s)', caseSensitive: false),
+          (m) {
+            var h = int.parse(m[1]!);
+            final mi = int.parse(m[2] ?? '0');
+            if (h < 1 || h > 12 || mi > 59) return null;
+            final pm = m[3]!.toLowerCase().startsWith('p');
+            if (h == 12) h = 0;
+            return (h + (pm ? 12 : 0)) * 60 + mi;
+          },
+        ),
+        (
+          RegExp(r'\s(?:at\s+|@\s*)?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)'),
+          (m) => int.parse(m[1]!) * 60 + int.parse(m[2]!),
+        ),
+        (RegExp(r'\s(?:at\s+)?(noon|midday)(?=\s)', caseSensitive: false), (m) => 12 * 60),
+        (RegExp(r'\s(?:at\s+)?midnight(?=\s)', caseSensitive: false), (m) => 0),
+        // "at 5": before 8 means the evening.
+        (
+          RegExp(r'\s(?:at|@)\s*(\d{1,2})(?=\s)', caseSensitive: false),
+          (m) {
+            final h = int.parse(m[1]!);
+            if (h > 23) return null;
+            return (h >= 1 && h < 8 ? h + 12 : h) * 60;
+          },
+        ),
+      ];
+      for (final (re, fn) in timeRes) {
+        if (take(QKind.time, re, (m) {
+          final v = fn(m);
+          if (v == null) return false;
+          q.time = v;
+          return true;
+        })) {
+          break;
+        }
+      }
+    }
+  }
+
   // ---------- duration (events) ----------
-  if (mode != QMode.spend) {
-    // A task needs the "for" ("Study for 2h"), so "Run 5 km in 1h" stays a title.
-    final f = mode == QMode.event ? r'(?:for\s+)?' : r'for\s+';
-    take(
-      QKind.dur,
-      RegExp(
-        '\\s$f(\\d+(?:\\.\\d+)?)\\s*(h|hr|hrs|hour|hours)(?:\\s*(\\d{1,2})\\s*(?:m|min|mins))?(?=\\s)',
-        caseSensitive: false,
-      ),
-      (m) {
-        q.dur = (double.parse(m[1]!) * 60).round() + int.parse(m[3] ?? '0');
-        return q.dur! > 0 && q.dur! <= 24 * 60;
-      },
-    );
-    take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
-      q.dur = int.parse(m[1]!);
-      return q.dur! > 0;
-    });
+  void duration() {
+    if (mode != QMode.spend) {
+      // A task needs the "for" ("Study for 2h"), so "Run 5 km in 1h" stays a title.
+      final f = mode == QMode.event ? r'(?:for\s+)?' : r'for\s+';
+      take(
+        QKind.dur,
+        RegExp(
+          '\\s$f(\\d+(?:\\.\\d+)?)\\s*(h|hr|hrs|hour|hours)(?:\\s*(\\d{1,2})\\s*(?:m|min|mins))?(?=\\s)',
+          caseSensitive: false,
+        ),
+        (m) {
+          q.dur = (double.parse(m[1]!) * 60).round() + int.parse(m[3] ?? '0');
+          return q.dur! > 0 && q.dur! <= 24 * 60;
+        },
+      );
+      take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
+        q.dur = int.parse(m[1]!);
+        return q.dur! > 0;
+      });
+    }
   }
 
   // ---------- #tags: a line, or a money category ----------
-  for (final m in RegExp(r'\s#([\p{L}\p{N}_-]+)(?=\s)', unicode: true).allMatches(text).toList().reversed) {
-    final tag = m[1]!.toLowerCase();
-    bool starts(String name) => name.toLowerCase().replaceAll(' ', '').startsWith(tag);
-    if (!ignore.contains(QKind.mcat) && q.mcat == null && (mode == QMode.spend || mode == QMode.task)) {
-      final c = money.cats.where((c) => starts(c.name) || c.id == tag).firstOrNull;
-      if (c != null && (mode == QMode.spend || !s.lines.any((l) => starts(l.name)))) {
-        q.mcat = c.id;
-        q.tokens.add(QToken(QKind.mcat, m[0]!.trim()));
-        text = text.replaceRange(m.start, m.end, ' ');
-        continue;
+  void tags(AppData s, Money money) {
+    for (final m in RegExp(r'\s#([\p{L}\p{N}_-]+)(?=\s)', unicode: true).allMatches(text).toList().reversed) {
+      final tag = m[1]!.toLowerCase();
+      bool starts(String name) => name.toLowerCase().replaceAll(' ', '').startsWith(tag);
+      if (!ignore.contains(QKind.mcat) && q.mcat == null && (mode == QMode.spend || mode == QMode.task)) {
+        final c = money.cats.where((c) => starts(c.name) || c.id == tag).firstOrNull;
+        if (c != null && (mode == QMode.spend || !s.lines.any((l) => starts(l.name)))) {
+          q.mcat = c.id;
+          q.tokens.add(QToken(QKind.mcat, m[0]!.trim()));
+          text = text.replaceRange(m.start, m.end, ' ');
+          continue;
+        }
       }
-    }
-    if (!ignore.contains(QKind.line) && q.line == null && mode != QMode.spend) {
-      final l = s.lines.where((l) => starts(l.name) || l.label.toLowerCase() == tag).firstOrNull;
-      if (l != null) {
-        q.line = l.id;
-        q.tokens.add(QToken(QKind.line, m[0]!.trim()));
-        text = text.replaceRange(m.start, m.end, ' ');
+      if (!ignore.contains(QKind.line) && q.line == null && mode != QMode.spend) {
+        final l = s.lines.where((l) => starts(l.name) || l.label.toLowerCase() == tag).firstOrNull;
+        if (l != null) {
+          q.line = l.id;
+          q.tokens.add(QToken(QKind.line, m[0]!.trim()));
+          text = text.replaceRange(m.start, m.end, ' ');
+        }
       }
     }
   }
 
-  // ---------- priority: !1 !2 !3 or p1 p2 p3 ----------
-  if (mode == QMode.task) {
-    take(QKind.prio, RegExp(r'\s(?:!|p)([1-3])(?=\s)', caseSensitive: false), (m) {
-      q.prio = int.parse(m[1]!);
-      return true;
-    });
-  }
-
-  // ---------- star ----------
-  if (mode == QMode.task) {
-    take(QKind.star, RegExp(r'\s(!+|\*)(?=\s)'), (m) => q.star = true);
+  // ---------- priority (!1 !2 !3 or p1 p2 p3) and star ----------
+  void prioAndStar() {
+    if (mode == QMode.task) {
+      take(QKind.prio, RegExp(r'\s(?:!|p)([1-3])(?=\s)', caseSensitive: false), (m) {
+        q.prio = int.parse(m[1]!);
+        return true;
+      });
+    }
+    if (mode == QMode.task) {
+      take(QKind.star, RegExp(r'\s(!+|\*)(?=\s)'), (m) => q.star = true);
+    }
   }
 
   // ---------- amount ----------
-  {
+  void amount() {
     // With a currency mark it's always money. A bare number: for spends and
     // bills anywhere; otherwise only closing the line ("Laptop service 3pm 3700").
     final marked = RegExp(
@@ -368,27 +398,31 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
         });
       }
     }
-  }
-  if (mode == QMode.spend &&
-      RegExp(r'\s(salary|income|received|refund|got paid|cashback)(?=\s)', caseSensitive: false).hasMatch(text)) {
-    q.income = true;
+    if (mode == QMode.spend &&
+        RegExp(r'\s(salary|income|received|refund|got paid|cashback)(?=\s)', caseSensitive: false).hasMatch(text)) {
+      q.income = true;
+    }
   }
 
   // ---------- what's left is the title ----------
-  var title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-  title = title
-      .replaceAll(RegExp(r'^(on|at|by|for|and|-|–|,|\.)\s+|\s+(on|at|by|for|and|the|-|–|,)$', caseSensitive: false), '')
-      .trim();
-  title = title.replaceAll(RegExp(r'\s+(on|at|by|for)$', caseSensitive: false), '').trim();
-  q.title = title;
+  void finishTitle(AppData s, Money money) {
+    var title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    title = title
+        .replaceAll(
+          RegExp(r'^(on|at|by|for|and|-|–|,|\.)\s+|\s+(on|at|by|for|and|the|-|–|,)$', caseSensitive: false),
+          '',
+        )
+        .trim();
+    title = title.replaceAll(RegExp(r'\s+(on|at|by|for)$', caseSensitive: false), '').trim();
+    q.title = title;
 
-  if (q.line == null && mode != QMode.spend && !ignore.contains(QKind.line)) q.line = matchLine(s, title, '');
-  if (q.mcat == null && (mode == QMode.spend || q.amount != null) && !ignore.contains(QKind.mcat)) {
-    q.mcat =
-        matchMCat(money, title) ??
-        (mode == QMode.task && q.amount != null ? (money.cats.any((c) => c.id == 'bills') ? 'bills' : null) : null);
+    if (q.line == null && mode != QMode.spend && !ignore.contains(QKind.line)) q.line = matchLine(s, title, '');
+    if (q.mcat == null && (mode == QMode.spend || q.amount != null) && !ignore.contains(QKind.mcat)) {
+      q.mcat =
+          matchMCat(money, title) ??
+          (mode == QMode.task && q.amount != null ? (money.cats.any((c) => c.id == 'bills') ? 'bills' : null) : null);
+    }
   }
-  return q;
 }
 
 String? _orNull(String s) => s.isEmpty ? null : s;

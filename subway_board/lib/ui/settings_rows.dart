@@ -122,8 +122,8 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
   final hasOuterPal = Navigator.of(context).context.dependOnInheritedWidgetOfExactType<PalScope>() != null;
   final reduce = MediaQuery.disableAnimationsOf(context);
   return PageRouteBuilder<T>(
-    transitionDuration: reduce ? const Duration(milliseconds: 140) : Motion.smoothDur,
-    reverseTransitionDuration: reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 340),
+    transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
+    reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 340),
     pageBuilder: (ctx, _, _) {
       final wrapped = ChangeNotifierProvider.value(value: app, child: page);
       if (hasOuterPal) return wrapped;
@@ -191,7 +191,10 @@ class SettingsGroup extends StatelessWidget {
           if (footer != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Text(footer!, style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label)),
+              child: Text(
+                footer!,
+                style: inter(12.5, FontWeight.w500, height: kProseHeight, color: pal.label),
+              ),
             ),
         ],
       ),

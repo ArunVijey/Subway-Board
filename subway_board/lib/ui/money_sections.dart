@@ -84,7 +84,10 @@ class MoneyHint extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(text, style: inter(14, FontWeight.w500, height: 1.45, color: pal.sub)),
+            child: Text(
+              text,
+              style: inter(14, FontWeight.w500, height: kProseHeight, color: pal.sub),
+            ),
           ),
           if (action != null) ...[const SizedBox(width: 12), HeadAction(action!, onAction ?? () {})],
         ],

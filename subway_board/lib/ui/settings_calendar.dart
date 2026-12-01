@@ -340,7 +340,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text(
             'Sign in to see and edit your Google Calendar events here. Changes sync both ways.',
-            style: inter(12.5, FontWeight.w500, height: 1.45, color: pal.label),
+            style: inter(12.5, FontWeight.w500, height: kProseHeight, color: pal.label),
           ),
         ),
       SettingsActionRow(
@@ -387,8 +387,8 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
     reverseDuration: _reverseDur,
   );
 
-  Duration get _forwardDur => widget.reduce ? const Duration(milliseconds: 140) : Motion.snappyDur;
-  Duration get _reverseDur => widget.reduce ? const Duration(milliseconds: 120) : const Duration(milliseconds: 260);
+  Duration get _forwardDur => widget.reduce ? Motion.reduced : Motion.snappyDur;
+  Duration get _reverseDur => widget.reduce ? Motion.reduced : Motion.swap;
 
   @override
   void didUpdateWidget(_StickySyncBar old) {
@@ -422,7 +422,7 @@ class _StickySyncBarState extends State<_StickySyncBar> with SingleTickerProvide
         border: Border(top: BorderSide(color: pal.panelRule)),
       ),
       child: Opacity(
-        opacity: (widget.enabled || widget.syncing || widget.done) ? 1 : .45,
+        opacity: (widget.enabled || widget.syncing || widget.done) ? 1 : kFadedOpacity,
         child: Material(
           color: activeBg,
           borderRadius: BorderRadius.circular(14),
@@ -574,7 +574,7 @@ class _GoogleImportSheetState extends State<GoogleImportSheet> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             'Keep this address private: anyone with it can read the calendar. It is used once and not stored.',
-            style: inter(12, FontWeight.w500, height: 1.45, color: pal.label),
+            style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.label),
           ),
         ),
         if (_error != null)
@@ -606,7 +606,10 @@ class _FieldRow extends StatelessWidget {
           field,
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(help, style: inter(12, FontWeight.w500, height: 1.45, color: pal.label)),
+            child: Text(
+              help,
+              style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.label),
+            ),
           ),
         ],
       ),

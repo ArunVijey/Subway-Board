@@ -179,7 +179,7 @@ class _SearchPageState extends State<SearchPage> {
                             padding: const EdgeInsets.all(24),
                             child: Text(
                               'Find anything: an event, a task, a shop you paid, a tag, an amount, an account.',
-                              style: inter(15, FontWeight.w500, height: 1.45, color: pal.sub),
+                              style: inter(15, FontWeight.w500, height: kProseHeight, color: pal.sub),
                             ),
                           )
                         : total == 0

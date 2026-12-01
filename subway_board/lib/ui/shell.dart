@@ -362,7 +362,7 @@ class _ToastState extends State<_Toast> {
         ignoring: !on || t.action == null,
         // Springs up with a little overshoot; drops away on an ease-in.
         child: AnimatedSlide(
-          duration: on ? Motion.bouncyDur : const Duration(milliseconds: 260),
+          duration: on ? Motion.bouncyDur : Motion.swap,
           curve: on ? Motion.bouncy : Curves.easeInCubic,
           offset: on ? Offset.zero : const Offset(0, .6),
           child: AnimatedOpacity(

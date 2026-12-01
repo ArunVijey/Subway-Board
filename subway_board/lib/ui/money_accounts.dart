@@ -36,7 +36,7 @@ class _AccountsList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(
               'No accounts yet. Add your bank accounts, cards and cash to track balances.',
-              style: inter(14, FontWeight.w500, height: 1.45, color: pal.label),
+              style: inter(14, FontWeight.w500, height: kProseHeight, color: pal.label),
             ),
           ),
         ReorderableListView.builder(
@@ -236,7 +236,7 @@ class _AccountSheetState extends State<_AccountSheet> {
               Pressable(
                 onTap: () => setState(() => a.type = e.key),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Motion.tint,
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
                   decoration: BoxDecoration(
                     color: a.type == e.key ? pal.onBg : pal.field,

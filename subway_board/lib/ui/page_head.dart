@@ -1,6 +1,10 @@
 // The page header: the big title that shrinks into a compact bar as the page scrolls, and light mode's header wash.
 part of 'widgets.dart';
 
+/// Collapsing header: the big title fades out over the first 55% of the
+/// collapse, and the small one fades in over the rest.
+const _kCrossover = .55;
+
 /// Light mode's header wash: a soft accent gradient pinned to the top of the
 /// screen, so the header stands apart from the paper list the way the black
 /// header does in dark mode. Every header piece paints the same screen-fixed
@@ -354,9 +358,7 @@ class CollapsingPage extends StatelessWidget {
         if (pos != null) {
           Future.microtask(() {
             if (pos.hasPixels && (pos.pixels - off).abs() < .5) {
-              reduce
-                  ? pos.jumpTo(to)
-                  : pos.animateTo(to, duration: const Duration(milliseconds: 260), curve: Motion.smooth);
+              reduce ? pos.jumpTo(to) : pos.animateTo(to, duration: Motion.swap, curve: Motion.smooth);
             }
           });
         }
@@ -578,8 +580,8 @@ class _RenderCrossfade extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final a = (1 - _t / .55).clamp(0.0, 1.0);
-    final b = ((_t - .55) / .45).clamp(0.0, 1.0);
+    final a = (1 - _t / _kCrossover).clamp(0.0, 1.0);
+    final b = ((_t - _kCrossover) / (1 - _kCrossover)).clamp(0.0, 1.0);
     _clipLayer.layer = context.pushClipRect(needsCompositing, offset, Offset.zero & size, (context, offset) {
       _expandedLayer.layer = a <= 0
           ? null

@@ -2,6 +2,9 @@
 // what each control resolves to, the pickers, and adding the task, event or spend.
 part of 'quick_add.dart';
 
+/// The home-screen widget's window only takes focus a beat after it opens.
+const _kRelayFocusDelay = Duration(milliseconds: 350);
+
 mixin _QuickSheetLogic on State<_QuickSheet> {
   late final AppState app = context.read<AppState>();
   late QMode mode = widget.mode;
@@ -72,7 +75,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     if (app.relay != null) {
       // The widget's window only gets input focus a beat after it opens, so
       // autofocus alone can leave the keyboard down: ask again then.
-      Future.delayed(const Duration(milliseconds: 350), () {
+      Future.delayed(_kRelayFocusDelay, () {
         if (!mounted) return;
         _focus.requestFocus();
         SystemChannels.textInput.invokeMethod('TextInput.show');

@@ -65,7 +65,7 @@ class _PlanSheetState extends State<_PlanSheet> {
         Pressable(
           onTap: () => setState(() => chosen.contains(id) ? chosen.remove(id) : chosen.add(id)),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: Motion.tint,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             decoration: BoxDecoration(
               color: chosen.contains(id) ? hexColor(color) : pal.field,
@@ -247,7 +247,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           p.mode == 'added'
               ? 'Pick this budget under “Trip or event” when you log a spend.'
               : 'Every spend in its dates counts, narrowed to the categories and accounts below (none picked = all).',
-          style: inter(13, FontWeight.w500, height: 1.45, color: pal.label),
+          style: inter(13, FontWeight.w500, height: kProseHeight, color: pal.label),
         ),
       ),
       if (p.mode == 'all') ...[

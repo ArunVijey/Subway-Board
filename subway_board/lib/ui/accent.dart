@@ -56,8 +56,7 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
   late HSVColor _hsv = HSVColor.fromColor(app.accentPick ?? kDefaultAccent);
 
   // The live row's breathing, as on the board.
-  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
-    ..repeat(reverse: true);
+  late final AnimationController _glow = AnimationController(vsync: this, duration: Motion.glow)..repeat(reverse: true);
 
   @override
   void dispose() {

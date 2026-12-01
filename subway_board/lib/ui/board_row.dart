@@ -1,6 +1,10 @@
 // One departure on the board: the row, its live tag and its join chip.
 part of 'board.dart';
 
+/// At most this share of the row's spare width goes to the right-hand column
+/// (time, amount), so the title always keeps the larger part.
+const _kRightShare = .45;
+
 /// One departure. Keyed by event id, so the countdown keeps its state and
 /// rolls its digits on the 10 s refresh.
 class BoardRow extends StatefulWidget {
@@ -31,7 +35,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
   void _syncGlow() {
     final want = widget.primaryLive && !MediaQuery.disableAnimationsOf(context);
     if (want && _glow == null) {
-      _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
+      _glow = AnimationController(vsync: this, duration: Motion.glow)..repeat(reverse: true);
     } else if (!want && _glow != null) {
       _glow!.dispose();
       _glow = null;
@@ -90,7 +94,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
       padding: EdgeInsets.fromLTRB(task != null ? 9 : 20, 18, 20, 18),
       child: LayoutBuilder(
         builder: (context, box) {
-          final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * .45);
+          final maxRight = math.max(84.0, (box.maxWidth - (task != null ? 122.0 : 72.0)) * _kRightShare);
           return Row(
             children: [
               if (task != null) ...[

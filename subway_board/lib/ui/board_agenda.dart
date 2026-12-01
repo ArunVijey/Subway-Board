@@ -25,28 +25,7 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
         ),
       ),
     );
-    final tasks = app.tasksFor(dstr(d));
-    if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
-    for (final ev in [...allDay, ...timed]) {
-      items.add(
-        enter(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: AgendaCard(key: ValueKey('${ev.id}@$d'), ev: ev, day0: d, onTap: () => app.openForm(ev)),
-          ),
-        ),
-      );
-    }
-    for (final t in tasks) {
-      items.add(
-        enter(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: AgendaTask(key: ValueKey('t${t.id}@$d'), task: t),
-          ),
-        ),
-      );
-    }
+    _addAgenda(items, enter, app, d, [...allDay, ...timed], app.tasksFor(dstr(d)));
   }
   return [
     SliverPadding(
@@ -54,6 +33,38 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
       sliver: SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i]),
     ),
   ];
+}
+
+/// One day's cards under its heading: events, then tasks, or "nothing" for neither.
+void _addAgenda(
+  List<Widget> items,
+  Widget Function(Widget) enter,
+  AppState app,
+  int day,
+  List<Event> evs,
+  List<Task> tasks,
+) {
+  if (evs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
+  for (final ev in evs) {
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaCard(key: ValueKey('${ev.id}@$day'), ev: ev, day0: day, onTap: () => app.openForm(ev)),
+        ),
+      ),
+    );
+  }
+  for (final t in tasks) {
+    items.add(
+      enter(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AgendaTask(key: ValueKey('t${t.id}@$day'), task: t),
+        ),
+      ),
+    );
+  }
 }
 
 // Month view: a calendar grid (dots in each day's line colors, a ring for
@@ -72,108 +83,20 @@ List<Widget> _monthSlivers(
   final ws = app.weekStart;
   final lead = (DateTime(d.year, d.month).weekday - ws + 7) % 7;
   final today = todayStr();
-
-  // Each day's line colors (distinct, in board order) and open tasks due.
-  final evs = occurrences(
-    app.s,
-    first,
-    addDays(first, days),
-  ).where((e) => app.activeCat == null || e.cat == app.activeCat);
-  final colors = <String, List<String>>{};
-  for (final e in evs) {
-    // Multi-day events mark every day they cover.
-    for (var t = sod(e.start); t < e.end && t < addDays(first, days); t = addDays(t, 1)) {
-      if (t < first) continue;
-      final k = dstr(t);
-      final list = colors.putIfAbsent(k, () => []);
-      if (!list.contains(e.cat)) list.add(e.cat);
-    }
-  }
-  final taskDays = <String, int>{};
-  for (final t in app.s.tasks) {
-    if (t.done || t.due.isEmpty || (app.activeCat != null && t.cat != app.activeCat)) continue;
-    taskDays[t.due] = (taskDays[t.due] ?? 0) + 1;
-  }
+  final (colors, taskDays) = _monthMarks(app, first, days);
 
   Widget cell(int i) {
     if (i < 0 || i >= days) return const Expanded(child: SizedBox(height: 56));
     final t = DateTime(d.year, d.month, i + 1).millisecondsSinceEpoch;
     final k = dstr(t);
-    final sel = k == app.sel, isToday = k == today;
-    final lines = (colors[k] ?? const <String>[]).map(app.lineOf).toList();
-    final hasTasks = (taskDays[k] ?? 0) > 0;
-    final numColor = sel ? pal.onFg : (isToday ? pal.accentInk : pal.text);
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: sel,
-        label:
-            '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${(colors[k] ?? const []).length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
-        excludeSemantics: true,
-        child: Pressable(
-          scale: .9,
-          onTap: () {
-            if (sel) {
-              app.setBoardView('day');
-            } else {
-              app.setSel(k);
-            }
-          },
-          child: SizedBox(
-            height: 56,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: sel ? pal.onBg : Colors.transparent,
-                    border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: cond(
-                      19,
-                      FontWeight.w800,
-                      color: numColor,
-                    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 6,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final l in lines.take(3))
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle),
-                        ),
-                      if (hasTasks)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: pal.sub, width: 1.4),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return _MonthCell(
+      app: app,
+      pal: pal,
+      t: t,
+      n: i + 1,
+      cats: colors[k] ?? const [],
+      hasTasks: (taskDays[k] ?? 0) > 0,
+      isToday: k == today,
     );
   }
 
@@ -202,32 +125,11 @@ List<Widget> _monthSlivers(
   final dayEvs =
       occurrences(app.s, sel, addDays(sel, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList()
         ..sort((a, b) => a.allDay != b.allDay ? (a.allDay ? -1 : 1) : a.start.compareTo(b.start));
-  final tasks = app.tasksFor(app.sel);
   final items = <Widget>[];
   var k = 0;
   Widget enter(Widget w) => Entrance(intro: intro, index: k++, child: w);
   items.add(enter(DayHeader(day: sel, count: dayEvs.length, first: true, onTap: () => app.setBoardView('day'))));
-  if (dayEvs.isEmpty && tasks.isEmpty) items.add(enter(const _EmptyDay()));
-  for (final ev in dayEvs) {
-    items.add(
-      enter(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: AgendaCard(key: ValueKey('${ev.id}@$sel'), ev: ev, day0: sel, onTap: () => app.openForm(ev)),
-        ),
-      ),
-    );
-  }
-  for (final t in tasks) {
-    items.add(
-      enter(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: AgendaTask(key: ValueKey('t${t.id}@$sel'), task: t),
-        ),
-      ),
-    );
-  }
+  _addAgenda(items, enter, app, sel, dayEvs, app.tasksFor(app.sel));
 
   return [
     SliverToBoxAdapter(
@@ -244,6 +146,126 @@ List<Widget> _monthSlivers(
       ),
     ),
   ];
+}
+
+/// For the month starting at [first] ([days] long): each day's line ids
+/// (distinct, in board order) and how many open tasks fall due on it.
+(Map<String, List<String>>, Map<String, int>) _monthMarks(AppState app, int first, int days) {
+  final end = addDays(first, days);
+  final evs = occurrences(app.s, first, end).where((e) => app.activeCat == null || e.cat == app.activeCat);
+  final colors = <String, List<String>>{};
+  for (final e in evs) {
+    // Multi-day events mark every day they cover.
+    for (var t = sod(e.start); t < e.end && t < end; t = addDays(t, 1)) {
+      if (t < first) continue;
+      final list = colors.putIfAbsent(dstr(t), () => []);
+      if (!list.contains(e.cat)) list.add(e.cat);
+    }
+  }
+  final taskDays = <String, int>{};
+  for (final t in app.s.tasks) {
+    if (t.done || t.due.isEmpty || (app.activeCat != null && t.cat != app.activeCat)) continue;
+    taskDays[t.due] = (taskDays[t.due] ?? 0) + 1;
+  }
+  return (colors, taskDays);
+}
+
+/// One day in the month grid: its number (filled when picked, ringed for
+/// today), then up to three line dots and a ring if tasks are due.
+class _MonthCell extends StatelessWidget {
+  final AppState app;
+  final Pal pal;
+  final int t, n;
+  final List<String> cats;
+  final bool hasTasks, isToday;
+  const _MonthCell({
+    required this.app,
+    required this.pal,
+    required this.t,
+    required this.n,
+    required this.cats,
+    required this.hasTasks,
+    required this.isToday,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = dstr(t);
+    final sel = k == app.sel;
+    final lines = cats.map(app.lineOf).toList();
+    final numColor = sel ? pal.onFg : (isToday ? pal.accentInk : pal.text);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: sel,
+        label:
+            '${weekdayLong(t)} ${monthDay(t)}${lines.isNotEmpty ? ', ${cats.length} lines busy' : ''}${hasTasks ? ', tasks due' : ''}',
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .9,
+          onTap: () {
+            if (sel) {
+              app.setBoardView('day');
+            } else {
+              app.setSel(k);
+            }
+          },
+          child: SizedBox(
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: Motion.tint,
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: sel ? pal.onBg : Colors.transparent,
+                    border: isToday && !sel ? Border.all(color: pal.accentInk, width: 2) : null,
+                  ),
+                  child: Text(
+                    '$n',
+                    style: cond(
+                      19,
+                      FontWeight.w800,
+                      color: numColor,
+                    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(height: 6, child: _dots(lines)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dots(List<Line> lines) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final l in lines.take(3))
+        Container(
+          width: 6,
+          height: 6,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(color: hexColor(l.color), shape: BoxShape.circle),
+        ),
+      if (hasTasks)
+        Container(
+          width: 6,
+          height: 6,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: pal.sub, width: 1.4),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Day heading in the agenda; tapping it opens that day on the board.
@@ -602,7 +624,7 @@ class _Breathe extends StatefulWidget {
 }
 
 class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final AnimationController _c = AnimationController(vsync: this, duration: Motion.glow);
 
   @override
   void initState() {

@@ -444,7 +444,7 @@ class _ExampleHint extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
-      style: inter(12.5, FontWeight.w500, height: 1.45, color: Pal.of(context).label),
+      style: inter(12.5, FontWeight.w500, height: kProseHeight, color: Pal.of(context).label),
     ),
   );
 }

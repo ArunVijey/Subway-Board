@@ -150,7 +150,12 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
           padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
           child: Text(
             statusText,
-            style: inter(12.5, FontWeight.w500, height: 1.45, color: app.backupError.isNotEmpty ? pal.red : pal.label),
+            style: inter(
+              12.5,
+              FontWeight.w500,
+              height: kProseHeight,
+              color: app.backupError.isNotEmpty ? pal.red : pal.label,
+            ),
           ),
         ),
       ],

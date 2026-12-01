@@ -391,7 +391,7 @@ mixin _StoreEvents on _AppStateBase {
   @override
   void _scheduleAlerts() {
     _alertsDebounce?.cancel();
-    _alertsDebounce = Timer(const Duration(milliseconds: 800), () async {
+    _alertsDebounce = Timer(_kAlertsDelay, () async {
       if (!s.settings.notify || !await alerts.enabled()) {
         await alerts.cancelAll();
         return;

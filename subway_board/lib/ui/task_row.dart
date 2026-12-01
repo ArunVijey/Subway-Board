@@ -1,6 +1,9 @@
 // One task: the row (also on the board and Today), its tick and swipe.
 part of 'tasks.dart';
 
+/// How long a ticked task stays to show its check before it moves to Done.
+const _kTickHold = Duration(milliseconds: 420);
+
 /// Line colors as ink: in light mode, darken until >= 4.5:1 against the cream board.
 Color inkFor(Color c, Pal pal) {
   if (!pal.light) return c;
@@ -57,7 +60,7 @@ class TaskCheck extends StatelessWidget {
             widthFactor: 1,
             heightFactor: 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
+              duration: Motion.tint,
               curve: Curves.easeOutCubic,
               width: size,
               height: size,
@@ -106,7 +109,7 @@ class _TaskRowState extends State<TaskRow> {
     if (t.done) return app.setTaskDone(t.id, false);
     if (MediaQuery.disableAnimationsOf(context)) return app.setTaskDone(t.id, true);
     setState(() => _ticking = true);
-    Future.delayed(const Duration(milliseconds: 420), () {
+    Future.delayed(_kTickHold, () {
       if (mounted) app.setTaskDone(t.id, true);
     });
   }
@@ -125,7 +128,7 @@ class _TaskRowState extends State<TaskRow> {
     final meta = _meta(app, pal, overdue: overdue);
 
     final title = AnimatedDefaultTextStyle(
-      duration: const Duration(milliseconds: 260),
+      duration: Motion.swap,
       style: cond(23, FontWeight.w700, height: 1.12, color: done ? pal.sub : pal.text).copyWith(
         decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
         decorationColor: pal.sub,

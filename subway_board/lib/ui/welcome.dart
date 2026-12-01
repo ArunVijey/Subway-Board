@@ -11,6 +11,9 @@ import 'motion.dart';
 import 'shell.dart';
 import 'theme.dart';
 
+/// A short pause after the first frame, so the intro doesn't start mid-launch.
+const _kIntroDelay = Duration(milliseconds: 250);
+
 /// Build with --dart-define=FORCE_WELCOME=true to preview the welcome on a device that has data.
 const _forceWelcome = bool.fromEnvironment('FORCE_WELCOME');
 
@@ -58,7 +61,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 250), () {
+    Future.delayed(_kIntroDelay, () {
       if (mounted) _intro.forward();
     });
   }
@@ -136,7 +139,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                 ),
                 Text(
                   'Events become departures with live countdowns. Tasks and spending ride along: one board for your day.',
-                  style: inter(15, FontWeight.w500, height: 1.45, color: pal.sub),
+                  style: inter(15, FontWeight.w500, height: kProseHeight, color: pal.sub),
                 ),
                 const SizedBox(height: 20),
                 Padding(
@@ -207,7 +210,7 @@ class _WelcomePageState extends State<WelcomePage> with SingleTickerProviderStat
                 Text(
                   'Everything stays on this phone. Back it up any time in Settings.',
                   textAlign: TextAlign.center,
-                  style: inter(12, FontWeight.w500, height: 1.45, color: pal.placeholder),
+                  style: inter(12, FontWeight.w500, height: kProseHeight, color: pal.placeholder),
                 ),
               ],
             ),

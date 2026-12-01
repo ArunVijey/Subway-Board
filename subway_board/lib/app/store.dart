@@ -40,6 +40,12 @@ part 'store_sync.dart';
 part 'store_tasks.dart';
 part 'store_widget.dart';
 
+/// Edits within this long of each other are saved together, as one write.
+const _kWriteDelay = Duration(milliseconds: 350);
+
+/// Reminders are rescheduled once edits settle, not on every keystroke.
+const _kAlertsDelay = Duration(milliseconds: 800);
+
 class ToastAction {
   final String label;
   final VoidCallback fn;
@@ -284,7 +290,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   void _scheduleWrite() {
     if (_file == null || noWrite) return;
     _writeTimer?.cancel();
-    _writeTimer = Timer(const Duration(milliseconds: 350), _write);
+    _writeTimer = Timer(_kWriteDelay, _write);
   }
 
   /// Writes any change still waiting, and resolves once it's on disk.

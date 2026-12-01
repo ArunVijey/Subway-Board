@@ -32,6 +32,18 @@ abstract final class Motion {
   static final Curve snappy = SpringCurve(const Duration(milliseconds: 350), .15, snappyDur);
   static final Curve bouncy = SpringCurve(const Duration(milliseconds: 450), .28, bouncyDur);
 
+  /// Colour, opacity and size changes on a control (a chip picked, a row ticked).
+  static const tint = Duration(milliseconds: 200);
+
+  /// Swapping one thing for another in place (an icon, a heading, a count).
+  static const swap = Duration(milliseconds: 260);
+
+  /// What reduce-motion gets instead: a short fade, no travel.
+  static const reduced = Duration(milliseconds: 120);
+
+  /// One breath of the live row's glow (and the other pulses that match it).
+  static const glow = Duration(milliseconds: 1500);
+
   /// Used for presses, where the spring runs as a real simulation.
   static final SpringDescription pressSpring = SpringDescription.withDurationAndBounce(
     duration: const Duration(milliseconds: 300),
@@ -119,8 +131,8 @@ class Entrance extends StatelessWidget {
   );
 }
 
-/// How faded finished, past or archived things sit (ended departures,
-/// past week cards, archived accounts and categories).
+/// How faded finished, past, archived or switched-off things sit (ended
+/// departures, past week cards, archived accounts, disabled controls).
 const kFadedOpacity = .45;
 
 /// Unfolds [child] downward from the top edge (height and fade); fully closed
@@ -370,7 +382,7 @@ class Segmented<T> extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: pal.field, borderRadius: BorderRadius.circular(visualH / 2)),
                 child: AnimatedAlign(
-                  duration: reduce ? const Duration(milliseconds: 100) : Motion.snappyDur,
+                  duration: reduce ? Motion.reduced : Motion.snappyDur,
                   curve: reduce ? Curves.linear : Motion.snappy,
                   alignment: Alignment(n == 1 ? 0 : -1 + 2 * i / (n - 1), 0),
                   child: Container(

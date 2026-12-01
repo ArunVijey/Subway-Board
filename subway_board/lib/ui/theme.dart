@@ -305,5 +305,8 @@ Color hexColor(String hex) => Color(int.parse(hex.substring(1), radix: 16) | 0xF
 
 const kEase = Cubic(.22, 1, .36, 1);
 
+/// Line height for running text (help lines, notes, empty-state messages).
+const kProseHeight = 1.45;
+
 /// The smallest touch target, in logical pixels (Android and Material guidance).
 const kMinTap = 48.0;

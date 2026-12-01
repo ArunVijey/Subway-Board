@@ -279,7 +279,7 @@ class _FilterChip extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: Motion.tint,
           padding: EdgeInsets.fromLTRB(14, 9, clear != null ? 10 : 14, 9),
           decoration: BoxDecoration(color: on ? pal.onBg : pal.track, borderRadius: BorderRadius.circular(20)),
           child: Row(
