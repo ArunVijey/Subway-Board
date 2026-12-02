@@ -108,6 +108,22 @@ class Entrance extends StatelessWidget {
   final Widget child;
   const Entrance({super.key, required this.intro, required this.index, required this.child});
 
+  /// Replays a page's entrance on [intro] when the app's entrance [epoch]
+  /// has moved past [seen]; returns the epoch the page has now shown.
+  ///
+  /// A page whose tickers are off (on its way out of a tab switch, or hidden)
+  /// keeps what it shows instead of blanking its rows; it replays when it is
+  /// shown again.
+  static int? sync(BuildContext context, AnimationController intro, {required int? seen, required int epoch}) {
+    if (seen == epoch || !TickerMode.valuesOf(context).enabled) return seen;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      intro.value = 1;
+    } else {
+      intro.forward(from: 0);
+    }
+    return epoch;
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: intro,

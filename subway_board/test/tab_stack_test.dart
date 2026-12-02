@@ -91,6 +91,19 @@ void main() {
     expect(builds['today'], hidden + 2, reason: 'the picked day changed: up to date at once');
   });
 
+  testWidgets('a tab switch catches the page up at once, so its entrance plays with the fade', (t) async {
+    await show(t, 'today');
+    app.switchTab('money');
+    await show(t, 'money');
+    await t.pumpAndSettle();
+    final hidden = builds['today']!;
+    app.switchTab('today'); // moves the entrance epoch while today is hidden
+    await show(t, 'today');
+    expect(builds['today'], hidden + 1, reason: 'rebuilt in the first frame of the fade');
+    await t.pumpAndSettle();
+    expect(builds['today'], hidden + 1, reason: 'no second catch-up after the fade');
+  });
+
   testWidgets('the event form is dropped once left', (t) async {
     await show(t, 'today');
     await show(t, 'add1');

@@ -48,14 +48,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     context.select<AppState, Object>((a) => a.viewSig);
     final app = context.read<AppState>();
     // Replays the flip-in when the day or view changes (not on edits).
-    if (_epoch != app.boardEpoch) {
-      _epoch = app.boardEpoch;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _intro.value = 1;
-      } else {
-        _intro.forward(from: 0);
-      }
-    }
+    _epoch = Entrance.sync(context, _intro, seen: _epoch, epoch: app.boardEpoch);
     final pal = Pal.of(context);
     final week = app.todayView == 'week';
     final d0 = dms(app.sel);

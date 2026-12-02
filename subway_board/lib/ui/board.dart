@@ -47,14 +47,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     context.select<AppState, Object>((a) => a.viewSig);
     final app = context.read<AppState>();
     final pal = Pal.of(context);
-    if (_epoch != app.boardEpoch) {
-      _epoch = app.boardEpoch;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _intro.value = 1;
-      } else {
-        _intro.forward(from: 0);
-      }
-    }
+    _epoch = Entrance.sync(context, _intro, seen: _epoch, epoch: app.boardEpoch);
     final month = app.boardView == 'month';
     // Week and month views share what the day-only controls hide.
     final week = app.boardView == 'week' || month;

@@ -44,14 +44,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
     context.select<AppState, Object>((a) => a.viewSig);
     final app = context.read<AppState>();
     final pal = Pal.of(context);
-    if (_epoch != app.boardEpoch) {
-      _epoch = app.boardEpoch;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _intro.value = 1;
-      } else {
-        _intro.forward(from: 0);
-      }
-    }
+    _epoch = Entrance.sync(context, _intro, seen: _epoch, epoch: app.boardEpoch);
     final now = nowMs(), today = dstr(now), tomorrow = dstr(addDays(sod(now), 1));
     bool keep(Task t) => (app.activeCat == null || t.cat == app.activeCat) && (!app.starOnly || t.star);
     final byPrio = app.taskSort == 'prio';

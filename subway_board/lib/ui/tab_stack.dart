@@ -19,11 +19,14 @@ class _Gate {
   InheritedContext<AppState?>? _element;
   AppState? _app;
 
-  /// What a page shows that can't wait: the data and the picked day.
-  /// Anything else it missed (the tab switch itself, a toast, the minute
-  /// tick) waits until the page has faded in.
+  /// What a page shows that can't wait: the data, the picked day, and the
+  /// entrance epoch (a tab switch moves it). A page that missed an epoch
+  /// change rebuilds as it starts to fade in, so its cards slide in with the
+  /// fade; caught up afterwards, they would blank and slide in a second time.
+  /// Anything else it missed (a toast, the minute tick) waits until the page
+  /// has faded in.
   Object? _seen;
-  static Object _sig(AppState a) => (a.dataRev, a.sel, todayStr());
+  static Object _sig(AppState a) => (a.dataRev, a.sel, a.boardEpoch, todayStr());
 
   VoidCallback listen(InheritedContext<AppState?> element, AppState app) {
     _element = element;

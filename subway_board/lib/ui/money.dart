@@ -43,14 +43,7 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     context.select<AppState, Object>((a) => a.viewSig);
     final app = context.read<AppState>();
-    if (_epoch != app.boardEpoch) {
-      _epoch = app.boardEpoch;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _intro.value = 1;
-      } else {
-        _intro.forward(from: 0);
-      }
-    }
+    _epoch = Entrance.sync(context, _intro, seen: _epoch, epoch: app.boardEpoch);
     final c = MoneyCtx(app);
 
     final items = <Widget>[];
