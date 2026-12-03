@@ -402,6 +402,24 @@ mixin _StoreEvents on _AppStateBase {
     notifyListeners();
   }
 
+  /// First-use hints that are done with: the gesture was used or the hint
+  /// closed. Kept in settings `extra`, so older builds ignore them.
+  bool hintSeen(String id) => (s.settings.extra['hints'] as List?)?.contains(id) ?? false;
+
+  void seeHint(String id) {
+    if (hintSeen(id)) return;
+    s.settings.extra['hints'] = [...?(s.settings.extra['hints'] as List?), id];
+    save();
+    notifyListeners();
+  }
+
+  /// Settings → Tips → "Show the hints again".
+  void resetHints() {
+    if (s.settings.extra.remove('hints') == null) return;
+    save();
+    notifyListeners();
+  }
+
   /// Applies the sync section. Returns the number of events that would be
   /// orphaned by leaving iCal mode (the caller asks before removing them).
   static const _sourceOf = {'ical': 'ical', 'api': 'gapi'};

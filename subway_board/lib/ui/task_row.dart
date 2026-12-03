@@ -254,6 +254,7 @@ class _TaskRowState extends State<TaskRow> {
       dismissThresholds: const {DismissDirection.startToEnd: .3, DismissDirection.endToStart: .3},
       confirmDismiss: (dir) async {
         await HapticFeedback.mediumImpact();
+        app.seeHint(Hint.swipeTask.id);
         if (dir == DismissDirection.startToEnd) {
           app.setTaskDone(t.id, true);
         } else {

@@ -2,12 +2,15 @@
 // in the order set under Settings → Money tab. Plus the transaction editor and
 // the budget / category sheets.
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'first_hint.dart';
 import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
@@ -55,6 +58,7 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
         items.add(enter(row));
       }
     }
+    items.add(enter(const FirstHint(Hint.swipeMonth)));
     items.add(enter(const _Customise()));
 
     return CollapsingPage(
@@ -72,6 +76,7 @@ class _MoneyViewState extends State<MoneyView> with SingleTickerProviderStateMix
           final dx = b.dx - a.dx, dy = b.dy - a.dy;
           if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
             buzz();
+            app.seeHint(Hint.swipeMonth.id);
             app.shiftMonth(dx < 0 ? 1 : -1);
           }
         },

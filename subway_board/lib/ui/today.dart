@@ -5,6 +5,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
@@ -14,6 +16,7 @@ import '../core/money.dart';
 import '../core/quick.dart';
 import '../core/util.dart';
 import 'board.dart';
+import 'first_hint.dart';
 import 'haptics.dart';
 import 'money.dart';
 import 'money_charts.dart';
@@ -83,6 +86,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
           final dx = b.dx - a.dx, dy = b.dy - a.dy;
           if (dx.abs() > 60 && dx.abs() > dy.abs() * 1.5) {
             tick();
+            app.seeHint(Hint.swipeDay.id);
             app.shiftDay((dx < 0 ? 1 : -1) * (week ? 7 : 1));
           }
         },
@@ -323,6 +327,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       GroupHead('TO DO', count: open.isEmpty ? null : open.length),
       if (open.isEmpty && done.isEmpty) const MoneyHint('Nothing due.'),
       for (final t in open) TaskRow(key: ValueKey('today-t-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
+      if (open.isNotEmpty) const FirstHint(Hint.swipeTask),
       for (final t in done) TaskRow(key: ValueKey('today-d-${t.id}'), task: t),
     ];
   }

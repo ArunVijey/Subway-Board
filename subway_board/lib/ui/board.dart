@@ -2,6 +2,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+
 import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +14,7 @@ import '../core/model.dart';
 import '../core/money.dart' show monthKey;
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'first_hint.dart';
 import 'haptics.dart';
 import 'motion.dart';
 import 'settings.dart';
@@ -86,7 +89,10 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
       ],
       bottomPad: 48,
       wrapScroll: (child) => _Swipe(
-        onSwipe: (n) => _step(app, n, day0: d0, week: week, month: month),
+        onSwipe: (n) {
+          app.seeHint(Hint.swipeDay.id);
+          _step(app, n, day0: d0, week: week, month: month);
+        },
         child: child,
       ),
       panelSlivers: month
@@ -248,6 +254,8 @@ List<Widget> _daySlivers(
   final todo = <Widget>[
     if (tasks.isNotEmpty) GroupHead('TO DO', count: tasks.length),
     for (final t in tasks) TaskRow(key: ValueKey('todo-${t.id}|${t.due}'), task: t, swipe: true, showDue: false),
+    if (tasks.isNotEmpty) const FirstHint(Hint.swipeTask),
+    const FirstHint(Hint.swipeDay),
   ];
 
   if (list.isEmpty) {
@@ -258,7 +266,7 @@ List<Widget> _daySlivers(
         intro: intro,
         index: 0,
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: todo.isEmpty ? 60 : 34, horizontal: 24),
+          padding: EdgeInsets.symmetric(vertical: tasks.isEmpty ? 60 : 34, horizontal: 24),
           child: Text(
             showAllDay
                 ? 'NO ALL-DAY EVENTS'

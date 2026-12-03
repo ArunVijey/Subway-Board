@@ -9,6 +9,7 @@ import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import 'board.dart';
+import 'first_hint.dart';
 import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
@@ -109,6 +110,7 @@ class _TasksViewState extends State<TasksView> with SingleTickerProviderStateMix
         );
       }
     }
+    if (open.isNotEmpty) items.add(enter(const FirstHint(Hint.swipeTask)));
     if (open.isEmpty) {
       items.add(enter(_Empty(anyDone: done.isNotEmpty, filtered: app.activeCat != null || app.starOnly)));
     }
