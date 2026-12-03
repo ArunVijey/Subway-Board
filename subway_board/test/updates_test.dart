@@ -8,21 +8,23 @@ import 'package:subwayboard/services/updates.dart';
 
 const _sha = 'c1d1c11b21a9b708f06af387a065a9dd6349288011fb745ab6c7f4b81d92cc58';
 
-Map<String, dynamic> _api({String tag = 'v2.9.0', String? digest, String body = 'A speed release.\n\n## Install\n…'}) =>
+Map<String, dynamic> _api({
+  String tag = 'v2.9.0',
+  String? digest,
+  String body = 'A speed release.\n\n## Install\n…',
+}) => {
+  'tag_name': tag,
+  'body': body,
+  'assets': [
+    {'name': 'SubwayBoard-2.9.0.apk.sha256', 'browser_download_url': 'https://x/sha', 'size': 100},
     {
-      'tag_name': tag,
-      'body': body,
-      'assets': [
-        {'name': 'SubwayBoard-2.9.0.apk.sha256', 'browser_download_url': 'https://x/sha', 'size': 100},
-        {
-          'name': 'SubwayBoard-2.9.0.apk',
-          'browser_download_url':
-              'https://github.com/ArunVijey/Subway-Calender/releases/download/$tag/SubwayBoard-2.9.0.apk',
-          'size': 20475346,
-          'digest': ?digest,
-        },
-      ],
-    };
+      'name': 'SubwayBoard-2.9.0.apk',
+      'browser_download_url': 'https://github.com/ArunVijey/Subway-Board/releases/download/$tag/SubwayBoard-2.9.0.apk',
+      'size': 20475346,
+      'digest': ?digest,
+    },
+  ],
+};
 
 void main() {
   test('versions compare by number, not text', () {
@@ -52,7 +54,7 @@ void main() {
   });
 
   test('the tag comes from the latest-release redirect', () {
-    expect(tagFromLocation('https://github.com/ArunVijey/Subway-Calender/releases/tag/v2.9.0'), 'v2.9.0');
+    expect(tagFromLocation('https://github.com/ArunVijey/Subway-Board/releases/tag/v2.9.0'), 'v2.9.0');
     expect(tagFromLocation(null), isNull);
     expect(tagFromLocation('https://github.com/login'), isNull);
   });
@@ -80,7 +82,7 @@ void main() {
         return http.Response(
           '',
           302,
-          headers: {'location': 'https://github.com/ArunVijey/Subway-Calender/releases/tag/v2.9.0'},
+          headers: {'location': 'https://github.com/ArunVijey/Subway-Board/releases/tag/v2.9.0'},
         );
       }
       if (req.url.path.endsWith('.apk.sha256')) return http.Response('$_sha  SubwayBoard-2.9.0.apk\n', 200);
@@ -90,7 +92,7 @@ void main() {
     expect(r.version, '2.9.0');
     expect(
       r.apk.toString(),
-      'https://github.com/ArunVijey/Subway-Calender/releases/download/v2.9.0/SubwayBoard-2.9.0.apk',
+      'https://github.com/ArunVijey/Subway-Board/releases/download/v2.9.0/SubwayBoard-2.9.0.apk',
     );
     expect(r.sha256, _sha);
   });
