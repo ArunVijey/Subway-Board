@@ -410,30 +410,30 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     final diff = cum[at] - even;
     status = diff.abs() < c.st.budget * .02
         ? 'ON PACE'
-        : (diff > 0 ? '${c.cash(diff, compact: true)} AHEAD OF PACE' : '${c.cash(-diff, compact: true)} UNDER PACE');
+        : (diff > 0 ? '${c.cash(diff, compact: true)} OVER PACE' : '${c.cash(-diff, compact: true)} UNDER PACE');
   }
   final pal = Pal.of(context);
+  final chart = PaceChart(
+    cum: cum,
+    lastCum: last,
+    budget: c.st.budget,
+    today: i,
+    fromMs: c.from,
+    startDay: c.startDay,
+    money: (v) => c.cash(v, compact: true),
+  );
   return [
     GroupHead(
       'SPENDING PACE',
       first: first,
-      trailing: status == null ? null : HeadSum(status, color: status.contains('AHEAD') ? pal.amber : null),
+      trailing: status == null ? null : HeadSum(status, color: status.contains('OVER') ? pal.amber : null),
     ),
-    _pad(
-      PaceChart(
-        cum: cum,
-        lastCum: last,
-        budget: c.st.budget,
-        today: i,
-        fromMs: c.from,
-        startDay: c.startDay,
-        money: (v) => c.cash(v, compact: true),
-      ),
-    ),
+    _pad(chart),
     _pad(
       Row(
         children: [
-          _Key(color: pal.light ? pal.accentDeep : pal.accent, label: monthShort(c.month).toUpperCase()),
+          // The same colour as this month's line: amber when it's over pace.
+          _Key(color: chart.ink(pal), label: monthShort(c.month).toUpperCase()),
           const SizedBox(width: 16),
           _Key(color: pal.sub.withValues(alpha: .5), label: monthShort(addMonths(c.month, -1)).toUpperCase()),
           if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],

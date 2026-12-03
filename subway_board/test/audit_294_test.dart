@@ -15,6 +15,7 @@ import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/services/platform.dart';
 import 'package:subwayboard/ui/money.dart';
+import 'package:subwayboard/ui/money_charts.dart';
 import 'package:subwayboard/ui/recovery.dart';
 import 'package:subwayboard/ui/theme.dart';
 import 'package:subwayboard/ui/today.dart';
@@ -366,6 +367,43 @@ void main() {
       expect(snap.events.first.extra.containsKey('x'), isFalse);
       expect(snap.tasks.first.subs.any((x) => x.id == 's'), isFalse);
       app.dispose();
+    });
+  });
+
+  group('#5 spending pace', () {
+    test("the key's colour is the line's: amber when over pace", () {
+      const pal = Pal.lightPal;
+      PaceChart chart(List<int> cum, int today) =>
+          PaceChart(cum: cum, lastCum: const [], budget: 3000, today: today, money: (v) => '$v');
+      // 30 days, ₹100 a day is even.
+      final fast = [for (var i = 1; i <= 30; i++) i * 200];
+      final slow = [for (var i = 1; i <= 30; i++) i * 50];
+      expect(chart(fast, 9).ink(pal), pal.amber);
+      expect(chart(slow, 9).ink(pal), pal.accentDeep);
+      expect(chart(slow, 9).ink(Pal.dark), Pal.dark.accent);
+      expect(PaceChart.aheadOf(fast, 3000, 10), isTrue);
+      expect(PaceChart.aheadOf(fast, 0, 10), isFalse);
+    });
+
+    testWidgets('the Money tab says OVER PACE in amber, and its key matches', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 6000)); // wide: the test font is wider than Barlow
+      final app = AppState(Alerts(), GoogleAuth())
+        ..s.events = []
+        ..s.tasks = [];
+      final m = app.s.money..budget = 100000;
+      m.txns.add(Txn(id: 'big', title: 'Laptop', cat: m.spendCats.first.id, at: nowMs() - 60000, amount: 90000));
+      await tester.pumpWidget(host(app, const MoneyView()));
+      await tester.pump(const Duration(seconds: 2));
+      final over = find.textContaining('OVER PACE');
+      expect(over, findsOneWidget);
+      expect(find.textContaining('AHEAD'), findsNothing);
+      expect(tester.widget<Text>(over).style?.color, Pal.lightPal.amber);
+      // The first key (this month) is a short amber bar.
+      final month = monthShort(app.moneyMonth).toUpperCase();
+      final key = find.ancestor(of: find.text(month), matching: find.byType(Row)).first;
+      final bar = tester.widget<Container>(find.descendant(of: key, matching: find.byType(Container)).first);
+      expect((bar.decoration! as BoxDecoration).color, Pal.lightPal.amber);
+      await done(tester, app);
     });
   });
 }

@@ -71,6 +71,17 @@ class PaceChart extends StatelessWidget {
     this.startDay = 1,
   });
 
+  /// Ahead of an even pace to the budget by the [shown]-th day: spending
+  /// faster than the budget allows.
+  static bool aheadOf(List<int> cum, int budget, int shown) =>
+      budget > 0 && shown > 0 && cum[shown - 1] > budget * (shown / cum.length);
+
+  /// This month's line: amber when ahead of pace, else the accent.
+  static Color inkFor(Pal pal, {required bool ahead}) => ahead ? pal.amber : (pal.light ? pal.accentDeep : pal.accent);
+
+  /// The colour this month's line ends up (the legend's key matches it).
+  Color ink(Pal pal) => inkFor(pal, ahead: aheadOf(cum, budget, today < 0 ? cum.length : today + 1));
+
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -167,7 +178,6 @@ class _PacePainter extends CustomPainter {
     required double h,
     required double w,
   }) {
-    final n = c.cum.length;
     final upto = math.max(1, (shown * t).ceil());
     final line = Path()..moveTo(0, y(0));
     final area = Path()..moveTo(0, top + h);
@@ -179,9 +189,7 @@ class _PacePainter extends CustomPainter {
     area
       ..lineTo(x(upto - 1), top + h)
       ..close();
-    final last = c.cum[upto - 1];
-    final ahead = c.budget > 0 && last > c.budget * (upto / n);
-    final ink = ahead ? pal.amber : (pal.light ? pal.accentDeep : pal.accent);
+    final ink = PaceChart.inkFor(pal, ahead: PaceChart.aheadOf(c.cum, c.budget, upto));
     canvas.drawPath(
       area,
       Paint()

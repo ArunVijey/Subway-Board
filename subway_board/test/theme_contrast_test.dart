@@ -71,7 +71,7 @@ void main() {
       };
       for (final i in inks.entries) {
         for (final s in surfaces.entries) {
-          // Amber text is only money's "AHEAD" (on bg and the panel); priority 2
+          // Amber text is only money's "OVER PACE" (on bg and the panel); priority 2
           // is a flag icon or a filled chip. It's never on the next-departure
           // row or a field, where light amber would be 3.9:1.
           if (i.key == 'amber' && (s.key == 'rowNext' || s.key == 'field')) continue;
