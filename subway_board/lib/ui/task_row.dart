@@ -199,13 +199,14 @@ class _TaskRowState extends State<TaskRow> {
     ),
   );
 
-  /// Overdue: "Tomorrow" and "This weekend", one tap each (UNDO in the toast).
+  /// Overdue: "Tomorrow" and a later day ("This weekend" most days; see
+  /// [laterChoice]), one tap each (UNDO in the toast).
   Widget _rescheduleChips() {
     final app = context.read<AppState>();
     final t = widget.task;
     final now = nowMs();
-    final tomorrow = tomorrowDue(now), weekend = weekendDue(now);
-    final sat = '${weekdayShort(dms(weekend))}, ${monthDay(dms(weekend))}';
+    final tomorrow = tomorrowDue(now), later = laterChoice(now);
+    final day = '${weekdayShort(dms(later.due))}, ${monthDay(dms(later.due))}';
     return Wrap(
       spacing: 8,
       children: [
@@ -221,14 +222,14 @@ class _TaskRowState extends State<TaskRow> {
           },
         ),
         SuggestChip(
-          key: ValueKey('to-weekend-${t.id}'),
+          key: ValueKey('to-later-${t.id}'),
           dense: true,
-          icon: Icons.weekend_rounded,
-          text: 'This weekend',
-          semantics: 'Move ${t.title} to $sat',
+          icon: later.label == 'Next week' ? Icons.next_week_rounded : Icons.weekend_rounded,
+          text: later.label,
+          semantics: 'Move ${t.title} to $day',
           onTap: () {
             tick();
-            app.moveTask(t.id, weekend, msg: 'Moved to $sat');
+            app.moveTask(t.id, later.due, msg: 'Moved to $day');
           },
         ),
       ],

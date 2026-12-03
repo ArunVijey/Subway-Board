@@ -37,21 +37,27 @@ void main() {
       expect(tomorrowDue(on(2026, 12, 31)), '2027-01-01');
       expect(tomorrowDue(DateTime(2026, 11, 25, 23, 59).millisecondsSinceEpoch), '2026-11-26');
     });
-    test('this weekend: the coming Saturday, every weekday', () {
-      // Mon 23 … Fri 27 Nov 2026 → Sat 28.
-      for (var d = 23; d <= 27; d++) {
-        expect(weekendDue(on(2026, 11, d)), '2026-11-28', reason: 'Nov $d');
+    test('Monday to Thursday: this weekend, the coming Saturday', () {
+      // Mon 23 … Thu 26 Nov 2026 → Sat 28.
+      for (var d = 23; d <= 26; d++) {
+        expect(laterChoice(on(2026, 11, d)), (label: 'This weekend', due: '2026-11-28'), reason: 'Nov $d');
       }
     });
-    test('on a Saturday or Sunday: the next Saturday', () {
-      expect(weekendDue(on(2026, 11, 28)), '2026-12-05');
-      expect(weekendDue(on(2026, 11, 29)), '2026-12-05');
+    test('never the same day as Tomorrow', () {
+      // Fri 27: tomorrow is Saturday, so Sunday. Sat 28: tomorrow is
+      // Sunday, so next week (Monday). Sun 29: next weekend.
+      expect(laterChoice(on(2026, 11, 27)), (label: 'Sunday', due: '2026-11-29'));
+      expect(laterChoice(on(2026, 11, 28)), (label: 'Next week', due: '2026-11-30'));
+      expect(laterChoice(on(2026, 11, 29)), (label: 'Next weekend', due: '2026-12-05'));
+      for (var d = 23; d <= 29; d++) {
+        expect(laterChoice(on(2026, 11, d)).due, isNot(tomorrowDue(on(2026, 11, d))), reason: 'Nov $d');
+      }
     });
     test('across a month and a year', () {
-      expect(weekendDue(on(2026, 12, 30)), '2027-01-02');
-      expect(weekendDue(on(2026, 12, 27)), '2027-01-02', reason: 'a Sunday at the year end');
-      expect(weekendDue(on(2027, 1, 29)), '2027-01-30');
-      expect(weekendDue(on(2027, 2, 27)), '2027-03-06', reason: 'a Saturday at the month end');
+      expect(laterChoice(on(2026, 12, 30)).due, '2027-01-02');
+      expect(laterChoice(on(2026, 12, 27)).due, '2027-01-02', reason: 'a Sunday at the year end');
+      expect(laterChoice(on(2027, 1, 29)).due, '2027-01-31', reason: 'a Friday: Sunday');
+      expect(laterChoice(on(2027, 2, 27)).due, '2027-03-01', reason: 'a Saturday at the month end: Monday');
     });
   });
 
@@ -74,7 +80,7 @@ void main() {
 
     test('a repeating task moves this occurrence only', () {
       final app = fresh([Task(id: 'gym', title: 'Gym', cat: 'A', due: '2026-11-24', repeat: 'daily')]);
-      app.moveTask('gym', weekendDue(nowMs()));
+      app.moveTask('gym', laterChoice(nowMs()).due);
       expect(app.s.tasks, hasLength(1), reason: 'no copies, nothing ticked');
       final t = app.s.tasks.single;
       expect(t.due, '2026-11-28');
@@ -104,7 +110,7 @@ void main() {
       final app = fresh([
         Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly', amount: 1500000),
       ]);
-      app.moveTask('rent', weekendDue(nowMs()));
+      app.moveTask('rent', laterChoice(nowMs()).due);
       app.setTaskDone('rent', true);
       expect(open(app, 'rent').due, '2026-12-01');
       app.dispose();
@@ -132,7 +138,7 @@ void main() {
     test('weekly: back to its weekday', () {
       // Due Mon 23 Nov, moved to Sat 28.
       final app = fresh([Task(id: 'w', title: 'Report', cat: 'A', due: '2026-11-23', repeat: 'weekly')]);
-      app.moveTask('w', weekendDue(nowMs()));
+      app.moveTask('w', laterChoice(nowMs()).due);
       app.setTaskDone('w', true);
       expect(open(app, 'w').due, '2026-11-30', reason: 'Monday again');
       app.dispose();
@@ -258,6 +264,21 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(app.taskById('late')!.due, '2026-11-26');
       expect(app.toast!.text, 'Moved to tomorrow');
+      await done(tester, app);
+    });
+
+    testWidgets('on a Friday the second chip is Sunday', (tester) async {
+      nowMs = () => DateTime(2026, 11, 27, 10).millisecondsSinceEpoch;
+      final app = fresh()..sel = '2026-11-27';
+      await pump(tester, app, const TodayView());
+      expect(find.text('This weekend'), findsNothing);
+      final later = find.byKey(const ValueKey('to-later-late'));
+      expect(find.descendant(of: later, matching: find.text('Sunday')), findsOneWidget);
+      expect(find.bySemanticsLabel('Move Submit HW to Sun, Nov 29'), findsOneWidget);
+      await tester.tap(later);
+      await tester.pump(const Duration(seconds: 2));
+      expect(app.taskById('late')!.due, '2026-11-29');
+      expect(app.toast!.text, 'Moved to Sun, Nov 29');
       await done(tester, app);
     });
 

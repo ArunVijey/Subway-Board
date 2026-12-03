@@ -460,12 +460,19 @@ String dueLabel(String due, int now) {
 /// An overdue task's "Tomorrow": the day after today.
 String tomorrowDue(int now) => dstr(addDays(sod(now), 1));
 
-/// An overdue task's "This weekend": the coming Saturday, or on a Saturday
-/// or Sunday the next one.
-String weekendDue(int now) {
+/// An overdue task's second one-tap choice, never the same day as
+/// "Tomorrow": "This weekend" (the coming Saturday) Monday to Thursday,
+/// "Sunday" on a Friday, "Next week" (Monday) on a Saturday and "Next
+/// weekend" (Saturday) on a Sunday.
+({String label, String due}) laterChoice(int now) {
   final d = DateTime.fromMillisecondsSinceEpoch(sod(now));
-  final n = d.weekday == DateTime.saturday ? 7 : (DateTime.saturday - d.weekday) % 7;
-  return dstr(DateTime(d.year, d.month, d.day + n).millisecondsSinceEpoch);
+  String inDays(int n) => dstr(DateTime(d.year, d.month, d.day + n).millisecondsSinceEpoch);
+  return switch (d.weekday) {
+    DateTime.friday => (label: 'Sunday', due: inDays(2)),
+    DateTime.saturday => (label: 'Next week', due: inDays(2)),
+    DateTime.sunday => (label: 'Next weekend', due: inDays(6)),
+    _ => (label: 'This weekend', due: inDays(DateTime.saturday - d.weekday)),
+  };
 }
 
 /// When a task is due, written one way everywhere (rows, agenda cards):
