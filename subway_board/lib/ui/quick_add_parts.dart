@@ -662,6 +662,50 @@ class _MiniChip extends StatelessWidget {
   }
 }
 
+/// "Log as spend · Food": a task line that reads like a past spend, one tap
+/// from MONEY. Never switches by itself.
+class _SpendSwitch extends StatelessWidget {
+  final String cat;
+  final VoidCallback onTap;
+  const _SpendSwitch({required this.cat, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      button: true,
+      label: 'Log as a spend under $cat instead',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: .92,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: kMinTap),
+          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: pal.accentInk, width: 1.4),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.swap_horiz_rounded, size: 16, color: pal.accentInk),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'Log as spend · $cat',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Typo.meta(color: pal.ink).strong,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// An "Also" switch: outlined with a + when off, solid yellow with a tick when on.
 class _AlsoChip extends StatelessWidget {
   final bool on;

@@ -139,4 +139,44 @@ void main() {
       await done(tester, app);
     });
   }
+
+  group('#6 a spend typed in TASK mode', () {
+    final chip = find.textContaining('Log as spend');
+
+    testWidgets('a known spend title with an amount offers MONEY, and keeps text, category and account', (
+      tester,
+    ) async {
+      final app = seedApp();
+      final ctx = await host(tester, app, 412);
+      unawaited(openQuickAdd(ctx, mode: QMode.task));
+      await tester.pumpAndSettle();
+      await type(tester, 'lunch 250 tomorrow');
+      expect(find.text('Log as spend · Food'), findsOneWidget);
+      // It doesn't switch by itself: still a task (a bill) until tapped.
+      expect(find.textContaining('ADD BILL'), findsOneWidget);
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(find.text('lunch 250 tomorrow'), findsOneWidget);
+      expect(find.textContaining('LOG ₹250 · FOOD · SBI SAVINGS'), findsOneWidget);
+      expect(chip, findsNothing);
+      await done(tester, app);
+    });
+
+    testWidgets('no chip without an amount, for an unknown title, or outside TASK', (tester) async {
+      final app = seedApp();
+      final ctx = await host(tester, app, 412);
+      unawaited(openQuickAdd(ctx, mode: QMode.task));
+      await tester.pumpAndSettle();
+      await type(tester, 'lunch tomorrow');
+      expect(chip, findsNothing);
+      await type(tester, 'Pay rent 15000 tomorrow');
+      expect(chip, findsNothing);
+      expect(find.textContaining('ADD BILL'), findsOneWidget, reason: 'unknown titles stay bills');
+      await type(tester, 'lunch 250 tomorrow');
+      await tapMode(tester, 'EVENT');
+      expect(chip, findsNothing);
+      await done(tester, app);
+    });
+  });
 }

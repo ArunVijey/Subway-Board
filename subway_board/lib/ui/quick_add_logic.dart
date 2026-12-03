@@ -307,6 +307,23 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     return _mem(inc).acctFor(q.title, _mcatOf(q), fallbackAcct: inc ? null : app.moneyPrefs.defaultSpendAcct);
   }
 
+  /// Task mode: a line that reads like a spend you've logged before ("lunch
+  /// 250"): its usual category, offered as a one-tap switch to MONEY. Null
+  /// when there's no amount or the title isn't a past spend (a bill, then).
+  String? _spendLike(Quick q) {
+    if (mode != QMode.task || q.amount == null || q.title.trim().isEmpty) return null;
+    final g = _memSpend.guess(q.title);
+    return g.why == CatWhy.history ? g.cat : null;
+  }
+
+  /// "Log as spend": MONEY, with the text, that category and its account.
+  void _logAsSpend(Quick q, String cat) {
+    tick();
+    _mcat = cat;
+    _acct = _acctOf(q);
+    _setMode(QMode.spend);
+  }
+
   // ---------- "also" ----------
   /// Task mode: a slot on the board too. On by itself once there's a time.
   bool _calOn(Quick q) => mode == QMode.task && (_alsoCal ?? _timeOf(q) != null);

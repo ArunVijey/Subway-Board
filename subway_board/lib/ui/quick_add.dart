@@ -496,10 +496,20 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     final m = app.s.money;
     final also = _alsoChips(q, md, full: full);
     final cat = _spendOn(q) || full ? m.catOf(full ? m.fallbackCat : _catOf(q).cat) : null;
+    final spendLike = full ? (md == QMode.task ? m.fallbackCat : null) : _spendLike(q);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // "lunch 250" typed as a task: you've logged it as a spend before.
+        if (spendLike != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _SpendSwitch(cat: m.catOf(spendLike).name, onTap: () => _logAsSpend(q, spendLike)),
+            ),
+          ),
         if (also.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
