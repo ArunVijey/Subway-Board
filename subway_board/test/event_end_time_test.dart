@@ -166,7 +166,7 @@ void main() {
       app.openForm(ev);
       await showForm(tester, app, width: 360);
       expect(find.text('7:00 AM tomorrow · 13 hr'), findsOneWidget);
-      final hint = find.text('Hold for quick lengths');
+      final hint = find.text('Quick lengths');
       final line = tester.widget<Text>(hint).style!.fontSize! * 1.4;
       expect(tester.getSize(hint).height, lessThan(line * 1.5), reason: 'one line');
       expect(tester.takeException(), isNull);
@@ -177,7 +177,7 @@ void main() {
       final app = fresh()..sel = '2026-11-25';
       app.openForm(null);
       await showForm(tester, app);
-      expect(find.text('Hold for quick lengths'), findsOneWidget);
+      expect(find.text('Quick lengths'), findsOneWidget);
 
       await tester.longPress(find.text('10:30 AM · 30 min'));
       await tester.pumpAndSettle();
@@ -196,6 +196,21 @@ void main() {
       await tapText(tester, 'ADD TO BOARD');
       final ev = app.s.events.single;
       expect(ev.end - ev.start, 75 * kMin);
+      await disposeApp(tester, app);
+    });
+
+    testWidgets('"Quick lengths" under Ends: the visible twin of the hold, a 48 dp link', (tester) async {
+      final app = fresh()..sel = '2026-11-25';
+      app.openForm(null);
+      await showForm(tester, app);
+      final link = find.text('Quick lengths');
+      expect(find.ancestor(of: link, matching: find.byType(GestureDetector)), findsWidgets);
+      final box = find.ancestor(of: link, matching: find.byType(ConstrainedBox)).first;
+      expect(tester.getSize(box).height, greaterThanOrEqualTo(48));
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      await tapText(tester, '2 hr');
+      expect(find.text('12:00 PM · 2 hr'), findsOneWidget);
       await disposeApp(tester, app);
     });
 
@@ -227,7 +242,7 @@ void main() {
       app.openForm(app.s.events.single);
       await showForm(tester, app);
       expect(find.text('4:00 PM · 2 hr'), findsOneWidget);
-      expect(find.text('Hold for quick lengths'), findsNothing);
+      expect(find.text('Quick lengths'), findsNothing);
       await tester.tap(find.text('4:00 PM · 2 hr'));
       await tester.pumpAndSettle();
       expect(find.text('ENDS'), findsNothing);

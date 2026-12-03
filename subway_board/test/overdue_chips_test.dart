@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -296,6 +297,55 @@ void main() {
       await pump(tester, app2, TaskRow(task: app2.taskById('late')!, swipe: true));
       expect(find.text('Tomorrow'), findsNothing, reason: 'done');
       await done(tester, app2);
+    });
+
+    testWidgets('TalkBack has the swipes as actions: Mark done, Move to tomorrow', (tester) async {
+      final sem = tester.ensureSemantics();
+      final app = fresh();
+      await pump(tester, app, ListView(children: [TaskRow(task: app.taskById('late')!, swipe: true)]));
+      final owner = tester.binding.pipelineOwner.semanticsOwner!;
+      int action(String label) {
+        final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+        SemanticsNode? hit;
+        bool walk(SemanticsNode n) {
+          if (n.getSemanticsData().customSemanticsActionIds?.contains(id) ?? false) hit = n;
+          n.visitChildren(walk);
+          return true;
+        }
+
+        walk(owner.rootSemanticsNode!);
+        expect(hit, isNotNull, reason: 'the row offers "$label"');
+        owner.performAction(hit!.id, SemanticsAction.customAction, id);
+        return id;
+      }
+
+      action('Move to tomorrow');
+      await tester.pump(const Duration(seconds: 2));
+      expect(app.taskById('late')!.due, '2026-11-26');
+      expect(app.toast!.text, isNotEmpty, reason: 'with UNDO, as the swipe');
+      await done(tester, app);
+
+      final app2 = fresh();
+      await pump(tester, app2, ListView(children: [TaskRow(task: app2.taskById('late')!, swipe: true)]));
+      action('Mark done');
+      await tester.pump(const Duration(seconds: 2));
+      expect(app2.taskById('late')!.done, isTrue);
+      await done(tester, app2);
+
+      final app3 = fresh();
+      await pump(tester, app3, TaskRow(task: app3.taskById('late')!));
+      final id = CustomSemanticsAction.getIdentifier(const CustomSemanticsAction(label: 'Move to tomorrow'));
+      var any = false;
+      bool walk(SemanticsNode n) {
+        any |= n.getSemanticsData().customSemanticsActionIds?.contains(id) ?? false;
+        n.visitChildren(walk);
+        return true;
+      }
+
+      walk(owner.rootSemanticsNode!);
+      expect(any, isFalse, reason: 'no swipe, no actions (compact lists)');
+      await done(tester, app3);
+      sem.dispose();
     });
 
     testWidgets('the row still opens and still swipes', (tester) async {

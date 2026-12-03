@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/model.dart';
+import 'haptics.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -20,24 +21,58 @@ class FormRow extends StatelessWidget {
   /// not squeezed beside a wide control (one line even next to "7:00 AM
   /// tomorrow · 13 hr").
   final bool hintBelow;
-  const FormRow(this.label, this.control, {super.key, this.hint, this.controlFlex = 2, this.hintBelow = false});
+
+  /// Makes the hint below a link (in the accent, 48 dp tall): the visible
+  /// twin of a gesture on the control, like the Ends chip's long-press.
+  final VoidCallback? onHint;
+  const FormRow(
+    this.label,
+    this.control, {
+    super.key,
+    this.hint,
+    this.controlFlex = 2,
+    this.hintBelow = false,
+    this.onHint,
+  });
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final title = Text(label, style: Typo.body(color: pal.rowLabel));
-    final hintText = hint == null ? null : Text(hint!, style: Typo.caption(height: 1.4, color: pal.label));
+    final link = onHint != null && hintBelow && hint != null;
+    final hintText = hint == null
+        ? null
+        : Text(hint!, style: Typo.caption(height: 1.4, color: link ? pal.accentInk : pal.label));
     final row = _row(title, hintBelow ? null : hintText);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      // A link's 48 dp box takes the place of the bottom padding.
+      padding: EdgeInsets.only(top: 12, bottom: link ? 0 : 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: pal.panelRule)),
       ),
       child: hintBelow && hintText != null
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, const SizedBox(height: 2), hintText])
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                row,
+                if (link) _link(hintText) else ...[const SizedBox(height: 2), hintText],
+              ],
+            )
           : row,
     );
   }
+
+  Widget _link(Widget text) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tapped(onHint),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTap),
+        child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: text),
+      ),
+    ),
+  );
 
   /// The label (with the hint under it, unless it goes below) and the control.
   Widget _row(Widget title, Widget? hintText) {

@@ -403,16 +403,18 @@ class _EventFormState extends State<EventForm> {
   /// The start as it stands in the form.
   int get _startMs => DateTime(date.year, date.month, date.day, time.hour, time.minute).millisecondsSinceEpoch;
 
-  /// When it ends and how long that is. Tap: the end time. Hold: a length
-  /// from the quick list. Moving the start keeps the length.
+  /// When it ends and how long that is. Tap: the end time. Hold, or the
+  /// "Quick lengths" link under it: a length from the quick list. Moving
+  /// the start keeps the length.
   Widget _endsRow() {
     final label = endsLabel(_startMs, dur, use24h: app.use24h);
     final chip = FormChip(label, ro ? null : _pickEnd);
     if (ro) return FormRow('Ends', chip);
     return FormRow(
       'Ends',
-      hint: 'Hold for quick lengths',
+      hint: 'Quick lengths',
       hintBelow: true,
+      onHint: _pickLength,
       Semantics(
         button: true,
         label: 'Ends $label. Tap to pick the end time',

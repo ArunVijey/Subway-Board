@@ -1,5 +1,6 @@
 // Tasks tab, the task row (also used on the board), and the task editor.
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 

@@ -159,8 +159,16 @@ class _TaskRowState extends State<TaskRow> {
 
     // No label of its own: the row reads its texts (title, when, line,
     // amount) once. A label here made TalkBack say the title twice.
+    // The swipes' twins for TalkBack: the same two moves, as actions.
+    final swipe = widget.swipe && !t.done;
     row = Semantics(
       button: true,
+      customSemanticsActions: swipe
+          ? {
+              const CustomSemanticsAction(label: 'Mark done'): () => app.setTaskDone(t.id, true),
+              const CustomSemanticsAction(label: 'Move to tomorrow'): () => app.postponeTask(t.id),
+            }
+          : null,
       child: Pressable(scale: .985, onTap: () => openTaskSheet(context, t), child: row),
     );
 
