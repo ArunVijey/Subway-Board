@@ -44,7 +44,8 @@ trip budgets, a net-worth graph, and a searchable log. Hide the amounts behind d
 home screen, even when the app is closed.
 
 **Yours to keep.** Light and dark themes with your own accent colour, an optional app lock, daily backups (to a folder you
-pick, Google Drive included), and import from `.ics` files, iCal links, CSV, or a Budget app backup.
+pick, Google Drive included), import from `.ics` files, iCal links, CSV, or a Budget app backup, and export tasks, events and transactions to JSON
+for any dates.
 
 ## Privacy
 
