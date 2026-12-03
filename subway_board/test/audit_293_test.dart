@@ -1,11 +1,9 @@
 // 2.9.3 audit fixes: TalkBack reads a task's title once, the Week view keeps
 // empty days to their heading, and switching tabs leaves the entrance alone.
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
-import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/tasks.dart';
 import 'package:subwayboard/core/util.dart';
@@ -35,7 +33,7 @@ void main() {
     final label = row.getSemanticsData().label;
     expect(label, contains('Submit structures HW 4'));
     expect('Submit structures HW 4'.allMatches(label).length, 1, reason: label);
-    expect(row.getSemanticsData().hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(row.getSemanticsData().flagsCollection.isButton, isTrue);
     handle.dispose();
   });
 
