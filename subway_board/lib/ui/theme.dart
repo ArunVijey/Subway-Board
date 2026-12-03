@@ -17,6 +17,26 @@ double contrastRatio(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
+/// Dark mode's header wash: how much of the accent mixes into black at the
+/// top of the screen. 30 %, or less for an accent that would leave the grey
+/// header text ([Pal.sub]) under 4.5 : 1 on it (yellow and lime).
+double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color text = kDim}) =>
+    _washPeaks.putIfAbsent((accent.toARGB32(), bg.toARGB32(), text.toARGB32()), () {
+      const peak = .30;
+      if (contrastRatio(text, Color.lerp(bg, accent, peak)!) >= 4.5) return peak;
+      var lo = 0.0, hi = peak;
+      for (var i = 0; i < 20; i++) {
+        final m = (lo + hi) / 2;
+        if (contrastRatio(text, Color.lerp(bg, accent, m)!) >= 4.5) {
+          lo = m;
+        } else {
+          hi = m;
+        }
+      }
+      return lo;
+    });
+final _washPeaks = <(int, int, int), double>{};
+
 /// Black or white text that achieves maximum contrast on [bg] (>= 4.58:1).
 Color onColor(Color bg) => bg.computeLuminance() > 0.1791 ? Colors.black : Colors.white;
 
@@ -32,6 +52,10 @@ class Pal {
   final Color bg, board, row, rowNext, rule, text, sub, progTrack;
   final Color? _nextNum;
   final Accent _accent;
+
+  /// Dark mode's header wash is on (Settings → General → "Colour in dark
+  /// mode"); off: plain black, as before 2.10.1. Light mode always has its wash.
+  final bool darkWash;
 
   /// The accent (the Subway yellow unless another is picked): fills, marks
   /// and the live row. Black reads on it.
@@ -108,6 +132,7 @@ class Pal {
     required this.liveProgTrack,
     required this.liveProgFill,
     Accent accent = Accent.subway,
+    this.darkWash = true,
     // Named parameters can't be private formals, so both are assigned here.
     // ignore: prefer_initializing_formals
   }) : _nextNum = nextNum,
@@ -115,10 +140,11 @@ class Pal {
        _accent = accent;
 
   /// The dark palette with this one's accent (the lock screen is always dark).
-  Pal get darkTwin => light ? Pal.dark.withAccent(_accent) : this;
+  Pal get darkTwin => light ? Pal.dark.withAccent(_accent, darkWash: darkWash) : this;
 
-  /// This palette with the accent [a] (the same palette when it already has it).
-  Pal withAccent(Accent a) => a == _accent
+  /// This palette with the accent [a] and, when given, the dark wash on or off
+  /// (the same palette when nothing changes).
+  Pal withAccent(Accent a, {bool? darkWash}) => a == _accent && (darkWash ?? this.darkWash) == this.darkWash
       ? this
       : Pal._(
           light: light,
@@ -168,13 +194,15 @@ class Pal {
           liveProgFill: liveProgFill,
           nextNum: _nextNum,
           accent: a,
+          darkWash: darkWash ?? this.darkWash,
         );
 
   @override
-  bool operator ==(Object other) => other is Pal && other.light == light && other._accent == _accent;
+  bool operator ==(Object other) =>
+      other is Pal && other.light == light && other._accent == _accent && other.darkWash == darkWash;
 
   @override
-  int get hashCode => Object.hash(light, _accent);
+  int get hashCode => Object.hash(light, _accent, darkWash);
 
   static const dark = Pal._(
     light: false,

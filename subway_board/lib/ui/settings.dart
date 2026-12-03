@@ -175,6 +175,12 @@ class _SettingsPageState extends State<SettingsPage> {
           onTap: () => openAccentPicker(context),
         ),
         SettingsSwitchRow(
+          label: 'Colour in dark mode',
+          subtitle: app.darkWash ? 'The accent fades into the top of the screen' : 'Plain black',
+          value: app.darkWash,
+          onChanged: app.setDarkWash,
+        ),
+        SettingsSwitchRow(
           label: 'Vibration',
           value: st.haptics,
           onChanged: (v) {

@@ -388,6 +388,20 @@ mixin _StoreEvents on _AppStateBase {
     notifyListeners();
   }
 
+  /// Dark mode's header wash (the accent fading into black at the top). On
+  /// unless turned off; saved only when off, so older builds lose nothing.
+  bool get darkWash => s.settings.extra['darkWash'] != false;
+
+  void setDarkWash(bool on) {
+    if (on) {
+      s.settings.extra.remove('darkWash');
+    } else {
+      s.settings.extra['darkWash'] = false;
+    }
+    save();
+    notifyListeners();
+  }
+
   /// Applies the sync section. Returns the number of events that would be
   /// orphaned by leaving iCal mode (the caller asks before removing them).
   static const _sourceOf = {'ical': 'ical', 'api': 'gapi'};

@@ -96,7 +96,8 @@ class QuickAddApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
     final accent = context.select<AppState, Accent>((a) => a.accent);
-    final pal = palFor(theme, context).withAccent(accent);
+    final wash = context.select<AppState, bool>((a) => a.darkWash);
+    final pal = palFor(theme, context).withAccent(accent, darkWash: wash);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: appTheme(pal),
@@ -176,7 +177,8 @@ class SubwayApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
     final accent = context.select<AppState, Accent>((a) => a.accent);
-    final pal = palFor(theme, context).withAccent(accent);
+    final wash = context.select<AppState, bool>((a) => a.darkWash);
+    final pal = palFor(theme, context).withAccent(accent, darkWash: wash);
     return MaterialApp(
       title: 'Subway Board',
       debugShowCheckedModeBanner: false,

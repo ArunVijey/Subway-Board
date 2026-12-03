@@ -1,15 +1,16 @@
-// The page header: the big title that shrinks into a compact bar as the page scrolls, and light mode's header wash.
+// The page header: the big title that shrinks into a compact bar as the page scrolls, and the header wash.
 part of 'widgets.dart';
 
 /// Collapsing header: the big title fades out over the first 55% of the
 /// collapse, and the small one fades in over the rest.
 const _kCrossover = .55;
 
-/// Light mode's header wash: a soft accent gradient pinned to the top of the
-/// screen, so the header stands apart from the paper list the way the black
-/// header does in dark mode. Every header piece paints the same screen-fixed
-/// gradient, so the top bar, the collapsing title and the sub-header read as
-/// one band however far the page has scrolled. Dark mode paints plain [Pal.bg].
+/// The header wash: a soft accent gradient pinned to the top of the screen,
+/// so the header stands apart from the list. Every header piece paints the
+/// same screen-fixed gradient, so the top bar, the collapsing title and the
+/// sub-header read as one band however far the page has scrolled. Light mode
+/// fades the accent into the paper; dark mode into black, gone before the
+/// list starts (pure black below, for OLED), unless [Pal.darkWash] is off.
 class HeadWash extends SingleChildRenderObjectWidget {
   const HeadWash({super.key, super.child});
 
@@ -74,20 +75,20 @@ class RenderHeadWash extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     final rect = offset & size;
     final paint = Paint();
-    if (!_pal.light) {
+    // How much accent at the top: light .46 into the paper; dark the same
+    // shape into black, capped so the grey header text keeps 4.5 : 1.
+    final peak = _pal.light ? .46 : (_pal.darkWash ? darkWashPeak(_accent, bg: _pal.bg, text: _pal.sub) : 0.0);
+    if (peak == 0) {
       paint.color = _pal.bg;
     } else {
       // Where the top of the screen sits in this layer's coordinates.
       final top = offset.dy - _restingTop();
+      // Light: .46, .24, .08; dark: the same fall-off from its own peak.
+      final fall = _pal.light ? const [1.0, .24 / .46, .08 / .46] : const [1.0, .47, .13];
       paint.shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          Color.lerp(_pal.bg, _accent, .46)!,
-          Color.lerp(_pal.bg, _accent, .24)!,
-          Color.lerp(_pal.bg, _accent, .08)!,
-          _pal.bg,
-        ],
+        colors: [for (final f in fall) Color.lerp(_pal.bg, _accent, peak * f)!, _pal.bg],
         stops: const [0, .45, .8, 1],
       ).createShader(Rect.fromLTWH(rect.left, top, rect.width, _reach));
     }
