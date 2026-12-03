@@ -402,6 +402,20 @@ mixin _StoreEvents on _AppStateBase {
     notifyListeners();
   }
 
+  /// With App lock on, the widget hides titles, places and amounts. On
+  /// unless turned off; saved only when off.
+  bool get widgetPrivate => s.settings.extra['widgetPrivate'] != false;
+
+  void setWidgetPrivate(bool on) {
+    if (on) {
+      s.settings.extra.remove('widgetPrivate');
+    } else {
+      s.settings.extra['widgetPrivate'] = false;
+    }
+    save();
+    notifyListeners();
+  }
+
   /// First-use hints that are done with: the gesture was used or the hint
   /// closed. Kept in settings `extra`, so older builds ignore them.
   bool hintSeen(String id) => (s.settings.extra['hints'] as List?)?.contains(id) ?? false;

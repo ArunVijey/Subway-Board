@@ -139,6 +139,15 @@ abstract final class WidgetBridge {
 
   // ---------- snapshot ----------
 
+  /// With App lock on (and "Hide details on the widget", on by default), the
+  /// home screen shows times and lines but no titles, places or amounts:
+  /// an event or task reads as its line ("Work · 6:00 PM").
+  static bool privateFor(AppData s) =>
+      s.settings.extra['appLock'] == true && s.settings.extra['widgetPrivate'] != false;
+
+  /// What stands in for an amount on a private widget.
+  static const kHidden = '•••';
+
   /// The widget steps a week back to five weeks ahead, so it gets events (and
   /// repeat occurrences) for that window, open tasks due in it (and overdue
   /// ones), tasks ticked off in it, and what was spent or earned up to today.
@@ -146,18 +155,20 @@ abstract final class WidgetBridge {
     final now = nowMs();
     final today = sod(now), from = addDays(today, -14), to = addDays(today, 38);
     final m = s.money;
-    String cash(int minor, {bool sign = false}) => fmtMoney(minor, m.currency, sign: sign);
+    final hide = privateFor(s);
+    String cash(int minor, {bool sign = false}) => hide ? kHidden : fmtMoney(minor, m.currency, sign: sign);
     final tasks = {for (final t in s.tasks) t.id: t};
 
     // Same rule as AppState.linkDone: a repeating task is done for days before its due day.
     bool linkDone(Task t, String day) => t.repeat.isEmpty ? t.done : (t.due.isNotEmpty && day.compareTo(t.due) < 0);
 
-    final (txns, days) = _money(m, from, addDays(today, 1), cash);
+    final (txns, days) = _money(m, from, addDays(today, 1), cash, hide: hide);
 
     final tf = timeFormatFromSettings(s.settings);
     final accent = Accent.saved(s.settings.extra['accent']);
     return jsonEncode({
       'v': 2,
+      if (hide) 'private': true,
       'theme': s.settings.theme,
       'weekStart': weekStartFromSettings(s.settings),
       'rollingWeek': rollingWeekFromSettings(s.settings),
@@ -174,8 +185,8 @@ abstract final class WidgetBridge {
         for (final e in occurrences(s, from, to))
           {
             'id': e.id,
-            'title': e.title,
-            'loc': e.loc,
+            'title': hide ? s.lineOf(e.cat).name : e.title,
+            'loc': hide ? '' : e.loc,
             'start': e.start,
             'end': e.end,
             'allDay': e.allDay,
@@ -184,7 +195,7 @@ abstract final class WidgetBridge {
             ..._link(e, tasks, linkDone, cash),
           },
       ],
-      'tasks': _tasks(s.tasks, from, to, cash),
+      'tasks': _tasks(s.tasks, from, to, cash, hide ? (t) => s.lineOf(t.cat).name : null),
       'txns': txns,
       'days': days,
     });
@@ -196,8 +207,9 @@ abstract final class WidgetBridge {
     Money m,
     int from,
     int until,
-    String Function(int minor) cash,
-  ) {
+    String Function(int minor) cash, {
+    bool hide = false,
+  }) {
     final days = <String, Map<String, Object?>>{};
     final spentBy = <String, int>{}, inBy = <String, int>{};
     final txns = <Map<String, Object?>>[];
@@ -210,9 +222,10 @@ abstract final class WidgetBridge {
       final plus = t.income || t.type == 'refund';
       txns.add({
         'id': t.id,
-        'title': t.title.trim().isEmpty ? c.name : t.title.trim(),
-        'emoji': c.glyph,
-        'cat': c.name,
+        // Private: not even the category ("Medical" says too much).
+        'title': hide ? (plus ? 'Money in' : 'Spent') : (t.title.trim().isEmpty ? c.name : t.title.trim()),
+        'emoji': hide ? '•' : c.glyph,
+        'cat': hide ? '' : c.name,
         'at': t.at,
         'amt': '${plus ? '+' : ''}${cash(t.amount)}',
         'plus': plus,
@@ -220,13 +233,20 @@ abstract final class WidgetBridge {
     }
     for (final day in {...spentBy.keys, ...inBy.keys}) {
       final sp = spentBy[day] ?? 0, inc = inBy[day] ?? 0;
-      days[day] = {if (sp != 0) 'spent': cash(sp), if (inc != 0) 'in': '+${cash(inc)}'};
+      days[day] = {if (sp != 0) 'spent': cash(sp), if (inc != 0) 'in': hide ? kHidden : '+${cash(inc)}'};
     }
     return (txns, days);
   }
 
-  /// Open tasks due before [to] (overdue ones too) and tasks ticked off since [from].
-  static List<Map<String, Object?>> _tasks(List<Task> all, int from, int to, String Function(int minor) cash) {
+  /// Open tasks due before [to] (overdue ones too) and tasks ticked off since
+  /// [from]. With [privateTitle], each task shows that instead of its title.
+  static List<Map<String, Object?>> _tasks(
+    List<Task> all,
+    int from,
+    int to,
+    String Function(int minor) cash, [
+    String Function(Task)? privateTitle,
+  ]) {
     final fromDay = dstr(from), toDay = dstr(to);
     // A done copy of a repeating task can't be un-ticked from the widget (that would duplicate it).
     final repeating = {
@@ -239,7 +259,7 @@ abstract final class WidgetBridge {
             (t.done && t.doneAt >= from && dstr(t.doneAt).compareTo(fromDay) >= 0))
           {
             'id': t.id,
-            'title': t.prio == 1 && !t.done ? '⚑ ${t.title}' : t.title,
+            'title': privateTitle?.call(t) ?? (t.prio == 1 && !t.done ? '⚑ ${t.title}' : t.title),
             'cat': t.cat,
             'due': t.due,
             'time': ?t.time,

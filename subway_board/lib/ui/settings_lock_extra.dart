@@ -49,7 +49,7 @@ class _SettingsLockGroupState extends State<SettingsLockGroup> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
-    context.select<AppState, bool>((a) => a.lock.enabled);
+    context.select<AppState, (bool, bool)>((a) => (a.lock.enabled, a.widgetPrivate));
     final app = context.read<AppState>();
     final on = app.lock.enabled;
     final can = _canLock;
@@ -76,6 +76,15 @@ class _SettingsLockGroupState extends State<SettingsLockGroup> with WidgetsBindi
                 }
               : null,
         ),
+        if (on)
+          SettingsSwitchRow(
+            label: 'Hide details on the widget',
+            subtitle: app.widgetPrivate
+                ? 'Times and lines only: no titles, places or amounts'
+                : 'The widget shows everything, even while locked',
+            value: app.widgetPrivate,
+            onChanged: app.setWidgetPrivate,
+          ),
       ],
     );
   }
