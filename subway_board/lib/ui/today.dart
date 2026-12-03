@@ -263,6 +263,9 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     // Today: what's over folds away (the arrow by DEPARTURES brings it back,
     // marked ENDED, like the board); the rest counts down.
     final ended = isToday ? timed.where((e) => e.end < now).toList() : const <Event>[];
+    // Just ended, with "Still going?": stays out, above what's next; the rest fold away.
+    final going = ended.where((e) => app.canStillGo(e, now)).toList();
+    final folded = ended.where((e) => !going.contains(e)).toList();
     final ahead = isToday ? timed.where((e) => e.end >= now).toList() : timed;
     final liveIdx = isToday ? ahead.indexWhere((e) => now >= e.start && now <= e.end) : -1;
     final nextIdx = isToday ? (liveIdx == 0 ? 1 : 0) : -1;
@@ -272,7 +275,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         'DEPARTURES',
         count: evs.isEmpty ? null : evs.length,
         first: first,
-        trailing: ended.isEmpty ? null : _EndedFold(count: ended.length),
+        trailing: folded.isEmpty ? null : _EndedFold(count: folded.length),
       ),
     ];
     if (evs.isEmpty) out.add(MoneyHint(isToday ? 'Nothing on the board today.' : 'Nothing on the board.'));
@@ -290,9 +293,12 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       out.add(row(e));
     }
     if (app.showDone) {
-      for (final e in ended) {
+      for (final e in folded) {
         out.add(row(e, done: true));
       }
+    }
+    for (final e in going) {
+      out.add(row(e, done: true));
     }
     for (var i = 0; i < ahead.length; i++) {
       out.add(row(ahead[i], live: i == liveIdx, next: i == nextIdx));

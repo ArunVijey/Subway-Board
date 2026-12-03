@@ -15,6 +15,7 @@ import '../core/util.dart';
 import 'haptics.dart';
 import 'motion.dart';
 import 'settings.dart';
+import 'suggest_chip.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -191,16 +192,38 @@ class _SwipeState extends State<_Swipe> {
   );
 }
 
-/// Today's timed departures that have already ended, in order (line filter applied).
-List<Event> _done(AppState app, int d0) {
+/// Today's timed departures that have already ended, in order (line filter
+/// applied). [going]: only the ones that just ended and offer "Still going?"
+/// (they stay out on the board); else the rest, folded away.
+List<Event> _done(AppState app, int d0, {bool going = false}) {
   final now = nowMs();
-  return occurrences(
-      app.s,
-      d0,
-      addDays(d0, 1),
-    ).where((e) => !e.allDay && e.end < now && (app.activeCat == null || e.cat == app.activeCat)).toList()
+  return occurrences(app.s, d0, addDays(d0, 1))
+      .where(
+        (e) =>
+            !e.allDay &&
+            e.end < now &&
+            (app.activeCat == null || e.cat == app.activeCat) &&
+            app.canStillGo(e, now) == going,
+      )
+      .toList()
     ..sort((a, b) => a.start.compareTo(b.start));
 }
+
+/// Departures that just ended and offer "Still going?": out on the board,
+/// marked ENDED, above what's next.
+List<Widget> _goingRows(AppState app, List<Event> going, {required int day0}) => [
+  for (final ev in going)
+    BoardRow(
+      key: ValueKey('going-${ev.id}'),
+      ev: ev,
+      day0: day0,
+      isToday: true,
+      done: true,
+      primaryLive: false,
+      next: false,
+      onTap: () => app.openForm(ev),
+    ),
+];
 
 /// One day of the departure board as slivers inside [CollapsingPage].
 List<Widget> _daySlivers(
@@ -225,6 +248,7 @@ List<Widget> _daySlivers(
   // Finished departures, folded away until the arrow by DEPARTURES opens them.
   final done = isToday && !showAllDay ? _done(app, d0) : const <Event>[];
   final doneGroup = done.isEmpty ? null : _doneGroup(app, done, day0: d0, isToday: isToday, intro: intro);
+  final going = isToday && !showAllDay ? _goingRows(app, _done(app, d0, going: true), day0: d0) : const <Widget>[];
 
   // Tasks due this day (and overdue ones, today) ride below the departures.
   final tasks = showAllDay ? const <Task>[] : app.tasksFor(dstr(d0));
@@ -236,6 +260,7 @@ List<Widget> _daySlivers(
   if (list.isEmpty) {
     final items = <Widget>[
       ?doneGroup,
+      for (final (i, w) in going.indexed) Entrance(intro: intro, index: i, child: w),
       Entrance(
         intro: intro,
         index: 0,
@@ -261,6 +286,7 @@ List<Widget> _daySlivers(
     list,
     todo,
     doneGroup,
+    going: going,
     day0: d0,
     isToday: isToday,
     liveIdx: liveIdx,
@@ -316,6 +342,7 @@ List<Widget> _dayList(
   List<Event> list,
   List<Widget> todo,
   Widget? doneGroup, {
+  List<Widget> going = const [],
   required int day0,
   required bool isToday,
   required int liveIdx,
@@ -323,12 +350,16 @@ List<Widget> _dayList(
   required Animation<double> intro,
 }) {
   final d0 = day0;
-  final lead = doneGroup == null ? 0 : 1;
+  final lead = (doneGroup == null ? 0 : 1) + going.length;
   return [
     SliverList.builder(
       itemCount: list.length + lead + todo.length,
       itemBuilder: (ctx, j) {
-        if (j < lead) return doneGroup!;
+        if (j < lead) {
+          if (doneGroup != null && j == 0) return doneGroup;
+          final g = j - (doneGroup == null ? 0 : 1);
+          return Entrance(intro: intro, index: g, child: going[g]);
+        }
         if (j >= lead + list.length) {
           final i = j - lead - list.length;
           return Entrance(intro: intro, index: list.length + i, child: todo[i]);

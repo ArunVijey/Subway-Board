@@ -1,6 +1,28 @@
 // One departure on the board: the row, its live tag and its join chip.
 part of 'board.dart';
 
+/// TalkBack's name for the row action that keeps a just-ended event going.
+const _kStillGoingAction = 'Still going? Add 30 minutes';
+
+/// "Still going? · +30 min" on an event that ended in the last 30 minutes:
+/// one tap and it ends 30 minutes later (live again). Twice at most.
+class StillGoingChip extends StatelessWidget {
+  final Event ev;
+  const StillGoingChip({super.key, required this.ev});
+  @override
+  Widget build(BuildContext context) => SuggestChip(
+    key: ValueKey('still-going-${ev.id}'),
+    dense: true,
+    icon: Icons.more_time_rounded,
+    text: 'Still going? · +30 min',
+    semantics: 'Still going? Add 30 minutes to ${ev.title}',
+    onTap: () {
+      tick();
+      context.read<AppState>().stillGoing(ev);
+    },
+  );
+}
+
 /// At most this share of the row's spare width goes to the right-hand column
 /// (time, amount), so the title always keeps the larger part.
 const _kRightShare = .45;
@@ -90,7 +112,20 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
 
-    final content = _content(app, task, ticked: ticked, live: live, fg: fg, sub: sub, when: when, n: n, u: u);
+    // Just ended: "Still going? · +30 min" under the time.
+    final going = widget.isToday && app.canStillGo(ev, now);
+    final content = _content(
+      app,
+      task,
+      ticked: ticked,
+      live: live,
+      going: going,
+      fg: fg,
+      sub: sub,
+      when: when,
+      n: n,
+      u: u,
+    );
     final row = _background(Stack(children: [content, if (live) ..._progress(pct)]), rowBg, reduce: reduce);
 
     // One announcement for the whole row (the texts inside would repeat it,
@@ -105,13 +140,15 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
               ? ', done'
               : ', to do'}',
       excludeSemantics: true,
-      customSemanticsActions: task == null
+      customSemanticsActions: task == null && !going
           ? null
           : {
-              CustomSemanticsAction(
-                label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
-              ): () =>
-                  app.tickLinked(ev),
+              if (task != null)
+                CustomSemanticsAction(
+                  label: ticked ? (task.repeat.isEmpty ? 'Mark not done' : 'Done') : 'Complete',
+                ): () =>
+                    app.tickLinked(ev),
+              if (going) const CustomSemanticsAction(label: _kStillGoingAction): () => app.stillGoing(ev),
             },
       child: Pressable(scale: .975, onTap: widget.onTap, child: row),
     );
@@ -124,6 +161,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     Task? task, {
     required bool ticked,
     required bool live,
+    required bool going,
     required Color fg,
     required Color sub,
     required String when,
@@ -155,7 +193,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
               LineBadge(app.lineOf(ev.cat), outline: primary),
               const SizedBox(width: 16),
               Expanded(
-                child: _texts(live: live, ticked: ticked, fg: fg, sub: sub, when: when),
+                child: _texts(live: live, ticked: ticked, going: going, fg: fg, sub: sub, when: when),
               ),
               const SizedBox(width: 16),
               ConstrainedBox(
@@ -212,6 +250,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
   Widget _texts({
     required bool live,
     required bool ticked,
+    required bool going,
     required Color fg,
     required Color sub,
     required String when,
@@ -265,6 +304,11 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
             ],
           ),
         ),
+        if (going)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: StillGoingChip(ev: ev),
+          ),
       ],
     );
   }

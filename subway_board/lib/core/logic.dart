@@ -46,6 +46,27 @@ int lengthToEnd(int startMin, int endMin) {
   return d == 0 ? kMaxEventMin : d;
 }
 
+/// "Still going? · +30 min": an event offers it this long after it ends,
+/// adds this many minutes a tap, and stops offering after this many taps.
+const kStillGoingWindow = 30 * kMin;
+const kStillGoingStep = 30;
+const kStillGoingMax = 2;
+
+/// How many times [ev] has been kept going (kept in its extras; 0 in older files).
+int stillGoingTimes(Event ev) => switch (ev.extra['stillGoing']) {
+  final num n => n.toInt(),
+  _ => 0,
+};
+
+/// Whether [ev] offers "Still going?" at [now]: timed, ended in the last
+/// 30 minutes, editable, and not kept going twice already.
+bool offersStillGoing(Event ev, int now, {required bool readOnly}) =>
+    !readOnly &&
+    !ev.allDay &&
+    ev.end < now &&
+    now - ev.end <= kStillGoingWindow &&
+    stillGoingTimes(ev) < kStillGoingMax;
+
 /// Events from a read-only iCal link can only have their line and reminder changed.
 bool isRO(AppData s, Event ev) => ev.source == 'ical' && s.settings.mode == 'ical';
 

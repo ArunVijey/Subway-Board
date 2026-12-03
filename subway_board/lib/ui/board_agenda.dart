@@ -531,7 +531,7 @@ class AgendaCard extends StatelessWidget {
     );
     final card = _card(pal, body, c: c, live: live, reduce: reduce);
 
-    return Semantics(
+    final tile = Semantics(
       button: true,
       label:
           '${live ? 'Live: ' : ''}${ev.title}, $subLine${task == null
@@ -548,6 +548,19 @@ class AgendaCard extends StatelessWidget {
           child: card,
         ),
       ),
+    );
+    // Just ended: "Still going?" under the card, not faded with it.
+    if (!(dstr(day0) == todayStr() && app.canStillGo(ev, now))) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        tile,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: StillGoingChip(ev: ev),
+        ),
+      ],
     );
   }
 

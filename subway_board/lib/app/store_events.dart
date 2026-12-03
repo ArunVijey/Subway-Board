@@ -190,6 +190,47 @@ mixin _StoreEvents on _AppStateBase {
     return ev;
   }
 
+  /// Whether [ev] offers "Still going? · +30 min" now (see [offersStillGoing]).
+  bool canStillGo(Event ev, [int? now]) => offersStillGoing(ev, now ?? nowMs(), readOnly: readOnly(ev));
+
+  /// "Still going? · +30 min": the event [occ] (as shown) ends 30 minutes
+  /// later. One occurrence of a repeating event is taken out of the series
+  /// as a one-off of its own, so the others keep their times.
+  void stillGoing(Event occ) {
+    final master = masterOf(occ);
+    if (master == null || isRO(s, master)) return;
+    final sn = snap();
+    final times = stillGoingTimes(occ) + 1;
+    final Event ev;
+    if (occ.seriesId != null && occ.occKey != null) {
+      master.exdates = [...?master.exdates, occ.occKey!];
+      // Not linked to the series' task: a one-off linked to a repeating
+      // task would be moved along with it each time it's ticked off.
+      ev = master.copy()
+        ..id = uid()
+        ..start = occ.start
+        ..end = occ.end
+        ..repeat = null
+        ..exdates = null
+        ..key = null
+        ..gid = null
+        ..calId = null
+        ..task = null
+        ..dirty = false
+        ..dirtyNotes = false
+        ..sample = false;
+      s.events = [...s.events, ev];
+    } else {
+      ev = master;
+    }
+    ev
+      ..end = ev.end + kStillGoingStep * kMin
+      ..extra['stillGoing'] = times;
+    if (ev.source == 'gapi' && s.settings.mode == 'api') ev.dirty = true;
+    commit(sn, 'Event extended');
+    if (ev.dirty && google.connected) sync.schedulePush();
+  }
+
   /// Whether deleting this event should ask "everywhere or just here".
   @override
   bool isGoogleEvent(Event ev) => ev.source == 'gapi' && ev.gid != null && s.settings.mode == 'api';
