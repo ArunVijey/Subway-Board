@@ -74,12 +74,14 @@ class HealthStore extends ChangeNotifier {
   }
 
   void setCounting(bool on) {
+    _seen.clear();
     data.setCounting(on, clock());
     unawaited(_write());
     notifyListeners();
   }
 
   void clearCounts() {
+    _seen.clear();
     data.clearCounts(clock());
     unawaited(_write());
     notifyListeners();

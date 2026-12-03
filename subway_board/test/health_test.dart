@@ -152,6 +152,10 @@ void main() {
       expect(health.data.counting, isTrue);
       expect(health.data.chips['still-going']!.tapped, 1);
       expect(health.data.chips['still-going']!.shown, 2, reason: 'once per event a day');
+      health
+        ..clearCounts()
+        ..chipShown('still-going', 'e1');
+      expect(health.data.chips['still-going']!.shown, 1, reason: 'from zero, seen again');
     });
   });
 
