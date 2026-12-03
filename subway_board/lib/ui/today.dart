@@ -513,7 +513,8 @@ class _Step extends StatelessWidget {
   }
 }
 
-/// Money logged, in the week agenda: an outlined card like AgendaTask.
+/// Money logged, in the week agenda: an outlined card like AgendaTask, read
+/// the same way as the Money tab's row ([TxnLook]).
 class _AgendaTxn extends StatelessWidget {
   final Txn txn;
   const _AgendaTxn({super.key, required this.txn});
@@ -522,12 +523,10 @@ class _AgendaTxn extends StatelessWidget {
     final app = context.read<AppState>();
     final pal = Pal.of(context);
     final t = txn;
-    final cat = app.s.money.catOf(t.cat);
-    final plus = t.income || t.type == 'refund';
-    final title = t.title.trim().isEmpty ? cat.name : t.title.trim();
+    final look = TxnLook(t, app.s.money);
     return Semantics(
       button: true,
-      label: '$title, ${app.cash(t.amount)}',
+      label: look.label(app),
       excludeSemantics: true,
       child: Pressable(
         scale: .97,
@@ -540,32 +539,19 @@ class _AgendaTxn extends StatelessWidget {
           ),
           child: Row(
             children: [
-              CatBadge(cat, size: 32),
+              look.badge(size: 32),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Typo.heading(height: 1.15, color: pal.text),
-                    ),
-                    Text(
-                      '${fmtT(t.at, use24h: app.use24h)}  ·  ${cat.name}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Typo.meta(color: pal.sub).strong,
-                    ),
-                  ],
+                child: TxnTexts(
+                  txn: t,
+                  title: look.title,
+                  meta: '${fmtT(t.at, use24h: app.use24h)}  ·  ${look.kind}',
+                  titleHeight: 1.15,
+                  gap: 0,
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                '${plus ? '+' : ''}${app.cash(t.amount)}',
-                style: Typo.heading(color: plus ? pal.green : pal.text).num.heavy,
-              ),
+              Text(look.amountText(app), style: Typo.heading(color: look.amountColor(pal)).num.heavy),
             ],
           ),
         ),

@@ -1,6 +1,100 @@
 // One transaction: the row and the editor sheet.
 part of 'money.dart';
 
+/// How one entry reads, shared by the Money tab's [TxnRow] and Today's week
+/// cards: its badge, title, kind line, signed amount, colour and spoken label.
+class TxnLook {
+  final Txn txn;
+  final MCat cat;
+  final Account? acct, to;
+  final Goal? goal;
+
+  TxnLook(this.txn, Money m)
+    : cat = m.catOf(txn.cat),
+      acct = m.acctOf(txn.acct),
+      to = m.acctOf(txn.to),
+      goal = m.goalOf(txn.goal);
+
+  String get _goalName => goal?.name ?? '';
+
+  /// The title, or what kind of entry it is when it has none.
+  String get title => txn.title.isNotEmpty
+      ? txn.title
+      : switch (txn.type) {
+          'transfer' => 'Transfer',
+          'adjust' => 'Balance update',
+          'save' || 'unsave' || 'lent' || 'borrowed' || 'repay' => goal?.name ?? 'Goal',
+          _ => cat.name,
+        };
+
+  /// What kind of entry it is, for the line under the title.
+  String get kind => switch (txn.type) {
+    'transfer' => '${acct?.name ?? 'Outside'} → ${to?.name ?? 'Outside'}',
+    'adjust' => 'Balance update',
+    'save' => 'Into ${goal?.name ?? 'goal'}',
+    'unsave' => 'Out of ${goal?.name ?? 'goal'}',
+    'lent' => 'Lent · $_goalName',
+    'borrowed' => 'Borrowed · $_goalName',
+    'repay' => goal?.kind == 'borrowed' ? 'Repaid · $_goalName' : 'Paid back · $_goalName',
+    'refund' => 'Refund · ${cat.name}',
+    _ => cat.name,
+  };
+
+  /// The kind and which way the money went, in words for TalkBack.
+  String get spokenKind => switch (txn.type) {
+    'income' => 'income, ${cat.name}',
+    'refund' => 'refund, ${cat.name}',
+    'transfer' => 'transfer from ${acct?.name ?? 'outside'} to ${to?.name ?? 'outside'}',
+    'adjust' => 'balance update',
+    'save' => 'saved into ${goal?.name ?? 'goal'}',
+    'unsave' => 'taken out of ${goal?.name ?? 'goal'}',
+    'lent' => 'lent to $_goalName',
+    'borrowed' => 'borrowed from $_goalName',
+    'repay' => goal?.kind == 'borrowed' ? 'repaid to $_goalName' : 'paid back by $_goalName',
+    _ => 'spent, ${cat.name}',
+  };
+
+  /// Income or a refund: green, with a +.
+  bool get plus => txn.type == 'income' || txn.type == 'refund';
+
+  /// Moves show which way the money went for the account: back in gets a +.
+  bool get back => txn.type == 'unsave' || txn.type == 'borrowed' || (txn.type == 'repay' && goal?.kind != 'borrowed');
+
+  String amountText(AppState app) =>
+      txn.type == 'adjust' || plus || back ? app.cash(txn.amount, sign: true) : app.cash(txn.amount);
+
+  /// Green for money in, grey for moves between your own pots, ink for spends.
+  Color amountColor(Pal pal) => plus ? pal.green : (txn.isMove ? pal.sub : pal.text);
+
+  /// "Card bill, transfer from SBI Savings to HDFC Credit, ₹12,000, to review".
+  String label(AppState app) => '$title, $spokenKind, ${amountText(app)}${txn.review ? ', to review' : ''}';
+
+  /// The badge: ⇄ for transfers, ⚖️ for balance updates, the goal's for
+  /// goal and loan moves, else the category's.
+  Widget badge({double size = 38}) => switch (txn.type) {
+    'transfer' => EmojiBadge('⇄', '#71717a', size: size),
+    'adjust' => EmojiBadge('⚖️', '#71717a', size: size),
+    'save' ||
+    'unsave' ||
+    'lent' ||
+    'borrowed' ||
+    'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: size),
+    _ => CatBadge(cat, size: size),
+  };
+}
+
+/// The purple dot before a title that's waiting in To review.
+class ReviewDot extends StatelessWidget {
+  const ReviewDot({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 8,
+    height: 8,
+    margin: const EdgeInsets.only(right: 7),
+    decoration: BoxDecoration(color: Pal.of(context).accentInk, shape: BoxShape.circle),
+  );
+}
+
 class TxnRow extends StatelessWidget {
   final Txn txn;
 
@@ -15,42 +109,25 @@ class TxnRow extends StatelessWidget {
     final pal = Pal.of(context);
     final m = app.s.money;
     final t = txn;
-    final cat = m.catOf(t.cat);
-    final acct = m.acctOf(t.acct), to = m.acctOf(t.to);
-    final goal = m.goalOf(t.goal);
+    final look = TxnLook(t, m);
+    final acct = look.acct;
     final plan = m.planOf(t.plan);
 
-    final kind = _kind(cat, acct, to, goal);
     // When first, like a task row's line: a long category or account name
     // is what gets cut, not the time.
     final meta = [
       showDate ? '${monthDay(t.at)}, ${fmtT(t.at, use24h: app.use24h)}' : fmtT(t.at, use24h: app.use24h),
-      kind,
+      look.kind,
       if (acct != null && t.type != 'transfer') acct.name,
       if (plan != null) '${plan.emoji} ${plan.name}',
       if (t.task != null) 'bill',
       for (final g in t.tags) '#$g',
       if (t.note.isNotEmpty) t.note,
     ].join('  ·  ');
-    final title = t.title.isNotEmpty
-        ? t.title
-        : switch (t.type) {
-            'transfer' => 'Transfer',
-            'adjust' => 'Balance update',
-            'save' || 'unsave' || 'lent' || 'borrowed' || 'repay' => goal?.name ?? 'Goal',
-            _ => cat.name,
-          };
-
-    final plus = t.type == 'income' || t.type == 'refund';
-    final neutral = t.isMove;
-    // Moves show which way the money went for the account: back in gets a +.
-    final back = t.type == 'unsave' || t.type == 'borrowed' || (t.type == 'repay' && goal?.kind != 'borrowed');
-    final amountText = t.type == 'adjust' || plus || back ? app.cash(t.amount, sign: true) : app.cash(t.amount);
-    final amountColor = plus ? pal.green : (neutral ? pal.sub : pal.text);
 
     return Semantics(
       button: true,
-      label: '$title, $amountText${t.review ? ', to review' : ''}',
+      label: look.label(app),
       excludeSemantics: true,
       child: Pressable(
         scale: .985,
@@ -63,80 +140,68 @@ class TxnRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _lead(cat, goal),
+              look.badge(),
               const SizedBox(width: 14),
-              Expanded(child: _texts(pal, title, meta)),
+              Expanded(
+                child: TxnTexts(txn: t, title: look.title, meta: meta),
+              ),
               const SizedBox(width: 12),
-              Text(amountText, style: Typo.rowTitle(color: amountColor).num.heavy),
+              Text(look.amountText(app), style: Typo.rowTitle(color: look.amountColor(pal)).num.heavy),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  /// The badge: ⇄ for transfers, ⚖️ for balance updates, the goal's for
-  /// goal and loan moves, else the category's.
-  Widget _lead(MCat cat, Goal? goal) => switch (txn.type) {
-    'transfer' => const EmojiBadge('⇄', '#71717a', size: 38),
-    'adjust' => const EmojiBadge('⚖️', '#71717a', size: 38),
-    'save' ||
-    'unsave' ||
-    'lent' ||
-    'borrowed' ||
-    'repay' => EmojiBadge(goal?.emoji ?? '🎯', goal?.color ?? '#71717a', size: 38),
-    _ => CatBadge(cat, size: 38),
-  };
+/// The title (a dot when it's waiting for review, struck through when left
+/// out of the budget) and the line under it.
+class TxnTexts extends StatelessWidget {
+  final Txn txn;
+  final String title, meta;
+  final double titleHeight, gap;
+  const TxnTexts({
+    super.key,
+    required this.txn,
+    required this.title,
+    required this.meta,
+    this.titleHeight = 1.1,
+    this.gap = 2,
+  });
 
-  /// What kind of entry it is, for the line under the title.
-  String _kind(MCat cat, Account? acct, Account? to, Goal? goal) => switch (txn.type) {
-    'transfer' => '${acct?.name ?? 'Outside'} → ${to?.name ?? 'Outside'}',
-    'adjust' => 'Balance update',
-    'save' => 'Into ${goal?.name ?? 'goal'}',
-    'unsave' => 'Out of ${goal?.name ?? 'goal'}',
-    'lent' => 'Lent · ${goal?.name ?? ''}',
-    'borrowed' => 'Borrowed · ${goal?.name ?? ''}',
-    'repay' => goal?.kind == 'borrowed' ? 'Repaid · ${goal?.name ?? ''}' : 'Paid back · ${goal?.name ?? ''}',
-    'refund' => 'Refund · ${cat.name}',
-    _ => cat.name,
-  };
-
-  /// The title (a dot when it's waiting for review, struck through when left
-  /// out of the budget) and the line under it.
-  Widget _texts(Pal pal, String title, String meta) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          if (txn.review)
-            Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.only(right: 7),
-              decoration: BoxDecoration(color: pal.accentInk, shape: BoxShape.circle),
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (txn.review) const ReviewDot(),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Typo.heading(
+                  height: titleHeight,
+                  color: txn.excluded ? pal.sub : pal.text,
+                ).copyWith(decoration: txn.excluded ? TextDecoration.lineThrough : null, decorationColor: pal.sub),
+              ),
             ),
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Typo.heading(
-                height: 1.1,
-                color: txn.excluded ? pal.sub : pal.text,
-              ).copyWith(decoration: txn.excluded ? TextDecoration.lineThrough : null, decorationColor: pal.sub),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 2),
-      Text(
-        meta,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Typo.meta(color: pal.sub).strong,
-      ),
-    ],
-  );
+          ],
+        ),
+        SizedBox(height: gap),
+        Text(
+          meta,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Typo.meta(color: pal.sub).strong,
+        ),
+      ],
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
