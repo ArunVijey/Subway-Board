@@ -352,7 +352,7 @@ class _QuickParser {
       if (fromRange != null) q.tokens.remove(fromRange);
       // A task needs the "for" ("Study for 2h"), so "Run 5 km in 1h" stays a title.
       final f = mode == QMode.event ? r'(?:for\s+)?' : r'for\s+';
-      final took = take(
+      final hours = take(
         QKind.dur,
         RegExp(
           '\\s$f(\\d+(?:\\.\\d+)?)\\s*(h|hr|hrs|hour|hours)(?:\\s*(\\d{1,2})\\s*(?:m|min|mins))?(?=\\s)',
@@ -364,14 +364,17 @@ class _QuickParser {
           q.dur = d;
           return true;
         },
-      ) ||
-          take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
-            final d = int.parse(m[1]!);
-            if (d <= 0) return false;
-            q.dur = d;
-            return true;
-          });
-      if (!took && fromRange != null) q.tokens.add(fromRange);
+      );
+      final minutes = take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (
+        m,
+      ) {
+        final d = int.parse(m[1]!);
+        if (d <= 0) return false;
+        q.dur = d;
+        return true;
+      });
+      // No length typed: the range's length stands.
+      if (!hours && !minutes && fromRange != null) q.tokens.add(fromRange);
     }
   }
 
