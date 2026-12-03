@@ -46,6 +46,33 @@ home screen, even when the app is closed.
 **Yours to keep.** Light and dark themes with your own accent colour, an optional app lock, daily backups (to a folder you
 pick, Google Drive included), and import from `.ics` files, iCal links, CSV, or a Budget app backup.
 
+## Privacy
+
+Everything you add stays on your phone, in the app's own private storage. There is no account, no server of ours, no
+ads, no analytics and no crash reporting. The error log (in Settings, once something has gone wrong) stays on the
+phone too, and leaves it only if you copy it.
+
+**What leaves the phone, and only when you set it up or tap it:**
+
+| What | Goes to | When |
+|---|---|---|
+| Calendar events, including a task's slot on the board | Google Calendar | Only if you connect a Google account (Settings → Calendar). Task lists and money never sync. |
+| A request for each iCal link | The server behind that link | Only for links you add, when the app refreshes them. Nothing of yours is sent. |
+| A request for the latest release | GitHub | Only when you tap **Check for updates**. |
+| Your backup file | The folder you pick (Google Drive, for example) | Only if you turn on **Auto-backup daily** or save one yourself. |
+| Your export file | Where you save it | Only when you tap **Export** (Settings → Backup & export). |
+
+**On the phone:**
+- The app keeps a copy from each of the last 7 days in its own storage, so you can restore after a mistake. Uninstalling
+  the app deletes them.
+- The backup file you choose is plain JSON. Anyone who can open that folder can read it, so pick a private one.
+- With **App lock** on, the app asks for your screen lock, and the home-screen widget shows only times and lines: no
+  titles, places or amounts (Settings → Money → Privacy).
+- Reminders are local notifications. Their text shows on the lock screen the way your phone's notification settings
+  allow.
+- Android's own backup (Settings → Google → Backup on most phones) may include the app's data if you have it on, the
+  same as for other apps.
+
 ## Install
 
 1. On your Android phone, open the **[latest release](../../releases/latest)** and download `SubwayBoard-x.y.z.apk`.

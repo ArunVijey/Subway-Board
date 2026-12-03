@@ -15,7 +15,6 @@ import 'package:http/http.dart' as http;
 import '../core/json.dart';
 
 const kRepo = 'ArunVijey/Subway-Board';
-final kReleasesPage = Uri.parse('https://github.com/$kRepo/releases');
 
 /// GitHub asks API callers to name themselves; nothing about the user is sent.
 const _headers = {'User-Agent': 'SubwayBoard-app', 'Accept': 'application/vnd.github+json'};
