@@ -105,7 +105,10 @@ class FormChip extends StatelessWidget {
   final VoidCallback? onClear;
   final Widget? lead;
   final Color? fill;
-  const FormChip(this.text, this.onTap, {super.key, this.onClear, this.lead, this.fill});
+
+  /// No cap of its own (55 % of the screen): the row's share limits it.
+  final bool wide;
+  const FormChip(this.text, this.onTap, {super.key, this.onClear, this.lead, this.fill, this.wide = false});
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +124,7 @@ class FormChip extends StatelessWidget {
           constraints: BoxConstraints(
             minWidth: kMinTap,
             minHeight: kMinTap,
-            maxWidth: MediaQuery.sizeOf(context).width * .55,
+            maxWidth: wide ? double.infinity : MediaQuery.sizeOf(context).width * .55,
           ),
           decoration: BoxDecoration(color: bg ?? pal.field, borderRadius: BorderRadius.circular(10)),
           child: Row(

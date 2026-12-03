@@ -408,7 +408,7 @@ class _EventFormState extends State<EventForm> {
   /// the start keeps the length.
   Widget _endsRow() {
     final label = endsLabel(_startMs, dur, use24h: app.use24h);
-    final chip = FormChip(label, ro ? null : _pickEnd);
+    final chip = FormChip(label, ro ? null : _pickEnd, wide: true);
     if (ro) return FormRow('Ends', chip);
     return FormRow(
       'Ends',

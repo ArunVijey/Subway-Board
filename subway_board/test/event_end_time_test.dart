@@ -15,6 +15,7 @@ import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/ui/form.dart';
+import 'package:subwayboard/ui/form_rows.dart';
 import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/theme.dart';
 
@@ -183,13 +184,19 @@ void main() {
       );
       final app = fresh()..s.events = [ev];
       app.openForm(ev);
+      // The chip's usual cap reads the screen from MediaQuery, which the
+      // surface size alone leaves at 800 dp.
+      tester.view
+        ..physicalSize = const Size(412 * 3, 1800 * 3)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       await showForm(tester, app);
       final chip = find.text('12:45 AM tomorrow · 1 hr 20 min');
       expect(chip, findsOneWidget);
       // The test font is far wider than the app's, so check the room the
       // chip gets (the real text needs about 250 dp; checked on the emulator).
-      final room = tester.getSize(find.ancestor(of: chip, matching: find.byType(Flexible)).first).width;
-      expect(room, greaterThan(260), reason: 'the chip takes 4/5 of the row');
+      final room = tester.getSize(find.ancestor(of: chip, matching: find.byType(FormChip))).width;
+      expect(room, greaterThan(260), reason: 'the chip takes 4/5 of the row, past its usual 55 % cap');
       await disposeApp(tester, app);
     });
 
