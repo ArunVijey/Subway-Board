@@ -296,9 +296,16 @@ class DayHeader extends StatelessWidget {
     final dt = DateTime.fromMillisecondsSinceEpoch(day);
     final quiet = empty && !isToday;
     final big = Typo.rowTitle(color: isToday ? pal.accentInk : (quiet ? pal.sub : pal.text)).heavy;
+    final said = summary ?? (count > 0 ? '$count ${count == 1 ? 'departure' : 'departures'}' : '');
+    // One announcement: the day in words and what's on it (the texts would
+    // repeat it in capitals).
     return Semantics(
       button: true,
-      label: 'Open ${dayHeading(day, long: true)}',
+      label:
+          '${dayHeading(day, long: true)}${isToday ? ', today' : ''}${said.isEmpty ? '' : ', ${said.toLowerCase()}'}',
+      hint: 'Open the day',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         scale: .98,
         onTap: onTap,
@@ -500,12 +507,17 @@ class AgendaCard extends StatelessWidget {
                       ? (task.repeat.isEmpty ? 'Mark ${task.title} not done' : '${task.title}, done')
                       : 'Complete ${task.title}',
                 ),
+              // The card's label says these; read out again they'd repeat it.
               Expanded(
-                child: _texts(fg: fg, live: live, ticked: ticked, subLine: subLine, reduce: reduce),
+                child: ExcludeSemantics(
+                  child: _texts(fg: fg, live: live, ticked: ticked, subLine: subLine, reduce: reduce),
+                ),
               ),
               if (link != null) ...[const SizedBox(width: 8), _JoinChip(link: link)],
               const SizedBox(width: 10),
-              _badge(line.label, c: c, onC: onC, fg: fg, live: live),
+              ExcludeSemantics(
+                child: _badge(line.label, c: c, onC: onC, fg: fg, live: live),
+              ),
             ],
           ),
         ),
@@ -517,7 +529,7 @@ class AgendaCard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${ev.title}, $subLine${task == null
+          '${live ? 'Live: ' : ''}${ev.title}, $subLine${task == null
               ? ''
               : ticked
               ? ', done'

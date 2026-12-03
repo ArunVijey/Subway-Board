@@ -295,11 +295,11 @@ class _AccentSheetState extends State<_AccentSheet> with SingleTickerProviderSta
           spacing: 14,
           runSpacing: 12,
           children: [
-            for (final c in kAccentSwatches)
+            for (final (c, name) in kAccentNamedSwatches)
               Semantics(
                 button: true,
                 selected: _picked.toARGB32() == c.toARGB32(),
-                label: c == kDefaultAccent ? 'Subway yellow' : 'Colour swatch',
+                label: name,
                 excludeSemantics: true,
                 child: Pressable(
                   scale: .85,

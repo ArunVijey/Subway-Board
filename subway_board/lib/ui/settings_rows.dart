@@ -228,10 +228,10 @@ class SettingsSwitchRow extends StatelessWidget {
     final pal = Pal.of(context);
     final enabled = onChanged != null;
     final on = value && enabled;
+    // No label of its own: the row's texts (label, subtitle) are read once.
     return Semantics(
       toggled: on,
       enabled: enabled,
-      label: subtitle == null ? label : '$label, $subtitle',
       child: InkWell(
         onTap: enabled ? tapped(() => onChanged!(!value)) : null,
         child: ConstrainedBox(

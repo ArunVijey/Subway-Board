@@ -461,8 +461,11 @@ class _TxnSheetState extends State<_TxnSheet> {
           Padding(
             padding: const EdgeInsets.only(left: 8),
             child: Semantics(
+              button: true,
               toggled: t.type == 'refund',
               label: 'Refund',
+              excludeSemantics: true, // its REFUND text would repeat the label
+              onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
               child: Pressable(
                 onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
                 child: AnimatedContainer(

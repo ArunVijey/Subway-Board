@@ -415,12 +415,15 @@ class MoonGrid extends StatelessWidget {
     final isToday = i == today;
     final dayMs = addDays(origin, i);
     final dayNum = startDay > 1 ? DateTime.fromMillisecondsSinceEpoch(dayMs).day : i + 1;
+    final tap = onTap == null || future ? null : () => onTap!(i);
     return Semantics(
-      button: onTap != null && !future,
+      button: tap != null,
       label: startDay > 1 ? monthDay(dayMs) : 'Day ${i + 1}',
+      excludeSemantics: true, // the number under the moon would repeat it
+      onTap: tap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap == null || future ? null : () => onTap!(i),
+        onTap: tap,
         child: SizedBox(
           height: math.max(kMinTap, 32 + MediaQuery.textScalerOf(context).scale(12) * 1.4),
           child: Column(
