@@ -24,3 +24,18 @@ frame for both builds), so they say nothing about the phone.
 
 The narrowed rebuilds mostly pay off where this script doesn't look: toasts,
 the lock and sync status no longer rebuild every screen and row.
+
+## 2.9.2 (tab switch without the second entrance)
+
+2.9.2 rebuilds a page as it starts to fade in instead of after. Same script,
+fresh install per run, runs alternating (the first 2.9.1 run, 590 frames, had
+nothing live on the board and is left out):
+
+| run | frames | build p50/p90/p99/max ms |
+|---|---|---|
+| 2.9.2, 1 | 4002 | 1.2 / 2.0 / 3.7 / 23.2 |
+| 2.9.1, 1 | 4053 | 1.2 / 2.0 / 4.1 / 19.4 |
+| 2.9.2, 2 | 3992 | 1.2 / 2.0 / 3.8 / 12.7 |
+| 2.9.1, 2 | 4020 | 1.2 / 2.1 / 4.6 / 15.2 |
+
+The same within noise.
