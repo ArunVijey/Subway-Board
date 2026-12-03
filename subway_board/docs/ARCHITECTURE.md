@@ -101,6 +101,53 @@ The accent colour is on `Pal` (the palette), which `SubwayApp` builds from
 
 `flush()` writes now; it's called when the app goes to the background.
 
+## Quick add: reading one line
+
+`parseQuick` (core/quick.dart) runs `_QuickParser`'s steps in this order.
+Each step removes its words from the text and adds a token (`QToken`), so the
+sheet can show it as a chip and ✕ drops it (`ignore`):
+
+1. **repeat** ("every month", "weekly");
+2. **date** ("tomorrow", "fri", "1st", "25 dec");
+3. **range** ("6-7pm", "9am–1pm", "from 6 to 8pm"): a start and a length from
+   one set of words. It needs am/pm, a colon or "from", so "6-7" alone (a
+   score, a count, "5-6 people") stays text. A length typed as well
+   ("6-7pm for 2h") wins over the range's;
+4. **time** ("at 6", "6pm");
+5. **duration** ("for 2h", "45 min");
+6. **tags** (#line, #category), then **priority and star** ("!1", "*"), then
+   the **amount**; what is left is the title (where the line, account and
+   category are guessed from).
+
+## Suggestions: one tap, only when it fits
+
+`SuggestChip` (ui/suggest_chip.dart) is the one look for "the app thinks you
+mean this": "Log as spend · Food", "Make it a bill · Monthly", "Still going? ·
++30 min", the overdue chips ("Tomorrow", "This weekend"). The rules:
+
+- It shows only when the case is clear, and changes nothing until it's tapped.
+- One tap does the whole thing, through `snap()` → `commit()`, so the toast
+  offers UNDO.
+- The text is "Verb · detail"; the TalkBack label says what will happen.
+- `dense` for list rows: 36 dp drawn, 48 dp to tap.
+
+**Still going?** An event offers "+30 min" for 30 minutes after it ends, at
+most twice (`offersStillGoing` in core/logic.dart; the count is in the
+event's `extra`, so older builds keep it). On a repeating event only that
+occurrence changes: it leaves the series (`exdates`) as a one-off.
+
+**Moving a repeating task** ("Tomorrow", "This weekend", swipe left) keeps
+the series' schedule: `Task.repBase` remembers the day it was due, and the
+next one counts from there.
+
+## The header wash
+
+`HeadWash` (ui/page_head.dart) paints the accent fading from the top of the
+screen: into the paper in light mode, into black in dark mode (gone before
+the list starts). The dark peak is 30 %, capped per accent by
+`darkWashPeak` so the grey header text keeps 4.5 : 1. Settings → "Colour in
+dark mode" turns the dark one off (`Pal.darkWash`).
+
 ## The home-screen widget
 
 - It draws from the last snapshot (`android/.../widget/WidgetData.kt`).
