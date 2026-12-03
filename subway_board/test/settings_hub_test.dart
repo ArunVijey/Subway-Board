@@ -75,7 +75,7 @@ void main() {
     for (final t in ['Look & feel', 'Notifications', 'Backup & restore', 'Tips & gestures', 'Check for updates']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Match phone · Subway yellow'), findsOneWidget);
+    expect(find.text('Match phone'), findsOneWidget);
     expect(find.text('v$kAppVersion'), findsOneWidget);
     for (final t in ['Appearance', 'Accent colour', 'Vibration', 'Colour in dark mode', 'Add widget to home screen']) {
       expect(find.text(t), findsNothing, reason: '$t moved a tap further in');

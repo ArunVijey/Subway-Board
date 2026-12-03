@@ -65,7 +65,7 @@ void main() {
     expect(find.text('GENERAL'), findsOneWidget);
     // 2.11: appearance, accent and vibration live under Look & feel.
     expect(find.text('Look & feel'), findsOneWidget);
-    expect(find.text('Match phone · Sky'), findsOneWidget);
+    expect(find.text('Match phone'), findsOneWidget);
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Backup & restore'), findsOneWidget);
     expect(find.text('Tips & gestures'), findsOneWidget);

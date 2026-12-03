@@ -12,9 +12,8 @@ import 'widgets.dart';
 
 const kThemeNames = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
 
-/// The hub row's value: "Match phone · Sky".
-String lookSummary(AppState app) =>
-    '${kThemeNames.firstWhere((t) => t.$1 == app.s.settings.theme).$2} · ${accentPresetName(app.accentPick)}';
+/// The hub row's value: "Match phone" (the accent shows as a dot beside it).
+String lookSummary(AppState app) => kThemeNames.firstWhere((t) => t.$1 == app.s.settings.theme).$2;
 
 void openLookSettings(BuildContext context) {
   Navigator.of(context).push(settingsRoute<void>(context, const LookSettingsPage()));

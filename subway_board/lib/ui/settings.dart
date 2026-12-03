@@ -152,7 +152,18 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _general(AppState app) => SettingsGroup(
     title: 'General',
     children: [
-      SettingsLinkRow(label: 'Look & feel', trailing: lookSummary(app), onTap: () => openLookSettings(context)),
+      // The theme by name and the accent as its dot ("Match phone ●"): both
+      // names together don't fit beside the label.
+      SettingsValueRow(
+        label: 'Look & feel',
+        value: lookSummary(app),
+        valueLeading: Container(
+          width: 18,
+          height: 18,
+          decoration: BoxDecoration(color: Pal.of(context).accent, shape: BoxShape.circle),
+        ),
+        onTap: () => openLookSettings(context),
+      ),
       SettingsSwitchRow(
         label: 'Notifications',
         subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
