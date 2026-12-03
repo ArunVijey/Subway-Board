@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's main screen in widget form: black header, then the board. -->
+<!-- The app's main screen in widget form: the header (black in dark mode, the
+     accent wash in light mode), then the board. -->
 <!-- @android:id/background lets Android 12+ zoom the app out of (and back into) the widget. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
@@ -13,123 +14,139 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/header"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="12dp">
+            android:layout_height="wrap_content">
 
-            <!-- Date + add -->
+            <!-- Light mode's header wash (a 1-px-wide gradient, stretched); hidden in dark mode. -->
+            <ImageView
+                android:id="@+id/head_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone" />
+
             <LinearLayout
+                android:id="@+id/header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="12dp">
 
-                <FrameLayout
-                    android:id="@+id/title_box"
-                    android:layout_width="0dp"
+                <!-- Date + add -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="40dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/title_box"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="40dp">
+
+                        <ImageView
+                            android:id="@+id/title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical|start" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/btn_add"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp">
+
+                        <ImageView
+                            android:id="@+id/btn_add_bg"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/w_circle_btn" />
+
+                        <ImageView
+                            android:id="@+id/btn_add_icon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_plus" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Nav, TODAY, DAY | WEEK -->
+                <LinearLayout
+                    android:id="@+id/row_b"
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/btn_prev"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp">
+
+                        <ImageView
+                            android:id="@+id/btn_prev_bg"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/w_circle_btn" />
+
+                        <ImageView
+                            android:id="@+id/btn_prev_icon"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_chev_l" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/btn_next"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp">
+
+                        <ImageView
+                            android:id="@+id/btn_next_bg"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/w_circle_btn" />
+
+                        <ImageView
+                            android:id="@+id/btn_next_icon"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_chev_r" />
+                    </FrameLayout>
 
                     <ImageView
-                        android:id="@+id/title"
+                        android:id="@+id/btn_today"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical|start" />
-                </FrameLayout>
+                        android:layout_marginStart="10dp" />
 
-                <FrameLayout
-                    android:id="@+id/btn_add"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="8dp">
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
 
                     <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/w_circle_btn" />
-
-                    <ImageView
-                        android:id="@+id/btn_add_icon"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_plus" />
-                </FrameLayout>
+                        android:id="@+id/toggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
             </LinearLayout>
-
-            <!-- Nav, TODAY, DAY | WEEK -->
-            <LinearLayout
-                android:id="@+id/row_b"
-                android:layout_width="match_parent"
-                android:layout_height="34dp"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <FrameLayout
-                    android:id="@+id/btn_prev"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/w_circle_btn" />
-
-                    <ImageView
-                        android:id="@+id/btn_prev_icon"
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_chev_l" />
-                </FrameLayout>
-
-                <FrameLayout
-                    android:id="@+id/btn_next"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="8dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitXY"
-                        android:src="@drawable/w_circle_btn" />
-
-                    <ImageView
-                        android:id="@+id/btn_next_icon"
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_chev_r" />
-                </FrameLayout>
-
-                <ImageView
-                    android:id="@+id/btn_today"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" />
-
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <ImageView
-                    android:id="@+id/toggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- The board, edge to edge -->
         <FrameLayout

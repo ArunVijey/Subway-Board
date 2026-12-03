@@ -168,7 +168,17 @@ class BoardWidgetProvider : AppWidgetProvider() {
             val week = WidgetStore.week(c)
             val rv = RemoteViews(c.packageName, R.layout.widget_board)
 
-            // Black body (the app's header color), then the board in the theme's color.
+            // The header as the app draws it: black in dark mode, the accent wash
+            // over the paper in light mode. Then the board in the theme's color.
+            rv.setInt(android.R.id.background, "setBackgroundResource", if (pal.light) R.drawable.w_widget_bg_light else R.drawable.w_widget_bg)
+            // Android 11 and older can't round the widget's content, so the wash
+            // would show square corners there: those get the plain paper header.
+            val wash = pal.light && Build.VERSION.SDK_INT >= 31
+            rv.setViewVisibility(R.id.head_bg, if (wash) View.VISIBLE else View.GONE)
+            if (wash) rv.setImageViewBitmap(R.id.head_bg, Ink.headWash(YELLOW, pal.bg))
+            for (bg in listOf(R.id.btn_add_bg, R.id.btn_prev_bg, R.id.btn_next_bg)) {
+                rv.setImageViewResource(bg, if (pal.light) R.drawable.w_circle_btn_light else R.drawable.w_circle_btn)
+            }
             rv.setInt(R.id.board_bg, "setColorFilter", pal.board)
             rv.setInt(R.id.board_rule, "setColorFilter", pal.rule)
 
@@ -183,16 +193,16 @@ class BoardWidgetProvider : AppWidgetProvider() {
             val titleMax = (Ink.dp(c, w.toFloat()) - Ink.dp(c, 16f * 2 + 40f + 8f)).toInt()
             var sp = 32f
             while (sp > 20f && Ink.width(c, title, Style(Ink.cond(c, 800), sp, -.01f)) > titleMax) sp -= 1f
-            Ink.text(rv, R.id.title, c, title, Style(Ink.cond(c, 800), sp, -.01f), WHITE, titleMax)
+            Ink.text(rv, R.id.title, c, title, Style(Ink.cond(c, 800), sp, -.01f), pal.headInk, titleMax)
 
-            for (icon in listOf(R.id.btn_add_icon, R.id.btn_prev_icon, R.id.btn_next_icon)) rv.setInt(icon, "setColorFilter", WHITE)
+            for (icon in listOf(R.id.btn_add_icon, R.id.btn_prev_icon, R.id.btn_next_icon)) rv.setInt(icon, "setColorFilter", pal.headInk)
 
             // Short widgets keep just the date and add button; narrow ones drop the toggle.
             rv.setViewVisibility(R.id.row_b, if (h >= 150) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.btn_today, if (sel != today && w >= 230) View.VISIBLE else View.GONE)
             rv.setImageViewBitmap(R.id.btn_today, Ink.pill(c, "TODAY", Style(Ink.cond(c, 800), 14f, .08f), YELLOW, BLACK, 14f, 34f, 17f))
             rv.setViewVisibility(R.id.toggle, if (w >= 200) View.VISIBLE else View.GONE)
-            rv.setImageViewBitmap(R.id.toggle, Ink.segmented(c, listOf("DAY", "WEEK"), if (week) 1 else 0, 54f, 34f))
+            rv.setImageViewBitmap(R.id.toggle, Ink.segmented(c, listOf("DAY", "WEEK"), if (week) 1 else 0, 54f, 34f, pal.light))
 
             if (cap > 0 && Build.VERSION.SDK_INT >= 31) {
                 val rows = WidgetRows(c, w)

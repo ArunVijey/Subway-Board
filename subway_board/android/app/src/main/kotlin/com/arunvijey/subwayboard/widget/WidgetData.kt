@@ -244,6 +244,11 @@ object WidgetStore {
 
 /** The app's board palette (theme.dart). */
 class Pal private constructor(val light: Boolean) {
+    /** The page behind the header wash (light) or the black header (dark). */
+    val bg = if (light) 0xFFFAF8F4.toInt() else BLACK
+
+    /** Header ink: the title and the button icons. */
+    val headInk = if (light) 0xFF111111.toInt() else WHITE
     val board = if (light) 0xFFF6F3EC.toInt() else 0xFF0B0B0D.toInt()
     val rowNext = if (light) 0xFFEBE3CF.toInt() else 0xFF18181C.toInt()
     val rule = if (light) 0xFFE2DDD1.toInt() else 0xFF232328.toInt()

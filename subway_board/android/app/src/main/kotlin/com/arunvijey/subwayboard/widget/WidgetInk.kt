@@ -213,13 +213,37 @@ object Ink {
         return base to halo
     }
 
-    /** The board's DAY | WEEK segmented control: dark track, white thumb (motion.dart Segmented). */
-    fun segmented(c: Context, labels: List<String>, selected: Int, segW: Float, height: Float): Bitmap =
-        cached("s|${labels.joinToString(",")}|$selected|$segW|$height|${c.resources.displayMetrics.density}|${c.resources.configuration.fontScale}") {
-            drawSegmented(c, labels, selected, segW, height)
+    /**
+     * Light mode's header wash (page_head.dart RenderHeadWash): the accent
+     * fading into the page, 1 px wide, for an ImageView to stretch over the
+     * header. The header shows the part of the app's gradient that the app's
+     * own header covers (its top 78%), so it ends just as faintly tinted.
+     */
+    fun headWash(accent: Int, bg: Int): Bitmap = cached("wash|$accent|$bg") {
+        val stops = floatArrayOf(0f, .45f, .8f, 1f)
+        val amounts = doubleArrayOf(.46, .24, .08, 0.0)
+        val h = 96
+        val b = Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888)
+        for (y in 0 until h) {
+            val t = y / (h - 1f) * .78f
+            val k = (1 until stops.size).first { t <= stops[it] }
+            val f = (t - stops[k - 1]) / (stops[k] - stops[k - 1])
+            b.setPixel(0, y, blend(accent, bg, amounts[k - 1] + (amounts[k] - amounts[k - 1]) * f))
+        }
+        b
+    }
+
+    /**
+     * The board's DAY | WEEK segmented control (motion.dart Segmented): dark
+     * track and white thumb in dark mode; in light mode, the field-coloured
+     * track and a black thumb.
+     */
+    fun segmented(c: Context, labels: List<String>, selected: Int, segW: Float, height: Float, light: Boolean = false): Bitmap =
+        cached("s|${labels.joinToString(",")}|$selected|$segW|$height|$light|${c.resources.displayMetrics.density}|${c.resources.configuration.fontScale}") {
+            drawSegmented(c, labels, selected, segW, height, light)
         }
 
-    private fun drawSegmented(c: Context, labels: List<String>, selected: Int, segW: Float, height: Float): Bitmap {
+    private fun drawSegmented(c: Context, labels: List<String>, selected: Int, segW: Float, height: Float, light: Boolean): Bitmap {
         val st = Style(cond(c, 800), 13f, .08f)
         val pad = dp(c, 3f)
         val sw = dp(c, segW)
@@ -228,13 +252,16 @@ object Ink {
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(b)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        fill.color = 0xFF1C1C20.toInt()
+        fill.color = if (light) 0xFFE9E4D8.toInt() else 0xFF1C1C20.toInt()
         cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), h / 2f, h / 2f, fill)
         val th = h - pad * 2
-        fill.color = WHITE
+        val thumb = if (light) 0xFF111111.toInt() else WHITE
+        fill.color = thumb
         cv.drawRoundRect(RectF(pad + sw * selected, pad, pad + sw * (selected + 1), pad + th), th / 2, th / 2, fill)
+        val on = if (light) WHITE else BLACK
+        val off = if (light) 0xFF57534E.toInt() else 0xFFA1A1AA.toInt()
         labels.forEachIndexed { i, label ->
-            val p = paint(c, st).apply { color = if (i == selected) BLACK else 0xFFA1A1AA.toInt() }
+            val p = paint(c, st).apply { color = if (i == selected) on else off }
             val fm = p.fontMetrics
             cv.drawText(label, pad + sw * i + (sw - p.measureText(label)) / 2, h / 2f - (fm.ascent + fm.descent) / 2, p)
         }
