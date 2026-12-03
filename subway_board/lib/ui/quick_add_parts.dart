@@ -267,9 +267,9 @@ class _TitleSuggestions extends StatelessWidget {
   final List<String> titles;
   final ValueChanged<String> onPick;
 
-  /// Shown first in the row (the amount read).
-  final Widget? lead;
-  const _TitleSuggestions({required this.titles, required this.onPick, this.lead});
+  /// Shown first in the row (the amount read, a one-tap switch).
+  final List<Widget> leads;
+  const _TitleSuggestions({required this.titles, required this.onPick, this.leads = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +280,7 @@ class _TitleSuggestions extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         children: [
-          if (lead case final w?)
+          for (final w in leads)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Center(child: w),
@@ -677,50 +677,6 @@ class _MiniChip extends StatelessWidget {
             const SizedBox(width: 3),
             Icon(Icons.expand_more_rounded, size: 16, color: c == null ? pal.label : fg.withValues(alpha: .72)),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Log as spend · Food": a task line that reads like a past spend, one tap
-/// from MONEY. Never switches by itself.
-class _SpendSwitch extends StatelessWidget {
-  final String cat;
-  final VoidCallback onTap;
-  const _SpendSwitch({required this.cat, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    return Semantics(
-      button: true,
-      label: 'Log as a spend under $cat instead',
-      excludeSemantics: true,
-      child: Pressable(
-        scale: .92,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: kMinTap),
-          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: pal.accentInk, width: 1.4),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.swap_horiz_rounded, size: 16, color: pal.accentInk),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  'Log as spend · $cat',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.meta(color: pal.ink).strong,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

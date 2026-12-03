@@ -26,6 +26,7 @@ import 'lines.dart' show SheetField;
 import 'money.dart';
 import 'motion.dart';
 import 'pickers.dart';
+import 'suggest_chip.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -278,6 +279,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     final due = _dueOf(q);
     final k = ghost ? 'spend' : _kindOf(q);
     final inc = k == 'income';
+    final bill = ghost ? null : _billLike(q, k);
     final top = <Widget>[
       // Past titles that start the same way: one tap fills it in (and its
       // category). The amount read rides at the front of their row, so the
@@ -287,13 +289,27 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 2),
           child: _TitleSuggestions(
-            lead: _ParsedChip(label: app.cash(25000), onClear: () {}),
+            leads: [_ParsedChip(label: app.cash(25000), onClear: () {})],
             titles: const ['Lunch'],
             onPick: (_) {},
           ),
         )
-      else if (suggestions.isNotEmpty)
-        _TitleSuggestions(lead: _amountChip(q, k), titles: suggestions, onPick: (s) => _useTitle(q, s))
+      else if (suggestions.isNotEmpty || bill != null)
+        // One sideways row, never two: the sheet keeps its height.
+        _TitleSuggestions(
+          leads: [
+            ?_amountChip(q, k),
+            if (bill != null)
+              SuggestChip(
+                key: const ValueKey('make-bill'),
+                text: 'Make it a bill · ${repeatLabel(bill)}',
+                semantics: 'Make it a bill that repeats ${repeatLabel(bill).toLowerCase()}, in tasks',
+                onTap: () => _makeBill(q),
+              ),
+          ],
+          titles: suggestions,
+          onPick: (s) => _useTitle(q, s),
+        )
       else
         _parsedChips(q, k),
       Padding(
@@ -528,7 +544,11 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             padding: const EdgeInsets.only(top: 10),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _SpendSwitch(cat: m.catOf(spendLike).name, onTap: () => _logAsSpend(q, spendLike)),
+              child: SuggestChip(
+                text: 'Log as spend · ${m.catOf(spendLike).name}',
+                semantics: 'Log as a spend under ${m.catOf(spendLike).name} instead',
+                onTap: () => _logAsSpend(q, spendLike),
+              ),
             ),
           )
         // A bill: which category it's logged under and which account pays.

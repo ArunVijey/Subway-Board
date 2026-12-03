@@ -314,7 +314,8 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
   /// 250"): its usual category, offered as a one-tap switch to MONEY. Null
   /// when there's no amount or the title isn't a past spend (a bill, then).
   String? _spendLike(Quick q) {
-    if (mode != QMode.task || q.amount == null || q.title.trim().isEmpty) return null;
+    // A repeat makes it a bill, whatever the title was logged as before.
+    if (mode != QMode.task || q.amount == null || q.repeat != null || q.title.trim().isEmpty) return null;
     final g = _memSpend.guess(q.title);
     return g.why == CatWhy.history ? g.cat : null;
   }
@@ -325,6 +326,45 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     _mcat = cat;
     _acct = _acctOf(q);
     _setMode(QMode.spend);
+  }
+
+  /// Money mode: a spend that reads like a bill ("rent 15000 1st monthly",
+  /// "netflix 649 every month"): the repeat it gets as a task, offered as a
+  /// one-tap switch to TASK. Null without an amount or a repeat word. The
+  /// spend itself reads the line as it always has.
+  String? _billLike(Quick q, String kind) {
+    if (mode != QMode.spend || kind != 'spend' || q.amount == null) return null;
+    return parseQuick(_text.text, QMode.task, app.s, app.s.money).repeat;
+  }
+
+  /// "Make it a bill": TASK, with the text (so its due day, repeat and amount
+  /// make the bill), the category and the account.
+  void _makeBill(Quick q) {
+    tick();
+    final pick = _catOf(q);
+    if (pick.why != CatWhy.fallback) _mcat = pick.cat; // a guess from nothing: Bills, as a task decides
+    _acct = _acctOf(q);
+    _keepAmount(q);
+    _setMode(QMode.task);
+  }
+
+  /// A plain number that's money in MONEY may be too small for TASK to read
+  /// as one ("netflix 49 monthly"): it gets the currency mark, so the bill
+  /// keeps its amount.
+  void _keepAmount(Quick q) {
+    final amt = q.amount;
+    if (amt == null || parseQuick(_text.text, QMode.task, app.s, app.s.money).amount == amt) return;
+    final words = q.tokens.where((t) => t.kind == QKind.amount).firstOrNull?.text;
+    final cur = app.s.money.currency;
+    if (words == null || !const ['₹', r'$', '€', '£'].contains(cur)) return;
+    final at = RegExp('(^|\\s)${RegExp.escape(words)}(?=\\s|\$)').firstMatch(_text.text);
+    if (at == null) return;
+    final i = at.start + at[1]!.length;
+    final next = _text.text.replaceRange(i, i + words.length, '$cur$words');
+    _text.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
   }
 
   // ---------- "also" ----------
