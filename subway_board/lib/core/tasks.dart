@@ -44,6 +44,12 @@ class Task {
   /// pulled back to a shorter month's end (the 31st due Feb 28); null = [due]'s day.
   int? repDay;
 
+  /// The day this occurrence of a repeat was due before it was moved
+  /// ("Tomorrow", "This weekend", swipe left); '' = not moved. The next one
+  /// counts from here, so a moved bill keeps its day: rent due on the 1st and
+  /// paid late is still next due on the 1st.
+  String repBase;
+
   /// 0 = none, 1 = highest … 3 = lowest.
   int prio;
 
@@ -84,6 +90,7 @@ class Task {
     this.repUntil = '',
     this.repLeft,
     this.repDay,
+    this.repBase = '',
     this.prio = 0,
     this.remind,
     this.remindTime,
@@ -111,6 +118,7 @@ class Task {
     repUntil: repUntil,
     repLeft: repLeft,
     repDay: repDay,
+    repBase: repBase,
     prio: prio,
     remind: remind == null ? null : List.of(remind!),
     remindTime: remindTime,
@@ -163,6 +171,7 @@ class Task {
     if (repUntil.isNotEmpty) 'repUntil': repUntil,
     'repLeft': ?repLeft,
     'repDay': ?repDay,
+    if (repBase.isNotEmpty) 'repBase': repBase,
     if (prio > 0) 'prio': prio,
     'remind': ?remind,
     'remindTime': ?remindTime,
@@ -303,6 +312,7 @@ Task? taskFromJson(Object? raw, Set<String> lineIds, String fallbackCat) {
       final int d when d >= 29 && d <= 31 => d,
       _ => null,
     },
+    repBase: _dayOr(raw, 'repBase'),
     prio: (raw.integer('prio') ?? 0).clamp(0, 3),
     remind: raw['remind'] is List
         ? [

@@ -1,10 +1,13 @@
 // 2.10.0 #5: an overdue task's one-tap reschedule, "Tomorrow" and "This
 // weekend", under its meta line. The time of day stays; UNDO puts it back.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
+import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/tasks.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
@@ -77,6 +80,113 @@ void main() {
       expect(t.due, '2026-11-28');
       expect(t.repeat, 'daily');
       expect(t.done, isFalse);
+      app.dispose();
+    });
+
+    // Moved, then ticked: the next one keeps the series' schedule.
+    Task open(AppState app, String id) => app.s.tasks.firstWhere((t) => t.id == id && !t.done);
+
+    test('a monthly bill moved and paid is next due on its own day', () {
+      final app = fresh([
+        Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly', amount: 1500000),
+      ]);
+      app.moveTask('rent', tomorrowDue(nowMs()));
+      expect(open(app, 'rent').due, '2026-11-26');
+      app.setTaskDone('rent', true);
+      expect(open(app, 'rent').due, '2026-12-01', reason: 'the 1st, not the 26th');
+      expect(app.toast!.text, startsWith('Paid · next'));
+      app.setTaskDone('rent', true);
+      expect(open(app, 'rent').due, '2027-01-01');
+      app.dispose();
+    });
+
+    test('this weekend, then paid: the same', () {
+      final app = fresh([
+        Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly', amount: 1500000),
+      ]);
+      app.moveTask('rent', weekendDue(nowMs()));
+      app.setTaskDone('rent', true);
+      expect(open(app, 'rent').due, '2026-12-01');
+      app.dispose();
+    });
+
+    test('swipe left (postpone) keeps the day too', () {
+      final app = fresh([Task(id: 'sip', title: 'SIP', cat: 'A', due: '2026-11-20', repeat: 'monthly')]);
+      app.postponeTask('sip');
+      expect(open(app, 'sip').due, '2026-11-26');
+      app.setTaskDone('sip', true);
+      expect(open(app, 'sip').due, '2026-12-20');
+      app.dispose();
+    });
+
+    test('the 31st still keeps to month ends', () {
+      final app = fresh([Task(id: 'emi', title: 'EMI', cat: 'A', due: '2026-10-31', repeat: 'monthly')]);
+      app.moveTask('emi', tomorrowDue(nowMs()));
+      app.setTaskDone('emi', true);
+      expect(open(app, 'emi').due, '2026-11-30');
+      app.setTaskDone('emi', true);
+      expect(open(app, 'emi').due, '2026-12-31');
+      app.dispose();
+    });
+
+    test('weekly: back to its weekday', () {
+      // Due Mon 23 Nov, moved to Sat 28.
+      final app = fresh([Task(id: 'w', title: 'Report', cat: 'A', due: '2026-11-23', repeat: 'weekly')]);
+      app.moveTask('w', weekendDue(nowMs()));
+      app.setTaskDone('w', true);
+      expect(open(app, 'w').due, '2026-11-30', reason: 'Monday again');
+      app.dispose();
+    });
+
+    test('daily: the day after the one it was moved to', () {
+      final app = fresh([Task(id: 'd', title: 'Walk', cat: 'A', due: '2026-11-24', repeat: 'daily')]);
+      app.moveTask('d', tomorrowDue(nowMs()));
+      app.setTaskDone('d', true);
+      expect(open(app, 'd').due, '2026-11-27', reason: 'never before the day it was moved to');
+      app.dispose();
+    });
+
+    test('moved twice: still counts from where it was first due', () {
+      final app = fresh([Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly')]);
+      app.moveTask('rent', '2026-11-26');
+      app.moveTask('rent', '2026-11-28');
+      expect(open(app, 'rent').repBase, '2026-11-01');
+      app.moveTask('rent', '2026-11-01');
+      expect(open(app, 'rent').repBase, '', reason: 'back on its day: not moved any more');
+      app.dispose();
+    });
+
+    test('un-ticking the payment puts the moved day back', () {
+      final app = fresh([Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly')]);
+      app.moveTask('rent', '2026-11-26');
+      app.setTaskDone('rent', true);
+      final history = app.s.tasks.firstWhere((t) => t.done);
+      app.setTaskDone(history.id, false);
+      final t = open(app, 'rent');
+      expect(t.due, '2026-11-26');
+      expect(t.repBase, '2026-11-01');
+      app.setTaskDone('rent', true);
+      expect(open(app, 'rent').due, '2026-12-01');
+      app.dispose();
+    });
+
+    test('a date set in the editor is the new schedule', () {
+      final app = fresh([Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly')]);
+      app.moveTask('rent', '2026-11-26');
+      app.saveTask(app.taskById('rent')!.copy()..due = '2026-11-27');
+      expect(open(app, 'rent').repBase, '');
+      app.setTaskDone('rent', true);
+      expect(open(app, 'rent').due, '2026-12-27');
+      app.dispose();
+    });
+
+    test('saved and loaded; older files have no moved day', () {
+      final app = fresh([Task(id: 'rent', title: 'Rent', cat: 'A', due: '2026-11-01', repeat: 'monthly')]);
+      app.moveTask('rent', '2026-11-26');
+      final json = jsonDecode(jsonEncode(app.s.toJson())) as Map<String, dynamic>;
+      expect(normalize(json).tasks.single.repBase, '2026-11-01');
+      (json['tasks'] as List).cast<Map<String, dynamic>>().single.remove('repBase');
+      expect(normalize(json).tasks.single.repBase, '');
       app.dispose();
     });
 

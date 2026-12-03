@@ -35,6 +35,8 @@ mixin _StoreTasks on _AppStateBase {
     final sn = snap();
     final i = s.tasks.indexWhere((x) => x.id == t.id);
     final before = i < 0 ? null : s.tasks[i];
+    // A date set in the editor is the new schedule, not a one-off move.
+    if (before != null && before.due != t.due) t.repBase = '';
     if (t.due.isEmpty) {
       t
         ..remind = null
@@ -297,7 +299,8 @@ mixin _StoreTasks on _AppStateBase {
   /// copy as history) unless it has run its course.
   String _tickDone(Task t, int now) {
     final txnId = t.isBill ? _logBill(t, now) : null;
-    final anchor = t.repFromDone ? null : anchorDay(t);
+    // A moved occurrence keeps the series' day: count from where it was due.
+    final anchor = t.repFromDone ? null : anchorDay(t.repBase.isEmpty ? t : (t.copy()..due = t.repBase));
     final next = _nextRepeat(t, now, anchor);
     if (next == null) {
       // A one-off, or a repeat that just ran out: a plain done task.
@@ -328,7 +331,8 @@ mixin _StoreTasks on _AppStateBase {
     final before = t.copy();
     t
       ..due = next
-      ..repDay = repDayFor(next, t.repeat, anchor);
+      ..repDay = repDayFor(next, t.repeat, anchor)
+      ..repBase = '';
     if (t.repLeft != null) t.repLeft = t.repLeft! - 1;
     _oneOffsFollow(before, t);
     for (final x in t.subs) {
@@ -353,9 +357,12 @@ mixin _StoreTasks on _AppStateBase {
   /// of the month ([anchor]: the 31st stays the 31st after February).
   String? _nextRepeat(Task t, int now, int? anchor) {
     if (t.repeat.isEmpty || (t.repLeft != null && t.repLeft! <= 0)) return null;
-    var next = nextDue(t.repFromDone || t.due.isEmpty ? dstr(now) : t.due, t.repeat, day: anchor);
-    // Long overdue: skip to the next one from today, not one still in the past.
-    while (next.compareTo(dstr(now)) < 0) {
+    final moved = !t.repFromDone && t.repBase.isNotEmpty && t.due.isNotEmpty;
+    final from = t.repFromDone || t.due.isEmpty ? dstr(now) : (moved ? t.repBase : t.due);
+    var next = nextDue(from, t.repeat, day: anchor);
+    // Long overdue: skip to the next one from today, not one still in the
+    // past; a moved one: the next after the day it was moved to.
+    while (next.compareTo(dstr(now)) < 0 || (moved && next.compareTo(t.due) <= 0)) {
       next = nextDue(next, t.repeat, day: anchor);
     }
     if (t.repUntil.isNotEmpty && next.compareTo(t.repUntil) > 0) return null;
@@ -384,7 +391,8 @@ mixin _StoreTasks on _AppStateBase {
     final before = series.copy();
     series
       ..due = t.due
-      ..repDay = t.repDay;
+      ..repDay = t.repDay
+      ..repBase = t.repBase;
     if (series.repLeft != null) series.repLeft = series.repLeft! + 1;
     _oneOffsFollow(before, series);
     return 'Not done · due ${dueLabel(series.due, now).toLowerCase()} again';
@@ -400,8 +408,8 @@ mixin _StoreTasks on _AppStateBase {
   }
 
   /// Due on [day] instead, at the same time of day; a linked board slot
-  /// moves with it. A repeating task moves this occurrence only (the next
-  /// ones follow from it, as when the editor changes the date). [msg] is
+  /// moves with it. A repeating task moves this occurrence only: the next
+  /// ones keep the series' days ([Task.repBase]). [msg] is
   /// the toast (default "Moved to tomorrow", "Moved to fri").
   void moveTask(String id, String day, {String? msg}) {
     final t = taskById(id);
@@ -409,6 +417,11 @@ mixin _StoreTasks on _AppStateBase {
     final sn = snap();
     final before = t.copy();
     t.due = day;
+    if (t.repeat.isNotEmpty && !t.repFromDone && before.due.isNotEmpty) {
+      // The series keeps its schedule: remember where this one was due.
+      final base = before.repBase.isNotEmpty ? before.repBase : before.due;
+      t.repBase = base == day ? '' : base;
+    }
     for (final ev in linkedEvents(t.id)) {
       _eventFollows(ev, before, t);
     }
