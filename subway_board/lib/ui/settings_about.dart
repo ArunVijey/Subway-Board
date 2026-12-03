@@ -1,70 +1,19 @@
-// The foot of Settings: the app and its version (opens the releases on
-// GitHub) and Check for updates, which finds, downloads and installs a newer
-// release, and the error log. Nothing here runs unless tapped.
+// The foot of Settings: Check for updates (with the version), which finds,
+// downloads and installs a newer release, and the error log. Nothing here
+// runs unless tapped.
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app/store.dart';
 import '../core/error_log.dart';
 import '../services/platform.dart';
 import '../services/updates.dart';
 import 'error_log_sheet.dart';
-import 'haptics.dart';
 import 'settings_rows.dart';
-import 'theme.dart';
 import 'widgets.dart';
 
 const kAppVersion = '2.10.1';
-
-/// The app's name and version; tapping it opens the release notes on GitHub.
-class AboutCard extends StatelessWidget {
-  const AboutCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final pal = Pal.of(context);
-    return Semantics(
-      button: true,
-      label: 'Subway Board, version $kAppVersion. Opens the releases on GitHub.',
-      excludeSemantics: true,
-      child: Material(
-        color: pal.panel,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: tapped(() => launchUrl(kReleasesPage, mode: LaunchMode.externalApplication)),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: pal.panelRule),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Subway Board', style: Typo.label(color: pal.ink).tight),
-                      const SizedBox(height: 2),
-                      Text('Calendar, tasks and money on one departure board.', style: Typo.meta(color: pal.label)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text('v$kAppVersion', style: Typo.label(color: pal.accentInk)),
-                const SizedBox(width: 2),
-                Icon(Icons.north_east_rounded, size: 16, color: pal.accentInk),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Check for updates: asks GitHub for the latest release and, when it's
 /// newer, offers to download and install it. Progress shows in the row.
@@ -198,8 +147,14 @@ class _UpdateRowState extends State<UpdateRow> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => SettingsGroup(
     children: [
-      SettingsLinkRow(label: 'Check for updates', trailing: _status, fade: !_downloading, onTap: _check),
-      const ErrorLogRow(),
+      SettingsLinkRow(
+        label: 'Check for updates',
+        trailing: _status ?? 'v$kAppVersion',
+        fade: !_downloading,
+        onTap: _check,
+      ),
+      // Only once something went wrong: an empty log is no use on the hub.
+      if (errorLog.entries.isNotEmpty) const ErrorLogRow(),
     ],
   );
 }

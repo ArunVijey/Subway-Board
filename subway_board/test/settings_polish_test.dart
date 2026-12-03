@@ -1,5 +1,5 @@
 // Settings hub + sub-pages tests & copy polish tests:
-// - Settings hub: Calendar, Tasks, Money area cards with live summaries, General group, About
+// - Settings hub: Calendar, Tasks, Money area cards with live summaries, General group, version
 // - Calendar, Tasks, Money, Backup sub-pages: all settings moved, NotificationsOffBanner, sticky sync bar
 // - Settings motion: Hero container-transform, summary & row crossfades, sticky sync bar slide/spinner/✓, reduce-motion
 // - Copy polish: HRS, THIS MONTH, MARK ALL REVIEWED
@@ -37,7 +37,7 @@ void main() {
     expect(accentPresetName(const Color(0xFF123456)), 'Custom');
   });
 
-  testWidgets('Settings hub shows area cards, General group, and About', (tester) async {
+  testWidgets('Settings hub shows area cards, the General group, and the version', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -63,13 +63,12 @@ void main() {
     expect(find.text('Sorted by due date · 1 completed'), findsOneWidget);
     expect(find.textContaining('budget'), findsOneWidget);
     expect(find.text('GENERAL'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('Accent colour'), findsOneWidget);
-    expect(find.text('Sky'), findsOneWidget);
-    expect(find.text('Vibration'), findsOneWidget);
+    // 2.11: appearance, accent and vibration live under Look & feel.
+    expect(find.text('Look & feel'), findsOneWidget);
+    expect(find.text('Match phone · Sky'), findsOneWidget);
     expect(find.text('Notifications'), findsOneWidget);
-    expect(find.text('Add widget to home screen'), findsOneWidget);
     expect(find.text('Backup & restore'), findsOneWidget);
+    expect(find.text('Tips & gestures'), findsOneWidget);
     expect(find.text('v$kAppVersion'), findsOneWidget);
 
     app.dispose();

@@ -1,20 +1,20 @@
-// Settings hub: Calendar, Tasks and Money area cards, General preferences, Backup link, and About.
+// Settings hub: Calendar, Tasks and Money area cards, General (Look & feel,
+// notifications, backup, tips), and Check for updates with the version.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/util.dart';
 import '../main.dart' show palFor;
-import '../services/widget_bridge.dart';
-import 'accent.dart';
-import 'haptics.dart';
 import 'motion.dart';
 import 'settings_about.dart';
 import 'settings_backup.dart';
 import 'settings_calendar.dart';
+import 'settings_look.dart';
 import 'settings_money.dart';
 import 'settings_rows.dart';
 import 'settings_tasks.dart';
+import 'settings_tips.dart';
 import 'theme.dart';
 import 'toast.dart';
 import 'widgets.dart';
@@ -142,76 +142,35 @@ class _SettingsPageState extends State<SettingsPage> {
           onTap: () => openMoneySettings(context),
         ),
         _general(app),
-        const Padding(padding: EdgeInsets.only(top: 22), child: AboutCard()),
         const UpdateRow(),
       ],
     );
   }
 
-  /// Appearance, accent, vibration, notifications, the widget and backups.
-  Widget _general(AppState app) {
-    final st = app.s.settings;
-    const themes = [('system', 'Match phone'), ('dark', 'Dark'), ('light', 'Light')];
-    final accentName = accentPresetName(app.accentPick);
-    return SettingsGroup(
-      title: 'General',
-      children: [
-        SettingsValueRow(
-          label: 'Appearance',
-          value: themes.firstWhere((t) => t.$1 == st.theme).$2,
-          onTap: () async {
-            final x = await pickOption<String>(context, 'Appearance', themes, st.theme);
-            if (x != null) app.setTheme(x);
-          },
-        ),
-        SettingsValueRow(
-          label: 'Accent colour',
-          value: accentName,
-          valueLeading: Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(color: Pal.of(context).accent, shape: BoxShape.circle),
-          ),
-          onTap: () => openAccentPicker(context),
-        ),
-        SettingsSwitchRow(
-          label: 'Colour in dark mode',
-          subtitle: app.darkWash ? 'The accent fades into the top of the screen' : 'Plain black',
-          value: app.darkWash,
-          onChanged: app.setDarkWash,
-        ),
-        SettingsSwitchRow(
-          label: 'Vibration',
-          value: st.haptics,
-          onChanged: (v) {
-            hapticsOn = v;
-            app.setHaptics(v);
-          },
-        ),
-        SettingsSwitchRow(
-          label: 'Notifications',
-          subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
-          value: app.notifyOn,
-          onChanged: (v) async {
-            final ok = await app.setNotify(v);
-            if (v && !ok) app.showToast('Notifications are blocked in phone settings');
-            await app.refreshNotify();
-          },
-        ),
-        SettingsLinkRow(
-          label: 'Add widget to home screen',
-          onTap: () async {
-            if (!await WidgetBridge.pin()) app.showToast('Long-press your home screen → Widgets → Subway Board');
-          },
-        ),
-        SettingsLinkRow(
-          label: 'Backup & restore',
-          trailing: _backupSummary(app),
-          onTap: () => openBackupSettings(context),
-        ),
-      ],
-    );
-  }
+  /// Look & feel, notifications, backups and tips: one row each, so the hub
+  /// fits on one screen (the rows they stand for are a tap further in).
+  Widget _general(AppState app) => SettingsGroup(
+    title: 'General',
+    children: [
+      SettingsLinkRow(label: 'Look & feel', trailing: lookSummary(app), onTap: () => openLookSettings(context)),
+      SettingsSwitchRow(
+        label: 'Notifications',
+        subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
+        value: app.notifyOn,
+        onChanged: (v) async {
+          final ok = await app.setNotify(v);
+          if (v && !ok) app.showToast('Notifications are blocked in phone settings');
+          await app.refreshNotify();
+        },
+      ),
+      SettingsLinkRow(
+        label: 'Backup & restore',
+        trailing: _backupSummary(app),
+        onTap: () => openBackupSettings(context),
+      ),
+      SettingsLinkRow(label: 'Tips & gestures', onTap: () => openTips(context)),
+    ],
+  );
 }
 
 class _AreaCard extends StatelessWidget {
