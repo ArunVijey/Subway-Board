@@ -72,7 +72,7 @@ void main() {
   ) async {
     final app = fresh();
     await pump(tester, app);
-    for (final t in ['Look & feel', 'Notifications', 'Backup & restore', 'Tips & gestures', 'Check for updates']) {
+    for (final t in ['Look & feel', 'Notifications', 'Backup & export', 'Tips & gestures', 'Check for updates']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.text('Match phone'), findsOneWidget);

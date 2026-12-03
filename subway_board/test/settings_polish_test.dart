@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Look & feel'), findsOneWidget);
     expect(find.text('Match phone'), findsOneWidget);
     expect(find.text('Notifications'), findsOneWidget);
-    expect(find.text('Backup & restore'), findsOneWidget);
+    expect(find.text('Backup & export'), findsOneWidget);
     expect(find.text('Tips & gestures'), findsOneWidget);
     expect(find.text('v$kAppVersion'), findsOneWidget);
 

@@ -175,7 +175,7 @@ class _SettingsPageState extends State<SettingsPage> {
         },
       ),
       SettingsLinkRow(
-        label: 'Backup & restore',
+        label: 'Backup & export',
         trailing: _backupSummary(app),
         onTap: () => openBackupSettings(context),
       ),

@@ -1,4 +1,5 @@
-// Backup & restore settings sub-page: automatic daily backup, manual save, and restore.
+// Backup & export settings sub-page: automatic daily backup, manual save,
+// restore, and the JSON export of tasks, events and transactions.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/backup.dart';
 import 'files.dart';
+import 'settings_export.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -103,7 +105,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
           ].join(' ');
 
     return SettingsScaffold(
-      title: 'Backup',
+      title: 'Backup & export',
       children: [
         _autoGroup(st),
         SettingsGroup(
@@ -127,6 +129,16 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 chevron: true,
                 onTap: _restoreLocal,
               ),
+          ],
+        ),
+        SettingsGroup(
+          title: 'Export',
+          children: [
+            SettingsLinkRow(
+              label: 'Export to JSON',
+              subtitle: 'Tasks, calendar events or transactions, for any dates',
+              onTap: () => openExport(context),
+            ),
           ],
         ),
         Padding(
