@@ -92,7 +92,7 @@ void main() {
     final handle = tester.ensureSemantics();
     final app = ledger()..todayView = 'week';
     final m = app.s.money;
-    final pal = Pal.lightPal;
+    const pal = Pal.lightPal;
 
     // The Money tab's rows.
     await tester.pumpWidget(host(app, ListView(children: [for (final t in m.txns) TxnRow(txn: t)])));
@@ -133,6 +133,36 @@ void main() {
     expect(find.byType(ReviewDot), findsOneWidget);
 
     handle.dispose();
+    await done(tester, app);
+  });
+
+  testWidgets('#3 the week heading says SPENT, like DAY', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 4000));
+    final app = AppState(Alerts(), GoogleAuth())
+      ..s.events = []
+      ..s.tasks = []
+      ..todayView = 'week';
+    final m = app.s.money;
+    final d0 = sod(nowMs());
+    m.txns
+      ..add(Txn(id: 'a', title: 'Lunch', cat: m.spendCats.first.id, at: d0 + 9 * kHour, amount: 431700))
+      ..add(
+        Txn(
+          id: 'b',
+          title: 'Pay',
+          cat: m.cats.firstWhere((c) => c.income).id,
+          type: 'income',
+          at: d0 + 10 * kHour,
+          amount: 3700000,
+        ),
+      );
+    await tester.pumpWidget(host(app, const TodayView()));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.textContaining('₹4,317 SPENT'), findsOneWidget);
+
+    app.setTodayView('day');
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('₹4,317 SPENT'), findsOneWidget);
     await done(tester, app);
   });
 }

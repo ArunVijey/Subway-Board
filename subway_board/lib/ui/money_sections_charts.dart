@@ -234,22 +234,43 @@ List<Widget> _activity(BuildContext context, MoneyCtx c, bool first) {
 
 /// A day's heading in a list of transactions, with the day's net on the
 /// right: +₹56 in green when more came in than went out, −₹86 when it didn't.
+/// A day's money in one figure. Two measures, one rule each:
+/// - The Money tab's day heading is the day's NET ([dayNet]): more came in
+///   than went out is "+₹32,683" in green, read "Net ₹32,683 in"; more went
+///   out is "−₹4,149" in grey, read "Net ₹4,149 out"; even is "₹0", grey. A day
+///   of only transfers and other moves shows nothing.
+/// - Today's DAY and WEEK headings are the day's SPENDING ([spendOf]), always
+///   labelled: "₹4,149 SPENT" ([spentText]).
+class DayMoney {
+  DayMoney._();
+
+  /// "₹4,149 SPENT": what Today's headings show.
+  static String spentText(AppState app, int spent) => '${app.cash(spent)} SPENT';
+
+  /// The Money tab's net heading: its text, colour and what TalkBack says ('' when nothing counts).
+  static ({String text, bool green, String? spoken}) net(AppState app, ({int net, bool any}) d) {
+    if (!d.any) return (text: '', green: false, spoken: null);
+    final text = app.cash(d.net, sign: d.net > 0);
+    return (
+      text: text,
+      green: d.net > 0,
+      spoken: d.net > 0 ? 'Net $text in' : (d.net < 0 ? 'Net $text out' : 'Net even'),
+    );
+  }
+}
+
+/// The Money tab's day heading: the day, and its net ([DayMoney.net]).
 class DayLine extends StatelessWidget {
   final String label, total;
-
-  /// Positive (more came in), negative, or zero / unknown.
-  final int net;
-  const DayLine({super.key, required this.label, required this.total, this.net = 0});
+  final bool green;
+  final String? spoken;
+  const DayLine({super.key, required this.label, required this.total, this.green = false, this.spoken});
 
   /// The heading for [day]'s transactions.
   factory DayLine.of(BuildContext context, String label, Iterable<Txn> day) {
     final app = context.read<AppState>();
-    final d = dayNet(day, app.s.money);
-    return DayLine(
-      label: label,
-      total: d.any ? app.cash(d.net, sign: d.net > 0) : '',
-      net: d.net,
-    );
+    final n = DayMoney.net(app, dayNet(day, app.s.money));
+    return DayLine(label: label, total: n.text, green: n.green, spoken: n.spoken);
   }
 
   @override
@@ -265,9 +286,9 @@ class DayLine extends StatelessWidget {
           Text(label, style: Typo.tag(color: pal.sub)),
           const Spacer(),
           Semantics(
-            label: total.isEmpty ? null : (net > 0 ? 'Net $total in' : (net < 0 ? 'Net $total out' : 'Net even')),
+            label: spoken,
             excludeSemantics: true,
-            child: Text(total, style: Typo.tag(color: net > 0 ? pal.green : pal.sub)),
+            child: Text(total, style: Typo.tag(color: green ? pal.green : pal.sub)),
           ),
         ],
       ),

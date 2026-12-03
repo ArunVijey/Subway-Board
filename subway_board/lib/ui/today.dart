@@ -331,7 +331,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       GroupHead(
         'MONEY',
         count: txns.isEmpty ? null : txns.length,
-        trailing: spent > 0 ? HeadSum('${app.cash(spent)} SPENT') : null,
+        trailing: spent > 0 ? HeadSum(DayMoney.spentText(app, spent)) : null,
       ),
       if (txns.isEmpty)
         MoneyHint(
@@ -363,7 +363,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
       final summary = [
         if (evs.isNotEmpty) '${evs.length} ${evs.length == 1 ? 'DEPARTURE' : 'DEPARTURES'}',
         if (tasks.isNotEmpty) '${tasks.length} TO DO',
-        if (spent > 0) app.cash(spent),
+        if (spent > 0) DayMoney.spentText(app, spent),
       ].join('  ·  ');
       final empty = sorted.isEmpty && tasks.isEmpty && txns.isEmpty;
       out.add(
