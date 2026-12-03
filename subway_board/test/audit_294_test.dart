@@ -1,15 +1,21 @@
 // Fixes from the independent 2.9.4 audit (released as 2.9.5).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
+import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/services/platform.dart';
 import 'package:subwayboard/ui/money.dart';
+import 'package:subwayboard/ui/recovery.dart';
 import 'package:subwayboard/ui/theme.dart';
 import 'package:subwayboard/ui/today.dart';
+import 'package:subwayboard/ui/welcome.dart';
 
 void main() {
   /// A ledger with one entry of every kind, all on the selected day.
@@ -164,5 +170,107 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('₹4,317 SPENT'), findsOneWidget);
     await done(tester, app);
+  });
+
+  group('#2 unreadable data', () {
+    late Directory dir;
+    late File data;
+    const broken = '{"events": [ this is not json';
+
+    setUp(() {
+      dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}subwayboard-unreadable-$pid');
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+      dir.createSync(recursive: true);
+      AppPlatform.useStartArgs(['docs=${dir.path}']);
+      data = File('${dir.path}${Platform.pathSeparator}subway3.json')..writeAsStringSync(broken);
+    });
+    tearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    List<String> names() => [for (final f in dir.listSync()) f.path.split(Platform.pathSeparator).last]..sort();
+
+    testWidgets('nothing is written, a copy is kept, and the screen says so', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      // Made in real time: its futures must not belong to the test's fake clock.
+      late final AppState app;
+      await tester.runAsync(() async {
+        app = AppState(Alerts(), GoogleAuth());
+        await app.load();
+        expect(app.held, isTrue);
+        // Edits, a pause, a resume and the timers (write 350 ms, auto-backup 6 s): nothing lands.
+        app.s.lines.first.name = 'Changed';
+        app.save();
+        app.paused();
+        app.resumed();
+        await app.flush();
+        expect(await app.backupNow(), isFalse);
+        await Future<void>.delayed(const Duration(milliseconds: 6500));
+      });
+      expect(data.readAsStringSync(), broken);
+      final kept = names().where((n) => n.startsWith('subway3.json.corrupt-')).toList();
+      expect(kept, hasLength(1));
+      expect(File('${dir.path}${Platform.pathSeparator}${kept.single}').readAsStringSync(), broken);
+      expect(names(), ['subway3.json', kept.single], reason: 'no save, tmp file or phone copy');
+      expect(app.unreadable, endsWith(kept.single));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            builder: (context, w) => PalScope(pal: Pal.lightPal, child: w!),
+            home: const AppRoot(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(RecoveryPage), findsOneWidget);
+      expect(find.text('Your data couldn’t be read.'), findsOneWidget);
+      expect(find.textContaining('A copy was kept.'), findsOneWidget);
+      expect(find.text('RESTORE A BACKUP'), findsOneWidget);
+      expect(find.text('START FRESH'), findsOneWidget);
+
+      // Start fresh: writes again (the welcome next), and the copy stays.
+      await tester.runAsync(() async {
+        expect(app.startFresh(), isTrue);
+        await app.flush();
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(app.held, isFalse);
+      expect(find.byType(RecoveryPage), findsNothing);
+      expect(data.readAsStringSync(), isNot(broken));
+      expect(names().where((n) => n.startsWith('subway3.json.corrupt-')), hasLength(1));
+      app.dispose();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
+    });
+
+    testWidgets('a restore from the screen keeps the file first when the copy had failed', (tester) async {
+      late final AppState app;
+      await tester.runAsync(() async {
+        app = AppState(Alerts(), GoogleAuth());
+        await app.load(headless: true); // the widget's worker: it writes at once, so it must not
+        app.save();
+        await app.flush();
+      });
+      expect(data.readAsStringSync(), broken);
+      // As if the copy had failed at launch: nothing was kept yet.
+      for (final f in dir.listSync().whereType<File>().where((f) => f.path.contains('.corrupt-'))) {
+        f.deleteSync();
+      }
+      app.unreadable = '';
+
+      final backup = AppData()..settings.welcomed = true;
+      backup.lines.first.name = 'Restored line';
+      await tester.runAsync(() async {
+        app.restoreBackup(backup.toJson());
+        await app.flush();
+      });
+      expect(app.held, isFalse);
+      expect(names().where((n) => n.startsWith('subway3.json.corrupt-')), hasLength(1));
+      expect(data.readAsStringSync(), contains('Restored line'));
+      app.dispose();
+    });
   });
 }

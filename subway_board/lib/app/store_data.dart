@@ -69,15 +69,27 @@ mixin _StoreData on _AppStateBase {
   /// Replaces all data with a backup, after keeping a copy of the data as it
   /// was on the phone (Settings → Backup → Phone copies), so a wrong restore can be undone.
   void restoreBackup(Map<String, Object?> st) {
-    unawaited(BackupFile.writeBeforeRestore(backupJson()));
+    final fromHeld = held;
+    if (fromHeld) {
+      // From the unreadable-data screen: there's nothing here worth a phone
+      // copy, but the unreadable file must be kept before it's replaced.
+      if (!_keepUnreadable()) return;
+      unreadable = null;
+    } else {
+      unawaited(BackupFile.writeBeforeRestore(backupJson()));
+    }
     final prevLock = s.settings.extra['appLock'] == true;
     final report = ReadReport();
     s = readReported(report, () => normalize(st['lines'] is List ? st : fromV2(st)));
     if (!report.isEmpty) errorLog.record('restore backup', report.summary());
-    if (prevLock) {
-      s.settings.extra['appLock'] = true;
-    } else {
-      s.settings.extra.remove('appLock');
+    // App lock belongs to this phone, not the backup; after unreadable data
+    // the phone's own choice is lost, so the backup's stands.
+    if (!fromHeld) {
+      if (prevLock) {
+        s.settings.extra['appLock'] = true;
+      } else {
+        s.settings.extra.remove('appLock');
+      }
     }
     // The preview build never writes the real app's backup file.
     if (kDemo) {
@@ -91,8 +103,54 @@ mixin _StoreData on _AppStateBase {
     _alerted.clear();
     activeCat = null;
     save();
+    if (fromHeld) {
+      _startServices();
+      unawaited(drainWidget());
+    }
     switchTab('board');
-    showToast('Backup restored · the old data is kept in Phone copies');
+    showToast(fromHeld ? 'Backup restored' : 'Backup restored · the old data is kept in Phone copies');
+  }
+
+  // ---------- unreadable data ----------
+
+  /// Makes sure the unreadable file is kept before anything replaces it: a
+  /// copy was made at launch, or one is made (or the file renamed) now.
+  /// False, with a toast, when neither works.
+  bool _keepUnreadable() {
+    final f = _file;
+    if (unreadable != '' || f == null || !f.existsSync()) return true;
+    final keep = '${f.path}.corrupt-${nowMs()}';
+    try {
+      f.copySync(keep);
+      return true;
+    } on FileSystemException catch (_) {
+      try {
+        f.renameSync(keep); // needs no free space
+        return true;
+      } on FileSystemException catch (e, st) {
+        errorLog.record('keep the unreadable data file', e, st);
+        showToast("Couldn't keep a copy of the old data · free up some space and try again");
+        return false;
+      }
+    }
+  }
+
+  /// The unreadable-data screen's "Start fresh": the app starts empty (the
+  /// welcome comes next) and writes again. The unreadable file stays kept.
+  bool startFresh() {
+    if (!held || !_keepUnreadable()) return false;
+    unreadable = null;
+    s = AppData();
+    // Today's phone copy was made from the data before it broke: keep it.
+    _localDay = todayStr();
+    applyMoneyLaunchPrefs();
+    moneyMonth = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
+    save();
+    _startServices();
+    unawaited(drainWidget());
+    boardEpoch++;
+    notifyListeners();
+    return true;
   }
 
   // ---------- automatic backup ----------
@@ -126,7 +184,7 @@ mixin _StoreData on _AppStateBase {
   /// Writes the backup now: the picked file (if any) and today's copy on the phone.
   /// [auto] runs refuse to replace a good backup with one that lost most of its transactions.
   Future<bool> backupNow({bool auto = false}) async {
-    if (backingUp) return false;
+    if (backingUp || held) return false;
     final st = s.settings;
     final n = s.money.txns.length;
     if (auto && st.lastBackupTxns >= 20 && n < st.lastBackupTxns ~/ 2) {
@@ -161,6 +219,7 @@ mixin _StoreData on _AppStateBase {
   /// Once a day: a copy on the phone always; the picked file when daily backup is on.
   @override
   void _maybeAutoBackup() {
+    if (held) return;
     final st = s.settings;
     final today = todayStr();
     final fileDue = st.autoBackup && st.backupUri.isNotEmpty && dstr(st.lastBackup) != today;

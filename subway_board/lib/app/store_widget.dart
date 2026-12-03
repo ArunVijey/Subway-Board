@@ -40,6 +40,7 @@ mixin _StoreWidget on _AppStateBase {
   /// the app is closed mid-way: the next one applies it again, harmlessly).
   @override
   Future<void> drainWidget() async {
+    if (held) return; // left queued until the unreadable-data screen is answered
     if (_draining) {
       _drainAgain = true;
       return;

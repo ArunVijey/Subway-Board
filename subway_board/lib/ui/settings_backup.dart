@@ -19,6 +19,54 @@ void openBackupSettings(BuildContext context) {
   Navigator.of(context).push(settingsRoute<void>(context, const BackupSettingsPage()));
 }
 
+/// The copies kept on the phone (the system picker can't open their folder):
+/// lets the user pick one and returns its text, or null.
+Future<String?> pickPhoneCopy(BuildContext context, AppState app) async {
+  final list = await BackupFile.listLocal();
+  if (!context.mounted) return null;
+  if (list.isEmpty) {
+    app.showToast('No phone copies yet · one is made each day');
+    return null;
+  }
+  String when(int ms) => '${dueLabel(dstr(ms), nowMs())}, ${fmtT(ms, use24h: app.use24h)}';
+  final pick = await pickOption<LocalBackup?>(context, 'Phone copies', [
+    for (final b in list) (b, '${when(b.at)}${b.beforeRestore ? ' · before a restore' : ''}'),
+  ], null);
+  if (pick == null) return null;
+  try {
+    return await pick.file.readAsString();
+  } on FileSystemException catch (e, st) {
+    errorLog.record('read phone copy', e, st);
+    app.showToast('Could not read that copy');
+    return null;
+  }
+}
+
+/// Checks [text] is a backup, asks, and replaces everything with it.
+Future<void> restoreBackupText(BuildContext context, AppState app, String text) async {
+  final b = app.readBackup(text);
+  if (b == null) {
+    app.showToast("That isn't a Subway Board backup");
+    return;
+  }
+  final (state, at) = b;
+  final when = at == null ? '' : DateTime.tryParse(at)?.toLocal();
+  final from = when is DateTime
+      ? ' from ${monthDay(when.millisecondsSinceEpoch)} ${when.year}, ${fmtT(when.millisecondsSinceEpoch, use24h: app.use24h)}'
+      : '';
+  final ok = await ask<bool>(
+    context,
+    'Restore backup?',
+    app.held
+        ? 'This restores the backup$from. The copy of the unreadable data stays kept.'
+        : 'This replaces everything on this device with the backup$from. A copy of what’s here now is kept in Phone copies.',
+    const [AskBtn('Replace with backup', true, BtnKind.red)],
+  );
+  if (ok != true || !context.mounted) return;
+  Navigator.of(context).popUntil((r) => r.isFirst);
+  app.restoreBackup(state);
+}
+
 class BackupSettingsPage extends StatefulWidget {
   const BackupSettingsPage({super.key});
   @override
@@ -31,51 +79,12 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
   Future<void> _restore() async {
     final text = await pickTextFile();
     if (text == null || !mounted) return;
-    await _restoreText(text);
+    await restoreBackupText(context, app, text);
   }
 
-  String _when(int ms) => '${dueLabel(dstr(ms), nowMs())}, ${fmtT(ms, use24h: app.use24h)}';
-
-  /// Lists the copies kept on the phone (the system picker can't open their folder).
   Future<void> _restoreLocal() async {
-    final list = await BackupFile.listLocal();
-    if (!mounted) return;
-    if (list.isEmpty) {
-      app.showToast('No phone copies yet · one is made each day');
-      return;
-    }
-    final pick = await pickOption<LocalBackup?>(context, 'Phone copies', [
-      for (final b in list) (b, '${_when(b.at)}${b.beforeRestore ? ' · before a restore' : ''}'),
-    ], null);
-    if (pick == null || !mounted) return;
-    String text;
-    try {
-      text = await pick.file.readAsString();
-    } on FileSystemException catch (e, st) {
-      errorLog.record('read phone copy', e, st);
-      app.showToast('Could not read that copy');
-      return;
-    }
-    if (mounted) await _restoreText(text);
-  }
-
-  Future<void> _restoreText(String text) async {
-    final b = app.readBackup(text);
-    if (b == null) {
-      app.showToast("That isn't a Subway Board backup");
-      return;
-    }
-    final (state, at) = b;
-    final when = at == null ? '' : DateTime.tryParse(at)?.toLocal();
-    final ok = await ask<bool>(
-      context,
-      'Restore backup?',
-      'This replaces everything on this device with the backup${when is DateTime ? ' from ${monthDay(when.millisecondsSinceEpoch)} ${when.year}, ${fmtT(when.millisecondsSinceEpoch, use24h: app.use24h)}' : ''}. A copy of what’s here now is kept in Phone copies.',
-      const [AskBtn('Replace with backup', true, BtnKind.red)],
-    );
-    if (ok != true || !mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    app.restoreBackup(state);
+    final text = await pickPhoneCopy(context, app);
+    if (text != null && mounted) await restoreBackupText(context, app, text);
   }
 
   @override

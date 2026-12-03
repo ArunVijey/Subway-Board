@@ -8,6 +8,7 @@ import '../core/model.dart';
 import '../core/util.dart';
 import 'board.dart';
 import 'motion.dart';
+import 'recovery.dart';
 import 'shell.dart';
 import 'theme.dart';
 
@@ -29,7 +30,7 @@ class _AppRootState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) {
-    context.select<AppState, Object>((a) => (a.s.settings.welcomed, a.welcomeAnswered));
+    context.select<AppState, Object>((a) => (a.s.settings.welcomed, a.welcomeAnswered, a.held));
     final app = context.read<AppState>();
     // A forced preview ends at the first answer, like a real first launch.
     if (_forced && app.s.settings.welcomed && app.welcomeAnswered) _forced = false;
@@ -42,7 +43,12 @@ class _AppRootState extends State<AppRoot> {
         opacity: anim,
         child: ScaleTransition(scale: anim.drive(Tween(begin: .97, end: 1)), child: child),
       ),
-      child: welcomed ? const Shell(key: ValueKey('app')) : const WelcomePage(key: ValueKey('welcome')),
+      // The saved data couldn't be read: say so, never a silent first launch.
+      child: app.held
+          ? const RecoveryPage(key: ValueKey('recovery'))
+          : welcomed
+          ? const Shell(key: ValueKey('app'))
+          : const WelcomePage(key: ValueKey('welcome')),
     );
   }
 }

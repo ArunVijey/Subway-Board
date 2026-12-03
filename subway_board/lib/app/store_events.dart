@@ -410,6 +410,7 @@ mixin _StoreEvents on _AppStateBase {
 
   @override
   void _scheduleAlerts() {
+    if (held) return; // empty data would cancel every reminder
     _alertsDebounce?.cancel();
     _alertsDebounce = Timer(_kAlertsDelay, () async {
       if (!s.settings.notify || !await alerts.enabled()) {

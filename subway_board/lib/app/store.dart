@@ -313,6 +313,15 @@ abstract class _AppStateBase extends ChangeNotifier {
 
   File? _file;
 
+  /// Set when the saved data couldn't be read at launch: the path of the copy
+  /// kept of it, or '' when even the copy failed (the original is untouched).
+  /// Until the user restores a backup or starts fresh ([held]), nothing is
+  /// written, backed up, sent to the widget or scheduled.
+  String? unreadable;
+
+  /// Waiting on the unreadable-data screen: every write is held back.
+  bool get held => unreadable != null;
+
   // ---------- what's on screen ----------
   String sel = todayStr();
   String _lastToday = todayStr();
@@ -395,13 +404,19 @@ abstract class _AppStateBase extends ChangeNotifier {
         seedDemo(s);
       }
     } on Object catch (e, st) {
-      // Saved data can be broken in any way; keep the app usable and the file for recovery.
+      // Saved data can be broken in any way. Keep a copy of the file, start
+      // empty, and hold every write until the user picks restore or start
+      // fresh on the screen that says so (never a silent welcome).
       errorLog.record('read saved data', e, st);
-      // Keep the unreadable file for recovery instead of overwriting it.
+      s = AppData();
+      final keep = '${_file!.path}.corrupt-${nowMs()}';
       try {
-        await _file!.copy('${_file!.path}.corrupt-${nowMs()}');
+        await _file!.copy(keep);
+        unreadable = keep;
       } on FileSystemException catch (e2, st2) {
+        // No copy (a full disk?): the original stays as it is, unwritten.
         errorLog.record('keep the unreadable data file', e2, st2);
+        unreadable = '';
       }
     }
     loadTimes['data'] = t.elapsedMilliseconds;
@@ -410,16 +425,14 @@ abstract class _AppStateBase extends ChangeNotifier {
     if (this.headless) return;
     loadTimes['prefs'] = t.elapsedMilliseconds;
     lock.applyColdStart();
-    autoClearCompleted();
-    // Saves the repaired/migrated data shortly, off the launch path.
-    _scheduleWrite();
+    if (!held) {
+      autoClearCompleted();
+      // Saves the repaired/migrated data shortly, off the launch path.
+      _scheduleWrite();
+    }
     _tz = FlutterTimezone.getLocalTimezone().then((t) => localTz = t.identifier, onError: (_) => localTz).then((_) {});
     _startClock();
-    unawaited(_startSync());
-    unawaited(refreshNotify());
-    _scheduleAlerts();
-    _maybeAutoBackup();
-    WidgetBridge.push(() => s);
+    if (!held) _startServices();
     loadTimes['startServices'] = t.elapsedMilliseconds;
     WidgetBridge.listen(onLaunch: handleWidgetLaunch, onKick: drainWidget);
     final launch = await launchSoon;
@@ -431,6 +444,16 @@ abstract class _AppStateBase extends ChangeNotifier {
   }
 
   Future<void> _tz = Future.value();
+
+  /// Sync, reminders, the daily backup and the widget: started after a good
+  /// load, or once the unreadable-data screen is answered.
+  void _startServices() {
+    unawaited(_startSync());
+    unawaited(refreshNotify());
+    _scheduleAlerts();
+    _maybeAutoBackup();
+    WidgetBridge.push(() => s);
+  }
 
   // ---------- clock ----------
   // The screen shows minutes (the top-bar clock, MIN LEFT, LIVE), so it is
@@ -479,7 +502,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// Saves soon: a burst of changes (a drag, several ticks, a sync merge)
   /// becomes one encode and one disk write instead of one per change.
   void _scheduleWrite() {
-    if (_file == null || noWrite) return;
+    if (_file == null || noWrite || held) return;
     _writeTimer?.cancel();
     _writeTimer = Timer(_kWriteDelay, _write);
   }
@@ -496,7 +519,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   Future<void> _write() {
     _writeTimer?.cancel();
     final f = _file;
-    if (f == null) return Future.value();
+    if (f == null || held) return Future.value();
     // The snapshot is taken now; the encoding runs off the UI thread. Named
     // on the timeline so profile builds show what the UI thread still pays.
     final text = Timeline.timeSync('save: hand-off', () => encodeInBackground(s));
@@ -516,7 +539,7 @@ abstract class _AppStateBase extends ChangeNotifier {
 
   void save() {
     _moneyRev++; // any change makes cached money figures stale, written or not
-    if (noWrite) return;
+    if (noWrite || held) return;
     if (headless) {
       _write(); // the widget worker may be stopped any moment: write now
       return; // and it pushes the widget itself once its batch is saved
@@ -688,6 +711,7 @@ abstract class _AppStateBase extends ChangeNotifier {
     lock.resumed();
     _startClock();
     _onTick();
+    if (held) return;
     unawaited(refreshNotify());
     _scheduleAlerts();
     autoClearCompleted();
