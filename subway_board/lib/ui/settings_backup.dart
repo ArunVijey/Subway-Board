@@ -131,6 +131,13 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
               ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+          child: Text(
+            statusText,
+            style: Typo.meta(height: kProseHeight, color: app.backupError.isNotEmpty ? pal.red : pal.label),
+          ),
+        ),
         SettingsGroup(
           title: 'Export',
           children: [
@@ -140,13 +147,6 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
               onTap: () => openExport(context),
             ),
           ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-          child: Text(
-            statusText,
-            style: Typo.meta(height: kProseHeight, color: app.backupError.isNotEmpty ? pal.red : pal.label),
-          ),
         ),
       ],
     );
