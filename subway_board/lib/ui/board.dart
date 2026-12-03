@@ -55,13 +55,9 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
 
     // The all-day toggle belongs to the selected day (day view only).
     final d0 = dms(app.sel);
-    final allDayCount = week
-        ? 0
-        : occurrences(
-            app.s,
-            d0,
-            addDays(d0, 1),
-          ).where((e) => e.allDay && (app.activeCat == null || e.cat == app.activeCat)).length;
+    // The day's departures, worked out once per build (the clock rebuilds it every minute).
+    final day = week ? const <Event>[] : _dayEvents(app, d0);
+    final allDayCount = day.where((e) => e.allDay).length;
     final showAllDay = !week && app.showAllDay && allDayCount > 0;
     final thisMonth = monthKey(d0) == monthKey(nowMs());
     // The week's name is in the header already, so the week view's list is just departures.
@@ -73,7 +69,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         ? 'ALL-DAY'
         : 'DEPARTURES';
     // Today only: an arrow by DEPARTURES folds the finished departures in and out.
-    final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _done(app, d0).length;
+    final doneCount = week || showAllDay || app.sel != todayStr() ? 0 : _ended(app, day, nowMs()).folded.length;
 
     return CollapsingPage(
       scrollKey: PageStorageKey('board-${app.boardView}-$d0-${month ? monthKey(d0) : ''}-$showAllDay'),
@@ -97,7 +93,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
           ? _monthSlivers(context, app, pal, day0: d0, intro: _intro)
           : week
           ? _weekSlivers(context, app, day0: d0, intro: _intro)
-          : _daySlivers(context, app, pal, day0: d0, intro: _intro),
+          : _daySlivers(context, app, pal, day0: d0, all: day, intro: _intro),
     );
   }
 
@@ -192,21 +188,17 @@ class _SwipeState extends State<_Swipe> {
   );
 }
 
-/// Today's timed departures that have already ended, in order (line filter
-/// applied). [going]: only the ones that just ended and offer "Still going?"
-/// (they stay out on the board); else the rest, folded away.
-List<Event> _done(AppState app, int d0, {bool going = false}) {
-  final now = nowMs();
-  return occurrences(app.s, d0, addDays(d0, 1))
-      .where(
-        (e) =>
-            !e.allDay &&
-            e.end < now &&
-            (app.activeCat == null || e.cat == app.activeCat) &&
-            app.canStillGo(e, now) == going,
-      )
-      .toList()
-    ..sort((a, b) => a.start.compareTo(b.start));
+/// The departures on the day starting [d0], with the line filter applied.
+List<Event> _dayEvents(AppState app, int d0) =>
+    occurrences(app.s, d0, addDays(d0, 1)).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
+
+/// The timed departures in [all] that have already ended, in order: the ones
+/// that just ended and offer "Still going?" (`going`, they stay out on the
+/// board) and the rest (`folded`, away until the arrow by DEPARTURES).
+({List<Event> folded, List<Event> going}) _ended(AppState app, List<Event> all, int now) {
+  final ended = all.where((e) => !e.allDay && e.end < now).toList()..sort((a, b) => a.start.compareTo(b.start));
+  final going = ended.where((e) => app.canStillGo(e, now)).toList();
+  return (folded: ended.where((e) => !going.contains(e)).toList(), going: going);
 }
 
 /// Departures that just ended and offer "Still going?": out on the board,
@@ -231,10 +223,10 @@ List<Widget> _daySlivers(
   AppState app,
   Pal pal, {
   required int day0,
+  required List<Event> all,
   required Animation<double> intro,
 }) {
-  final now = nowMs(), d0 = day0, d1 = addDays(d0, 1), isToday = dstr(d0) == todayStr();
-  final all = occurrences(app.s, d0, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
+  final now = nowMs(), d0 = day0, isToday = dstr(d0) == todayStr();
   final allDay = all.where((e) => e.allDay).toList();
   final showAllDay = app.showAllDay && allDay.isNotEmpty;
   final list = showAllDay
@@ -246,9 +238,10 @@ List<Widget> _daySlivers(
   final nextIdx = isToday && !showAllDay ? (liveIdx == 0 ? 1 : 0) : -1;
 
   // Finished departures, folded away until the arrow by DEPARTURES opens them.
-  final done = isToday && !showAllDay ? _done(app, d0) : const <Event>[];
+  final ended = isToday && !showAllDay ? _ended(app, all, now) : (folded: const <Event>[], going: const <Event>[]);
+  final done = ended.folded;
   final doneGroup = done.isEmpty ? null : _doneGroup(app, done, day0: d0, isToday: isToday, intro: intro);
-  final going = isToday && !showAllDay ? _goingRows(app, _done(app, d0, going: true), day0: d0) : const <Widget>[];
+  final going = _goingRows(app, ended.going, day0: d0);
 
   // Tasks due this day (and overdue ones, today) ride below the departures.
   final tasks = showAllDay ? const <Task>[] : app.tasksFor(dstr(d0));
