@@ -67,8 +67,11 @@ void main() {
   }
 
   Future<BuildContext> host(WidgetTester tester, AppState app, double width) async {
-    await tester.binding.setSurfaceSize(Size(width, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The view itself, so the sheet's MediaQuery (and its height cap) is a phone's too.
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = Size(width * 3, 1000 * 3);
+    addTearDown(tester.view.reset);
     late BuildContext ctx;
     await tester.pumpWidget(
       ChangeNotifierProvider.value(

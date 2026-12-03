@@ -266,7 +266,10 @@ class _CatReasonLine extends StatelessWidget {
 class _TitleSuggestions extends StatelessWidget {
   final List<String> titles;
   final ValueChanged<String> onPick;
-  const _TitleSuggestions({required this.titles, required this.onPick});
+
+  /// Shown first in the row (the amount read).
+  final Widget? lead;
+  const _TitleSuggestions({required this.titles, required this.onPick, this.lead});
 
   @override
   Widget build(BuildContext context) {
@@ -277,6 +280,11 @@ class _TitleSuggestions extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         children: [
+          if (lead case final w?)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Center(child: w),
+            ),
           for (final s in titles)
             Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -423,14 +431,18 @@ class _LogAnother extends StatelessWidget {
           child: AnimatedContainer(
             duration: Motion.tint,
             constraints: const BoxConstraints(minWidth: 60, minHeight: kMinTap),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            // The same padding and label line as the button beside it, so
+            // the two are one height without measuring (and the sheet with
+            // them is as tall as with the button alone).
+            padding: const EdgeInsets.all(14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: pal.btn, borderRadius: BorderRadius.circular(12)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SvgIcon('plus', size: 18, color: ink),
-                if (logged > 0) ...[const SizedBox(width: 6), Text('$logged', style: Typo.label(color: ink).num)],
+                if (logged > 0) const SizedBox(width: 6),
+                Text(logged > 0 ? '$logged' : '', style: Typo.label(color: ink).num),
               ],
             ),
           ),

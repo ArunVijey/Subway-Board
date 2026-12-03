@@ -300,6 +300,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Dentist checkup tomorrow 3pm');
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('ADD TO BOARD')); // the sheet scrolls in the test's 600-high view
       await tester.tap(find.text('ADD TO BOARD'));
       await tester.pumpAndSettle();
 

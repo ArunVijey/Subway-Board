@@ -102,9 +102,19 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           ghosts: _measure
               ? [_moneyBody(q, ghost: true), _planBody(q, ghost: QMode.task), _planBody(q, ghost: QMode.event)]
               : const [],
-          child: KeyedSubtree(
-            key: ValueKey(mode),
-            child: mode == QMode.spend ? _moneyBody(q, suggestions: suggestions) : _planBody(q),
+          // The examples sit at its foot, above the button, in room the
+          // typed rows take over once there's text.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KeyedSubtree(
+                key: ValueKey(mode),
+                child: mode == QMode.spend ? _moneyBody(q, suggestions: suggestions) : _planBody(q),
+              ),
+              if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
+            ],
           ),
         ),
 
@@ -118,28 +128,17 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         // "Log and add another" sits beside the button, not under it, so the
         // keyboard never covers it.
         if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
-                ),
-                const SizedBox(width: 8),
-                _LogAnother(logged: _logged, onTap: q.amount != null ? () => _submit(again: true) : null),
-              ],
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
+              ),
+              const SizedBox(width: 8),
+              _LogAnother(logged: _logged, onTap: q.amount != null ? () => _submit(again: true) : null),
+            ],
           )
         else
           SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
-        // Its line stays when it's hidden, so typing doesn't move the sheet.
-        Visibility(
-          visible: _text.text.isEmpty && _logged == 0,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: _ExampleHint(_example(kind)),
-        ),
       ],
     );
   }
@@ -196,13 +195,19 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     return _mem(kind == 'income').complete(q.title).where((s) => s.toLowerCase() != title).toList();
   }
 
+  /// The amount read in Money, with its ✕ (null: none).
+  Widget? _amountChip(Quick q, String kind) => mode == QMode.spend && q.amount != null
+      ? _ParsedChip(
+          key: const ValueKey(QKind.amount),
+          label: '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}',
+          onClear: () => _drop(QKind.amount),
+        )
+      : null;
+
   /// What the parser read that no control below shows: for now, the amount
   /// in Money (every other kind has its own control).
   Widget _parsedChips(Quick q, String kind) {
-    final chips = <(QKind, String)>[
-      if (mode == QMode.spend && q.amount != null)
-        (QKind.amount, '${kind == 'income' ? '+' : ''}${app.cash(q.amount!)}'),
-    ];
+    final chips = [?_amountChip(q, kind)];
     return AnimatedSize(
       duration: Motion.snappyDur,
       curve: Motion.snappy,
@@ -211,13 +216,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           ? const SizedBox(width: double.infinity)
           : Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 2),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (k, label) in chips) _ParsedChip(key: ValueKey(k), label: label, onClear: () => _drop(k)),
-                ],
-              ),
+              child: Wrap(spacing: 8, runSpacing: 8, children: chips),
             ),
     );
   }
@@ -279,14 +278,21 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     final k = ghost ? 'spend' : _kindOf(q);
     final inc = k == 'income';
     final top = <Widget>[
-      // Past titles that start the same way: one tap fills it in (and its category).
-      if (ghost || suggestions.isNotEmpty)
-        _TitleSuggestions(titles: ghost ? const ['Lunch'] : suggestions, onPick: (s) => _useTitle(q, s)),
+      // Past titles that start the same way: one tap fills it in (and its
+      // category). The amount read rides at the front of their row, so the
+      // two never take two rows.
       if (ghost)
+        // As tall as the taller of the two: the amount chip's own row.
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 2),
-          child: _ParsedChip(label: app.cash(25000), onClear: () {}),
+          child: _TitleSuggestions(
+            lead: _ParsedChip(label: app.cash(25000), onClear: () {}),
+            titles: const ['Lunch'],
+            onPick: (_) {},
+          ),
         )
+      else if (suggestions.isNotEmpty)
+        _TitleSuggestions(lead: _amountChip(q, k), titles: suggestions, onPick: (s) => _useTitle(q, s))
       else
         _parsedChips(q, k),
       Padding(
@@ -368,7 +374,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
       CatStrip(
         cats: stripOrder(m, income: income, selected: sel, recent: _mem(income).recentCats),
         selected: sel,
-        tag: pick?.why == CatWhy.history ? 'USUAL' : null,
+        tag: ghost || pick?.why == CatWhy.history ? 'USUAL' : null, // the ghost keeps room for the tag
         onPick: (id) {
           if (ghost) return;
           tick();
@@ -501,15 +507,6 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // "lunch 250" typed as a task: you've logged it as a spend before.
-        if (spendLike != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: _SpendSwitch(cat: m.catOf(spendLike).name, onTap: () => _logAsSpend(q, spendLike)),
-            ),
-          ),
         if (also.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -523,8 +520,18 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
               ],
             ),
           ),
+        // "lunch 250" typed as a task: you've logged it as a spend before. The
+        // switch says the category, so it stands in for the bill row.
+        if (spendLike != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _SpendSwitch(cat: m.catOf(spendLike).name, onTap: () => _logAsSpend(q, spendLike)),
+            ),
+          )
         // A bill: which category it's logged under and which account pays.
-        if (cat != null)
+        else if (cat != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(
@@ -655,7 +662,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
   List<Widget> _alsoChips(Quick q, QMode md, {bool full = false}) {
     final cal = _calOn(q), spend = _spendOn(q), todo = _todoOn(q);
     final time = full ? 17 * 60 : _timeOf(q);
-    final amount = full ? 1500000 : q.amount;
+    final amount = full ? 120000 : q.amount;
     final len = _durOf(q);
     return [
       if (md == QMode.task)

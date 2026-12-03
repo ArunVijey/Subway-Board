@@ -213,6 +213,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Buy milk tomorrow');
     await tester.pumpAndSettle();
     expect(find.text('9:30 AM'), findsOneWidget);
+    await tester.ensureVisible(find.text('ADD TASK')); // the sheet scrolls in the test's 600-high view
     await tester.tap(find.text('ADD TASK'));
     await tester.pumpAndSettle();
 
@@ -228,6 +229,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Clear 9:30 AM'));
     await tester.pumpAndSettle();
     expect(find.text('No reminder'), findsOneWidget);
+    await tester.ensureVisible(find.text('ADD TASK')); // the sheet scrolls in the test's 600-high view
     await tester.tap(find.text('ADD TASK'));
     await tester.pumpAndSettle();
 
