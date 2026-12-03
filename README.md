@@ -1,59 +1,79 @@
 # Subway Board
 
-A calendar that looks like a subway departure board. Your events are **departures**, your categories are colour-coded
-**lines** (A–H), and the one happening now glows with a live countdown. Version 2 adds **tasks** and **money** to the
-same board, so one app covers your day: where you're going, what you need to do and what you've spent.
-Android only, works offline, no account, no ads, no tracking. Your data stays on your phone.
+**Your day as a departure board.** Calendar, tasks and money in one Android app. Events are *departures* on
+colour-coded *lines*, the one happening now glows with a live countdown, and one line of text adds a task, an event or
+a spend.
 
-## Features
+Offline, no account, no ads, no tracking. Everything stays on your phone.
 
-- **TODAY.** Your whole day on one screen: departures (with ticks for linked tasks), to-dos and the money you logged,
-  under your net worth and this month's spending. Switch to **WEEK** to see the same for seven days.
-- **BOARD.** The departure board itself: live countdowns, the current event glowing with a progress bar, ended departures
-  folded away behind "N ENDED".
-- **Type it like you say it.** One line in quick add (**+**) becomes a task, an event or a spend:
-  `Gym tomorrow 6pm for 1h`, `Lunch 180`, `Pay rent ₹15000 1st monthly`.
-  `Laptop service 3pm 3700` can be a task, a 15:00 slot on the board *and* a ₹3,700 bill, all linked.
-- **TASKS.** Overdue / Today / Tomorrow / Upcoming / Someday, starred filter, swipe right for done, left for tomorrow.
-  A task with an amount is a **bill**: ticking it off logs the payment, and a repeating bill rolls on to its next date.
-- **MONEY.** What's left this month and what you can spend per day (after bills still due), category limits, net-worth
-  graph, cash flow and pace charts, a searchable spending log. Hide your net worth behind dots with one tap.
-- **Home-screen widget.** DAY / WEEK with departures, tasks and money. Tick tasks and add things right from the
-  home screen; it works even when the app is closed.
-- **Lines.** Up to 8 colour-coded lines with keywords, so new events land on the right line by themselves.
-- **Reminders** with boarding / departing chimes.
-- **Import** `.ics` files and Google Calendar iCal links (read-only), CSV spending, or a Budget app backup.
-  Export and back up everything to a file.
+<p>
+  <img src="subway_board/docs/screenshots/today.png" width="24%" alt="Today: the live departure glows yellow with a countdown, the next ones count down below it">
+  <img src="subway_board/docs/screenshots/board-week-dark.png" width="24%" alt="Board week view in dark mode: each day's departures as coloured cards">
+  <img src="subway_board/docs/screenshots/money-dark.png" width="24%" alt="Money tab in dark mode: net worth, spent this month, transactions to review and accounts">
+  <img src="subway_board/docs/screenshots/widget.png" width="24%" alt="The home-screen widget with the day's departures and countdowns">
+</p>
 
-## Install (for friends)
+## What it does
 
-1. Open the **[Releases](../../releases)** page on your Android phone and download the latest `SubwayBoard-x.y.z.apk`.
-2. Open the downloaded file. If Android asks, allow your browser / Files app to **install unknown apps**.
-3. Tap **Install**. Needs Android 7.0 or newer on a 64-bit phone (almost every phone from the last several years).
+**Board.** Your day (or week, or month) as departures with live countdowns. The current event glows, with a progress
+bar along the bottom, and ended ones fold away. Up to 8 lines (A–H) with keywords, so new events land on the right
+line by themselves. Reminders play boarding and departing chimes.
 
-Play Protect may show a warning because the app isn't from the Play Store. Choose **Install anyway**.
-To update later, install the newer APK from Releases over the old one; your data is kept.
+**Today.** The start screen: the day's departures, to-dos and the money you logged, in one list. Switch to **Week** for
+the same across seven days.
+
+**Quick add (+).** Pick Task, Event or Money at the top and type it the way you'd say it:
+
+| You type | You get |
+|---|---|
+| `Gym tomorrow 6pm for 1h` | an event on the board |
+| `Submit HW fri 5pm` | a task due Friday at 5 PM |
+| `Lunch 180` | a ₹180 spend, in the category and account you used last time for "lunch" |
+| `Pay rent ₹15000 1st monthly` | a monthly bill: ticking it off logs the payment |
+| `Laptop service fri 3pm 3700` | a task, a 3 PM slot on the board *and* a ₹3,700 bill, all linked |
+
+<img src="subway_board/docs/screenshots/quick-add.png" width="40%" alt="Quick add turning 'Laptop service fri 3pm 3700' into a task, a calendar slot and a ₹3,700 bill">
+
+**Tasks.** Overdue, Today, Tomorrow, Upcoming and Someday, with stars, priorities, steps, reminders and custom repeats.
+Swipe right for done, left for tomorrow. A task with an amount is a bill.
+
+**Money.** What's left this month and per day, category budgets, accounts and credit cards, money lent and owed,
+trip budgets, a net-worth graph, and a searchable log. Hide the amounts behind dots with one tap.
+
+**Home-screen widget.** Day or week, with departures, tasks and money. Tick things off and add new ones right from the
+home screen, even when the app is closed.
+
+**Yours to keep.** Light and dark themes with your own accent colour, an optional app lock, daily backups (to a folder you
+pick, Google Drive included), and import from `.ics` files, iCal links, CSV, or a Budget app backup.
+
+## Install
+
+1. On your Android phone, open the **[latest release](../../releases/latest)** and download `SubwayBoard-x.y.z.apk`.
+2. Open it. If Android asks, allow your browser or Files app to **install unknown apps**.
+3. Tap **Install**. Play Protect may warn because the app isn't from the Play Store; choose **Install anyway**.
+
+Needs Android 7.0 or newer on a 64-bit phone. After that, update from inside the app: **Settings → Check for updates**
+downloads the new version, checks its SHA-256 and installs it over the old one. Your data stays.
 
 ## Build from source
 
-Requirements: Flutter 3.47 (stable) and the Android SDK. The app lives in [`subway_board/`](subway_board).
+The app is Flutter (Dart) with Kotlin for the widget and the updater. It lives in [`subway_board/`](subway_board).
 
 ```sh
 cd subway_board
-flutter test
-flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols
+flutter pub get
+flutter build apk --debug --target-platform android-arm64
 ```
 
-Release builds are signed with the key in `subway_board/android/key.properties` if that file exists
-(keys are never committed); otherwise they fall back to the debug key. More detail, including the code layout and the
-home-screen widget, is in [`subway_board/README.md`](subway_board/README.md).
+Needs Flutter 3.47 (stable) and the Android SDK. A debug build is signed with the debug key, so Android won't install it
+over the released app (uninstall that first, which deletes its data). Release builds need the signing key in `android/key.properties` (never
+committed) and stop without it.
 
-## The web app
+- [Development guide](subway_board/docs/DEVELOPMENT.md): tests, the quality gate, the preview build, releases.
+- [Architecture](subway_board/docs/ARCHITECTURE.md): how the data, the screens, the widget and sync fit together.
+- [Google Calendar setup](subway_board/docs/GOOGLE_SETUP.md): the one-time Cloud setup for two-way sync.
 
-The original Subway Board is a single-file web app ([`index.html`](index.html), installable as a PWA with
-`manifest.webmanifest` and `sw.js`). The Flutter app is a port of it ([`FLUTTER_PORT_SPEC.md`](FLUTTER_PORT_SPEC.md)),
-and its backups still load in the app.
+## License
 
-## Credits
-
-Fonts: Barlow Condensed and Inter, both under the SIL Open Font License.
+[MIT](LICENSE). Fonts: Barlow Condensed and Inter, both under the SIL Open Font License (in
+[`subway_board/assets/fonts`](subway_board/assets/fonts)).

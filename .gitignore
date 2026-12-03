@@ -13,3 +13,6 @@ dist/
 *.apk
 *.aab
 local.properties
+
+# Local review screenshots and reports (audits, type passes); not part of the repo
+/docs/

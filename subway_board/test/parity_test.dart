@@ -1,6 +1,7 @@
-// Replays the inputs in fixtures/parity.json (produced by running the web
-// app's JavaScript, see tool/parity/gen_fixtures.js) and expects identical
-// results from the Dart port.
+// Replays the inputs in fixtures/parity.json and expects the same results.
+// The fixtures were recorded from the original Subway Board web app (since
+// removed) when the app was ported; they're frozen now and guard the iCal,
+// repeat and line-matching rules against regressions.
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,7 +25,11 @@ void main() {
 
   test('fixtures were generated in this time zone', () {
     final offset = DateTime.fromMillisecondsSinceEpoch(f['now']! as int).timeZoneOffset.inMinutes;
-    expect(offset, f['tzOffsetMin'], reason: 'regenerate fixtures: node tool/parity/gen_fixtures.js');
+    expect(
+      offset,
+      f['tzOffsetMin'],
+      reason: 'the fixtures were recorded in India time; run the tests with TZ=Asia/Kolkata',
+    );
   });
 
   group('parseIcs', () {

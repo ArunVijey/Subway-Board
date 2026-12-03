@@ -7,7 +7,6 @@ analyzer:
   exclude:
     - build/**
     - android/**
-    - ios/**
     - tool/quality/** # its own package with its own analysis_options
 linter:
   # Rules on top of flutter_lints. Left out on purpose:
