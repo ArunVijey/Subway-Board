@@ -64,6 +64,24 @@ void main() {
       expect(p('Party from 6 to 8pm').title, 'Party');
       expect(p('Gym tomorrow 6-7pm').due, '2026-11-26');
     });
+    test('a length typed as well wins, and leaves the title', () {
+      final q = p('gym 6-7pm for 2h');
+      expect((q.time, q.dur), (h(18), 120));
+      expect(q.title, 'gym');
+      expect(q.tokens.where((t) => t.kind == QKind.dur).single.text, 'for 2h');
+      expect(q.tokens.where((t) => t.kind == QKind.time).single.text, '6-7pm');
+      final m = p('standup 9:30-10 15 min');
+      expect((m.time, m.dur), (h(9, 30), 15));
+      expect(m.title, 'standup');
+      final t = p('study 6-7pm for 90 min', mode: QMode.task);
+      expect((t.time, t.dur), (h(18), 90));
+      expect(t.title, 'study');
+    });
+    test('no length typed: the range gives it, as before', () {
+      final q = p('gym 6-7:30pm for real');
+      expect((q.time, q.dur), (h(18), 90));
+      expect(q.title, 'gym for real');
+    });
   });
 
   group('am/pm from the other side', () {

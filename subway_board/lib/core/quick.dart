@@ -86,6 +86,9 @@ class _QuickParser {
   final q = Quick();
   String text;
 
+  /// The length came from a time range ("6-7pm"); a length typed as well wins.
+  QToken? _rangeDur;
+
   _QuickParser(String input, this.mode, this.ignore, int t0)
     : past = mode == QMode.spend,
       today = DateTime.fromMillisecondsSinceEpoch(t0),
@@ -288,7 +291,7 @@ class _QuickParser {
         }
         if (wantDur) {
           q.dur = r.len;
-          q.tokens.add(QToken(QKind.dur, words));
+          q.tokens.add(_rangeDur = QToken(QKind.dur, words));
         }
         text = text.replaceRange(m.start, m.end, ' ');
         return;
@@ -343,9 +346,13 @@ class _QuickParser {
   // ---------- duration (events) ----------
   void duration() {
     if (mode != QMode.spend) {
+      // "6-7pm for 2h": the typed length wins and its words leave the title;
+      // the range still gives the start.
+      final fromRange = _rangeDur;
+      if (fromRange != null) q.tokens.remove(fromRange);
       // A task needs the "for" ("Study for 2h"), so "Run 5 km in 1h" stays a title.
       final f = mode == QMode.event ? r'(?:for\s+)?' : r'for\s+';
-      take(
+      final took = take(
         QKind.dur,
         RegExp(
           '\\s$f(\\d+(?:\\.\\d+)?)\\s*(h|hr|hrs|hour|hours)(?:\\s*(\\d{1,2})\\s*(?:m|min|mins))?(?=\\s)',
@@ -357,13 +364,14 @@ class _QuickParser {
           q.dur = d;
           return true;
         },
-      );
-      take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
-        final d = int.parse(m[1]!);
-        if (d <= 0) return false;
-        q.dur = d;
-        return true;
-      });
+      ) ||
+          take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
+            final d = int.parse(m[1]!);
+            if (d <= 0) return false;
+            q.dur = d;
+            return true;
+          });
+      if (!took && fromRange != null) q.tokens.add(fromRange);
     }
   }
 
