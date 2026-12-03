@@ -47,6 +47,7 @@ object AppChannels {
                     result.success(null)
                 }
                 "canLock" -> result.success(isDeviceSecure(app))
+                "exits" -> result.success(AppExits.read(app))
                 "setSecure" -> {
                     val secure = call.arguments == true
                     (c as? Activity)?.window?.let { w ->

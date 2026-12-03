@@ -137,4 +137,17 @@ abstract final class AppPlatform {
       errorLog.record('set secure window', e, st);
     }
   }
+
+  /// Android's record of the app's recent crashes and freezes (API 30+), each
+  /// `{at, kind, what}`; empty where there's none to read.
+  static Future<List<Map<String, Object?>>> exits() async {
+    if (!_android) return const [];
+    try {
+      final l = await _ch.invokeListMethod<Map<Object?, Object?>>('exits') ?? const [];
+      return [for (final m in l) m.map((k, v) => MapEntry('$k', v))];
+    } on Exception catch (e, st) {
+      errorLog.record('read exit reasons', e, st);
+      return const [];
+    }
+  }
 }

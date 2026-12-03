@@ -10,6 +10,7 @@ import 'core/error_log.dart';
 import 'core/quick.dart';
 import 'services/alerts.dart';
 import 'services/google_auth.dart';
+import 'services/health_store.dart';
 import 'services/platform.dart';
 import 'services/widget_bridge.dart';
 import 'ui/lock_screen.dart';
@@ -32,6 +33,8 @@ Future<void> main(List<String> args) async {
   await app.load();
   final loaded = sw.elapsedMilliseconds;
   runApp(ChangeNotifierProvider.value(value: app, child: const SubwayApp()));
+  // The crash log and usage counts: after the first frame, off the launch path.
+  WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(health.load()));
   if (kProfileMode) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       debugPrint('startup: loaded $loaded ms, first frame ${sw.elapsedMilliseconds} ms; load steps $loadTimes');
@@ -39,17 +42,20 @@ Future<void> main(List<String> args) async {
   }
 }
 
-/// Errors nothing caught go to the error log too; Flutter still reports them
+/// Errors nothing caught go to the error log (and, in the app, the crash
+/// log in About) too; Flutter still reports them
 /// as before (the previous handlers run after).
 void logUncaughtErrors() {
   final flutter = FlutterError.onError;
   FlutterError.onError = (d) {
     errorLog.record('uncaught${d.library == null ? '' : ' (${d.library})'}', d.exception, d.stack);
+    health.recordError(d.exception);
     flutter?.call(d);
   };
   final platform = PlatformDispatcher.instance.onError;
   PlatformDispatcher.instance.onError = (e, st) {
     errorLog.record('uncaught', e, st);
+    health.recordError(e);
     return platform?.call(e, st) ?? false;
   };
 }

@@ -3,10 +3,11 @@
 // one tap does the whole thing, and nothing changes until it's tapped.
 import 'package:flutter/material.dart';
 
+import '../services/health_store.dart';
 import 'motion.dart';
 import 'theme.dart';
 
-class SuggestChip extends StatelessWidget {
+class SuggestChip extends StatefulWidget {
   /// What it says, in the "Verb · detail" form.
   final String text;
 
@@ -17,6 +18,9 @@ class SuggestChip extends StatelessWidget {
 
   /// Shorter (36 dp drawn) for list rows; the tap area stays 48 dp.
   final bool dense;
+
+  /// Its name in About → Usage (shown and tapped are counted when that's on).
+  final String? count;
   const SuggestChip({
     super.key,
     required this.text,
@@ -24,10 +28,28 @@ class SuggestChip extends StatelessWidget {
     required this.onTap,
     this.icon = Icons.swap_horiz_rounded,
     this.dense = false,
+    this.count,
   });
 
   @override
+  State<SuggestChip> createState() => _SuggestChipState();
+}
+
+class _SuggestChipState extends State<SuggestChip> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.count case final id?) health.chipShown(id);
+  }
+
+  void _tap() {
+    if (widget.count case final id?) health.chipTapped(id);
+    widget.onTap();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final SuggestChip(:text, :semantics, :icon, :dense) = widget;
     final pal = Pal.of(context);
     // Never wider than the screen, so it can sit in a sideways list too.
     final maxW = MediaQuery.sizeOf(context).width - 32;
@@ -61,7 +83,7 @@ class SuggestChip extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         scale: .92,
-        onTap: onTap,
+        onTap: _tap,
         child: dense
             ? ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: kMinTap),

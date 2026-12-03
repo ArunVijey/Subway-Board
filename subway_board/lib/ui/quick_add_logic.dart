@@ -471,6 +471,29 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
   /// How many spends this sheet has logged with "add another".
   int _logged = 0;
 
+  /// For About → Usage: a chip was dropped, or something picked by hand.
+  void _countSave() => health.quickSaved(
+    dropped: _ignore.isNotEmpty,
+    byHand: [
+      _due,
+      _line,
+      _mcat,
+      _acct,
+      _time,
+      _prio,
+      _star,
+      _remind,
+      _rep,
+      _kind,
+      _to,
+      _dur,
+      _evRep,
+      _alsoCal,
+      _alsoSpend,
+      _alsoTodo,
+    ].any((x) => x != null),
+  );
+
   void _submit({bool again = false}) {
     final q = _q;
     final now = nowMs();
@@ -480,6 +503,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
         final t = _buildTask(q);
         if (t == null) return;
         final cal = _calOn(q) && t.time != null;
+        _countSave();
         _used = true;
         Navigator.pop(context);
         app.addLinked(
@@ -490,6 +514,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
         if (title.isEmpty) return _nudge('Name the event first');
         final ev = _event(q, title);
         final t = _todoOn(q) ? _taskFor(ev, q) : null;
+        _countSave();
         _used = true;
         Navigator.pop(context);
         app.addLinked(task: t, event: ev);
@@ -524,6 +549,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
             note: _note.text.trim(),
           );
         }
+        _countSave();
         if (!again) {
           _used = true;
           Navigator.pop(context);

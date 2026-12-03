@@ -13,6 +13,7 @@ class StillGoingChip extends StatelessWidget {
   Widget build(BuildContext context) => SuggestChip(
     key: ValueKey('still-going-${ev.id}'),
     dense: true,
+    count: 'still-going',
     icon: Icons.more_time_rounded,
     text: 'Still going? · +30 min',
     semantics: 'Still going? Add 30 minutes to ${ev.title}',

@@ -1,6 +1,5 @@
 // The foot of Settings: Check for updates (with the version), which finds,
-// downloads and installs a newer release, and the error log. Nothing here
-// runs unless tapped.
+// downloads and installs a newer release. Nothing here runs unless tapped.
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -9,11 +8,10 @@ import '../app/store.dart';
 import '../core/error_log.dart';
 import '../services/platform.dart';
 import '../services/updates.dart';
-import 'error_log_sheet.dart';
 import 'settings_rows.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.12.0';
+const kAppVersion = '2.13.0';
 
 /// Check for updates: asks GitHub for the latest release and, when it's
 /// newer, offers to download and install it. Progress shows in the row.
@@ -145,16 +143,10 @@ class _UpdateRowState extends State<UpdateRow> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => SettingsGroup(
-    children: [
-      SettingsLinkRow(
-        label: 'Check for updates',
-        trailing: _status ?? 'v$kAppVersion',
-        fade: !_downloading,
-        onTap: _check,
-      ),
-      // Only once something went wrong: an empty log is no use on the hub.
-      if (errorLog.entries.isNotEmpty) const ErrorLogRow(),
-    ],
+  Widget build(BuildContext context) => SettingsLinkRow(
+    label: 'Check for updates',
+    trailing: _status ?? 'v$kAppVersion',
+    fade: !_downloading,
+    onTap: _check,
   );
 }

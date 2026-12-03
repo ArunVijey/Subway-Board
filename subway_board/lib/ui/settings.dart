@@ -10,6 +10,7 @@ import 'motion.dart';
 import 'settings_about.dart';
 import 'settings_backup.dart';
 import 'settings_calendar.dart';
+import 'settings_health.dart';
 import 'settings_look.dart';
 import 'settings_money.dart';
 import 'settings_rows.dart';
@@ -142,12 +143,12 @@ class _SettingsPageState extends State<SettingsPage> {
           onTap: () => openMoneySettings(context),
         ),
         _general(app),
-        const UpdateRow(),
       ],
     );
   }
 
-  /// Look & feel, notifications, backups and tips: one row each, so the hub
+  /// Look & feel, notifications, backups, tips, stability and updates: one
+  /// row each, in one group, so the hub
   /// fits on one screen (the rows they stand for are a tap further in).
   Widget _general(AppState app) => SettingsGroup(
     title: 'General',
@@ -166,7 +167,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       SettingsSwitchRow(
         label: 'Notifications',
-        subtitle: app.notifyOn ? 'Event, task and money alerts' : 'All alerts paused',
+        subtitle: app.notifyOn ? null : 'All alerts paused',
         value: app.notifyOn,
         onChanged: (v) async {
           final ok = await app.setNotify(v);
@@ -180,6 +181,8 @@ class _SettingsPageState extends State<SettingsPage> {
         onTap: () => openBackupSettings(context),
       ),
       SettingsLinkRow(label: 'Tips & gestures', onTap: () => openTips(context)),
+      const HealthRow(),
+      const UpdateRow(),
     ],
   );
 }

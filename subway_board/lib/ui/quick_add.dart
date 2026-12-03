@@ -21,6 +21,7 @@ import '../core/money.dart';
 import '../core/quick.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import '../services/health_store.dart';
 import 'haptics.dart';
 import 'lines.dart' show SheetField;
 import 'money.dart';
@@ -302,6 +303,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             if (bill != null)
               SuggestChip(
                 key: const ValueKey('make-bill'),
+                count: 'make-bill',
                 text: 'Make it a bill · ${repeatLabel(bill)}',
                 semantics: 'Make it a bill that repeats ${repeatLabel(bill).toLowerCase()}, in tasks',
                 onTap: () => _makeBill(q),
@@ -545,6 +547,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             child: Align(
               alignment: Alignment.centerLeft,
               child: SuggestChip(
+                count: 'log-as-spend',
                 text: 'Log as spend · ${m.catOf(spendLike).name}',
                 semantics: 'Log as a spend under ${m.catOf(spendLike).name} instead',
                 onTap: () => _logAsSpend(q, spendLike),

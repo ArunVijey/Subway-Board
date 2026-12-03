@@ -5,11 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/error_log.dart';
+import 'package:subwayboard/core/health.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/quick.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/services/health_store.dart';
 import 'package:subwayboard/ui/settings.dart';
+import 'package:subwayboard/ui/settings_health.dart';
 import 'package:subwayboard/ui/settings_look.dart';
 import 'package:subwayboard/ui/settings_tips.dart';
 import 'package:subwayboard/ui/theme.dart';
@@ -119,18 +122,15 @@ void main() {
     await done(tester, app);
   });
 
-  testWidgets('the error log row shows only once something is logged', (tester) async {
-    final app = fresh();
-    await pump(tester, app);
-    expect(find.text('Error log'), findsNothing);
-    await done(tester, app);
-
+  testWidgets('the hub has one Stability row; the error log is a tap further', (tester) async {
     errorLog.record('widget update', StateError('channel closed'));
     addTearDown(errorLog.clear);
-    final app2 = fresh();
-    await pump(tester, app2);
-    expect(find.text('Error log'), findsOneWidget);
-    await done(tester, app2);
+    final app = fresh();
+    await pump(tester, app);
+    expect(find.text('Stability'), findsOneWidget);
+    expect(find.text('No crashes'), findsOneWidget);
+    expect(find.text('Error log'), findsNothing);
+    await done(tester, app);
   });
 
   group('every quick-add tip does what it says', () {
@@ -181,5 +181,25 @@ void main() {
       expect((q.amount, q.income), (500000, true));
     });
     test('the list and the tests match', () => expect(kQuickTips.length, 9));
+  });
+
+  testWidgets('Stability & usage: crashes, the error log and the usage switch', (tester) async {
+    addTearDown(health.reset);
+    // Not loaded, so nothing is written; the page still reads and switches.
+    health.data.add(TroubleEntry(DateTime.now().millisecondsSinceEpoch, Trouble.crash, 'StateError: boom'), 0);
+    final app = fresh();
+    await pump(tester, app, size: const Size(412, 2400));
+    expect(find.text('1 crash'), findsOneWidget, reason: 'the hub row says it');
+    await tester.tap(find.text('Stability'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthPage), findsOneWidget);
+    expect(find.text('StateError: boom'), findsOneWidget);
+    expect(find.text('Error log'), findsOneWidget);
+    expect(find.text('Make it a bill'), findsNothing, reason: 'counts show only once on');
+    await tester.tap(find.text('Count usage'));
+    await tester.pumpAndSettle();
+    expect(health.data.counting, isTrue);
+    expect(find.text('Not shown yet'), findsNWidgets(kChipNames.length));
+    await done(tester, app);
   });
 }
