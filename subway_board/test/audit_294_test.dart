@@ -1,12 +1,15 @@
 // Fixes from the independent 2.9.4 audit (released as 2.9.5).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:subwayboard/app/demo.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
+import 'package:subwayboard/core/tasks.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
@@ -270,6 +273,98 @@ void main() {
       expect(app.held, isFalse);
       expect(names().where((n) => n.startsWith('subway3.json.corrupt-')), hasLength(1));
       expect(data.readAsStringSync(), contains('Restored line'));
+      app.dispose();
+    });
+  });
+
+  group('#4 UNDO from object copies', () {
+    AppState demo() {
+      final app = AppState(Alerts(), GoogleAuth())..s = AppData();
+      seedDemo(app.s);
+      app.s.settings.notify = false;
+      app.s.money.txns.first.review = true; // one to mark reviewed
+      return app;
+    }
+
+    /// Everything UNDO puts back, as JSON, to compare.
+    String state(AppState app) => jsonEncode({
+      'events': app.s.events,
+      'lines': app.s.lines,
+      'hidden': app.s.hidden,
+      'pendingDeletes': app.s.pendingDeletes,
+      'tasks': app.s.tasks,
+      'money': app.s.money,
+    });
+
+    final edits = <String, void Function(AppState)>{
+      'line add': (a) => a.saveLine(null, 'Gym', '#ff0000', 'gym', 'G'),
+      'line delete': (a) => a.deleteLine(a.s.lines.last.id),
+      'event save': (a) {
+        final ev = a.s.events.firstWhere((e) => e.repeat == null && e.source == 'local');
+        a.openForm(ev);
+        a.saveEvent(
+          FormValues(
+            title: 'Renamed',
+            cat: ev.cat,
+            loc: 'Here',
+            notes: '',
+            start: ev.start,
+            end: ev.end,
+            allDay: ev.allDay,
+            repeat: '',
+            until: '',
+            remind: null,
+          ),
+        );
+      },
+      'event delete': (a) {
+        a.openForm(a.s.events.firstWhere((e) => e.repeat == null && e.source == 'local'));
+        a.deleteEvent();
+      },
+      'task add': (a) => a.addTask(Task(id: 'new', title: 'New task', cat: a.s.lines.first.id)),
+      'task tick': (a) => a.setTaskDone(a.s.tasks.firstWhere((t) => !t.done).id, true),
+      'task edit': (a) => a.saveTask(a.s.tasks.first.copy()..title = 'Edited'),
+      'task delete': (a) => a.deleteTask(a.s.tasks.first.id),
+      'task postpone': (a) => a.postponeTask(a.s.tasks.firstWhere((t) => !t.done).id),
+      'spend': (a) => a.saveTxn(
+        Txn(id: 'sp', title: 'Lunch', cat: a.s.money.spendCats.first.id, at: nowMs(), amount: 25000, tags: ['x']),
+      ),
+      'txn edit': (a) => a.saveTxn(a.s.money.txns.first.copy()..tags.add('edited')),
+      'txn delete': (a) => a.deleteTxn(a.s.money.txns.first.id),
+      'budget': (a) => a.setMonthBudget(5000000),
+      'category': (a) => a.saveMCat(a.s.money.cats.first.copy()..name = 'Renamed'),
+      'account': (a) => a.saveAccount(a.s.money.accounts.first.copy()..name = 'Renamed'),
+      'goal': (a) => a.saveGoal(Goal(id: 'g', name: 'Bike', color: '#000000')),
+      'reviewed': (a) => a.markAllReviewed(),
+    };
+
+    for (final MapEntry(key: name, value: edit) in edits.entries) {
+      testWidgets('after $name', (tester) async {
+        final app = demo();
+        final before = state(app);
+        edit(app);
+        expect(state(app), isNot(before), reason: 'the edit changed something');
+        expect(app.toast?.action?.label, 'UNDO');
+        app.runToastAction();
+        expect(state(app), before);
+        // The snapshot was copied back, not handed over: a later edit can't reach it.
+        app.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(minutes: 1));
+      });
+    }
+
+    test('a snapshot is a copy: later edits leave it as it was', () {
+      final app = demo();
+      final snap = app.snap();
+      final before = jsonEncode(snap.money);
+      app.s.money.txns.first.tags.add('later');
+      app.s.money.limits['2026-12'] = {'food': 1};
+      app.s.events.first.extra['x'] = 1;
+      app.s.tasks.first.subs.add(SubTask(id: 's', title: 'Sub'));
+      expect(jsonEncode(snap.money), before);
+      expect(snap.events.first.extra.containsKey('x'), isFalse);
+      expect(snap.tasks.first.subs.any((x) => x.id == 's'), isFalse);
       app.dispose();
     });
   });

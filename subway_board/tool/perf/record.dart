@@ -1,5 +1,5 @@
 // Records Flutter frame timings (Flutter.Frame extension events) and the
-// "save: encode" / "widget: snapshot" timeline spans from a profile build.
+// "save: encode" / "widget: snapshot" / "undo: snap" timeline spans from a profile build.
 // usage: dart run tool/perf/record.dart <ws-uri> <seconds> <out.json>
 // See BASELINE.md for how to get the ws-uri from a profile build.
 import 'dart:async';
@@ -28,7 +28,7 @@ Future<void> main(List<String> args) async {
   for (final ev in tl.traceEvents ?? const <TimelineEvent>[]) {
     final j = ev.json!;
     final name = j['name'] as String?;
-    if (name == null || !(name.startsWith('save:') || name.startsWith('widget:') || name.startsWith('load:'))) continue;
+    if (name == null || !const ['save:', 'widget:', 'load:', 'undo:'].any(name.startsWith)) continue;
     final ph = j['ph'];
     final ts = j['ts'] as int;
     if (ph == 'X') {

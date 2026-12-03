@@ -140,6 +140,36 @@ String backupText(AppData d, String exportedAt) =>
     const JsonEncoder.withIndent('  ')
         .convert({'app': 'subway-board', 'version': 3, 'exportedAt': exportedAt, 'state': d.toJson()});
 
+/// Everything an edit can change, copied: events, lines, hidden events,
+/// deletes waiting to reach Google, tasks and money. Settings aren't in it.
+class UndoSnap {
+  final List<Event> events;
+  final List<Line> lines;
+  final Map<String, int> hidden;
+  final List<Object?> pendingDeletes;
+  final List<Task> tasks;
+  final Money money;
+
+  UndoSnap.of(AppData s)
+    : events = [for (final e in s.events) e.copy()],
+      lines = [for (final l in s.lines) l.copy()],
+      hidden = Map.of(s.hidden),
+      pendingDeletes = List.of(s.pendingDeletes),
+      tasks = [for (final t in s.tasks) t.copy()],
+      money = s.money.copy();
+
+  /// Puts it back into [s]: copies again, so the snapshot itself never changes.
+  void restoreInto(AppData s) {
+    s
+      ..events = [for (final e in events) e.copy()]
+      ..lines = [for (final l in lines) l.copy()]
+      ..hidden = Map.of(hidden)
+      ..pendingDeletes = List.of(pendingDeletes)
+      ..tasks = [for (final t in tasks) t.copy()]
+      ..money = money.copy();
+  }
+}
+
 class ToastAction {
   final String label;
   final VoidCallback fn;
@@ -581,31 +611,21 @@ abstract class _AppStateBase extends ChangeNotifier {
     a?.fn();
   }
 
-  String snap() => jsonEncode({
-    'events': s.events.map((e) => e.toJson()).toList(),
-    'lines': s.lines.map((l) => l.toJson()).toList(),
-    'hidden': s.hidden,
-    'pendingDeletes': s.pendingDeletes,
-    'tasks': s.tasks.map((t) => t.toJson()).toList(),
-    'money': s.money.toJson(),
-  });
+  /// What UNDO puts back, copied before an edit. Object copies, not JSON:
+  /// encoding everything here cost 3-5 ms on the PC (17-23 ms on the phone)
+  /// on every tap. Named on the timeline so profile builds show its cost.
+  UndoSnap snap() => Timeline.timeSync('undo: snap', () => UndoSnap.of(s));
 
   /// Saves, redraws, and offers UNDO back to [snapshot]. An edit updates the
   /// screen in place: no epoch bump, so the tab doesn't blank out and replay
   /// its flip-in (that's for moving to another day, month or tab).
-  void commit(String snapshot, String msg) {
+  void commit(UndoSnap snapshot, String msg) {
     save();
     showToast(
       msg,
       ToastAction('UNDO', () {
         sync.cancelPush();
-        final restored = normalize({...s.toJson(), ...jsonDecode(snapshot) as Map<String, Object?>});
-        s.events = restored.events;
-        s.lines = restored.lines;
-        s.hidden = restored.hidden;
-        s.pendingDeletes = restored.pendingDeletes;
-        s.tasks = restored.tasks;
-        s.money = restored.money;
+        snapshot.restoreInto(s);
         if (activeCat != null && !s.lines.any((l) => l.id == activeCat)) activeCat = null;
         save();
         showToast('Undone');

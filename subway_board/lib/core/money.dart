@@ -470,6 +470,20 @@ class Money {
        limits = limits ?? {},
        sections = sections ?? defaultSections();
 
+  /// A deep copy: nothing in it changes when this does (UNDO keeps one).
+  Money copy() => Money(
+    currency: currency,
+    budget: budget,
+    cats: [for (final c in cats) c.copy()],
+    txns: [for (final t in txns) t.copy()],
+    accounts: [for (final a in accounts) a.copy()],
+    goals: [for (final g in goals) g.copy()],
+    plans: [for (final p in plans) p.copy()],
+    limits: {for (final e in limits.entries) e.key: Map.of(e.value)},
+    defaultAcct: defaultAcct,
+    sections: [for (final x in sections) MoneySection(x.id, x.on)],
+  );
+
   Map<String, Object?> toJson() => {
     'currency': currency,
     'budget': budget,
