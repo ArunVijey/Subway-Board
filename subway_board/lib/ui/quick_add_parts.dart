@@ -556,6 +556,15 @@ class _RenderMatchHeight extends RenderBox
   void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_body);
 }
 
+/// A slot as "6:00–7:30 PM" (the first AM/PM dropped when both share it),
+/// "10:00 PM–2:00 AM", or "18:00–19:30".
+String _spanText(int start, int len, {required bool use24h}) {
+  final a = minLabel(start, use24h: use24h), b = minLabel((start + len) % (24 * 60), use24h: use24h);
+  final cut = RegExp(r' ([AP]M)$');
+  final sa = cut.firstMatch(a)?[1], sb = cut.firstMatch(b)?[1];
+  return '${sa != null && sa == sb ? a.replaceFirst(cut, '') : a}–$b';
+}
+
 String _durText(int m) => m % 60 == 0 ? '${m ~/ 60} hr' : (m > 60 ? '${m ~/ 60} hr ${m % 60} min' : '$m min');
 
 /// A small rounded chip that opens a picker (a bill's category or account).
@@ -758,7 +767,12 @@ class _AlsoChip extends StatelessWidget {
                     : Icon(Icons.add, key: const ValueKey('off'), size: 16, color: fg),
               ),
               const SizedBox(width: 6),
-              Text(label, style: Typo.meta(color: fg).strong),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: Typo.meta(color: fg).strong),
+                ),
+              ),
             ],
           ),
         ),

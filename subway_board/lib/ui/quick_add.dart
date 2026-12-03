@@ -671,7 +671,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           key: const ValueKey('also-cal'),
           on: cal,
           label: (cal || full) && time != null
-              ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.calendarPrefs.defaultEventLength ? ' · ${_durText(len)}' : ''}'
+              ? 'Calendar · ${len != app.calendarPrefs.defaultEventLength ? _spanText(time, len, use24h: app.use24h) : minLabel(time, use24h: app.use24h)}'
               : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),

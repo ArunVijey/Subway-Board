@@ -67,6 +67,7 @@ Quick parseQuick(String input, QMode mode, AppData s, Money money, {Set<QKind> i
   final p = _QuickParser(input, mode, ignore, sod(now ?? nowMs()))
     ..repeat()
     ..date()
+    ..range()
     ..time()
     ..duration()
     ..tags(s, money)
@@ -269,6 +270,32 @@ class _QuickParser {
     return day(DateTime(today.year, today.month, today.day + diff));
   }
 
+  // ---------- a time range: "6-7pm", "9am–1pm", "18:00-19:30", "from 6 to 8pm" ----------
+  /// Sets the start ([Quick.time]) and the length ([Quick.dur]) from one range;
+  /// its words are a token of each kind, so either can be dropped on its own.
+  void range() {
+    if (mode == QMode.spend) return;
+    final wantTime = !ignore.contains(QKind.time), wantDur = !ignore.contains(QKind.dur);
+    if (!wantTime && !wantDur) return;
+    for (final re in _rangeRes) {
+      for (final m in re.allMatches(text)) {
+        final r = _readRange(m);
+        if (r == null) continue;
+        final words = m[0]!.trim();
+        if (wantTime) {
+          q.time = r.start;
+          q.tokens.add(QToken(QKind.time, words));
+        }
+        if (wantDur) {
+          q.dur = r.len;
+          q.tokens.add(QToken(QKind.dur, words));
+        }
+        text = text.replaceRange(m.start, m.end, ' ');
+        return;
+      }
+    }
+  }
+
   // ---------- time ----------
   void time() {
     if (mode != QMode.spend) {
@@ -444,6 +471,71 @@ class _QuickParser {
 }
 
 String? _orNull(String s) => s.isEmpty ? null : s;
+
+/// One side of a typed range: "6", "7:30 pm", "18:00".
+const _clockRe = r'(\d{1,2})(?:([:.])(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?';
+
+/// Time ranges: dashes (hyphen, en or em), or "from … to/till/until". The
+/// groups line up: from, then each side's hour, separator, minutes, am/pm.
+final _rangeRes = [
+  RegExp('\\s(from\\s+)?$_clockRe\\s*[-–—]\\s*$_clockRe(?=\\s)', caseSensitive: false),
+  RegExp('\\s(from)\\s+$_clockRe\\s+(?:to|till|until)\\s+$_clockRe(?=\\s)', caseSensitive: false),
+];
+
+/// One side of a range, as typed.
+class _Clock {
+  final int h, m;
+  final bool? pm; // null: no am/pm
+  final bool colon, lead0;
+  const _Clock(this.h, this.m, this.pm, {required this.colon, required this.lead0});
+
+  /// Null when it isn't a time of day ("25", "7:75", "13pm").
+  static _Clock? of(String hh, String? sep, String? mm, String? ap) {
+    final h = int.parse(hh), m = int.parse(mm ?? '0');
+    final pm = ap?.toLowerCase().startsWith('p');
+    if (m > 59 || h > 23 || (pm != null && (h < 1 || h > 12))) return null;
+    return _Clock(h, m, pm, colon: sep == ':', lead0: hh.length == 2 && hh.startsWith('0'));
+  }
+
+  /// Said outright: am/pm, a 24-hour hour ("18", "0") or a leading zero ("09:00").
+  bool get fixed => pm != null || h > 12 || h == 0 || lead0;
+
+  /// Minutes after midnight, read as written (a 12-hour hour without am/pm: as in 24-hour time).
+  int get minutes => pm == null ? h * 60 + m : ((h % 12) + (pm! ? 12 : 0)) * 60 + m;
+
+  /// The two times a bare "6" or "12:30" can be: before and after noon.
+  List<int> get halves => [(h % 12) * 60 + m, (h % 12 + 12) * 60 + m];
+}
+
+/// A typed range as start (minutes after midnight) and length, or null when
+/// it isn't one. It needs am/pm, a colon or "from" ("6-7" alone is text: a
+/// score, a count, "5-6 people"). A side without am/pm takes the half that
+/// makes the range shortest: "6-7pm" is 6 to 7 PM, "11-1pm" 11 AM to 1 PM,
+/// "10-2am" 10 PM to 2 AM. An end at or before the start is the next day.
+({int start, int len})? _readRange(RegExpMatch m) {
+  final from = m[1] != null;
+  final a = _Clock.of(m[2]!, m[3], m[4], m[5]), b = _Clock.of(m[6]!, m[7], m[8], m[9]);
+  if (a == null || b == null) return null;
+  if (!from && a.pm == null && b.pm == null && !a.colon && !b.colon) return null;
+  int pick(List<int> options, int Function(int) len) => options.reduce((x, y) => len(y) < len(x) ? y : x);
+  final int start, end;
+  if (a.fixed && b.fixed) {
+    start = a.minutes;
+    end = b.minutes;
+  } else if (a.fixed) {
+    start = a.minutes;
+    end = pick(b.halves, (e) => lengthToEnd(start, e));
+  } else if (b.fixed) {
+    end = b.minutes;
+    start = pick(a.halves, (st) => lengthToEnd(st, end));
+  } else {
+    // Neither said: "from 6 to 8" is the evening (like "at 6"); "6:30-7:30" reads as written.
+    start = !a.colon && a.h >= 1 && a.h < 8 ? (a.h + 12) * 60 + a.m : a.minutes;
+    end = pick(b.halves, (e) => lengthToEnd(start, e));
+  }
+  if (start == end) return null;
+  return (start: start, len: lengthToEnd(start, end));
+}
 
 /// Resolved event duration in minutes: parsed duration or the user's default.
 int quickEventDur(Quick q, AppData s) => q.dur ?? defaultEventLengthFromSettings(s.settings);
