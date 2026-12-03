@@ -303,20 +303,15 @@ void main() {
       final sem = tester.ensureSemantics();
       final app = fresh();
       await pump(tester, app, ListView(children: [TaskRow(task: app.taskById('late')!, swipe: true)]));
-      final owner = tester.binding.pipelineOwner.semanticsOwner!;
-      int action(String label) {
+      // The row that offers [label] (a custom action), or none.
+      SemanticsFinder offering(String label) {
         final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
-        SemanticsNode? hit;
-        bool walk(SemanticsNode n) {
-          if (n.getSemanticsData().customSemanticsActionIds?.contains(id) ?? false) hit = n;
-          n.visitChildren(walk);
-          return true;
-        }
+        return find.semantics.byPredicate((n) => n.getSemanticsData().customSemanticsActionIds?.contains(id) ?? false);
+      }
 
-        walk(owner.rootSemanticsNode!);
-        expect(hit, isNotNull, reason: 'the row offers "$label"');
-        owner.performAction(hit!.id, SemanticsAction.customAction, id);
-        return id;
+      void action(String label) {
+        expect(offering(label), findsOne, reason: 'the row offers "$label"');
+        tester.semantics.customAction(offering(label), CustomSemanticsAction(label: label));
       }
 
       action('Move to tomorrow');
@@ -334,16 +329,7 @@ void main() {
 
       final app3 = fresh();
       await pump(tester, app3, TaskRow(task: app3.taskById('late')!));
-      final id = CustomSemanticsAction.getIdentifier(const CustomSemanticsAction(label: 'Move to tomorrow'));
-      var any = false;
-      bool walk(SemanticsNode n) {
-        any |= n.getSemanticsData().customSemanticsActionIds?.contains(id) ?? false;
-        n.visitChildren(walk);
-        return true;
-      }
-
-      walk(owner.rootSemanticsNode!);
-      expect(any, isFalse, reason: 'no swipe, no actions (compact lists)');
+      expect(offering('Move to tomorrow'), findsNothing, reason: 'no swipe, no actions (compact lists)');
       await done(tester, app3);
       sem.dispose();
     });

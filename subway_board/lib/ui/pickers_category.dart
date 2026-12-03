@@ -29,6 +29,9 @@ class CatTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: c.name,
+      // The hold, for TalkBack too (excludeSemantics hides the detector's).
+      onLongPress: onLongPress,
+      onLongPressHint: onLongPress == null ? null : 'edit',
       excludeSemantics: true,
       child: GestureDetector(
         onLongPress: onLongPress,

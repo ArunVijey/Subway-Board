@@ -1,7 +1,6 @@
 // 2.11 #9: the net worth chart reads a day on a tap (not only a drag or a
 // long-press), and TalkBack steps through the days.
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
@@ -57,13 +56,12 @@ void main() {
     await pump(tester);
     final label = find.bySemanticsLabel(RegExp('Net worth chart.*Tap or drag to read a day', dotAll: true));
     expect(label, findsOneWidget);
-    final node = tester.getSemantics(label);
-    final owner = tester.binding.pipelineOwner.semanticsOwner!;
-    owner.performAction(node.id, SemanticsAction.decrease);
+    final chartNode = find.semantics.byLabel(RegExp('Net worth chart.*Tap or drag to read a day', dotAll: true));
+    tester.semantics.decrease(chartNode);
     await tester.pumpAndSettle();
     expect(find.textContaining('TUE, NOV 24'), findsOneWidget);
     expect(tester.getSemantics(label).value, 'Tue, Nov 24, Rs 0');
-    owner.performAction(node.id, SemanticsAction.increase);
+    tester.semantics.increase(chartNode);
     await tester.pumpAndSettle();
     expect(find.textContaining('WED, NOV 25'), findsOneWidget);
     sem.dispose();
