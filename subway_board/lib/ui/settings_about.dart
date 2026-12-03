@@ -16,7 +16,7 @@ import 'settings_rows.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.9.5';
+const kAppVersion = '2.10.0';
 
 /// The app's name and version; tapping it opens the release notes on GitHub.
 class AboutCard extends StatelessWidget {
