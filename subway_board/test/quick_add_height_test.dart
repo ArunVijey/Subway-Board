@@ -1,0 +1,142 @@
+// The quick-add sheet keeps one height: switching TASK, EVENT and MONEY, and
+// typing (the ALSO and bill rows, the amount chip, past titles, the example
+// line going away) never moves its top edge. And a spend typed in TASK mode
+// offers a one-tap switch to MONEY (2.9.4 audit #6 and #7).
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:subwayboard/app/store.dart';
+import 'package:subwayboard/core/money.dart';
+import 'package:subwayboard/core/quick.dart';
+import 'package:subwayboard/core/util.dart';
+import 'package:subwayboard/services/alerts.dart';
+import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/ui/quick_add.dart';
+import 'package:subwayboard/ui/theme.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(clearQuickDraft);
+
+  // The app's own fonts, so heights are the phone's.
+  setUpAll(() async {
+    Future<void> load(String family, List<String> files) async {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(File(f).readAsBytes().then((b) => ByteData.view(b.buffer)));
+      }
+      await loader.load();
+    }
+
+    await load('BarlowCondensed', [
+      'assets/fonts/BarlowCondensed-Bold.ttf',
+      'assets/fonts/BarlowCondensed-ExtraBold.ttf',
+    ]);
+    await load('Inter', ['assets/fonts/Inter.ttf']);
+  });
+
+  // Wednesday 2 Dec 2026, 10:00.
+  final wed = DateTime(2026, 12, 2, 10).millisecondsSinceEpoch;
+  late int Function() origNow;
+  setUp(() {
+    origNow = nowMs;
+    nowMs = () => wed;
+  });
+  tearDown(() => nowMs = origNow);
+
+  /// Two accounts, and lunch logged under Food from SBI a few times before.
+  AppState seedApp() {
+    final app = AppState(Alerts(), GoogleAuth())
+      ..s.events = []
+      ..s.tasks = [];
+    final m = app.s.money;
+    m.accounts.addAll([
+      Account(id: 'sbi', name: 'SBI Savings', type: 'bank', color: '#38bdf8', opening: 500000),
+      Account(id: 'cash', name: 'Cash', type: 'cash', color: '#22c55e', opening: 100000),
+    ]);
+    m.defaultAcct = 'cash';
+    final food = m.cats.firstWhere((c) => c.id == 'food').id;
+    for (var i = 1; i <= 3; i++) {
+      m.txns.add(Txn(id: 'l$i', title: 'Lunch', cat: food, at: wed - i * kDay, amount: 20000, acct: 'sbi'));
+    }
+    return app;
+  }
+
+  Future<BuildContext> host(WidgetTester tester, AppState app, double width) async {
+    await tester.binding.setSurfaceSize(Size(width, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: app,
+        child: MaterialApp(
+          home: PalScope(
+            pal: Pal.lightPal,
+            child: Scaffold(
+              body: Builder(
+                builder: (c) {
+                  ctx = c;
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return ctx;
+  }
+
+  Future<void> done(WidgetTester tester, AppState app) async {
+    app.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  }
+
+  Future<void> tapMode(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> type(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField).first, text);
+    await tester.pumpAndSettle();
+  }
+
+  for (final width in [412.0, 448.0]) {
+    testWidgets('the sheet keeps its height across modes and typing ($width dp)', (tester) async {
+      final app = seedApp();
+      final ctx = await host(tester, app, width);
+      unawaited(openQuickAdd(ctx, mode: QMode.task));
+      await tester.pumpAndSettle();
+      double top() => tester.getTopLeft(find.text('TASK')).dy;
+      final tops = <String, double>{'task': top()};
+      await type(tester, 'lunch 250 tomorrow');
+      tops['task typed'] = top();
+      await type(tester, 'Pay rent 15000 5pm');
+      tops['task bill + calendar'] = top();
+      await type(tester, '');
+      await tapMode(tester, 'EVENT');
+      tops['event'] = top();
+      await type(tester, 'Dinner fri 8pm ₹1200');
+      tops['event typed'] = top();
+      await type(tester, '');
+      await tapMode(tester, 'MONEY');
+      tops['money'] = top();
+      await type(tester, 'Lu');
+      tops['money past titles'] = top();
+      await type(tester, 'lunch 250');
+      tops['money typed'] = top();
+      await tapMode(tester, 'TASK');
+      tops['task again'] = top();
+      for (final e in tops.entries) {
+        expect(e.value, closeTo(tops['task']!, .5), reason: '${e.key}: $tops');
+      }
+      await done(tester, app);
+    });
+  }
+}

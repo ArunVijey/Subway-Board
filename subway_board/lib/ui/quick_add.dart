@@ -91,22 +91,21 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         ),
         const SizedBox(height: 12),
         _field(pal, kind),
-        // Past titles that start the same way: one tap fills it in (and its category).
-        if (suggestions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: _TitleSuggestions(titles: suggestions, onPick: (s) => _useTitle(q, s)),
-          ),
-        _parsedChips(q, kind),
         if (_modeDateNote case final note?) _ModeDateNote(note),
+        const SizedBox(height: 6),
 
-        // The controls: every mode gets a plain spend's height (more only
-        // when it needs it), and the task and event tools spread to fill it.
+        // The controls: every mode is as tall as the tallest one gets while
+        // typing (a spend with past titles and its amount chip, a task or an
+        // event with its ALSO and bill rows), so neither switching modes nor
+        // typing moves the sheet's top edge. Only steps and notes add height.
         _MatchHeight(
-          ghost: _measure
-              ? ExcludeFocus(child: TickerMode(enabled: false, child: _moneyBody(q, ghost: true)))
-              : const SizedBox.shrink(),
-          child: KeyedSubtree(key: ValueKey(mode), child: mode == QMode.spend ? _moneyBody(q) : _planBody(q)),
+          ghosts: _measure
+              ? [_moneyBody(q, ghost: true), _planBody(q, ghost: QMode.task), _planBody(q, ghost: QMode.event)]
+              : const [],
+          child: KeyedSubtree(
+            key: ValueKey(mode),
+            child: mode == QMode.spend ? _moneyBody(q, suggestions: suggestions) : _planBody(q),
+          ),
         ),
 
         if (mode != QMode.spend && _steps.isNotEmpty)
@@ -133,7 +132,14 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           )
         else
           SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
-        if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
+        // Its line stays when it's hidden, so typing doesn't move the sheet.
+        Visibility(
+          visible: _text.text.isEmpty && _logged == 0,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: _ExampleHint(_example(kind)),
+        ),
       ],
     );
   }
@@ -202,9 +208,9 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
       curve: Motion.snappy,
       alignment: Alignment.topLeft,
       child: chips.isEmpty
-          ? const SizedBox(width: double.infinity, height: 6)
+          ? const SizedBox(width: double.infinity)
           : Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 2),
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -265,12 +271,24 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
 
   /// [ghost] builds a plain spend, never shown: every mode is at least as
   /// tall as it, so switching modes doesn't make the sheet jump.
-  Widget _moneyBody(Quick q, {bool ghost = false}) {
+  /// It carries the past titles that match ([suggestions]) and the amount
+  /// chip; the ghost keeps room for both.
+  Widget _moneyBody(Quick q, {bool ghost = false, List<String> suggestions = const []}) {
     final pal = Pal.of(context);
     final due = _dueOf(q);
     final k = ghost ? 'spend' : _kindOf(q);
     final inc = k == 'income';
     final top = <Widget>[
+      // Past titles that start the same way: one tap fills it in (and its category).
+      if (ghost || suggestions.isNotEmpty)
+        _TitleSuggestions(titles: ghost ? const ['Lunch'] : suggestions, onPick: (s) => _useTitle(q, s)),
+      if (ghost)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 2),
+          child: _ParsedChip(label: app.cash(25000), onClear: () {}),
+        )
+      else
+        _parsedChips(q, k),
       Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Row(
@@ -421,12 +439,14 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
 
   // ---------- task / event: when, the tools, and what else it makes ----------
 
-  Widget _planBody(Quick q) {
+  /// [ghost]: built only to be measured, as that mode with its ALSO and
+  /// bill rows showing (the tallest it gets while typing).
+  Widget _planBody(Quick q, {QMode? ghost}) {
+    final md = ghost ?? mode;
     final due = _dueOf(q), time = _timeOf(q);
-    final tools = _planTools(q);
+    final tools = _planTools(q, md);
     return Column(
       mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -446,7 +466,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           ),
         ),
         // Events nearly always need a time: the usual ones, one tap each.
-        if (mode == QMode.event)
+        if (md == QMode.event)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: _TimePresets(
@@ -464,17 +484,18 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             ),
           ),
         Padding(padding: const EdgeInsets.only(top: 10), child: _ToolGrid(tools)),
-        _planExtras(q),
+        _planExtras(q, md, full: ghost != null),
       ],
     );
   }
 
   /// What else it makes (ALSO …), and for a bill, its category and account.
-  Widget _planExtras(Quick q) {
+  /// [full]: both rows, whatever was typed (for measuring).
+  Widget _planExtras(Quick q, QMode md, {bool full = false}) {
     final pal = Pal.of(context);
     final m = app.s.money;
-    final also = _alsoChips(q);
-    final cat = _spendOn(q) ? m.catOf(_catOf(q).cat) : null;
+    final also = _alsoChips(q, md, full: full);
+    final cat = _spendOn(q) || full ? m.catOf(full ? m.fallbackCat : _catOf(q).cat) : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -514,7 +535,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
 
   /// The task or event tools: time, reminder and repeat (or length and
   /// repeat), line, priority, star, steps, note, and the full form.
-  List<Widget> _planTools(Quick q) {
+  List<Widget> _planTools(Quick q, QMode md) {
     final pal = Pal.of(context);
     final time = _timeOf(q);
     final line = app.lineOf(_lineOf(q));
@@ -523,7 +544,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
     final dur = _dur ?? q.dur;
     Color ic(bool on) => _toolIconColor(pal, on: on);
     return [
-      if (mode == QMode.task) ...[
+      if (md == QMode.task) ...[
         _Tool(
           time == null ? 'Time' : minLabel(time, use24h: app.use24h),
           SvgIcon('clock', size: 15, color: ic(time != null)),
@@ -566,7 +587,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
         on: _line != null || q.has(QKind.line),
         onClear: () => _drop(QKind.line),
       ),
-      if (mode == QMode.task) ...[
+      if (md == QMode.task) ...[
         _Tool(
           prio == 0 ? 'Priority' : 'P$prio',
           prio == 0 ? Icon(Icons.outlined_flag_rounded, size: 16, color: pal.ink) : PrioFlag(prio, size: 16),
@@ -620,22 +641,24 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
   }
 
   /// "Also": what else this line makes, each a switch.
-  List<Widget> _alsoChips(Quick q) {
+  /// [full]: every chip that can show, with an amount (for measuring).
+  List<Widget> _alsoChips(Quick q, QMode md, {bool full = false}) {
     final cal = _calOn(q), spend = _spendOn(q), todo = _todoOn(q);
-    final time = _timeOf(q);
+    final time = full ? 17 * 60 : _timeOf(q);
+    final amount = full ? 1500000 : q.amount;
     final len = _durOf(q);
     return [
-      if (mode == QMode.task)
+      if (md == QMode.task)
         _AlsoChip(
           key: const ValueKey('also-cal'),
           on: cal,
-          label: cal && time != null
+          label: (cal || full) && time != null
               ? 'Calendar · ${minLabel(time, use24h: app.use24h)}${len != app.calendarPrefs.defaultEventLength ? ' · ${_durText(len)}' : ''}'
               : 'Calendar',
           semantics: cal ? 'Also on the calendar, on. Tap to turn off' : 'Also add to the calendar',
           onTap: () => _toggleCal(q),
         ),
-      if (mode == QMode.event)
+      if (md == QMode.event)
         _AlsoChip(
           key: const ValueKey('also-todo'),
           on: todo,
@@ -643,14 +666,14 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
           semantics: todo ? 'Also a to-do, on. Tap to turn off' : 'Also add a to-do to tick off',
           onTap: () => _toggleTodo(q),
         ),
-      if (mode != QMode.spend && q.amount != null)
+      if (md != QMode.spend && amount != null)
         _AlsoChip(
           key: const ValueKey('also-spend'),
           on: spend,
-          label: '${app.cash(q.amount!)}${spend ? ' when done' : ' spend'}',
+          label: '${app.cash(amount)}${spend || full ? ' when done' : ' spend'}',
           semantics: spend
-              ? 'Also log ${app.cash(q.amount!)} when it is done, on. Tap to turn off'
-              : 'Also log ${app.cash(q.amount!)} as a spend when done',
+              ? 'Also log ${app.cash(amount)} when it is done, on. Tap to turn off'
+              : 'Also log ${app.cash(amount)} as a spend when done',
           onTap: () => _toggleSpend(q),
         ),
     ];

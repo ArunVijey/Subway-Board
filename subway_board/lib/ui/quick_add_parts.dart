@@ -458,11 +458,17 @@ class _ExampleHint extends StatelessWidget {
   );
 }
 
-/// Lays out `ghost` only to measure it (never painted, touched or read
-/// out), then gives `child` at least that height. A child Column with
-/// MainAxisSize.min spreads its extra space by its own alignment.
+/// Lays out each of `ghosts` only to measure them (never painted, touched or
+/// read out), then gives `child` at least the tallest one's height. A child
+/// Column with MainAxisSize.min spreads its extra space by its own alignment.
 class _MatchHeight extends MultiChildRenderObjectWidget {
-  _MatchHeight({required Widget ghost, required Widget child}) : super(children: [ghost, child]);
+  _MatchHeight({required List<Widget> ghosts, required Widget child})
+    : super(
+        children: [
+          for (final g in ghosts) ExcludeFocus(child: TickerMode(enabled: false, child: g)),
+          child,
+        ],
+      );
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderMatchHeight();
 
@@ -470,7 +476,7 @@ class _MatchHeight extends MultiChildRenderObjectWidget {
   MultiChildRenderObjectElement createElement() => _MatchHeightElement(this);
 }
 
-/// The ghost is offstage, like [Offstage]'s child: finders and inspectors skip it.
+/// The ghosts are offstage, like [Offstage]'s child: finders and inspectors skip them.
 class _MatchHeightElement extends MultiChildRenderObjectElement {
   _MatchHeightElement(super.widget);
 
@@ -489,14 +495,25 @@ class _RenderMatchHeight extends RenderBox
     if (child.parentData is! _MatchData) child.parentData = _MatchData();
   }
 
-  RenderBox get _ghost => firstChild!;
   RenderBox get _body => lastChild!;
+
+  Iterable<RenderBox> get _ghosts sync* {
+    var c = firstChild;
+    while (c != null && c != lastChild) {
+      yield c;
+      c = childAfter(c);
+    }
+  }
 
   @override
   void performLayout() {
     final w = constraints.maxWidth;
-    _ghost.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
-    _body.layout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: _ghost.size.height), parentUsesSize: true);
+    var min = 0.0;
+    for (final g in _ghosts) {
+      g.layout(BoxConstraints.tightFor(width: w), parentUsesSize: true);
+      if (g.size.height > min) min = g.size.height;
+    }
+    _body.layout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: min), parentUsesSize: true);
     (_body.parentData! as _MatchData).offset = Offset.zero;
     size = constraints.constrain(Size(w, _body.size.height));
   }
@@ -504,8 +521,12 @@ class _RenderMatchHeight extends RenderBox
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final w = constraints.maxWidth;
-    final g = _ghost.getDryLayout(BoxConstraints.tightFor(width: w));
-    final b = _body.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: g.height));
+    var min = 0.0;
+    for (final g in _ghosts) {
+      final h = g.getDryLayout(BoxConstraints.tightFor(width: w)).height;
+      if (h > min) min = h;
+    }
+    final b = _body.getDryLayout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: min));
     return constraints.constrain(Size(w, b.height));
   }
 
