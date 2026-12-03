@@ -530,26 +530,29 @@ class AgendaCard extends StatelessWidget {
       ],
     );
     final card = _card(pal, body, c: c, live: live, reduce: reduce);
+    final label =
+        '${live ? 'Live: ' : ''}${ev.title}, $subLine${task == null
+            ? ''
+            : ticked
+            ? ', done'
+            : ', to do'}';
+    final tile = _tile(card, label: label, opacity: past ? endedOpacity(c, onC, pal) : 1);
+    return _withStillGoing(tile, app, now);
+  }
 
-    final tile = Semantics(
-      button: true,
-      label:
-          '${live ? 'Live: ' : ''}${ev.title}, $subLine${task == null
-              ? ''
-              : ticked
-              ? ', done'
-              : ', to do'}',
-      child: Pressable(
-        scale: .97,
-        onTap: onTap,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 400),
-          opacity: past ? endedOpacity(c, onC, pal) : 1,
-          child: card,
-        ),
-      ),
-    );
-    // Just ended: "Still going?" under the card, not faded with it.
+  /// The card as one button for TalkBack, faded once it has ended.
+  Widget _tile(Widget card, {required String label, required double opacity}) => Semantics(
+    button: true,
+    label: label,
+    child: Pressable(
+      scale: .97,
+      onTap: onTap,
+      child: AnimatedOpacity(duration: const Duration(milliseconds: 400), opacity: opacity, child: card),
+    ),
+  );
+
+  /// Just ended today: "Still going?" under the card, not faded with it.
+  Widget _withStillGoing(Widget tile, AppState app, int now) {
     if (!(dstr(day0) == todayStr() && app.canStillGo(ev, now))) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
