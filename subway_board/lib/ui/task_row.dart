@@ -243,9 +243,7 @@ class _TaskRowState extends State<TaskRow> {
     if (t.done && t.doneAt > 0) {
       add('Done ${dueLabel(dstr(t.doneAt), now).toLowerCase()}');
     } else {
-      final due = widget.showDue || overdue ? dueLabel(t.due, now) : '';
-      final time = t.time != null ? minLabel(t.time!, use24h: app.use24h) : '';
-      final when = [due, time].where((x) => x.isNotEmpty).join(' ');
+      final when = dueWhen(widget.showDue || overdue ? dueLabel(t.due, now) : '', t.time, use24h: app.use24h);
       if (when.isNotEmpty) add(when, c: overdue ? pal.red : null);
     }
     add(line.name);

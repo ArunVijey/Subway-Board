@@ -381,8 +381,8 @@ class AgendaTask extends StatelessWidget {
     final line = app.lineOf(t.cat);
     final overdue = t.overdue(nowMs());
     final sub = [
-      if (overdue) dueLabel(t.due, nowMs()),
-      if (t.time != null) minLabel(t.time!, use24h: app.use24h),
+      if (dueWhen(overdue ? dueLabel(t.due, nowMs()) : '', t.time, use24h: app.use24h) case final w when w.isNotEmpty)
+        w,
       if (t.isBill) app.cash(t.amount),
       if (t.repeat.isNotEmpty) '↻',
     ].join('  ·  ');

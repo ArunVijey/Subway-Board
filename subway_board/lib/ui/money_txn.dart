@@ -87,11 +87,14 @@ class TxnLook {
 class ReviewDot extends StatelessWidget {
   const ReviewDot({super.key});
   @override
-  Widget build(BuildContext context) => Container(
-    width: 8,
-    height: 8,
-    margin: const EdgeInsets.only(right: 7),
-    decoration: BoxDecoration(color: Pal.of(context).accentInk, shape: BoxShape.circle),
+  Widget build(BuildContext context) => Semantics(
+    label: 'To review',
+    child: Container(
+      width: 8,
+      height: 8,
+      margin: const EdgeInsets.only(right: 7),
+      decoration: BoxDecoration(color: Pal.of(context).accentInk, shape: BoxShape.circle),
+    ),
   );
 }
 
@@ -118,6 +121,8 @@ class TxnRow extends StatelessWidget {
     final meta = [
       showDate ? '${monthDay(t.at)}, ${fmtT(t.at, use24h: app.use24h)}' : fmtT(t.at, use24h: app.use24h),
       look.kind,
+      // The purple dot's meaning, in words (it isn't explained anywhere else on Today).
+      if (t.review) 'to review',
       if (acct != null && t.type != 'transfer') acct.name,
       if (plan != null) '${plan.emoji} ${plan.name}',
       if (t.task != null) 'bill',

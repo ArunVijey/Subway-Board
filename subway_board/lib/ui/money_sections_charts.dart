@@ -169,7 +169,9 @@ List<Widget> _moons(BuildContext context, MoneyCtx c, bool first) {
 List<Widget> _networth(BuildContext context, MoneyCtx c, bool first) {
   if (c.m.accounts.isEmpty) return const [];
   return [
-    GroupHead('NET WORTH', first: first, trailing: HeadAction('ACCOUNTS', () => openAccountsList(context))),
+    // The hero above already says NET WORTH and opens the accounts (so does
+    // the ACCOUNTS section's ALL): this is how it moved.
+    GroupHead('TREND', first: first),
     _pad(
       c.app.s.settings.hideNet ? const HiddenNetCard() : NetWorthCard(m: c.m, money: c.cash, showTotal: false),
       top: 0,

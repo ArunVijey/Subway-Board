@@ -406,4 +406,69 @@ void main() {
       await done(tester, app);
     });
   });
+
+  group('#9 nits', () {
+    test('one due format: "Yesterday  ·  5:00 PM"', () {
+      expect(dueWhen('Yesterday', 17 * 60), 'Yesterday  ·  5:00 PM');
+      expect(dueWhen('', 17 * 60), '5:00 PM');
+      expect(dueWhen('Yesterday', null), 'Yesterday');
+    });
+
+    testWidgets('Today: money oldest first, the review dot in words, the same due line on DAY and WEEK', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 3000));
+      final app = AppState(Alerts(), GoogleAuth())..s.events = [];
+      final m = app.s.money;
+      final d0 = sod(nowMs());
+      final yesterday = dstr(addDays(d0, -1));
+      app.s.tasks = [Task(id: 't', title: 'Late essay', cat: app.s.lines.first.id, due: yesterday, time: 17 * 60)];
+      final food = m.spendCats.first.id;
+      m.txns
+        ..add(Txn(id: 'late', title: 'Dinner', cat: food, at: d0 + 20 * kHour, amount: 30000))
+        ..add(Txn(id: 'early', title: 'Breakfast', cat: food, at: d0 + 8 * kHour, amount: 9000, review: true));
+      await tester.pumpWidget(host(app, const TodayView()));
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        tester.getTopLeft(find.text('Breakfast')).dy,
+        lessThan(tester.getTopLeft(find.text('Dinner')).dy),
+        reason: 'oldest first',
+      );
+      expect(find.textContaining('to review'), findsOneWidget);
+      expect(find.textContaining('Yesterday  ·  5:00 PM', findRichText: true), findsOneWidget);
+
+      app.setTodayView('week');
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        tester.getTopLeft(find.text('Breakfast')).dy,
+        lessThan(tester.getTopLeft(find.text('Dinner')).dy),
+        reason: 'oldest first',
+      );
+      expect(find.textContaining('to review'), findsOneWidget);
+      await done(tester, app);
+    });
+
+    testWidgets('Money tab: one NET WORTH heading, one link to the accounts list', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 6000));
+      final app = AppState(Alerts(), GoogleAuth())
+        ..s.events = []
+        ..s.tasks = [];
+      app.s.money.accounts.add(
+        Account(
+          id: 'a',
+          name: 'Bank',
+          type: 'bank',
+          color: '#1d6cf2',
+          opening: 1000000,
+          created: addDays(sod(nowMs()), -40),
+        ),
+      );
+      await tester.pumpWidget(host(app, const MoneyView()));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('NET WORTH'), findsOneWidget);
+      expect(find.text('TREND'), findsOneWidget);
+      expect(find.text('ACCOUNTS'), findsOneWidget, reason: 'the section heading; its ALL opens the list');
+      await done(tester, app);
+    });
+  });
 }

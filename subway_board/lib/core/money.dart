@@ -384,7 +384,7 @@ class Plan {
 const kMoneySections = <String, String>{
   'review': 'To review',
   'accounts': 'Accounts',
-  'networth': 'Net worth',
+  'networth': 'Net worth trend',
   'bills': 'Upcoming bills',
   'budgets': 'Category budgets',
   'pace': 'Spending pace',

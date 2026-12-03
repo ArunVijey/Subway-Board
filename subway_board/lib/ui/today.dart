@@ -321,11 +321,12 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     ];
   }
 
-  /// Money logged this day, newest first.
+  /// Money logged this day, oldest first like the departures above it (the
+  /// Money tab lists newest first).
   List<Widget> _money(BuildContext context, AppState app, int d0) {
     final m = app.s.money;
     final txns = m.txns.where((t) => t.at >= d0 && t.at < addDays(d0, 1)).toList()
-      ..sort((a, b) => b.at.compareTo(a.at));
+      ..sort((a, b) => a.at.compareTo(b.at));
     final spent = txns.fold(0, (a, t) => a + spendOf(t, m));
     return [
       GroupHead(
@@ -358,7 +359,7 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         ...evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start)),
       ];
       final tasks = app.tasksFor(day, filtered: false);
-      final txns = m.txns.where((t) => t.at >= d && t.at < d1).toList()..sort((a, b) => b.at.compareTo(a.at));
+      final txns = m.txns.where((t) => t.at >= d && t.at < d1).toList()..sort((a, b) => a.at.compareTo(b.at));
       final spent = txns.fold(0, (a, t) => a + spendOf(t, m));
       final summary = [
         if (evs.isNotEmpty) '${evs.length} ${evs.length == 1 ? 'DEPARTURE' : 'DEPARTURES'}',
@@ -545,7 +546,7 @@ class _AgendaTxn extends StatelessWidget {
                 child: TxnTexts(
                   txn: t,
                   title: look.title,
-                  meta: '${fmtT(t.at, use24h: app.use24h)}  ·  ${look.kind}',
+                  meta: '${fmtT(t.at, use24h: app.use24h)}  ·  ${look.kind}${t.review ? '  ·  to review' : ''}',
                   titleHeight: 1.15,
                   gap: 0,
                 ),

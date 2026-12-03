@@ -447,6 +447,11 @@ String dueLabel(String due, int now) {
       : '${monthDay(d)}, $y';
 }
 
+/// When a task is due, written one way everywhere (rows, agenda cards):
+/// "Yesterday  ·  5:00 PM", "Yesterday", "5:00 PM". [day] is a [dueLabel].
+String dueWhen(String day, int? time, {bool use24h = false}) =>
+    [day, if (time != null) minLabel(time, use24h: use24h)].where((x) => x.isNotEmpty).join('  ·  ');
+
 /// Minutes after midnight as a clock time.
 String minLabel(int m, {bool use24h = false}) =>
     fmtT(DateTime(2000, 1, 1, m ~/ 60, m % 60).millisecondsSinceEpoch, use24h: use24h);
