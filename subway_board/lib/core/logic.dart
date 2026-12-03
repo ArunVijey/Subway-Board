@@ -35,6 +35,17 @@ final _meet = RegExp(
 /// First video-call link found in the event's link, location or notes.
 String? meetLink(Event ev) => _meet.firstMatch([ev.link, ev.loc, ev.notes].where((x) => x.isNotEmpty).join(' '))?[0];
 
+/// The longest a timed event's length can be set to from its end time: a day.
+const kMaxEventMin = 24 * 60;
+
+/// Minutes from a start at [startMin] to an end at [endMin] (both minutes
+/// after midnight). An end at or before the start is the next day, so
+/// 10 PM to 2 AM is 4 hr and the same time is a full 24 hr, never more.
+int lengthToEnd(int startMin, int endMin) {
+  final d = (endMin - startMin) % kMaxEventMin;
+  return d == 0 ? kMaxEventMin : d;
+}
+
 /// Events from a read-only iCal link can only have their line and reminder changed.
 bool isRO(AppData s, Event ev) => ev.source == 'ical' && s.settings.mode == 'ical';
 

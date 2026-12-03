@@ -5,6 +5,9 @@ part of 'quick_add.dart';
 /// The home-screen widget's window only takes focus a beat after it opens.
 const _kRelayFocusDelay = Duration(milliseconds: 350);
 
+/// "Custom…" in the Length list: pick an end time instead.
+const _kCustomLength = -1;
+
 mixin _QuickSheetLogic on State<_QuickSheet> {
   late final AppState app = context.read<AppState>();
   late QMode mode = widget.mode;
@@ -503,19 +506,20 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     }
   }
 
-  Event _event(Quick q, String title) {
+  /// When the event starts: the time picked or typed; else, today, the next
+  /// quarter hour, and 9 AM on another day.
+  int _startOf(Quick q) {
     final now = nowMs();
     final day = _dueOf(q) ?? (app.tab == 'board' ? app.sel : dstr(now));
     final d0 = dms(day);
     final t = _timeOf(q);
-    final int start;
-    if (t != null) {
-      start = d0 + t * kMin;
-    } else if (day == dstr(now)) {
-      start = (now / 900000).ceil() * 900000;
-    } else {
-      start = d0 + 9 * kHour;
-    }
+    if (t != null) return d0 + t * kMin;
+    if (day == dstr(now)) return (now / 900000).ceil() * 900000;
+    return d0 + 9 * kHour;
+  }
+
+  Event _event(Quick q, String title) {
+    final start = _startOf(q);
     final line = _lineOf(q);
     return Event(
       id: uid(),
@@ -632,17 +636,37 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
       (120, '2 hr'),
       (180, '3 hr'),
       (240, '4 hr'),
+      (300, '5 hr'),
+      (360, '6 hr'),
+      (480, '8 hr'),
     ];
     final cur = _durOf(q);
-    final x = await pickOption<int>(context, 'Length', [
+    var x = await pickOption<int>(context, 'Length', [
       ...opts,
       if (!opts.any((o) => o.$1 == cur)) (cur, _durText(cur)),
+      (_kCustomLength, 'Custom…'),
     ], cur);
+    if (x == _kCustomLength && mounted) x = await _pickEnd(q, cur);
     if (x == null || !mounted) return;
+    final len = x;
     setState(() {
-      _dur = x;
+      _dur = len;
       _ignore.remove(QKind.dur);
     });
+  }
+
+  /// Custom length: the end time, from the start. At or before the start
+  /// is the next day (10 PM to 2 AM is 4 hr). Null: cancelled.
+  Future<int?> _pickEnd(Quick q, int cur) async {
+    final start = DateTime.fromMillisecondsSinceEpoch(_startOf(q));
+    final end = start.add(Duration(minutes: cur));
+    final t = await pickTime(
+      context,
+      TimeOfDay(hour: end.hour, minute: end.minute),
+      helpText: 'ENDS',
+    );
+    if (t == null) return null;
+    return lengthToEnd(start.hour * 60 + start.minute, t.hour * 60 + t.minute);
   }
 
   Future<void> _pickEventRepeat(Quick q) async {

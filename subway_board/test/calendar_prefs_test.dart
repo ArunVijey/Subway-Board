@@ -323,7 +323,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1 hr'), findsOneWidget);
+      expect(find.textContaining(' · 1 hr'), findsOneWidget); // the Ends chip: end time · length
       expect(find.text('Health'), findsOneWidget);
 
       await disposeApp(tester, app);

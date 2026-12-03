@@ -325,13 +325,17 @@ class _QuickParser {
           caseSensitive: false,
         ),
         (m) {
-          q.dur = (double.parse(m[1]!) * 60).round() + int.parse(m[3] ?? '0');
-          return q.dur! > 0 && q.dur! <= 24 * 60;
+          final d = (double.parse(m[1]!) * 60).round() + int.parse(m[3] ?? '0');
+          if (d <= 0 || d > 24 * 60) return false; // "25h" stays in the title and sets nothing
+          q.dur = d;
+          return true;
         },
       );
       take(QKind.dur, RegExp('\\s$f(\\d{1,3})\\s*(m|min|mins|minutes)(?=\\s)', caseSensitive: false), (m) {
-        q.dur = int.parse(m[1]!);
-        return q.dur! > 0;
+        final d = int.parse(m[1]!);
+        if (d <= 0) return false;
+        q.dur = d;
+        return true;
       });
     }
   }

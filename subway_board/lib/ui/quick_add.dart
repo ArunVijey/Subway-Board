@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/logic.dart' show lengthToEnd;
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';

@@ -243,12 +243,15 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial, {int? weekSta
   );
 }
 
-Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial, {bool? use24h}) {
+/// The time picker, themed to match. [helpText] replaces its "Select time"
+/// heading ("ENDS" for an event's end).
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial, {bool? use24h, String? helpText}) {
   final pal = Pal.of(context);
   final u24 = use24h ?? _maybeApp(context)?.use24h;
   return showTimePicker(
     context: context,
     initialTime: initial,
+    helpText: helpText,
     builder: (ctx, child) {
       final themed = Theme(data: pickerTheme(pal), child: child!);
       if (u24 == null) return themed;

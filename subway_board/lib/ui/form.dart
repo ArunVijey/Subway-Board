@@ -14,8 +14,22 @@ import 'lines.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _durs = [15, 30, 45, 60, 90, 120, 180, 240];
+/// One-tap lengths, held down on the Ends chip.
+const _durs = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
 String durLabel(int m) => m < 60 ? '$m min' : (m % 60 != 0 ? '${m ~/ 60} hr ${m % 60} min' : '${m ~/ 60} hr');
+
+/// The Ends chip: when an event starting at [start] and lasting [len] minutes
+/// ends, and its length. "9:00 PM · 3 hr 30 min", "1:00 AM tomorrow · 7 hr".
+String endsLabel(int start, int len, {bool use24h = false}) {
+  final end = start + len * kMin;
+  final days = ((sod(end) - sod(start)) / kDay).round();
+  final day = switch (days) {
+    0 => '',
+    1 => ' tomorrow',
+    _ => ' ${weekdayShort(end)}',
+  };
+  return '${fmtT(end, use24h: use24h)}$day · ${durLabel(len)}';
+}
 
 class EventForm extends StatefulWidget {
   const EventForm({super.key});
@@ -379,19 +393,66 @@ class _EventFormState extends State<EventForm> {
           ],
         ),
       ),
-      FormRow(
-        allDay ? 'Lasts' : 'Duration',
-        FormChip(
-          _durOptions.firstWhere((o) => o.$1 == dur).$2,
-          ro
-              ? null
-              : () async {
-                  final x = await pickOption<int>(context, allDay ? 'Lasts' : 'Duration', _durOptions, dur);
-                  if (x != null) setState(() => dur = x);
-                },
+      if (allDay)
+        FormRow('Lasts', FormChip(_durOptions.firstWhere((o) => o.$1 == dur).$2, ro ? null : _pickLength))
+      else
+        _endsRow(),
+    ];
+  }
+
+  /// The start as it stands in the form.
+  int get _startMs => DateTime(date.year, date.month, date.day, time.hour, time.minute).millisecondsSinceEpoch;
+
+  /// When it ends and how long that is. Tap: the end time. Hold: a length
+  /// from the quick list. Moving the start keeps the length.
+  Widget _endsRow() {
+    final label = endsLabel(_startMs, dur, use24h: app.use24h);
+    final chip = FormChip(label, ro ? null : _pickEnd);
+    if (ro) return FormRow('Ends', chip);
+    return FormRow(
+      'Ends',
+      hint: 'Hold for quick lengths',
+      Semantics(
+        button: true,
+        label: 'Ends $label. Tap to pick the end time',
+        onTap: _pickEnd,
+        onLongPress: _pickLength,
+        onLongPressHint: 'pick a length',
+        excludeSemantics: true,
+        child: GestureDetector(
+          onLongPress: () {
+            tick();
+            _pickLength();
+          },
+          child: chip,
         ),
       ),
-    ];
+    );
+  }
+
+  /// The end time. One at or before the start is the next day.
+  Future<void> _pickEnd() async {
+    final start = DateTime.fromMillisecondsSinceEpoch(_startMs);
+    final end = DateTime.fromMillisecondsSinceEpoch(_startMs + dur * kMin);
+    final endMin = end.hour * 60 + end.minute;
+    final t = await pickTime(
+      context,
+      TimeOfDay(hour: end.hour, minute: end.minute),
+      helpText: 'ENDS',
+    );
+    if (t == null || !mounted || t.hour * 60 + t.minute == endMin) return;
+    final len = lengthToEnd(start.hour * 60 + start.minute, t.hour * 60 + t.minute);
+    if (len > kMaxEventMin) {
+      app.showToast('An event can last up to 24 hr');
+      return;
+    }
+    setState(() => dur = len);
+  }
+
+  /// A length from the quick list (days, for an all-day event).
+  Future<void> _pickLength() async {
+    final x = await pickOption<int>(context, allDay ? 'Lasts' : 'Length', _durOptions, dur);
+    if (x != null && mounted) setState(() => dur = x);
   }
 
   Widget _lineRow() {
