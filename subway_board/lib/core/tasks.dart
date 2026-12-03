@@ -447,6 +447,17 @@ String dueLabel(String due, int now) {
       : '${monthDay(d)}, $y';
 }
 
+/// An overdue task's "Tomorrow": the day after today.
+String tomorrowDue(int now) => dstr(addDays(sod(now), 1));
+
+/// An overdue task's "This weekend": the coming Saturday, or on a Saturday
+/// or Sunday the next one.
+String weekendDue(int now) {
+  final d = DateTime.fromMillisecondsSinceEpoch(sod(now));
+  final n = d.weekday == DateTime.saturday ? 7 : (DateTime.saturday - d.weekday) % 7;
+  return dstr(DateTime(d.year, d.month, d.day + n).millisecondsSinceEpoch);
+}
+
 /// When a task is due, written one way everywhere (rows, agenda cards):
 /// "Yesterday  ·  5:00 PM", "Yesterday", "5:00 PM". [day] is a [dueLabel].
 String dueWhen(String day, int? time, {bool use24h = false}) =>

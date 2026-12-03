@@ -145,7 +145,9 @@ class _TaskRowState extends State<TaskRow> {
           const SizedBox(width: 4),
           if (t.prio > 0 && !t.done)
             Padding(padding: const EdgeInsets.only(right: 4), child: PrioFlag(t.prio, size: 17)),
-          Expanded(child: _texts(pal, meta, done: done)),
+          Expanded(
+            child: _texts(pal, meta, done: done, reschedule: widget.swipe && overdue && !done),
+          ),
           if (t.isBill) ...[
             const SizedBox(width: 10),
             Text(app.cash(t.amount), style: Typo.heading(color: done ? pal.sub : pal.text).num.heavy),
@@ -166,8 +168,9 @@ class _TaskRowState extends State<TaskRow> {
     return _swipeable(app, pal, row);
   }
 
-  /// The title (struck through once done) and the line under it.
-  Widget _texts(Pal pal, List<InlineSpan> meta, {required bool done}) => Padding(
+  /// The title (struck through once done) and the line under it; an
+  /// overdue task in a full list adds its one-tap reschedule chips.
+  Widget _texts(Pal pal, List<InlineSpan> meta, {required bool done, bool reschedule = false}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,9 +194,46 @@ class _TaskRowState extends State<TaskRow> {
               style: Typo.meta(color: pal.sub).strong,
             ),
           ),
+        if (reschedule) Padding(padding: const EdgeInsets.only(top: 6), child: _rescheduleChips()),
       ],
     ),
   );
+
+  /// Overdue: "Tomorrow" and "This weekend", one tap each (UNDO in the toast).
+  Widget _rescheduleChips() {
+    final app = context.read<AppState>();
+    final t = widget.task;
+    final now = nowMs();
+    final tomorrow = tomorrowDue(now), weekend = weekendDue(now);
+    final sat = '${weekdayShort(dms(weekend))}, ${monthDay(dms(weekend))}';
+    return Wrap(
+      spacing: 8,
+      children: [
+        SuggestChip(
+          key: ValueKey('to-tomorrow-${t.id}'),
+          dense: true,
+          icon: Icons.arrow_forward_rounded,
+          text: 'Tomorrow',
+          semantics: 'Move ${t.title} to tomorrow',
+          onTap: () {
+            tick();
+            app.moveTask(t.id, tomorrow);
+          },
+        ),
+        SuggestChip(
+          key: ValueKey('to-weekend-${t.id}'),
+          dense: true,
+          icon: Icons.weekend_rounded,
+          text: 'This weekend',
+          semantics: 'Move ${t.title} to $sat',
+          onTap: () {
+            tick();
+            app.moveTask(t.id, weekend, msg: 'Moved to $sat');
+          },
+        ),
+      ],
+    );
+  }
 
   /// Swipe right: done. Swipe left: due tomorrow.
   Widget _swipeable(AppState app, Pal pal, Widget row) {

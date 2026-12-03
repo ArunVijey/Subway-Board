@@ -14,6 +14,7 @@ import 'lines.dart';
 import 'motion.dart';
 import 'pickers.dart';
 import 'settings.dart';
+import 'suggest_chip.dart';
 import 'theme.dart';
 import 'widgets.dart';
 

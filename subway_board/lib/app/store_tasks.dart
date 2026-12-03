@@ -394,15 +394,25 @@ mixin _StoreTasks on _AppStateBase {
   void postponeTask(String id) {
     final t = taskById(id);
     if (t == null) return;
-    final sn = snap();
     final now = nowMs();
     final from = t.due.isEmpty || t.due.compareTo(dstr(now)) < 0 ? dstr(now) : t.due;
+    moveTask(id, dstr(addDays(dms(from), 1)));
+  }
+
+  /// Due on [day] instead, at the same time of day; a linked board slot
+  /// moves with it. A repeating task moves this occurrence only (the next
+  /// ones follow from it, as when the editor changes the date). [msg] is
+  /// the toast (default "Moved to tomorrow", "Moved to fri").
+  void moveTask(String id, String day, {String? msg}) {
+    final t = taskById(id);
+    if (t == null) return;
+    final sn = snap();
     final before = t.copy();
-    t.due = dstr(addDays(dms(from), 1));
+    t.due = day;
     for (final ev in linkedEvents(t.id)) {
       _eventFollows(ev, before, t);
     }
-    commit(sn, 'Moved to ${dueLabel(t.due, now).toLowerCase()}');
+    commit(sn, msg ?? 'Moved to ${dueLabel(day, nowMs()).toLowerCase()}');
     _pushIfDirty();
   }
 
