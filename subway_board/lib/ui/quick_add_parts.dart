@@ -398,24 +398,40 @@ class _StepsEditor extends StatelessWidget {
   }
 }
 
-/// "＋ LOG AND ADD ANOTHER" under the Money button (greyed with no amount).
+/// "Log and add another": a square beside the Money button, ＋ with how many
+/// this sheet has logged so far (faded until there's an amount to log).
 class _LogAnother extends StatelessWidget {
-  final String text;
+  final int logged;
   final VoidCallback? onTap;
-  const _LogAnother({required this.text, required this.onTap});
+  const _LogAnother({required this.logged, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return Center(
-      child: Pressable(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: kMinTap),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(text, style: Typo.label(color: onTap != null ? pal.accentInk : pal.label)),
+    final ink = onTap != null ? pal.ink : pal.label;
+    final label = [if (onTap != null) 'Log and add another', if (logged > 0) '$logged logged'].join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          scale: .94,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: Motion.tint,
+            constraints: const BoxConstraints(minWidth: 60, minHeight: kMinTap),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: pal.btn, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgIcon('plus', size: 18, color: ink),
+                if (logged > 0) ...[const SizedBox(width: 6), Text('$logged', style: Typo.label(color: ink).num)],
+              ],
             ),
           ),
         ),

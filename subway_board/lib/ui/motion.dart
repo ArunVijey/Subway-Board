@@ -300,14 +300,20 @@ class _RollCharState extends State<_RollChar> with SingleTickerProviderStateMixi
       final dir = widget.down ? -1.0 : 1.0; // new digit enters from above when counting down
       Widget part(String ch, double y, double o) {
         final op = o.clamp(0.0, 1.0);
+        if (op <= .01) return const SizedBox.shrink();
+        final sigma = 3.5 * (1 - op);
+        final text = Text(ch, style: widget.style);
         return Opacity(
           opacity: op,
           child: Transform.translate(
             offset: Offset(0, y),
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaY: 3.5 * (1 - op), tileMode: TileMode.decal),
-              child: Text(ch, style: widget.style),
-            ),
+            // The blur is a layer of its own: only while it shows.
+            child: sigma < .2
+                ? text
+                : ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaY: sigma, tileMode: TileMode.decal),
+                    child: text,
+                  ),
           ),
         );
       }

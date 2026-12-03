@@ -155,9 +155,10 @@ class _TaskRowState extends State<TaskRow> {
       ),
     );
 
+    // No label of its own: the row reads its texts (title, when, line,
+    // amount) once. A label here made TalkBack say the title twice.
     row = Semantics(
       button: true,
-      label: t.title,
       child: Pressable(scale: .985, onTap: () => openTaskSheet(context, t), child: row),
     );
 

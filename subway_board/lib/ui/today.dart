@@ -346,7 +346,6 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
   // ---------- seven days ----------
 
   List<Widget> _week(BuildContext context, AppState app, int d0) {
-    final pal = Pal.of(context);
     final m = app.s.money;
     final out = <Widget>[];
     final w0 = app.calendarPrefs.weekViewFirst(d0);
@@ -366,13 +365,16 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
         if (tasks.isNotEmpty) '${tasks.length} TO DO',
         if (spent > 0) app.cash(spent),
       ].join('  ·  ');
+      final empty = sorted.isEmpty && tasks.isEmpty && txns.isEmpty;
       out.add(
         pad(
           DayHeader(
             day: d,
             count: evs.length,
             first: i == 0,
-            summary: summary,
+            // An empty day is just its heading, so the busy days come up sooner.
+            empty: empty,
+            summary: empty ? 'NOTHING PLANNED' : summary,
             onTap: () {
               app.setSel(day);
               app.setTodayView('day');
@@ -381,22 +383,6 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
           bottom: 0,
         ),
       );
-      if (sorted.isEmpty && tasks.isEmpty && txns.isEmpty) {
-        out.add(
-          pad(
-            Container(
-              height: 46,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: pal.rule, width: 1.4),
-              ),
-              child: Text('NOTHING PLANNED', style: Typo.label(color: pal.placeholder)),
-            ),
-          ),
-        );
-      }
       for (final e in sorted) {
         out.add(pad(AgendaCard(key: ValueKey('wk-ev-${e.id}@$d'), ev: e, day0: d, onTap: () => app.openForm(e))));
       }

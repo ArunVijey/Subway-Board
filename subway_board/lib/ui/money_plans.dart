@@ -244,7 +244,7 @@ class _PlanSheetState extends State<_PlanSheet> {
       ),
       if (p.mode == 'all') ...[
         _label(pal, 'Categories'),
-        _toggles<String>(pal, [for (final c in m.spendCats) (c.id, '${c.emoji}  ${c.name}', c.color)], p.cats),
+        _toggles<String>(pal, [for (final c in m.spendCats) (c.id, '${c.glyph}  ${c.name}', c.color)], p.cats),
         if (m.accounts.isNotEmpty) ...[
           _label(pal, 'Accounts'),
           _toggles<String>(pal, [

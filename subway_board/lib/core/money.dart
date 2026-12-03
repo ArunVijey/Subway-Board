@@ -22,6 +22,10 @@ part 'money_month.dart';
 class MCat {
   String id, name, emoji, color, kw;
 
+  /// What to draw for this category: its emoji, or a tag when it has none
+  /// (saved as '•', which read as an empty grey dot).
+  String get glyph => emoji == '•' || emoji.trim().isEmpty ? '🏷️' : emoji;
+
   /// Monthly limit in minor units; 0 = no limit. Months with their own saved
   /// limits ([Money.limits]) use those instead.
   int budget;
@@ -591,7 +595,7 @@ List<MCat> defaultMCats() => [
     color: '#22c55e',
     kw: 'doctor, medicine, pharmacy, gym, hospital, dentist, clinic',
   ),
-  MCat(id: 'other', name: 'Other', emoji: '•', color: '#71717a'),
+  MCat(id: 'other', name: 'Other', emoji: '🏷️', color: '#71717a'),
   ...defaultIncomeCats(),
 ];
 

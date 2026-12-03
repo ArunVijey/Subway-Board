@@ -98,7 +98,7 @@ class _ShareRow extends StatelessWidget {
               decoration: BoxDecoration(color: hexColor(cat.color), shape: BoxShape.circle),
             ),
             const SizedBox(width: 12),
-            Text(cat.emoji, style: Typo.body()),
+            Text(cat.glyph, style: Typo.body()),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

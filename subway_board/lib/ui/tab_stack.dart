@@ -20,7 +20,7 @@ class _Gate {
   AppState? _app;
 
   /// What a page shows that can't wait: the data, the picked day, and the
-  /// entrance epoch (a tab switch moves it). A page that missed an epoch
+  /// entrance epoch (the day, view or filters changed). A page that missed an epoch
   /// change rebuilds as it starts to fade in, so its cards slide in with the
   /// fade; caught up afterwards, they would blank and slide in a second time.
   /// Anything else it missed (a toast, the minute tick) waits until the page

@@ -601,7 +601,9 @@ abstract class _AppStateBase extends ChangeNotifier {
     editing = null;
     draft = null;
     draftTask = null;
-    boardEpoch++;
+    // No boardEpoch++: going back to a tab only fades it in (TabStack). Its
+    // rows flip in on the first visit, and again only when what it shows
+    // changed (the day, the view, a filter, an edit).
     notifyListeners();
   }
 

@@ -356,7 +356,7 @@ void main() {
     app.dispose();
   });
 
-  testWidgets('NetWorthCard uses condensed uppercase range labels (PAST MONTH, ALL)', (tester) async {
+  testWidgets('NetWorthCard uses condensed uppercase range labels (LAST 30 DAYS, ALL)', (tester) async {
     final m = Money(currency: '₹')..accounts.add(Account(id: 'bank', name: 'Bank', color: '#1d6cf2', opening: 100000));
     m.txns.add(
       Txn(id: 'x1', title: 'Pay', cat: m.fallbackCat, at: now - 2 * kDay, amount: 25000, income: true, acct: 'bank'),
@@ -376,7 +376,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.textContaining('PAST MONTH'), findsOneWidget);
+    expect(find.textContaining('LAST 30 DAYS'), findsOneWidget);
     expect(find.text('ALL'), findsOneWidget);
     expect(find.text('All'), findsNothing);
     expect(find.textContaining('Past Month'), findsNothing);

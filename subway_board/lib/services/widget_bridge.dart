@@ -211,7 +211,7 @@ abstract final class WidgetBridge {
       txns.add({
         'id': t.id,
         'title': t.title.trim().isEmpty ? c.name : t.title.trim(),
-        'emoji': c.emoji,
+        'emoji': c.glyph,
         'cat': c.name,
         'at': t.at,
         'amt': '${plus ? '+' : ''}${cash(t.amount)}',

@@ -90,18 +90,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     final fg = primary ? pal.onAccent : pal.text;
     final sub = primary ? pal.liveSub : pal.sub;
 
-    final content = _content(
-      app,
-      task,
-      ticked: ticked,
-      live: live,
-      fg: fg,
-      sub: sub,
-      when: when,
-      n: n,
-      u: u,
-      rowBg: rowBg,
-    );
+    final content = _content(app, task, ticked: ticked, live: live, fg: fg, sub: sub, when: when, n: n, u: u);
     final row = _background(Stack(children: [content, if (live) ..._progress(pct)]), rowBg, reduce: reduce);
 
     // One announcement for the whole row (the texts inside would repeat it,
@@ -140,7 +129,6 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
     required String when,
     required String n,
     required String u,
-    required Color rowBg,
   }) {
     final pal = Pal.of(context);
     final ev = widget.ev;
@@ -172,7 +160,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
               const SizedBox(width: 16),
               ConstrainedBox(
                 constraints: BoxConstraints(minWidth: 60, maxWidth: maxRight),
-                child: _count(n, u, ticked: ticked, rowBg: rowBg, sub: sub),
+                child: _count(n, u, ticked: ticked, sub: sub),
               ),
             ],
           );
@@ -282,7 +270,7 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
   }
 
   /// The countdown, with the departure-board seam across its digits.
-  Widget _count(String n, String u, {required bool ticked, required Color rowBg, required Color sub}) {
+  Widget _count(String n, String u, {required bool ticked, required Color sub}) {
     final pal = Pal.of(context);
     final primary = widget.primaryLive;
     final numColor = primary
@@ -300,17 +288,13 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Departure-board seam across the drum of rolling digits.
-          Stack(
-            children: [
-              RollingText(n, style: numStyle, animate: !reduce),
-              Positioned.fill(
-                child: Align(
-                  alignment: const Alignment(0, .12),
-                  child: Container(height: 2, color: rowBg),
-                ),
-              ),
-            ],
+          // Departure-board seam across the drum of rolling digits: cut out
+          // of the digits rather than painted on, so it always shows the row
+          // behind (the live row's glow included) and never a stripe.
+          ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: _seam,
+            child: RollingText(n, style: numStyle, animate: !reduce),
           ),
           const SizedBox(height: 5),
           AnimatedSwitcher(
@@ -324,6 +308,18 @@ class _BoardRowState extends State<BoardRow> with TickerProviderStateMixin {
         ],
       ),
     );
+  }
+
+  /// A thin transparent band a little below the digits' middle.
+  static Shader _seam(Rect r) {
+    const thick = 1.5;
+    final mid = .56, half = thick / 2 / math.max(1, r.height);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: const [Colors.white, Colors.white, Colors.transparent, Colors.transparent, Colors.white, Colors.white],
+      stops: [0, mid - half, mid - half, mid + half, mid + half, 1],
+    ).createShader(r);
   }
 
   /// How far through a live departure is: a bar along the row's bottom edge.

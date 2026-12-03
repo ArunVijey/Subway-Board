@@ -385,7 +385,7 @@ class _TaskSheetState extends State<_TaskSheet> {
       if (billCat != null) ...[
         _row(
           'Category',
-          FormChip('${billCat.emoji}  ${billCat.name}', () async {
+          FormChip('${billCat.glyph}  ${billCat.name}', () async {
             final x = await pickMoneyCat(context, income: false, current: billCat.id, recent: _mem.recentCats);
             if (x != null) setState(() => t.mcat = x);
           }, fill: hexColor(billCat.color)),

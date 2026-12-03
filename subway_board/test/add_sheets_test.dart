@@ -93,13 +93,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Lunch 120');
     await tester.pumpAndSettle();
-    await tapIt(tester, find.text('＋  LOG AND ADD ANOTHER'));
-    expect(find.text('1 LOGGED · ADD THE NEXT ONE'), findsOneWidget);
+    await tapIt(tester, find.bySemanticsLabel('Log and add another'));
+    expect(find.bySemanticsLabel('1 logged'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Coffee 60');
     await tester.pumpAndSettle();
     await tapIt(tester, find.textContaining('LOG ₹60'));
     expect(app.s.money.txns.where((t) => t.amount == 12000 || t.amount == 6000).length, 2);
-    expect(find.text('1 LOGGED · ADD THE NEXT ONE'), findsNothing); // closed
+    expect(find.bySemanticsLabel(RegExp('1 logged')), findsNothing); // closed
     await done(tester, app);
   });
 

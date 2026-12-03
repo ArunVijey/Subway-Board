@@ -209,7 +209,7 @@ void seedDemoMoney(AppData s) {
     x('xc', 'Card bill', 'bills', past(4, 20), 260000, type: 'transfer', acct: 'demo-a1', to: 'demo-a2'),
     x('xd', 'Beach shack dinner', 'food', past(1, 21), 230000, plan: 'demo-p1'),
     x('xe', 'Scooter rental', 'travel', past(2, 10), 120000, plan: 'demo-p1'),
-    x('xf', 'Paytm · unknown', 'other', past(0, 8), 9900, review: true),
+    x('xf', 'Paytm payment', 'other', past(0, 8), 9900, review: true),
     x('xg', 'Zomato', 'food', past(1, 22), 38900, review: true),
     x('xh', 'To laptop fund', 'other', past(10, 9), 1500000, type: 'save', acct: 'demo-a1', goal: 'demo-g1'),
     x('xi', 'Lent to Sam', 'other', ago(12, 18), 500000, type: 'lent', acct: 'demo-a1', goal: 'demo-l1'),

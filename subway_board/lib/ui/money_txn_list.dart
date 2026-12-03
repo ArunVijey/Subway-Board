@@ -244,7 +244,7 @@ class _TxnListPageState extends State<TxnListPage> {
         ),
         _FilterChip(_cat == null ? 'CATEGORY' : m.catOf(_cat!).name.toUpperCase(), _cat != null, () async {
           final x = await pickOption<String>(context, 'Category', [
-            for (final c in m.cats) (c.id, '${c.emoji}  ${c.name}${c.income ? '  (income)' : ''}'),
+            for (final c in m.cats) (c.id, '${c.glyph}  ${c.name}${c.income ? '  (income)' : ''}'),
           ], _cat ?? '');
           if (x != null) setState(() => _cat = x);
         }, onClear: _cat == null ? null : () => setState(() => _cat = null)),

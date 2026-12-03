@@ -12,12 +12,18 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
     final evs = occurrences(app.s, d, d1).where((e) => app.activeCat == null || e.cat == app.activeCat).toList();
     final allDay = evs.where((e) => e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
     final timed = evs.where((e) => !e.allDay).toList()..sort((a, b) => a.start.compareTo(b.start));
+    final tasks = app.tasksFor(dstr(d));
+    // An empty day is just its heading, one quiet line, so the busy days
+    // (and today) come up sooner.
+    final empty = evs.isEmpty && tasks.isEmpty;
     items.add(
       enter(
         DayHeader(
           day: d,
           count: evs.length,
           first: i == 0,
+          empty: empty,
+          summary: empty ? 'NO DEPARTURES' : null,
           onTap: () {
             app.setSel(dstr(d));
             app.setBoardView('day');
@@ -25,7 +31,7 @@ List<Widget> _weekSlivers(BuildContext context, AppState app, {required int day0
         ),
       ),
     );
-    _addAgenda(items, enter, app, d, [...allDay, ...timed], app.tasksFor(dstr(d)));
+    if (!empty) _addAgenda(items, enter, app, d, [...allDay, ...timed], tasks);
   }
   return [
     SliverPadding(
@@ -269,6 +275,10 @@ class DayHeader extends StatelessWidget {
 
   /// Replaces "N DEPARTURES" (the Today tab's "3 DEPARTURES · 2 TO DO · ₹569").
   final String? summary;
+
+  /// Nothing on this day: the heading stands alone, tighter and quieter,
+  /// with [summary] saying so (instead of an empty card under it).
+  final bool empty;
   const DayHeader({
     super.key,
     required this.day,
@@ -276,6 +286,7 @@ class DayHeader extends StatelessWidget {
     required this.first,
     required this.onTap,
     this.summary,
+    this.empty = false,
   });
 
   @override
@@ -283,7 +294,8 @@ class DayHeader extends StatelessWidget {
     final pal = Pal.of(context);
     final isToday = dstr(day) == todayStr();
     final dt = DateTime.fromMillisecondsSinceEpoch(day);
-    final big = Typo.rowTitle(color: isToday ? pal.accentInk : pal.text).heavy;
+    final quiet = empty && !isToday;
+    final big = Typo.rowTitle(color: isToday ? pal.accentInk : (quiet ? pal.sub : pal.text)).heavy;
     return Semantics(
       button: true,
       label: 'Open ${dayHeading(day, long: true)}',
@@ -291,7 +303,7 @@ class DayHeader extends StatelessWidget {
         scale: .98,
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(2, first ? 14 : 22, 2, 10),
+          padding: EdgeInsets.fromLTRB(2, first ? 14 : (empty ? 12 : 22), 2, empty ? 4 : 10),
           // The day keeps its natural width so the summary gets all the rest;
           // only on a very narrow screen does the day shrink to fit.
           child: LayoutBuilder(
@@ -307,7 +319,10 @@ class DayHeader extends StatelessWidget {
                       children: [
                         Text(weekdayShort(day).toUpperCase(), style: big),
                         const SizedBox(width: 7),
-                        Text('${monthShort(day).toUpperCase()} ${dt.day}', style: big.copyWith(color: pal.sub)),
+                        Text(
+                          '${monthShort(day).toUpperCase()} ${dt.day}',
+                          style: big.copyWith(color: quiet ? pal.placeholder : pal.sub),
+                        ),
                         if (isToday) ...[
                           const SizedBox(width: 10),
                           Container(
@@ -327,7 +342,7 @@ class DayHeader extends StatelessWidget {
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Typo.tag(color: pal.sub),
+                    style: Typo.tag(color: empty ? pal.placeholder : pal.sub),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -366,7 +381,8 @@ class AgendaTask extends StatelessWidget {
     ].join('  ·  ');
     return Semantics(
       button: true,
-      label: 'Task: ${t.title}',
+      // Just the kind: the card's own texts follow (the title once).
+      label: 'Task',
       child: Pressable(
         scale: .97,
         onTap: () => openTaskSheet(context, t),

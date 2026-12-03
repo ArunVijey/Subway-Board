@@ -64,7 +64,7 @@ class CatTile extends StatelessWidget {
                                 ]
                               : null,
                         ),
-                        child: Text(c.emoji, style: TextStyle(fontSize: size * .44)), // type-scale: sized to the tile
+                        child: Text(c.glyph, style: TextStyle(fontSize: size * .44)), // type-scale: sized to the tile
                       ),
                     ),
                     if (tag != null)

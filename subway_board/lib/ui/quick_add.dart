@@ -116,12 +116,23 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
             padding: const EdgeInsets.only(top: 10),
             child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
           ),
-        SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
+        // "Log and add another" sits beside the button, not under it, so the
+        // keyboard never covers it.
         if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
-          _LogAnother(
-            text: q.amount != null ? '＋  LOG AND ADD ANOTHER' : '$_logged LOGGED · ADD THE NEXT ONE',
-            onTap: q.amount != null ? () => _submit(again: true) : null,
-          ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
+                ),
+                const SizedBox(width: 8),
+                _LogAnother(logged: _logged, onTap: q.amount != null ? () => _submit(again: true) : null),
+              ],
+            ),
+          )
+        else
+          SheetBtn(_cta(q, kind), kind: BtnKind.yellow, onTap: _submit),
         if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
       ],
     );
@@ -490,7 +501,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _MiniChip(text: '${cat.emoji}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
+                _MiniChip(text: '${cat.glyph}  ${cat.name}', color: hexColor(cat.color), onTap: () => _pickCat(q)),
                 if (m.accounts.any((a) => !a.archived))
                   _MiniChip(text: acctText(m, _acctOf(q)), onTap: () => _pickAcct(q)),
                 Text('when paid', style: Typo.caption(color: pal.label)),

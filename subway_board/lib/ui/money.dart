@@ -538,5 +538,5 @@ class CatBadge extends StatelessWidget {
   final double size;
   const CatBadge(this.cat, {super.key, this.size = 40});
   @override
-  Widget build(BuildContext context) => EmojiBadge(cat.emoji, cat.color, size: size);
+  Widget build(BuildContext context) => EmojiBadge(cat.glyph, cat.color, size: size);
 }

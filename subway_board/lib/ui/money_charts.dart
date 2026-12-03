@@ -513,10 +513,12 @@ class _MoonPainter extends CustomPainter {
 // any day.
 
 const _kRanges = [
-  ('1M', 1, 'PAST MONTH'),
-  ('3M', 3, 'PAST 3 MONTHS'),
-  ('6M', 6, 'PAST 6 MONTHS'),
-  ('1Y', 12, 'PAST YEAR'),
+  // Rolling windows (30 / 90 / 180 / 365 days), named so they don't read
+  // like the hero's calendar-month "THIS MONTH".
+  ('1M', 1, 'LAST 30 DAYS'),
+  ('3M', 3, 'LAST 90 DAYS'),
+  ('6M', 6, 'LAST 6 MONTHS'),
+  ('1Y', 12, 'LAST 12 MONTHS'),
   ('ALL', 0, 'ALL TIME'),
 ];
 
@@ -677,7 +679,8 @@ class _NetPainter extends CustomPainter {
     for (final v in ticks) {
       final yy = y(v);
       canvas.drawLine(Offset(0, yy), Offset(w, yy), rule);
-      final lab = _label(money(v.round()).toUpperCase(), small);
+      // Not upper-cased: compact amounts read ₹28.2k / ₹1.5L everywhere.
+      final lab = _label(money(v.round()), small);
       lab.paint(canvas, Offset(w + 8, (yy - lab.height / 2).clamp(0.0, size.height - bottom - lab.height)));
     }
 
