@@ -15,41 +15,49 @@ class FormRow extends StatelessWidget {
   final String? hint;
   final Widget control;
   final int? controlFlex;
-  const FormRow(this.label, this.control, {super.key, this.hint, this.controlFlex = 2});
+
+  /// The hint runs the row's full width under the label and the control,
+  /// not squeezed beside a wide control (one line even next to "7:00 AM
+  /// tomorrow · 13 hr").
+  final bool hintBelow;
+  const FormRow(this.label, this.control, {super.key, this.hint, this.controlFlex = 2, this.hintBelow = false});
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final title = Text(label, style: Typo.body(color: pal.rowLabel));
-    final flex = controlFlex;
+    final hintText = hint == null ? null : Text(hint!, style: Typo.caption(height: 1.4, color: pal.label));
+    final row = _row(title, hintBelow ? null : hintText);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: pal.panelRule)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: hint == null
-                ? title
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      title,
-                      Text(hint!, style: Typo.caption(height: 1.4, color: pal.label)),
-                    ],
-                  ),
+      child: hintBelow && hintText != null
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, const SizedBox(height: 2), hintText])
+          : row,
+    );
+  }
+
+  /// The label (with the hint under it, unless it goes below) and the control.
+  Widget _row(Widget title, Widget? hintText) {
+    final flex = controlFlex;
+    return Row(
+      children: [
+        Expanded(
+          child: hintText == null
+              ? title
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, hintText]),
+        ),
+        const SizedBox(width: 10),
+        if (flex == null)
+          control
+        else
+          Flexible(
+            flex: flex,
+            child: Align(alignment: Alignment.centerRight, child: control),
           ),
-          const SizedBox(width: 10),
-          if (flex == null)
-            control
-          else
-            Flexible(
-              flex: flex,
-              child: Align(alignment: Alignment.centerRight, child: control),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

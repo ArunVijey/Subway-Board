@@ -41,8 +41,8 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   }
 
-  Future<void> showForm(WidgetTester tester, AppState app) async {
-    await tester.binding.setSurfaceSize(const Size(412, 1800));
+  Future<void> showForm(WidgetTester tester, AppState app, {double width = 412}) async {
+    await tester.binding.setSurfaceSize(Size(width, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -151,6 +151,25 @@ void main() {
       expect(back.start, ev.start);
       expect(back.end, ev.end);
       expect(back.allDay, isFalse);
+      await disposeApp(tester, app);
+    });
+
+    testWidgets('the hint stays on one line, even beside an overnight end on a narrow phone', (tester) async {
+      final ev = Event(
+        id: 'late',
+        title: 'Night shift',
+        cat: 'A',
+        start: DateTime(2026, 11, 25, 18).millisecondsSinceEpoch,
+        end: DateTime(2026, 11, 26, 7).millisecondsSinceEpoch,
+      );
+      final app = fresh()..s.events = [ev];
+      app.openForm(ev);
+      await showForm(tester, app, width: 360);
+      expect(find.text('7:00 AM tomorrow · 13 hr'), findsOneWidget);
+      final hint = find.text('Hold for quick lengths');
+      final line = tester.widget<Text>(hint).style!.fontSize! * 1.4;
+      expect(tester.getSize(hint).height, lessThan(line * 1.5), reason: 'one line');
+      expect(tester.takeException(), isNull);
       await disposeApp(tester, app);
     });
 

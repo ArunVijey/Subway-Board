@@ -412,6 +412,7 @@ class _EventFormState extends State<EventForm> {
     return FormRow(
       'Ends',
       hint: 'Hold for quick lengths',
+      hintBelow: true,
       Semantics(
         button: true,
         label: 'Ends $label. Tap to pick the end time',
