@@ -108,7 +108,7 @@ void main() {
       health
         ..recordError(StateError('x'))
         ..setCounting(true)
-        ..chipShown('make-bill');
+        ..chipShown('make-bill', '');
       expect(File('${dir.path}/health.json').existsSync(), isFalse);
       expect(health.data.chips, isEmpty);
     });
@@ -141,7 +141,9 @@ void main() {
     test('counts are written after a pause, then kept', () async {
       await health.load(dir: dir, exits: none);
       health.setCounting(true);
-      health.chipShown('still-going');
+      health.chipShown('still-going', 'e1');
+      health.chipShown('still-going', 'e1');
+      health.chipShown('still-going', 'e2');
       health.chipTapped('still-going');
       health.flush();
       await health.settled;
@@ -149,6 +151,7 @@ void main() {
       await health.load(dir: dir, exits: none);
       expect(health.data.counting, isTrue);
       expect(health.data.chips['still-going']!.tapped, 1);
+      expect(health.data.chips['still-going']!.shown, 2, reason: 'once per event a day');
     });
   });
 

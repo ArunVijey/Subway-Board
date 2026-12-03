@@ -19,8 +19,11 @@ class SuggestChip extends StatefulWidget {
   /// Shorter (36 dp drawn) for list rows; the tap area stays 48 dp.
   final bool dense;
 
-  /// Its name in About → Usage (shown and tapped are counted when that's on).
+  /// Its name in Stability → Usage (shown and tapped are counted when that's
+  /// on), and what it's for ([countFor]: a task or event id, a sheet), so
+  /// each is counted as shown once a day however often it's rebuilt.
   final String? count;
+  final String countFor;
   const SuggestChip({
     super.key,
     required this.text,
@@ -29,6 +32,7 @@ class SuggestChip extends StatefulWidget {
     this.icon = Icons.swap_horiz_rounded,
     this.dense = false,
     this.count,
+    this.countFor = '',
   });
 
   @override
@@ -39,7 +43,7 @@ class _SuggestChipState extends State<SuggestChip> {
   @override
   void initState() {
     super.initState();
-    if (widget.count case final id?) health.chipShown(id);
+    if (widget.count case final id?) health.chipShown(id, widget.countFor);
   }
 
   void _tap() {

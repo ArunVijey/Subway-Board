@@ -221,6 +221,7 @@ class _TaskRowState extends State<TaskRow> {
         SuggestChip(
           key: ValueKey('to-tomorrow-${t.id}'),
           count: 'to-tomorrow',
+          countFor: t.id,
           dense: true,
           icon: Icons.arrow_forward_rounded,
           text: 'Tomorrow',
@@ -233,6 +234,7 @@ class _TaskRowState extends State<TaskRow> {
         SuggestChip(
           key: ValueKey('to-later-${t.id}'),
           count: 'to-later',
+          countFor: t.id,
           dense: true,
           icon: later.label == 'Next week' ? Icons.next_week_rounded : Icons.weekend_rounded,
           text: later.label,

@@ -3,7 +3,9 @@
 // suggestion chip is tapped and how often quick add's reading is changed.
 // All of it stays on the phone.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../app/store.dart';
 import '../core/health.dart';
 import '../core/util.dart';
 import '../services/health_store.dart';
@@ -40,7 +42,7 @@ class HealthRow extends StatelessWidget {
 class HealthPage extends StatelessWidget {
   const HealthPage({super.key});
 
-  static String _when(int at) => '${weekdayShort(at)}, ${monthDay(at)} · ${hm(at)}';
+  static String _when(int at, bool use24h) => '${weekdayShort(at)}, ${monthDay(at)} · ${fmtT(at, use24h: use24h)}';
 
   static const _kindName = {Trouble.crash: 'Crash', Trouble.freeze: 'Not responding', Trouble.error: 'Error'};
 
@@ -49,6 +51,7 @@ class HealthPage extends StatelessWidget {
     listenable: health,
     builder: (context, _) {
       final h = health.data, now = nowMs();
+      final use24h = context.select<AppState, bool>((a) => a.use24h);
       final recent = h.troubles.reversed.take(5).toList();
       return SettingsScaffold(
         title: 'Stability & usage',
@@ -63,8 +66,8 @@ class HealthPage extends StatelessWidget {
               _Stat(label: 'Crashes', value: '${h.count(Trouble.crash, now)}'),
               _Stat(label: 'Not responding', value: '${h.count(Trouble.freeze, now)}'),
               _Stat(
-                label: 'Errors the app caught',
-                subtitle: 'It kept going; the error log has the details until it closes',
+                label: 'Errors',
+                subtitle: 'The app kept going; the error log has details until it closes',
                 value: '${h.count(Trouble.error, now)}',
               ),
               const ErrorLogRow(),
@@ -75,7 +78,12 @@ class HealthPage extends StatelessWidget {
               title: 'Most recent',
               children: [
                 for (final t in recent)
-                  _Stat(label: _kindName[t.kind]!, subtitle: t.what.isEmpty ? null : t.what, value: _when(t.at)),
+                  _Stat(
+                    label: _kindName[t.kind]!,
+                    // Android's note for a plain crash is just "crash".
+                    subtitle: t.what.isEmpty || t.what.toLowerCase() == t.kind.id ? null : t.what,
+                    value: _when(t.at, use24h),
+                  ),
                 SettingsActionRow(label: 'Clear', onTap: health.clearTroubles),
               ],
             ),

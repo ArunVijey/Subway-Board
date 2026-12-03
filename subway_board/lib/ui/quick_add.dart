@@ -304,6 +304,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
               SuggestChip(
                 key: const ValueKey('make-bill'),
                 count: 'make-bill',
+                countFor: '${identityHashCode(this)}',
                 text: 'Make it a bill · ${repeatLabel(bill)}',
                 semantics: 'Make it a bill that repeats ${repeatLabel(bill).toLowerCase()}, in tasks',
                 onTap: () => _makeBill(q),
@@ -548,6 +549,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
               alignment: Alignment.centerLeft,
               child: SuggestChip(
                 count: 'log-as-spend',
+                countFor: '${identityHashCode(this)}',
                 text: 'Log as spend · ${m.catOf(spendLike).name}',
                 semantics: 'Log as a spend under ${m.catOf(spendLike).name} instead',
                 onTap: () => _logAsSpend(q, spendLike),

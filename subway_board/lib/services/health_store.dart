@@ -48,8 +48,15 @@ class HealthStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void chipShown(String id) {
+  /// Chips already counted as shown: one count per chip, `subject` (the task,
+  /// event or quick-add sheet it's for) and day, however often it's rebuilt.
+  final _seen = <String>{};
+
+  void chipShown(String id, String subject) {
     if (!loaded || !data.counting) return;
+    final now = clock();
+    final day = DateTime.fromMillisecondsSinceEpoch(now);
+    if (!_seen.add('$id|$subject|${day.year}-${day.month}-${day.day}')) return;
     data.chipShown(id);
     _soon();
   }
@@ -126,6 +133,7 @@ class HealthStore extends ChangeNotifier {
     _life?.dispose();
     _life = null;
     _file = null;
+    _seen.clear();
     _chain = Future.value();
     data = Health();
   }
