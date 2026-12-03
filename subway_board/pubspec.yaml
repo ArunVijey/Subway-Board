@@ -2,7 +2,7 @@ name: subwayboard
 description: "Subway Board: calendar, tasks and money on one departure board"
 publish_to: 'none'
 
-version: 2.10.1+25
+version: 2.11.0+26
 
 environment:
   sdk: ^3.13.5

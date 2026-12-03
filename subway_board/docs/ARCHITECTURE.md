@@ -148,6 +148,24 @@ the list starts). The dark peak is 30 %, capped per accent by
 `darkWashPeak` so the grey header text keeps 4.5 : 1. Settings → "Colour in
 dark mode" turns the dark one off (`Pal.darkWash`).
 
+## Nothing hidden: gestures, hints and tips
+
+Every swipe or hold has a visible twin and a TalkBack action (the full list
+is in Settings → Tips, `settings_tips.dart` `kGestureTips`): task rows offer
+**Mark done** / **Move to tomorrow** as custom actions, the Ends chip has a
+**Quick lengths** link (`FormRow.onHint`), the net worth chart reads a day
+on a tap and steps with TalkBack's swipe up / down, and category tiles
+expose their hold.
+
+First-use hints (`first_hint.dart`) are one line where a swipe applies.
+Tabs stay alive in a stack, so a hint can't count as seen just by being
+built: it goes when the swipe is used (`seeHint` in the swipe handlers) or
+closed, and is kept in settings `extra['hints']`. Tips → "Show the hints
+again" clears it. The quick-add examples on the Tips page are data
+(`kQuickTips`) and `settings_hub_test.dart` parses each one, so the page
+can't promise what the parser doesn't do. The same test keeps the Settings
+hub to one 412 × 915 screen.
+
 ## The home-screen widget
 
 - It draws from the last snapshot (`android/.../widget/WidgetData.kt`).
