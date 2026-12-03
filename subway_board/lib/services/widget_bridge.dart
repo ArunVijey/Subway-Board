@@ -141,7 +141,7 @@ abstract final class WidgetBridge {
 
   /// With App lock on (and "Hide details on the widget", on by default), the
   /// home screen shows times and lines but no titles, places or amounts:
-  /// an event or task reads as its line ("Work · 6:00 PM").
+  /// an event reads as its line ("Work · 6:00 PM"), a task as "Task".
   static bool privateFor(AppData s) =>
       s.settings.extra['appLock'] == true && s.settings.extra['widgetPrivate'] != false;
 
@@ -195,7 +195,8 @@ abstract final class WidgetBridge {
             ..._link(e, tasks, linkDone, cash),
           },
       ],
-      'tasks': _tasks(s.tasks, from, to, cash, hide ? (t) => s.lineOf(t.cat).name : null),
+      // A task's line is already in the line under its title.
+      'tasks': _tasks(s.tasks, from, to, cash, hide ? (_) => 'Task' : null),
       'txns': txns,
       'days': days,
     });

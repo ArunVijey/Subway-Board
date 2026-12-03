@@ -54,7 +54,7 @@ void main() {
     expect(ev['title'], s.lineOf('A').name, reason: 'the line stands in for the title');
     expect((ev['start'], ev['cat']), (at(3, 18), 'A'), reason: 'time and line stay');
     final task = (j['tasks'] as List).single as Map<String, dynamic>;
-    expect(task['title'], s.lineOf('B').name);
+    expect(task['title'], 'Task', reason: 'its line shows under it already');
     expect(task['amt'], WidgetBridge.kHidden);
     final txns = (j['txns'] as List).cast<Map<String, dynamic>>();
     expect(txns.map((t) => t['title']), containsAll(['Spent', 'Money in']));
