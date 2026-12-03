@@ -414,6 +414,8 @@ class _EventFormState extends State<EventForm> {
       'Ends',
       hint: 'Quick lengths',
       hintBelow: true,
+      // "Ends" is short: the chip takes 4/5 so "12:45 AM tomorrow · 1 hr 20 min" fits.
+      controlFlex: 4,
       onHint: _pickLength,
       Semantics(
         button: true,

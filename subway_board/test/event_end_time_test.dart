@@ -173,6 +173,26 @@ void main() {
       await disposeApp(tester, app);
     });
 
+    testWidgets('a long overnight end gets room to show whole on a 412 dp phone', (tester) async {
+      final ev = Event(
+        id: 'late',
+        title: 'Dinner',
+        cat: 'A',
+        start: DateTime(2026, 11, 25, 23, 25).millisecondsSinceEpoch,
+        end: DateTime(2026, 11, 26, 0, 45).millisecondsSinceEpoch,
+      );
+      final app = fresh()..s.events = [ev];
+      app.openForm(ev);
+      await showForm(tester, app);
+      final chip = find.text('12:45 AM tomorrow · 1 hr 20 min');
+      expect(chip, findsOneWidget);
+      // The test font is far wider than the app's, so check the room the
+      // chip gets (the real text needs about 250 dp; checked on the emulator).
+      final room = tester.getSize(find.ancestor(of: chip, matching: find.byType(Flexible)).first).width;
+      expect(room, greaterThan(260), reason: 'the chip takes 4/5 of the row');
+      await disposeApp(tester, app);
+    });
+
     testWidgets('changing the end changes the length; held: a quick length up to 8 hr', (tester) async {
       final app = fresh()..sel = '2026-11-25';
       app.openForm(null);
