@@ -1,0 +1,1133 @@
+{
+  "app": "subway-board",
+  "version": 3,
+  "exportedAt": "2026-12-03T04:30:00.000Z",
+  "state": {
+    "v": 3,
+    "lines": [
+      {
+        "id": "A",
+        "name": "Work",
+        "color": "#1d6cf2",
+        "kw": "meeting, sync, standup, review, call, 1:1, interview, client"
+      },
+      {
+        "id": "B",
+        "name": "Focus",
+        "color": "#ff8a00",
+        "kw": "focus, deep work, writing, coding, study, research"
+      },
+      {
+        "id": "C",
+        "name": "Deadlines",
+        "color": "#ff5a1f",
+        "kw": "deadline, due, urgent, submit, launch, asap"
+      },
+      {
+        "id": "D",
+        "name": "Personal",
+        "color": "#ffd400",
+        "kw": "errand, family, personal, home, bank"
+      },
+      {
+        "id": "E",
+        "name": "Health",
+        "color": "#22c55e",
+        "kw": "gym, workout, run, doctor, dentist, yoga"
+      },
+      {
+        "id": "F",
+        "name": "Social",
+        "color": "#e85ad8",
+        "kw": "coffee, lunch, dinner, drinks, party, birthday"
+      }
+    ],
+    "events": [
+      {
+        "id": "demo-e1",
+        "title": "AS5011 · Compressible Flow",
+        "loc": "Aero Dept, Room 102",
+        "notes": "",
+        "cat": "A",
+        "source": "local",
+        "start": 1796270700000,
+        "end": 1796274300000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      },
+      {
+        "id": "demo-e2",
+        "title": "Thesis: shock-capturing draft",
+        "loc": "",
+        "notes": "",
+        "cat": "B",
+        "source": "local",
+        "start": 1796276400000,
+        "end": 1796281800000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      },
+      {
+        "id": "demo-e3",
+        "title": "Gym",
+        "loc": "Powerpac Gym",
+        "notes": "",
+        "cat": "E",
+        "source": "local",
+        "start": 1796286600000,
+        "end": 1796290200000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      },
+      {
+        "id": "demo-e4",
+        "title": "Dinner with Sam",
+        "loc": "Third Wave Coffee",
+        "notes": "",
+        "cat": "F",
+        "source": "local",
+        "start": 1796296200000,
+        "end": 1796301000000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      },
+      {
+        "id": "demo-e5",
+        "title": "Structures lab",
+        "loc": "Hangar 2",
+        "notes": "",
+        "cat": "A",
+        "source": "local",
+        "start": 1796358600000,
+        "end": 1796365800000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      },
+      {
+        "id": "demo-e6",
+        "title": "Propulsion quiz",
+        "loc": "",
+        "notes": "",
+        "cat": "C",
+        "source": "local",
+        "start": 1796441400000,
+        "end": 1796445000000,
+        "allDay": false,
+        "remind": "",
+        "sample": true
+      }
+    ],
+    "hidden": {},
+    "pendingDeletes": [],
+    "seriesProps": {},
+    "settings": {
+      "mode": "none",
+      "feeds": [],
+      "clientId": "",
+      "calendars": [],
+      "defaultCalId": "primary",
+      "sound": true,
+      "notify": false,
+      "remindDefault": 10,
+      "lastSync": 0,
+      "lastSyncMsg": "",
+      "lastSyncError": "",
+      "theme": "system",
+      "haptics": true,
+      "view": "day",
+      "welcomed": true,
+      "autoBackup": false,
+      "backupUri": "",
+      "backupName": "",
+      "lastBackup": 0,
+      "lastBackupTxns": 0,
+      "billReminders": true,
+      "logReminder": true,
+      "budgetAlerts": true,
+      "billTime": 540,
+      "logTime": 1260
+    },
+    "tasks": [
+      {
+        "id": "demo-t1",
+        "title": "Submit structures HW 4",
+        "cat": "C",
+        "due": "2026-12-02",
+        "time": 1020,
+        "created": 1796272200000
+      },
+      {
+        "id": "demo-t2",
+        "title": "Pay electricity bill",
+        "cat": "D",
+        "due": "2026-12-03",
+        "time": 900,
+        "created": 1796272200000,
+        "amount": 124000,
+        "mcat": "bills"
+      },
+      {
+        "id": "demo-t3",
+        "title": "Email Prof. Rao about the CFD run",
+        "cat": "A",
+        "due": "2026-12-03",
+        "star": true,
+        "created": 1796272200000
+      },
+      {
+        "id": "demo-t4",
+        "title": "Groceries",
+        "cat": "D",
+        "due": "2026-12-04",
+        "created": 1796272200000,
+        "subs": [
+          {
+            "id": "demo-s1",
+            "t": "Milk"
+          },
+          {
+            "id": "demo-s2",
+            "t": "Eggs",
+            "d": true
+          },
+          {
+            "id": "demo-s3",
+            "t": "Coffee beans"
+          }
+        ]
+      },
+      {
+        "id": "demo-t5",
+        "title": "Pay rent",
+        "cat": "D",
+        "due": "2027-01-01",
+        "created": 1796272200000,
+        "repeat": "monthly",
+        "amount": 1500000,
+        "mcat": "bills"
+      },
+      {
+        "id": "demo-t6",
+        "title": "Read Anderson ch. 4 (oblique shocks)",
+        "notes": "θ–β–M relation, then the problems at the end.",
+        "cat": "B",
+        "due": "",
+        "created": 1796272200000
+      },
+      {
+        "id": "demo-t7",
+        "title": "Renew metro card",
+        "cat": "D",
+        "due": "2026-12-06",
+        "created": 1796272200000,
+        "amount": 50000,
+        "mcat": "travel"
+      },
+      {
+        "id": "demo-t8",
+        "title": "Book train tickets home",
+        "cat": "D",
+        "due": "",
+        "done": true,
+        "doneAt": 1796261400000,
+        "created": 1796272200000
+      }
+    ],
+    "money": {
+      "currency": "₹",
+      "budget": 3000000,
+      "cats": [
+        {
+          "id": "food",
+          "name": "Food",
+          "emoji": "🍜",
+          "color": "#ff8a00",
+          "kw": "food, lunch, dinner, breakfast, coffee, tea, snack, swiggy, zomato, groceries, grocery, restaurant, cafe, chai, biryani, pizza",
+          "budget": 800000
+        },
+        {
+          "id": "travel",
+          "name": "Transport",
+          "emoji": "🚇",
+          "color": "#1d6cf2",
+          "kw": "uber, ola, rapido, metro, bus, train, cab, auto, taxi, fuel, petrol, diesel, parking, toll, flight",
+          "budget": 200000
+        },
+        {
+          "id": "shop",
+          "name": "Shopping",
+          "emoji": "🛍️",
+          "color": "#e85ad8",
+          "kw": "amazon, flipkart, myntra, clothes, shoes, shopping, gift",
+          "budget": 250000
+        },
+        {
+          "id": "bills",
+          "name": "Bills",
+          "emoji": "🧾",
+          "color": "#14b8a6",
+          "kw": "rent, electricity, wifi, internet, broadband, phone, recharge, bill, emi, insurance, water, gas, subscription, fees, fee",
+          "budget": 0
+        },
+        {
+          "id": "fun",
+          "name": "Fun",
+          "emoji": "🎬",
+          "color": "#8b5cf6",
+          "kw": "movie, netflix, spotify, game, games, concert, party, drinks, outing",
+          "budget": 150000
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "emoji": "💊",
+          "color": "#22c55e",
+          "kw": "doctor, medicine, pharmacy, gym, hospital, dentist, clinic",
+          "budget": 0
+        },
+        {
+          "id": "other",
+          "name": "Other",
+          "emoji": "🏷️",
+          "color": "#71717a",
+          "kw": "",
+          "budget": 0
+        },
+        {
+          "id": "inc-salary",
+          "name": "Salary",
+          "emoji": "💼",
+          "color": "#16a34a",
+          "kw": "salary, stipend, payroll, paycheck",
+          "budget": 0,
+          "income": true
+        },
+        {
+          "id": "inc-refunds",
+          "name": "Refunds",
+          "emoji": "↩️",
+          "color": "#14b8a6",
+          "kw": "refund, cashback, reversal",
+          "budget": 0,
+          "income": true
+        },
+        {
+          "id": "inc-other",
+          "name": "Other income",
+          "emoji": "💰",
+          "color": "#ffd400",
+          "kw": "received, gift, interest, freelance",
+          "budget": 0,
+          "income": true
+        }
+      ],
+      "txns": [
+        {
+          "id": "demo-x1",
+          "title": "Lunch",
+          "cat": "food",
+          "at": 1796283000000,
+          "amount": 18000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x2",
+          "title": "Metro",
+          "cat": "travel",
+          "at": 1796268600000,
+          "amount": 4000,
+          "acct": "demo-a3"
+        },
+        {
+          "id": "demo-x3",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1796218200000,
+          "amount": 124000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x4",
+          "title": "Coffee",
+          "cat": "food",
+          "at": 1796207400000,
+          "amount": 22000,
+          "acct": "demo-a3"
+        },
+        {
+          "id": "demo-x5",
+          "title": "Netflix",
+          "cat": "fun",
+          "at": 1796099400000,
+          "amount": 64900,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x6",
+          "title": "Amazon · headphones",
+          "cat": "shop",
+          "at": 1796099400000,
+          "amount": 189900,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x7",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1796099400000,
+          "amount": 34000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x8",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1796099400000,
+          "amount": 41200,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-x9",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1796099400000,
+          "amount": 26700,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-xa",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1796099400000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        },
+        {
+          "id": "demo-xb",
+          "title": "Amazon refund",
+          "cat": "shop",
+          "at": 1796103000000,
+          "amount": 45000,
+          "type": "refund",
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-xc",
+          "title": "Card bill",
+          "cat": "bills",
+          "at": 1796099400000,
+          "amount": 260000,
+          "type": "transfer",
+          "acct": "demo-a1",
+          "to": "demo-a2"
+        },
+        {
+          "id": "demo-xd",
+          "title": "Beach shack dinner",
+          "cat": "food",
+          "at": 1796225400000,
+          "amount": 230000,
+          "acct": "demo-a2",
+          "plan": "demo-p1"
+        },
+        {
+          "id": "demo-xe",
+          "title": "Scooter rental",
+          "cat": "travel",
+          "at": 1796099400000,
+          "amount": 120000,
+          "acct": "demo-a2",
+          "plan": "demo-p1"
+        },
+        {
+          "id": "demo-xf",
+          "title": "Paytm payment",
+          "cat": "other",
+          "at": 1796265000000,
+          "amount": 9900,
+          "acct": "demo-a2",
+          "review": true
+        },
+        {
+          "id": "demo-xg",
+          "title": "Zomato",
+          "cat": "food",
+          "at": 1796229000000,
+          "amount": 38900,
+          "acct": "demo-a2",
+          "review": true
+        },
+        {
+          "id": "demo-xh",
+          "title": "To laptop fund",
+          "cat": "other",
+          "at": 1796099400000,
+          "amount": 1500000,
+          "type": "save",
+          "acct": "demo-a1",
+          "goal": "demo-g1"
+        },
+        {
+          "id": "demo-xi",
+          "title": "Lent to Sam",
+          "cat": "other",
+          "at": 1795264200000,
+          "amount": 500000,
+          "type": "lent",
+          "acct": "demo-a1",
+          "goal": "demo-l1"
+        },
+        {
+          "id": "demo-xj",
+          "title": "Sam paid back",
+          "cat": "other",
+          "at": 1796099400000,
+          "amount": 200000,
+          "type": "repay",
+          "acct": "demo-a1",
+          "goal": "demo-l1"
+        },
+        {
+          "id": "demo-xk",
+          "title": "Bike loan",
+          "cat": "other",
+          "at": 1783312200000,
+          "amount": 12000000,
+          "type": "borrowed",
+          "acct": "demo-a1",
+          "goal": "demo-l2"
+        },
+        {
+          "id": "demo-xl",
+          "title": "Bike EMI",
+          "cat": "other",
+          "at": 1785904200000,
+          "amount": 450000,
+          "type": "repay",
+          "acct": "demo-a1",
+          "goal": "demo-l2"
+        },
+        {
+          "id": "demo-xm",
+          "title": "Bike EMI",
+          "cat": "other",
+          "at": 1788496200000,
+          "amount": 450000,
+          "type": "repay",
+          "acct": "demo-a1",
+          "goal": "demo-l2"
+        },
+        {
+          "id": "demo-xn",
+          "title": "Bike EMI",
+          "cat": "other",
+          "at": 1791088200000,
+          "amount": 450000,
+          "type": "repay",
+          "acct": "demo-a1",
+          "goal": "demo-l2"
+        },
+        {
+          "id": "demo-xo",
+          "title": "Bike EMI",
+          "cat": "other",
+          "at": 1793680200000,
+          "amount": 450000,
+          "type": "repay",
+          "acct": "demo-a1",
+          "goal": "demo-l2"
+        },
+        {
+          "id": "demo-xp",
+          "title": "To laptop fund",
+          "cat": "other",
+          "at": 1792380600000,
+          "amount": 1500000,
+          "type": "save",
+          "acct": "demo-a1",
+          "goal": "demo-g1"
+        },
+        {
+          "id": "demo-h12",
+          "title": "Rent",
+          "cat": "bills",
+          "at": 1793604600000,
+          "amount": 1725000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h16",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1793950200000,
+          "amount": 325500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h112",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1794468600000,
+          "amount": 207000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h19",
+          "title": "Metro card",
+          "cat": "travel",
+          "at": 1794209400000,
+          "amount": 76500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h117",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1794900600000,
+          "amount": 161000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h120",
+          "title": "Myntra",
+          "cat": "shop",
+          "at": 1795159800000,
+          "amount": 247000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h123",
+          "title": "Movie night",
+          "cat": "fun",
+          "at": 1795419000000,
+          "amount": 67500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h126",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1795678200000,
+          "amount": 63000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-i1",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1794717000000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        },
+        {
+          "id": "demo-h22",
+          "title": "Rent",
+          "cat": "bills",
+          "at": 1790926200000,
+          "amount": 1275000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h26",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1791271800000,
+          "amount": 232500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h212",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1791790200000,
+          "amount": 153000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h29",
+          "title": "Metro card",
+          "cat": "travel",
+          "at": 1791531000000,
+          "amount": 94500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h217",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1792222200000,
+          "amount": 119000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h220",
+          "title": "Myntra",
+          "cat": "shop",
+          "at": 1792481400000,
+          "amount": 299000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h223",
+          "title": "Movie night",
+          "cat": "fun",
+          "at": 1792740600000,
+          "amount": 85500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h226",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1792999800000,
+          "amount": 45000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-i2",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1792038600000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        },
+        {
+          "id": "demo-h32",
+          "title": "Rent",
+          "cat": "bills",
+          "at": 1788334200000,
+          "amount": 1575000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h36",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1788679800000,
+          "amount": 294500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h312",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1789198200000,
+          "amount": 189000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h39",
+          "title": "Metro card",
+          "cat": "travel",
+          "at": 1788939000000,
+          "amount": 67500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h317",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1789630200000,
+          "amount": 147000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h320",
+          "title": "Myntra",
+          "cat": "shop",
+          "at": 1789889400000,
+          "amount": 221000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h323",
+          "title": "Movie night",
+          "cat": "fun",
+          "at": 1790148600000,
+          "amount": 103500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h326",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1790407800000,
+          "amount": 57000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-i3",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1789446600000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        },
+        {
+          "id": "demo-h42",
+          "title": "Rent",
+          "cat": "bills",
+          "at": 1785655800000,
+          "amount": 1125000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h46",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1786001400000,
+          "amount": 356500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h412",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1786519800000,
+          "amount": 135000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h49",
+          "title": "Metro card",
+          "cat": "travel",
+          "at": 1786260600000,
+          "amount": 85500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h417",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1786951800000,
+          "amount": 105000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h420",
+          "title": "Myntra",
+          "cat": "shop",
+          "at": 1787211000000,
+          "amount": 273000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h423",
+          "title": "Movie night",
+          "cat": "fun",
+          "at": 1787470200000,
+          "amount": 76500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h426",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1787729400000,
+          "amount": 69000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-i4",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1786768200000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        },
+        {
+          "id": "demo-h52",
+          "title": "Rent",
+          "cat": "bills",
+          "at": 1782977400000,
+          "amount": 1425000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h56",
+          "title": "Groceries",
+          "cat": "food",
+          "at": 1783323000000,
+          "amount": 263500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h512",
+          "title": "Swiggy",
+          "cat": "food",
+          "at": 1783841400000,
+          "amount": 171000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h59",
+          "title": "Metro card",
+          "cat": "travel",
+          "at": 1783582200000,
+          "amount": 103500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h517",
+          "title": "Uber",
+          "cat": "travel",
+          "at": 1784273400000,
+          "amount": 133000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h520",
+          "title": "Myntra",
+          "cat": "shop",
+          "at": 1784532600000,
+          "amount": 195000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h523",
+          "title": "Movie night",
+          "cat": "fun",
+          "at": 1784791800000,
+          "amount": 94500,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-h526",
+          "title": "Pharmacy",
+          "cat": "health",
+          "at": 1785051000000,
+          "amount": 51000,
+          "acct": "demo-a2"
+        },
+        {
+          "id": "demo-i5",
+          "title": "Stipend",
+          "cat": "inc-salary",
+          "at": 1784089800000,
+          "amount": 3700000,
+          "income": true,
+          "acct": "demo-a1"
+        }
+      ],
+      "accounts": [
+        {
+          "id": "demo-a1",
+          "name": "SBI Savings",
+          "type": "checking",
+          "color": "#1d6cf2",
+          "opening": 4200000,
+          "created": 1796272200000
+        },
+        {
+          "id": "demo-a2",
+          "name": "HDFC Credit",
+          "type": "credit",
+          "color": "#f87171",
+          "created": 1796272200000
+        },
+        {
+          "id": "demo-a3",
+          "name": "Cash",
+          "type": "cash",
+          "color": "#22c55e",
+          "opening": 300000,
+          "created": 1796272200000
+        },
+        {
+          "id": "demo-a1",
+          "name": "SBI Savings",
+          "type": "checking",
+          "color": "#1d6cf2",
+          "opening": 4200000,
+          "created": 1796272200000
+        },
+        {
+          "id": "demo-a2",
+          "name": "HDFC Credit",
+          "type": "credit",
+          "color": "#f87171",
+          "created": 1796272200000
+        },
+        {
+          "id": "demo-a3",
+          "name": "Cash",
+          "type": "cash",
+          "color": "#22c55e",
+          "opening": 300000,
+          "created": 1796272200000
+        }
+      ],
+      "goals": [
+        {
+          "id": "demo-g1",
+          "name": "Laptop",
+          "emoji": "💻",
+          "color": "#8b5cf6",
+          "kind": "save",
+          "target": 9000000,
+          "end": 1811788200000,
+          "start": 1789360200000
+        },
+        {
+          "id": "demo-g2",
+          "name": "Emergency fund",
+          "emoji": "🛟",
+          "color": "#14b8a6",
+          "kind": "save",
+          "target": 15000000,
+          "offset": 6000000,
+          "start": 1778992200000
+        },
+        {
+          "id": "demo-l1",
+          "name": "Sam",
+          "emoji": "🤝",
+          "color": "#ff8a00",
+          "kind": "lent",
+          "start": 1795235400000
+        },
+        {
+          "id": "demo-l2",
+          "name": "Bike loan",
+          "emoji": "🛵",
+          "color": "#1d6cf2",
+          "kind": "borrowed",
+          "target": 12000000,
+          "end": 1874946600000,
+          "start": 1783312200000,
+          "longTerm": true
+        },
+        {
+          "id": "demo-g1",
+          "name": "Laptop",
+          "emoji": "💻",
+          "color": "#8b5cf6",
+          "kind": "save",
+          "target": 9000000,
+          "end": 1811788200000,
+          "start": 1789360200000
+        },
+        {
+          "id": "demo-g2",
+          "name": "Emergency fund",
+          "emoji": "🛟",
+          "color": "#14b8a6",
+          "kind": "save",
+          "target": 15000000,
+          "offset": 6000000,
+          "start": 1778992200000
+        },
+        {
+          "id": "demo-l1",
+          "name": "Sam",
+          "emoji": "🤝",
+          "color": "#ff8a00",
+          "kind": "lent",
+          "start": 1795235400000
+        },
+        {
+          "id": "demo-l2",
+          "name": "Bike loan",
+          "emoji": "🛵",
+          "color": "#1d6cf2",
+          "kind": "borrowed",
+          "target": 12000000,
+          "end": 1874946600000,
+          "start": 1783312200000,
+          "longTerm": true
+        }
+      ],
+      "plans": [
+        {
+          "id": "demo-p1",
+          "name": "Goa trip",
+          "emoji": "🏖️",
+          "color": "#ff5a1f",
+          "period": "custom",
+          "mode": "added",
+          "amount": 2500000,
+          "start": 1795977000000,
+          "end": 1796581800000,
+          "pinned": true
+        },
+        {
+          "id": "demo-p1",
+          "name": "Goa trip",
+          "emoji": "🏖️",
+          "color": "#ff5a1f",
+          "period": "custom",
+          "mode": "added",
+          "amount": 2500000,
+          "start": 1795977000000,
+          "end": 1796581800000,
+          "pinned": true
+        }
+      ],
+      "defaultAcct": "demo-a2",
+      "sections": [
+        {
+          "id": "review",
+          "on": true
+        },
+        {
+          "id": "accounts",
+          "on": true
+        },
+        {
+          "id": "networth",
+          "on": true
+        },
+        {
+          "id": "bills",
+          "on": true
+        },
+        {
+          "id": "budgets",
+          "on": true
+        },
+        {
+          "id": "pace",
+          "on": true
+        },
+        {
+          "id": "plans",
+          "on": true
+        },
+        {
+          "id": "goals",
+          "on": true
+        },
+        {
+          "id": "loans",
+          "on": true
+        },
+        {
+          "id": "cashflow",
+          "on": true
+        },
+        {
+          "id": "breakdown",
+          "on": true
+        },
+        {
+          "id": "moons",
+          "on": true
+        },
+        {
+          "id": "activity",
+          "on": true
+        }
+      ]
+    }
+  }
+}
