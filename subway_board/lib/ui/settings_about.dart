@@ -13,7 +13,7 @@ import 'error_log_sheet.dart';
 import 'settings_rows.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.11.0';
+const kAppVersion = '2.12.0';
 
 /// Check for updates: asks GitHub for the latest release and, when it's
 /// newer, offers to download and install it. Progress shows in the row.
