@@ -459,6 +459,11 @@ class _EmptyDay extends StatelessWidget {
 /// [onC]: darker under white letters, lighter under black ones.
 Color agendaBadgeShade(Color onC) => (onC == Colors.black ? Colors.white : Colors.black).withValues(alpha: .18);
 
+/// How faded an ended agenda card is: its text on the line colour and on
+/// the line badge keep 3:1 over the page ([fadedFor]).
+double endedOpacity(Color c, Color onC, Pal pal) =>
+    fadedFor([(onC, c), (onC, Color.alphaBlend(agendaBadgeShade(onC), c))], pal.bg);
+
 /// Agenda card: filled with the line color (outlined for all-day events),
 /// title over "time at place". The ongoing event turns yellow with progress.
 class AgendaCard extends StatelessWidget {
@@ -539,7 +544,7 @@ class AgendaCard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 400),
-          opacity: past ? kFadedOpacity : 1,
+          opacity: past ? endedOpacity(c, onC, pal) : 1,
           child: card,
         ),
       ),

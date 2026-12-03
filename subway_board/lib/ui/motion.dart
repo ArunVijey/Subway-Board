@@ -151,6 +151,25 @@ class Entrance extends StatelessWidget {
 /// departures, past week cards, archived accounts, disabled controls).
 const kFadedOpacity = .45;
 
+/// The opacity for something that's over (an ended departure): [kFadedOpacity],
+/// raised just enough that each (text, surface) pair in [pairs], faded over
+/// [under], still has 3:1 contrast. Done looks done, and stays readable.
+double fadedFor(Iterable<(Color, Color)> pairs, Color under, {double floor = 3}) {
+  bool ok(double a) => pairs.every(
+    (p) =>
+        contrastRatio(
+          Color.alphaBlend(p.$1.withValues(alpha: a), under),
+          Color.alphaBlend(p.$2.withValues(alpha: a), under),
+        ) >=
+        floor,
+  );
+  var a = kFadedOpacity;
+  while (a < 1 && !ok(a)) {
+    a = math.min(1, a + .01);
+  }
+  return a;
+}
+
 /// Unfolds [child] downward from the top edge (height and fade); fully closed
 /// it takes no space and builds nothing. Open, it fades in to [dimTo].
 class Fold extends StatefulWidget {

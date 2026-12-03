@@ -4,6 +4,7 @@ import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/ui/board.dart';
+import 'package:subwayboard/ui/motion.dart';
 import 'package:subwayboard/ui/theme.dart';
 
 void main() {
@@ -107,6 +108,34 @@ void main() {
       }
       // The live card: black on yellow.
       expect(on(Colors.black, pal.accent), greaterThanOrEqualTo(4.5), reason: 'live card');
+    }
+  });
+
+  // An ended departure is faded (kFadedOpacity, raised where it must be):
+  // its text keeps 3:1 against what's behind it, in both themes, every line.
+  double faded(Color fg, Color bg, Color under, double a) =>
+      contrastRatio(Color.alphaBlend(fg.withValues(alpha: a), under), Color.alphaBlend(bg.withValues(alpha: a), under));
+
+  test('ended agenda cards and board rows keep 3:1 for every line colour', () {
+    for (final pal in [Pal.dark, Pal.lightPal]) {
+      final tag = pal.light ? 'light' : 'dark';
+      for (final hex in kPalette) {
+        final c = hexColor(hex);
+        final onC = darkTextOn(hex) ? Colors.black : Colors.white;
+        final a = endedOpacity(c, onC, pal);
+        expect(a, inInclusiveRange(kFadedOpacity, .9), reason: '$tag $hex still looks ended');
+        expect(faded(onC, c, pal.bg, a), greaterThanOrEqualTo(3), reason: '$tag ended card $hex');
+        final badge = Color.alphaBlend(agendaBadgeShade(onC), c);
+        expect(faded(onC, badge, pal.bg, a), greaterThanOrEqualTo(3), reason: '$tag ended badge $hex');
+      }
+      final rows = doneRowsOpacity(pal, kPalette);
+      expect(rows, inInclusiveRange(kFadedOpacity, .9), reason: '$tag done rows still look done');
+      expect(faded(pal.text, pal.row, pal.board, rows), greaterThanOrEqualTo(3), reason: '$tag done row title');
+      expect(faded(pal.sub, pal.row, pal.board, rows), greaterThanOrEqualTo(3), reason: '$tag done row time');
+      for (final hex in kPalette) {
+        final onC = darkTextOn(hex) ? Colors.black : Colors.white;
+        expect(faded(onC, hexColor(hex), pal.board, rows), greaterThanOrEqualTo(3), reason: '$tag done badge $hex');
+      }
     }
   });
 

@@ -269,6 +269,14 @@ List<Widget> _daySlivers(
   );
 }
 
+/// How faded today's finished board rows are: their title, time and line
+/// letter keep 3:1 on the row ([fadedFor]).
+double doneRowsOpacity(Pal pal, Iterable<String> lineColors) => fadedFor([
+  (pal.text, pal.row),
+  (pal.sub, pal.row),
+  for (final hex in lineColors) (darkTextOn(hex) ? Colors.black : Colors.white, hexColor(hex)),
+], pal.board);
+
 /// Today's finished departures, folded away until the arrow by DEPARTURES opens them.
 Widget _doneGroup(
   AppState app,
@@ -279,23 +287,25 @@ Widget _doneGroup(
 }) => Entrance(
   intro: intro,
   index: 0,
-  child: Fold(
-    open: app.showDone,
-    dimTo: kFadedOpacity,
-    child: Column(
-      children: [
-        for (final ev in done)
-          BoardRow(
-            key: ValueKey('done-${ev.id}'),
-            ev: ev,
-            day0: day0,
-            isToday: isToday,
-            done: true,
-            primaryLive: false,
-            next: false,
-            onTap: () => app.openForm(ev),
-          ),
-      ],
+  child: Builder(
+    builder: (context) => Fold(
+      open: app.showDone,
+      dimTo: doneRowsOpacity(Pal.of(context), [for (final ev in done) app.lineOf(ev.cat).color]),
+      child: Column(
+        children: [
+          for (final ev in done)
+            BoardRow(
+              key: ValueKey('done-${ev.id}'),
+              ev: ev,
+              day0: day0,
+              isToday: isToday,
+              done: true,
+              primaryLive: false,
+              next: false,
+              onTap: () => app.openForm(ev),
+            ),
+        ],
+      ),
     ),
   ),
 );
