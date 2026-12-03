@@ -6,6 +6,7 @@
 // when it says no, the public releases page is read instead: its "latest"
 // link redirects to the newest tag, and every release carries its APK and a
 // .sha256 file under fixed names.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -121,13 +122,29 @@ Future<Release> _latestFromPage(http.Client client) async {
   }
 }
 
+/// How long a download may go without a byte before it gives up.
+const kDownloadIdle = Duration(seconds: 30);
+
 /// Downloads [r]'s APK into [dir] (emptied first), reporting progress 0-1
-/// when the size is known.
-Future<File> downloadRelease(http.Client client, Release r, Directory dir, {void Function(double)? onProgress}) async {
+/// when the size is known. A download that gets no bytes for [idle] fails
+/// with 'download stalled' (a dead network would otherwise hang the bar
+/// until the app is closed); a failed one leaves no partial file behind.
+Future<File> downloadRelease(
+  http.Client client,
+  Release r,
+  Directory dir, {
+  void Function(double)? onProgress,
+  Duration idle = kDownloadIdle,
+}) async {
   if (dir.existsSync()) dir.deleteSync(recursive: true);
   dir.createSync(recursive: true);
   final file = File('${dir.path}/${_apkName(r.version)}');
-  final res = await client.send(http.Request('GET', r.apk)..headers.addAll(_headers));
+  final http.StreamedResponse res;
+  try {
+    res = await client.send(http.Request('GET', r.apk)..headers.addAll(_headers)).timeout(idle);
+  } on TimeoutException catch (_) {
+    throw const UpdateError('download stalled');
+  }
   if (res.statusCode != 200) {
     await res.stream.drain<void>();
     throw UpdateError('download failed (HTTP ${res.statusCode})');
@@ -135,14 +152,19 @@ Future<File> downloadRelease(http.Client client, Release r, Directory dir, {void
   final total = res.contentLength ?? r.size;
   final sink = file.openWrite();
   var got = 0;
+  var ok = false;
   try {
-    await for (final chunk in res.stream) {
+    await for (final chunk in res.stream.timeout(idle)) {
       sink.add(chunk);
       got += chunk.length;
       if (total != null && total > 0) onProgress?.call(got / total);
     }
+    ok = true;
+  } on TimeoutException catch (_) {
+    throw const UpdateError('download stalled');
   } finally {
     await sink.close();
+    if (!ok && file.existsSync()) file.deleteSync();
   }
   return file;
 }

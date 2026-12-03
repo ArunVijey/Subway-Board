@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -128,6 +129,29 @@ void main() {
       downloadRelease(c, Release(version: '2.9.0', apk: Uri.parse('https://x/a.apk')), dir),
       throwsA(isA<UpdateError>()),
     );
+    dir.deleteSync(recursive: true);
+  });
+
+  test('a download that stops sending fails as stalled and leaves no partial file', () async {
+    final c = MockClient.streaming((req, _) async {
+      final ctl = StreamController<List<int>>();
+      ctl.add(List<int>.filled(1000, 7)); // then nothing more, ever
+      return http.StreamedResponse(ctl.stream, 200, contentLength: 300000);
+    });
+    final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}subwayboard-update-test3');
+    final seen = <double>[];
+    await expectLater(
+      downloadRelease(
+        c,
+        Release(version: '2.9.0', apk: Uri.parse('https://x/a.apk')),
+        dir,
+        onProgress: seen.add,
+        idle: const Duration(milliseconds: 200),
+      ),
+      throwsA(isA<UpdateError>().having((e) => e.message, 'message', 'download stalled')),
+    );
+    expect(seen, isNotEmpty, reason: 'it had started');
+    expect(dir.listSync(), isEmpty, reason: 'the partial file is gone');
     dir.deleteSync(recursive: true);
   });
 }

@@ -95,8 +95,8 @@ mixin _StoreMoney on _AppStateBase {
     final m = msg;
     // Also as a notification, so it's still there after the app closes.
     if (s.settings.notify && s.settings.budgetAlerts) alerts.showNow(90000 + t.cat.hashCode % 1000, 'Budget alert', m);
-    // Shows after the "logged" toast (which keeps its UNDO for a moment).
-    Timer(const Duration(milliseconds: 2400), () => showToast('⚠ $m'));
+    // On screen once the "logged" toast's UNDO has had its full time.
+    showToastNext('⚠ $m');
   }
 
   void deleteTxn(String id) {

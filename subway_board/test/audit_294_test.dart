@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/demo.dart';
@@ -469,6 +470,62 @@ void main() {
       expect(find.text('TREND'), findsOneWidget);
       expect(find.text('ACCOUNTS'), findsOneWidget, reason: 'the section heading; its ALL opens the list');
       await done(tester, app);
+    });
+  });
+
+  group('#10 robustness', () {
+    testWidgets('FLAG_SECURE stays on while App lock is on, and goes when it is turned off', (tester) async {
+      final secure = <bool>[];
+      const ch = MethodChannel('subwayboard/app');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(ch, (call) async {
+        switch (call.method) {
+          case 'setSecure':
+            secure.add(call.arguments as bool);
+          case 'canLock' || 'authenticate':
+            return true;
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(ch, null));
+      final app = AppState(Alerts(), GoogleAuth());
+      app.s.settings.extra['appLock'] = true;
+      app.lock.applyColdStart();
+      expect(app.lock.locked, isTrue);
+      expect(app.lock.secure, isTrue);
+      await tester.runAsync(app.lock.unlock);
+      expect(app.lock.locked, isFalse);
+      expect(app.lock.secure, isTrue, reason: 'unlocked, but the recents thumbnail stays blank');
+      expect(secure, [true]);
+      await tester.runAsync(() => app.lock.setEnabled(false));
+      expect(app.lock.secure, isFalse);
+      expect(secure, [true, false]);
+      await tester.runAsync(() => app.lock.setEnabled(true));
+      expect(app.lock.secure, isTrue);
+      expect(secure, [true, false, true]);
+      app.dispose();
+    });
+
+    testWidgets('a budget alert waits for the UNDO toast instead of replacing it', (tester) async {
+      final app = AppState(Alerts(), GoogleAuth())
+        ..s.events = []
+        ..s.tasks = [];
+      app.s.settings.notify = false;
+      final m = app.s.money;
+      final food = m.cats.firstWhere((c) => c.id == 'food')..budget = 100000;
+      app.saveTxn(Txn(id: 'big', title: 'Feast', cat: food.id, at: nowMs(), amount: 150000));
+      expect(app.toast?.action?.label, 'UNDO');
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(app.toast?.action?.label, 'UNDO', reason: 'the full 5 s to undo');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(app.toast?.text, startsWith('⚠ Food is over budget'));
+
+      // UNDO drops the alert: it was about the spend that's gone.
+      app.saveTxn(Txn(id: 'big2', title: 'Feast', cat: food.id, at: nowMs(), amount: 150000));
+      app.runToastAction();
+      await tester.pump(const Duration(seconds: 6));
+      expect(app.toast?.text ?? '', isNot(startsWith('⚠')));
+      app.dispose();
+      await tester.pump(const Duration(minutes: 1));
     });
   });
 }

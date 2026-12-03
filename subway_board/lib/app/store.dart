@@ -599,13 +599,31 @@ abstract class _AppStateBase extends ChangeNotifier {
     _toastTimer = Timer(Duration(milliseconds: action != null ? 5000 : 2600), () {
       toast = null;
       notifyListeners();
+      if (_toastNext case final next?) {
+        _toastNext = null;
+        showToast(next);
+      }
     });
     notifyListeners();
+  }
+
+  /// Waiting for the toast on screen to finish (see [showToastNext]).
+  String? _toastNext;
+
+  /// Shows [text] once a toast with an action (UNDO) has had its full time,
+  /// instead of cutting it short; at once when there's none.
+  void showToastNext(String text) {
+    if (toast?.action != null) {
+      _toastNext = text;
+    } else {
+      showToast(text);
+    }
   }
 
   void runToastAction() {
     final a = toast?.action;
     toast = null;
+    _toastNext = null; // it was about what's being undone
     _toastTimer?.cancel();
     notifyListeners();
     a?.fn();

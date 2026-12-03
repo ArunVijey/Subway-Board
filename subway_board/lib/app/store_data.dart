@@ -102,6 +102,7 @@ mixin _StoreData on _AppStateBase {
     moneyMonth = cycleMonth(nowMs(), startDay: moneyPrefs.budgetStartDay);
     _alerted.clear();
     activeCat = null;
+    lock.syncSecure(); // the backup's App lock, after unreadable data
     save();
     if (fromHeld) {
       _startServices();

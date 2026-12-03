@@ -105,10 +105,11 @@ void main() {
     expect(app.lock.locked, isTrue);
     expect(mock.calls.where((c) => c.method == 'setSecure').last.arguments, isTrue);
 
-    // Unlock clears locked and FLAG_SECURE.
+    // Unlock clears locked; FLAG_SECURE stays while App lock is on (2.9.5),
+    // so the recents thumbnail never shows the app.
     expect(await app.lock.unlock(), isTrue);
     expect(app.lock.locked, isFalse);
-    expect(mock.calls.where((c) => c.method == 'setSecure').last.arguments, isFalse);
+    expect(mock.calls.where((c) => c.method == 'setSecure').map((c) => c.arguments), [true]);
 
     // Background for 45 seconds -> remains unlocked.
     app.paused();

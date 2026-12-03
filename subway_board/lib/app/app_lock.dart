@@ -44,6 +44,7 @@ class AppLock extends ChangeNotifier {
   final void Function(String) _toast;
 
   bool _locked = false;
+  bool _secure = false;
   bool _authenticating = false;
   int? _pausedAtMs;
 
@@ -60,16 +61,30 @@ class AppLock extends ChangeNotifier {
   /// Whether a device authentication prompt is currently in flight.
   bool get authenticating => _authenticating;
 
+  /// Whether the window is kept out of screenshots and the recents thumbnail
+  /// (FLAG_SECURE): all the time App lock is on, not only while the lock
+  /// screen shows, so the grace minute after leaving doesn't show the money.
+  bool get secure => _secure;
+
+  /// Sets FLAG_SECURE to match the setting (or the lock screen showing).
+  void syncSecure() {
+    final want = enabled || _locked;
+    if (want == _secure) return;
+    _secure = want;
+    unawaited(AppPlatform.setSecure(want));
+  }
+
   void _setLocked(bool value) {
     if (_locked == value) return;
     _locked = value;
-    unawaited(AppPlatform.setSecure(value));
+    syncSecure();
     notifyListeners();
   }
 
   /// Locks a cold start when App lock is enabled.
   void applyColdStart() {
     if (shouldLockOnLaunch(enabled: enabled)) _setLocked(true);
+    syncSecure();
   }
 
   /// The app went to the background: start the timeout (not while the
@@ -122,6 +137,7 @@ class AppLock extends ChangeNotifier {
     _pausedAtMs = null;
     _setLocked(false);
     _setOn(on);
+    syncSecure();
     return true;
   }
 
@@ -134,6 +150,7 @@ class AppLock extends ChangeNotifier {
       _pausedAtMs = null;
       _setLocked(false);
       _setOn(false);
+      syncSecure();
       _toast('Screen lock was removed in phone settings');
       return true;
     }
