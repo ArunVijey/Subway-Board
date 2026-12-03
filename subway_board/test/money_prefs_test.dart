@@ -273,9 +273,10 @@ void main() {
       );
       expect(app.toast?.text, isNot(contains('80%')));
 
-      // +35% on Oct 26 -> crosses 80% within the Nov cycle -> schedules toast!
+      // +35% on Oct 26 -> crosses 80% within the Nov cycle -> the alert
+      // follows once the logged toast's UNDO has had its 5 s (2.9.5).
       app.saveTxn(Txn(id: 'b', title: 'Part 2', cat: 'food', at: now, amount: 35000));
-      await Future<void>.delayed(const Duration(milliseconds: 2550));
+      await Future<void>.delayed(const Duration(milliseconds: 5100));
       expect(app.toast?.text, contains('80%'));
       app.dispose();
     });
