@@ -561,9 +561,19 @@ class _NetWorthCardState extends State<NetWorthCard> {
     return s.length >= 2 ? s : [(addDays(sod(now), -1), s.isEmpty ? 0 : s.first.$2), ...s];
   }
 
+  int _indexAt(double dx, double width, int n) => (dx / (width - _NetPainter.axisW) * (n - 1)).round().clamp(0, n - 1);
+
+  /// A day as TalkBack reads it: "Tue, Nov 24, ₹12,400".
+  String _read(List<(int, int)> s, int i) {
+    final (day, v) = s[i.clamp(0, s.length - 1)];
+    return '${_dayLabel(day)}, ${widget.money(v)}';
+  }
+
+  /// TalkBack's step: from the last day back, or on from the one shown.
+  void _step(int by, int n) => setState(() => _scrub = ((_scrub ?? n - 1) + by).clamp(0, n - 1));
+
   void _scrubAt(double dx, double width, int n) {
-    final chartW = width - _NetPainter.axisW;
-    final i = (dx / chartW * (n - 1)).round().clamp(0, n - 1);
+    final i = _indexAt(dx, width, n);
     if (i != _scrub) {
       tick();
       setState(() => _scrub = i);
@@ -624,12 +634,26 @@ class _NetWorthCardState extends State<NetWorthCard> {
     );
   }
 
-  /// The chart: drag (or long-press) along it to read a day.
+  /// The chart: tap a day to read it (tap it again to let go), or drag (or
+  /// long-press) along it. TalkBack steps day by day (swipe up / down).
   Widget _chart(Pal pal, List<(int, int)> s, Color ink, {required int? scrub, required int last}) => LayoutBuilder(
     builder: (context, box) => Semantics(
-      label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Drag to read a day.',
+      label: 'Net worth chart, ${_kRanges[_nwRange].$3.toLowerCase()}. Tap or drag to read a day.',
+      value: _read(s, scrub ?? s.length - 1),
+      increasedValue: _read(s, (scrub ?? s.length - 1) + 1),
+      decreasedValue: _read(s, (scrub ?? s.length - 1) - 1),
+      onIncrease: () => _step(1, s.length),
+      onDecrease: () => _step(-1, s.length),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onTapUp: (d) {
+          final i = _indexAt(d.localPosition.dx, box.maxWidth, s.length);
+          if (i == scrub) {
+            setState(() => _scrub = null);
+          } else {
+            _scrubAt(d.localPosition.dx, box.maxWidth, s.length);
+          }
+        },
         onHorizontalDragStart: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
         onHorizontalDragUpdate: (d) => _scrubAt(d.localPosition.dx, box.maxWidth, s.length),
         onHorizontalDragEnd: (_) => setState(() => _scrub = null),
