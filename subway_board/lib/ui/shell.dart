@@ -495,5 +495,7 @@ void reopenLeftForm(BuildContext context) {
     default:
       opened = false;
   }
-  if (opened) app.showToast('Picked up where you left off');
+  // The event form opens as the Add tab, so say why; a sheet coming back
+  // with its text says so itself (and would hide the toast).
+  if (opened && r.kind == 'event') app.showToast('Picked up where you left off');
 }

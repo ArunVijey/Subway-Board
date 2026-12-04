@@ -48,16 +48,19 @@ void clearQuickDraft() => _draft = _draftNote = '';
 Future<void> resumeQuickAdd(BuildContext context, QMode mode, String text, String note) {
   _draft = text;
   _draftNote = note;
-  return openQuickAdd(context, mode: mode);
+  return openQuickAdd(context, mode: mode, resumed: true);
 }
 
-Future<void> openQuickAdd(BuildContext context, {QMode? mode}) {
+/// [resumed]: brought back after Android closed the app. It opens with the
+/// keyboard down: asking for it while the app is still starting leaves
+/// Flutter thinking it's up after it goes (and the tab bar hidden).
+Future<void> openQuickAdd(BuildContext context, {QMode? mode, bool resumed = false}) {
   final app = context.read<AppState>();
   return showSheet<void>(
     context,
     (_) => ChangeNotifierProvider.value(
       value: app,
-      child: _QuickSheet(mode ?? app.quickDefault, host: context),
+      child: _QuickSheet(mode ?? app.quickDefault, host: context, resumed: resumed),
     ),
   );
 }
@@ -68,7 +71,10 @@ class _QuickSheet extends StatefulWidget {
   /// The screen that opened the sheet. Not for opening the next sheet: the
   /// tab bar with the + is taken down while the keyboard is up.
   final BuildContext host;
-  const _QuickSheet(this.mode, {required this.host});
+
+  /// Brought back after Android closed the app: no keyboard until tapped.
+  final bool resumed;
+  const _QuickSheet(this.mode, {required this.host, this.resumed = false});
   @override
   State<_QuickSheet> createState() => _QuickSheetState();
 }
@@ -256,7 +262,7 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
   Widget _field(Pal pal, String kind) => TextField(
     controller: _text,
     focusNode: _focus,
-    autofocus: true,
+    autofocus: !widget.resumed,
     textCapitalization: TextCapitalization.sentences,
     keyboardType: TextInputType.text,
     textInputAction: TextInputAction.done,

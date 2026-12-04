@@ -215,6 +215,18 @@ class MainActivity : FlutterActivity(), AppAuthHost {
         }
     }
 
+    /**
+     * Back in front: ask for the window insets again. The keyboard is hidden
+     * while the app is away, and Flutter follows the keyboard through its
+     * hide animation, which never plays for a window that isn't showing; so
+     * it kept the keyboard's height (the tab bar stayed down, a band of empty
+     * space at the foot).
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) window.decorView.requestApplyInsets()
+    }
+
     // Older Android: Back reaches Flutter, which ends here when the board can't pop.
     override fun popSystemNavigator(): Boolean {
         moveTaskToBack(true)

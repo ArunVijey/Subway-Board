@@ -225,6 +225,8 @@ void main() {
     final app2 = fresh();
     await host(tester, app2, reopenLeftForm);
     expect(find.text('submit report fri'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'brought back with the keyboard down');
+    expect(app2.toast, isNull, reason: 'the sheet itself shows it came back');
     await done(tester, app2);
   });
 
