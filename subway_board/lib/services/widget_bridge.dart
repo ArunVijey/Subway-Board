@@ -176,6 +176,8 @@ abstract final class WidgetBridge {
       if (tf != 'system') 'use24h': tf == '24h',
       'accent': accentHex(accent.base),
       'accentHi': accentHex(accent.hi),
+      // The accent as text on the cream board (ALL DEPARTED's letters, light).
+      'accentInk': accentHex(accent.ink),
       // Dark mode's header wash, as the app draws it: how much accent at the
       // top (capped so the grey header text keeps 4.5 : 1); 0 is pure black
       // (Settings → Look & feel → Colour in dark mode off).

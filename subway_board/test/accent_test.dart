@@ -49,6 +49,7 @@ void main() {
     final snap = jsonDecode(WidgetBridge.snapshot(app.s)) as Map<String, dynamic>;
     expect(snap['accent'], '#38bdf8');
     expect(snap['accentHi'], isNot('#38bdf8'));
+    expect(snap['accentInk'], accentHex(Accent.of(const Color(0xFF38BDF8)).ink));
     app.setAccentColor(null);
     expect(app.s.settings.extra.containsKey('accent'), isFalse);
     expect((jsonDecode(WidgetBridge.snapshot(app.s)) as Map)['accent'], '#f7c400');

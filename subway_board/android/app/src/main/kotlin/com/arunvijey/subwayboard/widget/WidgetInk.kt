@@ -158,6 +158,52 @@ object Ink {
         return b
     }
 
+    /**
+     * ALL DEPARTED as the app shows it once the flip has landed: a split-flap
+     * tile per letter (26 x 40 dp), the accent letters, the split across each
+     * tile, and [sub] under it. Scaled down to [maxW] px when the widget is narrow.
+     */
+    fun departed(c: Context, sub: String, letter: Style, small: Style, pal: Pal, maxW: Int): Bitmap =
+        cached("ad|${styleKey(c, letter)}|${styleKey(c, small)}|${pal.light}|${pal.accentInk}|${pal.rowNext}|$maxW|$sub") {
+            drawDeparted(c, sub, letter, small, pal, maxW)
+        }
+
+    private fun drawDeparted(c: Context, sub: String, letter: Style, small: Style, pal: Pal, maxW: Int): Bitmap {
+        val word = "ALL DEPARTED"
+        val tw = dp(c, 26f); val th = dp(c, 40f); val pad = dp(c, 1.5f); val gap = dp(c, 12f)
+        val boardW = word.sumOf { (if (it == ' ') gap else tw + pad * 2).toDouble() }.toFloat()
+        val sp = paint(c, small).apply { color = pal.sub }
+        val subW = sp.measureText(sub)
+        val fm = sp.fontMetrics
+        val subGap = dp(c, 14f)
+        val w0 = max(boardW, subW)
+        val h0 = th + subGap + (fm.descent - fm.ascent)
+        val k = if (maxW in 1 until ceil(w0).toInt()) maxW / w0 else 1f
+        val b = Bitmap.createBitmap(max(1, ceil(w0 * k).toInt()), max(1, ceil(h0 * k).toInt()), Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        cv.scale(k, k)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.rowNext }
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.panelRule; style = Paint.Style.STROKE; strokeWidth = dp(c, 1f) }
+        val split = Paint().apply { color = blend(pal.board, pal.rowNext, .85) }
+        val lp = paint(c, letter).apply { color = pal.accentInk; textAlign = Paint.Align.CENTER }
+        val lfm = lp.fontMetrics
+        var x = (w0 - boardW) / 2
+        val r = dp(c, 5f)
+        for (ch in word) {
+            if (ch == ' ') { x += gap; continue }
+            val box = RectF(x + pad, 0f, x + pad + tw, th)
+            cv.drawRoundRect(box, r, r, fill)
+            val half = edge.strokeWidth / 2
+            cv.drawRoundRect(RectF(box.left + half, box.top + half, box.right - half, box.bottom - half), r, r, edge)
+            cv.drawText(ch.toString(), box.centerX(), th / 2 - (lfm.ascent + lfm.descent) / 2, lp)
+            val st = dp(c, 1.2f)
+            cv.drawRect(box.left + half, th / 2 - st / 2, box.right - half, th / 2 + st / 2, split)
+            x += tw + pad * 2
+        }
+        cv.drawText(sub, (w0 - subW) / 2, th + subGap - fm.ascent, sp)
+        return b
+    }
+
     /** A rounded pill with centered text (TODAY button, LIVE tag). */
     fun pill(c: Context, text: String, st: Style, bg: Int, fg: Int, padH: Float, height: Float, radius: Float): Bitmap =
         cached("p|${styleKey(c, st)}|$bg|$fg|$padH|$height|$radius|$text") { drawPill(c, text, st, bg, fg, padH, height, radius) }

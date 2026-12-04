@@ -3,6 +3,14 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.14.2 (2026-12-04)
+
+The end of the day reaches the home-screen widget.
+
+### New
+
+- **ALL DEPARTED on the widget:** once today's last departure has gone, the widget's day view shows the same split-flap ALL DEPARTED board as the app, in your accent colour, with "See you tomorrow" and how many departures the day had, instead of "No more departures today". The board stays put rather than flipping, because a widget can't play the animation. TalkBack reads it as one line. The ended departures are still one tap away under **1 ENDED ▾**.
+
 ## 2.14.1 (2026-12-04)
 
 The home-screen widget gets dark mode's colour, and follows light and dark again.

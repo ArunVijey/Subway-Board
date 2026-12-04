@@ -16,6 +16,7 @@ class WidgetDataTest {
     fun resetAccent() {
         YELLOW = 0xFFF7C400.toInt()
         YELLOW_HI = 0xFFFFDC3D.toInt()
+        YELLOW_INK = 0xFF7D6200.toInt()
     }
 
     @Test
@@ -71,6 +72,25 @@ class WidgetDataTest {
         // An older snapshot without one goes back to the yellow.
         Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[]}""")
         assertEquals(0xFFF7C400.toInt(), YELLOW)
+    }
+
+    @Test
+    fun takesTheAccentInkFromTheSnapshot() {
+        Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"accent":"#38bdf8","accentInk":"#0c5a7d"}""")
+        assertEquals(0xFF0C5A7D.toInt(), YELLOW_INK)
+        Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[]}""")
+        assertEquals("older snapshots: the yellow's ink", 0xFF7D6200.toInt(), YELLOW_INK)
+    }
+
+    @Test
+    fun allDepartedOnceTodaysLastHasGone() {
+        fun ev(id: String, start: Long, end: Long, allDay: Boolean = false) = WEvent(id, "", "", start, end, allDay, "A", false)
+        val (d0, d1) = 1000L to 2000L
+        val day = listOf(ev("a", 1100, 1200), ev("b", 1300, 1400), ev("tomorrow", 2100, 2200))
+        assertEquals("one still to go", 0, allDeparted(day, d0, d1, now = 1350))
+        assertEquals("both gone", 2, allDeparted(day, d0, d1, now = 1401))
+        assertEquals("nothing was on", 0, allDeparted(emptyList(), d0, d1, now = 1500))
+        assertEquals("an all-day one keeps the board", 0, allDeparted(day + ev("hol", 1000, 2000, allDay = true), d0, d1, now = 1500))
     }
 
     @Test

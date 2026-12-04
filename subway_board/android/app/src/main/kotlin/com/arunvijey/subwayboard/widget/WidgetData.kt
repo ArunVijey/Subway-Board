@@ -18,6 +18,9 @@ import java.util.Locale
 /** The app's accent (Subway yellow unless one is picked in Settings), and its glow. */
 var YELLOW = 0xFFF7C400.toInt()
 var YELLOW_HI = 0xFFFFDC3D.toInt()
+
+/** The accent as text on the cream (light) board, 4.6 : 1 or better. */
+var YELLOW_INK = 0xFF7D6200.toInt()
 const val BLACK = 0xFF000000.toInt()
 const val WHITE = 0xFFFFFFFF.toInt()
 const val GRAY = 0xFF888888.toInt()
@@ -133,6 +136,7 @@ class Snapshot(
             // The accent comes with the data; older snapshots keep the yellow.
             YELLOW = o.optString("accent").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFFF7C400.toInt()
             YELLOW_HI = o.optString("accentHi").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFFFFDC3D.toInt()
+            YELLOW_INK = o.optString("accentInk").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFF7D6200.toInt()
             return Snapshot(
                 theme = o.optString("theme", "system"),
                 darkWash = o.optDouble("darkWash", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, .5) ?: 0.0,
@@ -261,6 +265,12 @@ class Pal private constructor(val light: Boolean) {
     val board = if (light) 0xFFF6F3EC.toInt() else 0xFF0B0B0D.toInt()
     val rowNext = if (light) 0xFFEBE3CF.toInt() else 0xFF18181C.toInt()
     val rule = if (light) 0xFFE2DDD1.toInt() else 0xFF232328.toInt()
+
+    /** Edges of the split-flap tiles (the app's panelRule). */
+    val panelRule = if (light) 0xFFDFD9CC.toInt() else 0xFF26262B.toInt()
+
+    /** The accent as text: its dark ink on the cream board, itself on black. */
+    val accentInk get() = if (light) YELLOW_INK else YELLOW
     val text = if (light) 0xFF111111.toInt() else WHITE
     val sub = if (light) 0xFF57534E.toInt() else 0xFFA1A1AA.toInt()
     val nextNum = if (light) 0xFF111111.toInt() else YELLOW
@@ -288,6 +298,18 @@ class Pal private constructor(val light: Boolean) {
             else -> (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
     }
+}
+
+/**
+ * The app's end of the day: how many departures today had, when every one of
+ * them has gone and nothing else is left on today's board (no all-day ones).
+ * 0 = not the end of the day yet, or nothing was on.
+ */
+fun allDeparted(events: List<WEvent>, d0: Long, d1: Long, now: Long): Int {
+    val today = events.filter { it.overlaps(d0, d1) }
+    if (today.any { it.allDay }) return 0
+    if (today.any { it.end >= now }) return 0
+    return today.size
 }
 
 /** [a] over [b] at [t] (0..1), opaque. Stands in for alpha, which RemoteViews can't animate or reliably set. */

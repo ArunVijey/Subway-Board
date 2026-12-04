@@ -26,6 +26,9 @@ sealed class Item {
     class Day(val day: LocalDate, val summary: String) : Item()
     class Card(val ev: WEvent, val day: LocalDate) : Item()
     class Msg(val text: String, val small: Boolean = false, val tight: Boolean = false) : Item()
+
+    /** ALL DEPARTED: today's [count] departures have all gone (the msg row's layout). */
+    class Departed(val count: Int, val tight: Boolean) : Item()
     /** [fold]: the heading's right side shows / hides today's ended departures. */
     class Head(val label: String, val count: Int?, val right: String?, val fold: Boolean = false) : Item()
     class Task(val t: WTask, val day: LocalDate, val done: Boolean, val overdue: Boolean) : Item()
@@ -62,6 +65,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
     private val sCardTitle by lazy { Style(Ink.cond(c, 700), 18f) } // heading 20
     private val sCardSub by lazy { Style(Ink.inter(c, 600), 12f) } // meta 13 .strong
     private val sCardLetter by lazy { Style(Ink.cond(c, 800), 13f) } // line badge letter, small
+    private val sTile by lazy { Style(Ink.cond(c, 800), 28f) } // headline 28 (ALL DEPARTED's letters)
     private val sMsg by lazy { Style(Ink.cond(c, 800), 14f, .08f) } // label 15
     private val sHead by lazy { Style(Ink.cond(c, 800), 14f, .08f) } // label 15 (GroupHead)
     private val sTaskTitle by lazy { Style(Ink.cond(c, 700), 22f) } // rowTitle 24
@@ -102,7 +106,10 @@ class WidgetRows(private val c: Context, widthDp: Int) {
         if (showEnded) ended.forEach { out += Item.Dep(it, d, isToday, primary = false, next = false, ended = true) }
         timed.forEachIndexed { i, e -> out += Item.Dep(e, d, isToday, primary = i == liveIdx, next = i == nextIdx) }
 
-        if (out.none { it is Item.Dep }) {
+        val departed = if (isToday && !showEnded) allDeparted(s.events, d0, d1, now) else 0
+        if (departed > 0 && out.none { it is Item.Dep }) {
+            out += Item.Departed(departed, tight = todo.isNotEmpty() || money.isNotEmpty())
+        } else if (out.none { it is Item.Dep }) {
             out += Item.Msg(if (isToday) "NO MORE DEPARTURES TODAY" else "NO SCHEDULED DEPARTURES", tight = todo.isNotEmpty() || money.isNotEmpty())
         }
         if (todo.isNotEmpty()) {
@@ -186,6 +193,7 @@ class WidgetRows(private val c: Context, widthDp: Int) {
         is Item.Day -> dayHeader(item)
         is Item.Card -> card(item)
         is Item.Msg -> msg(item)
+        is Item.Departed -> departed(item)
         is Item.Head -> head(item)
         is Item.Task -> task(item)
         is Item.Txn -> txn(item)
@@ -400,6 +408,20 @@ class WidgetRows(private val c: Context, widthDp: Int) {
             it.tight -> rv.setViewPadding(R.id.msg_root, dp(14), dp(26), dp(14), dp(18))
             else -> rv.setViewPadding(R.id.msg_root, dp(14), dp(40), dp(14), dp(40))
         }
+        return rv
+    }
+
+    /** The app's ALL DEPARTED board, landed (a widget can't play the flip). */
+    private fun departed(it: Item.Departed): RemoteViews {
+        val rv = RemoteViews(c.packageName, R.layout.widget_row_msg)
+        val n = it.count
+        val sub = "SEE YOU TOMORROW · $n ${if (n == 1) "DEPARTURE" else "DEPARTURES"} TODAY"
+        rv.setImageViewBitmap(R.id.msg, Ink.departed(c, sub, sTile, sMsg, pal, widthPx - dp(28)))
+        rv.setInt(R.id.msg, "setColorFilter", android.graphics.Color.TRANSPARENT)
+        rv.setViewVisibility(R.id.msg_box, View.GONE)
+        rv.setContentDescription(R.id.msg_root, "All departed. See you tomorrow. $n ${if (n == 1) "departure" else "departures"} today.")
+        if (it.tight) rv.setViewPadding(R.id.msg_root, dp(14), dp(26), dp(14), dp(18))
+        else rv.setViewPadding(R.id.msg_root, dp(14), dp(36), dp(14), dp(36))
         return rv
     }
 
