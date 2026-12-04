@@ -214,14 +214,17 @@ object Ink {
     }
 
     /**
-     * Light mode's header wash (page_head.dart RenderHeadWash): the accent
-     * fading into the page, 1 px wide, for an ImageView to stretch over the
-     * header. The header shows the part of the app's gradient that the app's
-     * own header covers (its top 78%), so it ends just as faintly tinted.
+     * The header wash (page_head.dart RenderHeadWash): the accent fading into
+     * the page, 1 px wide, for an ImageView to stretch over the header. Light
+     * mode mixes in [peak] .46 of the accent at the top into the paper; dark
+     * mode a capped peak into black, falling off faster. The header shows the
+     * part of the app's gradient that the app's own header covers (its top
+     * 78%), so it ends just as faintly tinted.
      */
-    fun headWash(accent: Int, bg: Int): Bitmap = cached("wash|$accent|$bg") {
+    fun headWash(accent: Int, bg: Int, peak: Double, light: Boolean): Bitmap = cached("wash|$accent|$bg|$peak|$light") {
         val stops = floatArrayOf(0f, .45f, .8f, 1f)
-        val amounts = doubleArrayOf(.46, .24, .08, 0.0)
+        val fall = if (light) doubleArrayOf(1.0, .24 / .46, .08 / .46, 0.0) else doubleArrayOf(1.0, .47, .13, 0.0)
+        val amounts = DoubleArray(4) { peak * fall[it] }
         val h = 96
         val b = Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888)
         for (y in 0 until h) {

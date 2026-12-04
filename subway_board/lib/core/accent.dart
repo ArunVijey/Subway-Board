@@ -5,6 +5,8 @@
 // The Subway yellow is the default; Settings → Display → Accent colour swaps
 // it everywhere (and on the widget). Black text and marks sit on the accent
 // all over, so any pick is lifted until black reads well on it.
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
@@ -86,3 +88,32 @@ class Accent {
   @override
   int get hashCode => Object.hash(base, hi, ink, deep);
 }
+
+/// Dark mode's grey header text (Pal.sub).
+const _kDim = Color(0xFFA1A1AA);
+
+/// WCAG contrast ratio between two opaque colors.
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// Dark mode's header wash: how much of the accent mixes into black at the
+/// top of the screen. 30 %, or less for an accent that would leave the grey
+/// header text (Pal.sub) under 4.5 : 1 on it (yellow and lime).
+double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color text = _kDim}) =>
+    _washPeaks.putIfAbsent((accent.toARGB32(), bg.toARGB32(), text.toARGB32()), () {
+      const peak = .30;
+      if (contrastRatio(text, Color.lerp(bg, accent, peak)!) >= 4.5) return peak;
+      var lo = 0.0, hi = peak;
+      for (var i = 0; i < 20; i++) {
+        final m = (lo + hi) / 2;
+        if (contrastRatio(text, Color.lerp(bg, accent, m)!) >= 4.5) {
+          lo = m;
+        } else {
+          hi = m;
+        }
+      }
+      return lo;
+    });
+final _washPeaks = <(int, int, int), double>{};

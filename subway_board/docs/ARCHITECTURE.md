@@ -178,6 +178,16 @@ hub to one 412 × 915 screen.
   are acknowledged and removed.
 - The widget's + opens `quickAddMain()`: just the quick-add sheet, reading
   the data but never writing it. What it adds goes into the same queue.
+- Its header wash matches the app's: the snapshot carries the accent and
+  `darkWash`, dark mode's peak as the app works it out (`darkWashPeak`,
+  capped per accent; 0 with "Colour in dark mode" off), and
+  `Ink.headWash` draws either mode's fall-off. Android 11 and older get a
+  plain header (they can't round the widget's content).
+- Light or dark comes from the phone's own setting (`Pal.isNight`), not
+  the process's configuration, which goes stale because the app handles
+  theme changes itself. While the process runs, a theme switch redraws the
+  widgets (`watchTheme`); the app's snapshot doesn't change, so nothing
+  else would.
 
 ## Sync
 

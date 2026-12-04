@@ -1,6 +1,5 @@
 // Colors and type, taken from the web app's CSS. Dark is the current web
 // look; light uses warm paper surfaces with the cream board and beige "next" row.
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -10,32 +9,6 @@ export '../core/accent.dart';
 
 const kBlack = Color(0xFF000000);
 // The accent lives on [Pal] (see core/accent.dart for how it is worked out).
-
-/// WCAG contrast ratio between two opaque colors.
-double contrastRatio(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
-}
-
-/// Dark mode's header wash: how much of the accent mixes into black at the
-/// top of the screen. 30 %, or less for an accent that would leave the grey
-/// header text ([Pal.sub]) under 4.5 : 1 on it (yellow and lime).
-double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color text = kDim}) =>
-    _washPeaks.putIfAbsent((accent.toARGB32(), bg.toARGB32(), text.toARGB32()), () {
-      const peak = .30;
-      if (contrastRatio(text, Color.lerp(bg, accent, peak)!) >= 4.5) return peak;
-      var lo = 0.0, hi = peak;
-      for (var i = 0; i < 20; i++) {
-        final m = (lo + hi) / 2;
-        if (contrastRatio(text, Color.lerp(bg, accent, m)!) >= 4.5) {
-          lo = m;
-        } else {
-          hi = m;
-        }
-      }
-      return lo;
-    });
-final _washPeaks = <(int, int, int), double>{};
 
 /// Black or white text that achieves maximum contrast on [bg] (>= 4.58:1).
 Color onColor(Color bg) => bg.computeLuminance() > 0.1791 ? Colors.black : Colors.white;

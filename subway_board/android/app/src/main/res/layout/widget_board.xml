@@ -18,7 +18,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Light mode's header wash (a 1-px-wide gradient, stretched); hidden in dark mode. -->
+            <!-- The header wash (a 1-px-wide gradient, stretched): the accent into the paper (light) or into black (dark); hidden for pure black and on Android 11 and older. -->
             <ImageView
                 android:id="@+id/head_bg"
                 android:layout_width="match_parent"

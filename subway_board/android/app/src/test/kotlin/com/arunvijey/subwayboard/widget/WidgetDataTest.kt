@@ -74,6 +74,15 @@ class WidgetDataTest {
     }
 
     @Test
+    fun takesTheDarkWashFromTheSnapshot() {
+        assertEquals(.24, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":0.24}""").darkWash, 1e-9)
+        // Off, older snapshots and nonsense: pure black.
+        assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":0}""").darkWash, 0.0)
+        assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[]}""").darkWash, 0.0)
+        assertEquals(.5, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":9}""").darkWash, 0.0)
+    }
+
+    @Test
     fun oddValuesFallBack() {
         val s = Snapshot.parse(
             """{"from":0,"to":86400000,"weekStart":3,

@@ -55,6 +55,23 @@ void main() {
     app.dispose();
   });
 
+  test('the widget gets dark mode’s header wash, capped like the app’s, and pure black when it’s off', () {
+    final app = AppState(Alerts(), GoogleAuth())..s.events = [];
+    num wash() => (jsonDecode(WidgetBridge.snapshot(app.s)) as Map)['darkWash'] as num;
+    // Yellow: capped below 30 % so the grey header text keeps 4.5 : 1.
+    expect(wash(), darkWashPeak(const Color(0xFFF7C400)));
+    expect(wash(), lessThan(.30));
+    expect(
+      contrastRatio(Pal.dark.sub, Color.lerp(Pal.dark.bg, const Color(0xFFF7C400), wash().toDouble())!),
+      greaterThanOrEqualTo(4.5),
+    );
+    app.setAccentColor(const Color(0xFF8B5CF6)); // violet: the full 30 %
+    expect(wash(), closeTo(.30, 1e-9));
+    app.setDarkWash(false);
+    expect(wash(), 0);
+    app.dispose();
+  });
+
   test('bad saved values fall back to the yellow', () {
     expect(accentFromHex('#12'), isNull);
     expect(accentFromHex(42), isNull);

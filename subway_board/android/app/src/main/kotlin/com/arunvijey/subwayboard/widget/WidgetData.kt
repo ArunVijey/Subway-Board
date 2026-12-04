@@ -3,8 +3,10 @@
 // the board's colors.
 package com.arunvijey.subwayboard.widget
 
+import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -109,6 +111,12 @@ class Snapshot(
     val txns: List<WTxn> = emptyList(),
     /** Per day (YYYY-MM-DD): spent, and income ("+₹5,000"), formatted. */
     val days: Map<String, Pair<String?, String?>> = emptyMap(),
+    /**
+     * Dark mode's header wash: how much accent at the top (the app works it
+     * out and caps it per accent). 0: pure black, as before 2.14.1 and with
+     * "Colour in dark mode" off.
+     */
+    val darkWash: Double = 0.0,
 ) {
     private val byId = lines.associateBy { it.id }
     fun line(id: String) = byId[id] ?: lines.firstOrNull() ?: WLine("A", "A", GRAY)
@@ -127,6 +135,7 @@ class Snapshot(
             YELLOW_HI = o.optString("accentHi").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFFFFDC3D.toInt()
             return Snapshot(
                 theme = o.optString("theme", "system"),
+                darkWash = o.optDouble("darkWash", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, .5) ?: 0.0,
                 weekStart = o.optInt("weekStart", 1).let { if (it == 1 || it == 6 || it == 7) it else 1 },
                 rollingWeek = o.optBoolean("rollingWeek", false),
                 timeFormat = o.optString("timeFormat", "system"),
@@ -265,9 +274,18 @@ class Pal private constructor(val light: Boolean) {
 
     companion object {
         /** [theme] is the app's Appearance setting: system | dark | light. */
-        fun of(c: Context, theme: String): Pal {
-            val night = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            return Pal(theme == "light" || (theme == "system" && !night))
+        fun of(c: Context, theme: String): Pal = Pal(theme == "light" || (theme == "system" && !isNight(c)))
+
+        /**
+         * Whether the phone is in dark mode right now. The phone's own setting
+         * first: the app's process keeps the configuration it started with
+         * (the app handles theme changes itself), so that could be stale.
+         * Automatic and scheduled dark mode: what the system shows now.
+         */
+        fun isNight(c: Context): Boolean = when (c.getSystemService(UiModeManager::class.java)?.nightMode) {
+            UiModeManager.MODE_NIGHT_YES -> true
+            UiModeManager.MODE_NIGHT_NO -> false
+            else -> (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
     }
 }

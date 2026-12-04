@@ -13,9 +13,11 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -111,6 +113,7 @@ class BoardWidgetProvider : AppWidgetProvider() {
          */
         fun refreshAll(c: Context, after: (() -> Unit)? = null) {
             val app = c.applicationContext
+            watchTheme(app)
             exec.execute {
                 try {
                     val manager = AppWidgetManager.getInstance(app)
@@ -122,6 +125,32 @@ class BoardWidgetProvider : AppWidgetProvider() {
                     if (after != null) main.post(after)
                 }
             }
+        }
+
+        @Volatile private var watching = false
+
+        /**
+         * Redraws the widgets when the phone switches between light and dark
+         * while the app's process is running: nothing else would, since the
+         * app's data hasn't changed. (A process started later reads the theme
+         * fresh.)
+         */
+        private fun watchTheme(app: Context) {
+            if (watching) return
+            watching = true
+            app.registerComponentCallbacks(object : ComponentCallbacks {
+                var night = Pal.isNight(app)
+                override fun onConfigurationChanged(config: Configuration) {
+                    val now = Pal.isNight(app)
+                    if (now != night) {
+                        night = now
+                        refreshAll(app)
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onLowMemory() = Unit
+            })
         }
 
         /** Asks the launcher to place the widget (Android 8+). False when the launcher can't. */
@@ -168,14 +197,16 @@ class BoardWidgetProvider : AppWidgetProvider() {
             val week = WidgetStore.week(c)
             val rv = RemoteViews(c.packageName, R.layout.widget_board)
 
-            // The header as the app draws it: black in dark mode, the accent wash
-            // over the paper in light mode. Then the board in the theme's color.
+            // The header as the app draws it: the accent washing into the paper
+            // (light) or into black (dark, unless "Colour in dark mode" is off).
+            // Then the board in the theme's color.
             rv.setInt(android.R.id.background, "setBackgroundResource", if (pal.light) R.drawable.w_widget_bg_light else R.drawable.w_widget_bg)
             // Android 11 and older can't round the widget's content, so the wash
             // would show square corners there: those get the plain paper header.
-            val wash = pal.light && Build.VERSION.SDK_INT >= 31
+            val peak = if (pal.light) .46 else snap?.darkWash ?: 0.0
+            val wash = peak > 0 && Build.VERSION.SDK_INT >= 31
             rv.setViewVisibility(R.id.head_bg, if (wash) View.VISIBLE else View.GONE)
-            if (wash) rv.setImageViewBitmap(R.id.head_bg, Ink.headWash(YELLOW, pal.bg))
+            if (wash) rv.setImageViewBitmap(R.id.head_bg, Ink.headWash(YELLOW, pal.bg, peak, pal.light))
             for (bg in listOf(R.id.btn_add_bg, R.id.btn_prev_bg, R.id.btn_next_bg)) {
                 rv.setImageViewResource(bg, if (pal.light) R.drawable.w_circle_btn_light else R.drawable.w_circle_btn)
             }

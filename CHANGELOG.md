@@ -3,6 +3,15 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.14.1 (2026-12-04)
+
+The home-screen widget gets dark mode's colour, and follows light and dark again.
+
+### Fixed
+
+- **The widget in dark mode:** its header now has the app's dark look, your accent colour fading into black, instead of the plain black bar. It follows your accent, and **Settings → Look & feel → Colour in dark mode** (off: pure black, as before). Android 12 and newer; older phones keep the plain header, as in light mode.
+- **Switching light and dark:** when the phone changed between light and dark while the app was running in the background, the widget could stay in the old theme until the app was closed. It now switches with the phone.
+
 ## 2.14.0 (2026-12-04)
 
 The back gesture you can feel, nothing lost when Android closes the app, an end-of-day board, and a full accessibility pass.

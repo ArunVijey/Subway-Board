@@ -176,6 +176,10 @@ abstract final class WidgetBridge {
       if (tf != 'system') 'use24h': tf == '24h',
       'accent': accentHex(accent.base),
       'accentHi': accentHex(accent.hi),
+      // Dark mode's header wash, as the app draws it: how much accent at the
+      // top (capped so the grey header text keeps 4.5 : 1); 0 is pure black
+      // (Settings → Look & feel → Colour in dark mode off).
+      'darkWash': s.settings.extra['darkWash'] == false ? 0 : darkWashPeak(accent.base),
       'from': from,
       'to': to,
       'lines': [
