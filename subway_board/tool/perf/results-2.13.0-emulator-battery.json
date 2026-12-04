@@ -1,0 +1,25 @@
+{
+ "on_battery": "10m 49s 175ms",
+ "uid": "u0a253",
+ "section": [
+  "Wake lock *alarm* realtime",
+  "Foreground activities: 95ms realtime (0 times)",
+  "Top for: 605ms",
+  "Background for: 57ms",
+  "Cached for: 10m 48s 513ms",
+  "Total running: 10m 49s 175ms",
+  "Total cpu time: u=30ms s=180ms",
+  "Proc com.arunvijey.subwayboard.preview:",
+  "CPU: 10ms usr + 20ms krn ; 21s 710ms fg"
+ ],
+ "partial_wake_locks": [],
+ "cpu_ms": 210,
+ "alarm_running": "71ms",
+ "alarm_wakeups": 0,
+ "alarm_lines": [
+  "+71ms 0 wakes 2 alarms, last -10s67ms:",
+  "*alarm*:com.arunvijey.subwayboard.widget.TICK",
+  ""
+ ],
+ "scheduled_jobs": 0
+}

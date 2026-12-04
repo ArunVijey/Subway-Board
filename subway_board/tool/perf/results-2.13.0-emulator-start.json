@@ -1,0 +1,39 @@
+{
+ "device": "sdk_gphone16k_x86_64",
+ "cold_ms": [
+  1378,
+  1482,
+  1401,
+  1449,
+  1486,
+  1384,
+  1440,
+  1375,
+  3124,
+  1425
+ ],
+ "cold_median_ms": 1432.5,
+ "memory": {
+  "pss_kb": 126990,
+  "rss_kb": 235560,
+  "Java Heap": 12156,
+  "Native Heap": 30328,
+  "Code": 38984,
+  "Stack": 1112,
+  "Graphics": 0,
+  "Private Other": 30536,
+  "System": 13874,
+  "areas_kb": {
+   "Native Heap": 30390,
+   ".apk mmap": 18453,
+   ".dex mmap": 14853,
+   ".art mmap": 8207,
+   "Dalvik Heap": 4328,
+   "Other mmap": 4120,
+   ".ttf mmap": 3620,
+   "Ashmem": 3415,
+   ".so mmap": 3021,
+   ".jar mmap": 2722
+  }
+ }
+}

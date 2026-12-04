@@ -219,3 +219,22 @@ logged again. The app, the widget worker and quick add each keep their own.
 - `tool/quality/metrics.ps1`: size, long functions, catch sites, `dynamic`,
   casts, watchers, tests and coverage, compared with an earlier result.
 - `tool/perf/`: frame and save timings from a profile build.
+
+## Stability & usage (2.13)
+
+`core/health.dart` is the data and `services/health_store.dart` keeps it in
+`health.json` next to the data file. Only the app loads it, after the first
+frame; the widget's quick add and worker never do, so nothing there counts.
+
+- **Crashes and freezes** come from Android's exit reasons
+  (`ApplicationExitInfo`, API 30+, `AppExits.kt`), read at each start. Only
+  `REASON_CRASH`, `REASON_CRASH_NATIVE` and `REASON_ANR` are kept, and
+  `lastExit` makes sure each is counted once. Uncaught Dart errors come from
+  `logUncaughtErrors` in `main.dart`. Entries are kept 90 days, 200 at most.
+- **Usage counts** are off until switched on in Settings → Stability. A
+  `SuggestChip` with `count:` counts shown (once per chip, `countFor` subject
+  and day) and tapped. Quick add counts saves, and of those, how many had a
+  chip dropped (✕) or something picked by hand.
+- Writes go one at a time (`_chain`); counts are written 3 s after they
+  change and when the app is hidden.
+- Nothing here is ever sent anywhere.
