@@ -8,6 +8,7 @@ import '../app/store.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
+import '../services/resume.dart';
 import 'form_rows.dart';
 import 'haptics.dart';
 import 'lines.dart';
@@ -37,7 +38,7 @@ class EventForm extends StatefulWidget {
   State<EventForm> createState() => _EventFormState();
 }
 
-class _EventFormState extends State<EventForm> {
+class _EventFormState extends State<EventForm> with KeepsDraft<EventForm> {
   late final AppState app = context.read<AppState>();
   late final Event? view = app.editing;
   late final Event? master = view == null ? null : app.masterOf(view!);
@@ -99,6 +100,59 @@ class _EventFormState extends State<EventForm> {
       calId = v == null ? app.s.settings.defaultCalId : (v.source == 'gapi' ? v.calId ?? '' : '');
     }
     _name.addListener(_autoLine);
+    final r = app.resumeEvent;
+    app.resumeEvent = null;
+    if (r != null && r['edit'] == view?.id) _applyDraft(r);
+  }
+
+  @override
+  String get draftKind => 'event';
+
+  /// Kept when the app goes to the background: an edit, or a new event with
+  /// anything typed. A read-only event has nothing to keep.
+  @override
+  Map<String, Object?>? draftData() {
+    if (ro) return null;
+    final v = _read();
+    if (view == null && v.title.isEmpty && v.loc.isEmpty && v.notes.isEmpty) return null;
+    return {
+      'edit': view?.id,
+      'title': _name.text,
+      'loc': _loc.text,
+      'notes': _notes.text,
+      'cat': v.cat,
+      'start': v.start,
+      'dur': dur,
+      'allDay': v.allDay,
+      'repeat': repeat,
+      'until': until,
+      'remind': v.remind,
+      'calId': calId,
+      'lineTouched': lineTouched,
+    };
+  }
+
+  /// Puts back what [draftData] kept.
+  void _applyDraft(Map<String, Object?> r) {
+    T? get<T>(String k) => r[k] is T ? r[k] as T : null;
+    allDay = get<bool>('allDay') ?? allDay;
+    if (get<int>('start') case final s?) {
+      final d = DateTime.fromMillisecondsSinceEpoch(s);
+      date = DateTime(d.year, d.month, d.day);
+      time = TimeOfDay(hour: d.hour, minute: d.minute);
+    }
+    dur = get<int>('dur') ?? dur;
+    if (get<String>('cat') case final c? when app.s.lines.any((l) => l.id == c)) cat = c;
+    _name.text = get<String>('title') ?? _name.text;
+    _loc.text = get<String>('loc') ?? _loc.text;
+    _notes.text = get<String>('notes') ?? _notes.text;
+    repeat = get<String>('repeat') ?? repeat;
+    until = get<String>('until') ?? until;
+    remind = get<int>('remind');
+    calId = get<String>('calId') ?? calId;
+    lineTouched = get<bool>('lineTouched') ?? lineTouched;
+    locOpen = locOpen || _loc.text.isNotEmpty || _notes.text.isNotEmpty;
+    moreOpen = moreOpen || repeat.isNotEmpty || remind != null;
   }
 
   @override

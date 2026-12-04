@@ -225,12 +225,14 @@ void openTxnSheet(
   String? to,
   String? plan,
   String note = '',
+  Txn? resume,
 }) {
   final app = context.read<AppState>();
   final m = app.s.money;
   final ty = type ?? (income ? 'income' : 'spend');
   final initAcct = (ty == 'spend' || ty == 'refund') ? app.effectiveSpendAcct : m.newAcct;
   final t =
+      resume ??
       txn?.copy() ??
       Txn(
         id: uid(),
@@ -262,7 +264,7 @@ class _TxnSheet extends StatefulWidget {
   State<_TxnSheet> createState() => _TxnSheetState();
 }
 
-class _TxnSheetState extends State<_TxnSheet> {
+class _TxnSheetState extends State<_TxnSheet> with KeepsDraft<_TxnSheet> {
   late final AppState app = context.read<AppState>();
   late Txn t = widget.t;
   late bool isNew = widget.isNew;
@@ -333,6 +335,26 @@ class _TxnSheetState extends State<_TxnSheet> {
   }
 
   /// Reads the form into [t]; null with a toast when something's missing.
+  @override
+  String get draftKind => 'txn';
+
+  /// An edit, or a new entry with an amount or a title typed. Kept as typed,
+  /// without the checks saving does.
+  @override
+  Map<String, Object?>? draftData() {
+    final a = parseAmount(_amount.text) ?? 0;
+    if (isNew && a == 0 && _title.text.trim().isEmpty) return null;
+    final x = t.copy()
+      ..amount = t.type == 'adjust' && _neg ? -a : a
+      ..title = _title.text
+      ..note = _note.text
+      ..tags = [
+        for (final g in _tags.text.split(RegExp(r'[,\s]+')))
+          if (g.trim().isNotEmpty) g.trim(),
+      ];
+    return {'isNew': isNew, 'txn': x.toJson()};
+  }
+
   Txn? _read() {
     final a = parseAmount(_amount.text);
     if (a == null || a <= 0) {

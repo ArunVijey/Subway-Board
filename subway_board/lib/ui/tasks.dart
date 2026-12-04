@@ -8,6 +8,7 @@ import '../app/store.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
+import '../services/resume.dart';
 import 'board.dart';
 import 'first_hint.dart';
 import 'form_rows.dart';

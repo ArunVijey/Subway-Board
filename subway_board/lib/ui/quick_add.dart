@@ -22,6 +22,7 @@ import '../core/quick.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/health_store.dart';
+import '../services/resume.dart';
 import 'haptics.dart';
 import 'lines.dart' show SheetField;
 import 'money.dart';
@@ -42,6 +43,13 @@ String _draft = '', _draftNote = '';
 /// Forgets the kept draft, so each test's sheet starts empty.
 @visibleForTesting
 void clearQuickDraft() => _draft = _draftNote = '';
+
+/// Quick add as it was when Android closed the app: [text] and [note] typed.
+Future<void> resumeQuickAdd(BuildContext context, QMode mode, String text, String note) {
+  _draft = text;
+  _draftNote = note;
+  return openQuickAdd(context, mode: mode);
+}
 
 Future<void> openQuickAdd(BuildContext context, {QMode? mode}) {
   final app = context.read<AppState>();
@@ -65,7 +73,16 @@ class _QuickSheet extends StatefulWidget {
   State<_QuickSheet> createState() => _QuickSheetState();
 }
 
-class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic {
+class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDraft<_QuickSheet> {
+  @override
+  String get draftKind => 'quick';
+
+  /// The line and note as typed, and the mode (not the picks: they're redone
+  /// from the text, and a sheet is a few seconds' work).
+  @override
+  Map<String, Object?>? draftData() =>
+      _used || _text.text.trim().isEmpty ? null : {'mode': mode.name, 'text': _text.text, 'note': _note.text};
+
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);

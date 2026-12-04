@@ -279,6 +279,10 @@ abstract class _AppStateBase extends ChangeNotifier {
   Event? draft;
   Task? draftTask;
 
+  /// The event form's values when Android closed the app (services/resume.dart):
+  /// the form reopens with them, once.
+  Map<String, Object?>? resumeEvent;
+
   // Revision counter bumped on every save/load so minute clock ticks reuse cached stats.
   int _moneyRev = 0;
   String _cacheDay = '';

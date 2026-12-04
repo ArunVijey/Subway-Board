@@ -12,6 +12,7 @@ import 'services/alerts.dart';
 import 'services/google_auth.dart';
 import 'services/health_store.dart';
 import 'services/platform.dart';
+import 'services/resume.dart';
 import 'services/widget_bridge.dart';
 import 'ui/lock_screen.dart';
 import 'ui/quick_add.dart';
@@ -31,6 +32,8 @@ Future<void> main(List<String> args) async {
   unawaited(alerts.init());
   final app = AppState(alerts, GoogleAuth());
   await app.load();
+  // A form left open when Android closed the app comes back (ui/shell.dart).
+  resume.use(await AppPlatform.docsDir());
   final loaded = sw.elapsedMilliseconds;
   runApp(ChangeNotifierProvider.value(value: app, child: const SubwayApp()));
   // The crash log and usage counts: after the first frame, off the launch path.

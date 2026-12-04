@@ -4,7 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../app/store.dart';
 import '../core/error_log.dart';
+import '../core/money.dart';
+import '../core/quick.dart';
+import '../core/tasks.dart';
 import '../core/util.dart';
+import '../services/resume.dart';
 import 'board.dart';
 import 'form.dart';
 import 'haptics.dart';
@@ -38,6 +42,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) reopenLeftForm(context);
+    });
   }
 
   @override
@@ -443,4 +450,50 @@ class _PlusButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Reopens the form that was open when Android closed the app (see
+/// services/resume.dart), with what was typed. An edit whose item is gone
+/// is dropped. App lock still covers it until unlocked.
+void reopenLeftForm(BuildContext context) {
+  final r = resume.take();
+  if (r == null) return;
+  final app = context.read<AppState>();
+  final d = r.data;
+  final isNew = d['isNew'] != false;
+  var opened = true;
+  switch (r.kind) {
+    case 'event':
+      final id = d['edit'];
+      final ev = id is String ? app.s.events.where((e) => e.id == id).firstOrNull : null;
+      if (id is String && ev == null) {
+        opened = false;
+      } else {
+        app.resumeEvent = d;
+        app.openForm(ev);
+      }
+    case 'task':
+      final m = d['task'];
+      final t = m is Map ? taskFromJson(m, {for (final l in app.s.lines) l.id}, app.s.lines.first.id) : null;
+      final was = isNew || t == null ? null : app.s.tasks.where((x) => x.id == t.id).firstOrNull;
+      if (t == null || (!isNew && was == null)) {
+        opened = false;
+      } else {
+        openTaskSheet(context, was, draft: t, onBoard: d['onBoard'] == true);
+      }
+    case 'txn':
+      final t = txnFromJson(d['txn'], app.s.money);
+      final was = isNew || t == null ? null : app.s.money.txns.where((x) => x.id == t.id).firstOrNull;
+      if (t == null || (!isNew && was == null)) {
+        opened = false;
+      } else {
+        openTxnSheet(context, was, resume: t);
+      }
+    case 'quick':
+      final mode = QMode.values.where((x) => x.name == d['mode']).firstOrNull ?? QMode.task;
+      resumeQuickAdd(context, mode, '${d['text'] ?? ''}', '${d['note'] ?? ''}');
+    default:
+      opened = false;
+  }
+  if (opened) app.showToast('Picked up where you left off');
 }

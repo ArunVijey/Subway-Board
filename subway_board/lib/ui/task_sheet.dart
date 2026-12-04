@@ -2,11 +2,12 @@
 part of 'tasks.dart';
 
 /// Opens the task editor: [task] to edit, or a new one ([draft] fills it in,
-/// e.g. from quick add's "More"; [onBoard] starts its board switch on).
+/// e.g. from quick add's "More"; [onBoard] starts its board switch on). With
+/// both, [draft] holds the edits to [task] kept when Android closed the app.
 void openTaskSheet(BuildContext context, Task? task, {String? due, Task? draft, bool onBoard = false}) {
   final app = context.read<AppState>();
   final t =
-      task?.copy() ?? draft ?? Task(id: uid(), title: '', cat: app.activeCat ?? app.s.lines.first.id, due: due ?? '');
+      draft ?? task?.copy() ?? Task(id: uid(), title: '', cat: app.activeCat ?? app.s.lines.first.id, due: due ?? '');
   showSheet<void>(
     context,
     (_) => ChangeNotifierProvider.value(
@@ -24,7 +25,7 @@ class _TaskSheet extends StatefulWidget {
   State<_TaskSheet> createState() => _TaskSheetState();
 }
 
-class _TaskSheetState extends State<_TaskSheet> {
+class _TaskSheetState extends State<_TaskSheet> with KeepsDraft<_TaskSheet> {
   late final AppState app = context.read<AppState>();
   late final Task t = widget.t;
   late final _title = TextEditingController(text: t.title);
@@ -58,6 +59,17 @@ class _TaskSheetState extends State<_TaskSheet> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  @override
+  String get draftKind => 'task';
+
+  /// An edit, or a new task with a name typed.
+  @override
+  Map<String, Object?>? draftData() {
+    final out = _read();
+    if (widget.isNew && out.title.isEmpty) return null;
+    return {'isNew': widget.isNew, 'task': out.toJson(), 'onBoard': _onBoard};
   }
 
   TextEditingController _ctl(SubTask s) => _subCtl.putIfAbsent(s.id, () => TextEditingController(text: s.title));
