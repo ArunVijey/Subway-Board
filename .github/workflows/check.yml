@@ -37,6 +37,9 @@ jobs:
           dart pub get
           dart format --output=none --set-exit-if-changed .
           dart analyze --fatal-infos
+      - name: Size gate (no function over 80 lines, no file over 1,000)
+        working-directory: subway_board/tool/quality
+        run: dart run metrics.dart --root ../.. --gate
       - name: Test
         timeout-minutes: 12
         # The tests are written for the phone's zone (India, UTC+5:30), as on the home PC.
@@ -52,3 +55,13 @@ jobs:
         run: |
           flutter build apk --config-only
           cd android && ./gradlew :app:testDebugUnitTest --console=plain
+      # The app builds. Release APKs are signed on the home PC (the key never
+      # leaves it); this one is debug-signed, to download and try.
+      - name: Build APK
+        timeout-minutes: 15
+        run: flutter build apk --debug --target-platform android-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SubwayBoard-debug-${{ github.sha }}
+          path: subway_board/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
