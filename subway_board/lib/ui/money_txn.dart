@@ -404,7 +404,7 @@ class _TxnSheetState extends State<_TxnSheet> {
       ('', t.type == 'transfer' ? 'Outside (not tracked)' : 'No account'),
     ];
     final x = await pickOption<String>(context, dest ? 'To' : (t.type == 'transfer' ? 'From' : 'Account'), opts, cur);
-    if (x == null) return;
+    if (x == null || !mounted) return;
     if (!dest) _acctTouched = true;
     setState(() => dest ? t.to = x : t.acct = x);
   }
@@ -417,7 +417,7 @@ class _TxnSheetState extends State<_TxnSheet> {
       ('', 'None'),
     ];
     final x = await pickOption<String>(context, 'Trip or event', opts, t.plan);
-    if (x != null) setState(() => t.plan = x);
+    if (x != null && mounted) setState(() => t.plan = x);
   }
 
   @override
@@ -612,14 +612,14 @@ class _TxnSheetState extends State<_TxnSheet> {
           children: [
             FormChip(dueLabel(dstr(t.at), nowMs()), () async {
               final d = await pickDate(context, dt);
-              if (d != null) {
+              if (d != null && mounted) {
                 setState(() => t.at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
               }
             }),
             const SizedBox(width: 8),
             FormChip(fmtT(t.at, use24h: app.use24h), () async {
               final x = await pickTime(context, TimeOfDay(hour: dt.hour, minute: dt.minute));
-              if (x != null) {
+              if (x != null && mounted) {
                 setState(() => t.at = DateTime(dt.year, dt.month, dt.day, x.hour, x.minute).millisecondsSinceEpoch);
               }
             }),

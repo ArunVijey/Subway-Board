@@ -97,7 +97,7 @@ class _GoalSheetState extends State<_GoalSheet> {
                 context,
                 DateTime.fromMillisecondsSinceEpoch(g.end == 0 ? addMonths(nowMs(), 6) : g.end),
               );
-              if (d != null) setState(() => g.end = d.millisecondsSinceEpoch);
+              if (d != null && mounted) setState(() => g.end = d.millisecondsSinceEpoch);
             },
             onClear: g.end == 0 ? null : () => setState(() => g.end = 0),
           ),
@@ -279,7 +279,7 @@ class _LoanSheetState extends State<_LoanSheet> {
                 context,
                 DateTime.fromMillisecondsSinceEpoch(g.end == 0 ? addMonths(nowMs(), 1) : g.end),
               );
-              if (d != null) setState(() => g.end = d.millisecondsSinceEpoch);
+              if (d != null && mounted) setState(() => g.end = d.millisecondsSinceEpoch);
             },
             onClear: g.end == 0 ? null : () => setState(() => g.end = 0),
           ),
@@ -314,14 +314,14 @@ class _LoanSheetState extends State<_LoanSheet> {
           _lent ? 'From account' : 'Into account',
           FormChip(_acctLabel(m, _acct), () async {
             final x = await _pickAcct(context, 'Account', _acct);
-            if (x != null) setState(() => _acct = x);
+            if (x != null && mounted) setState(() => _acct = x);
           }),
         ),
       _fr(
         'When',
         FormChip(dueLabel(dstr(_at), nowMs()), () async {
           final d = await pickDate(context, dt);
-          if (d != null) {
+          if (d != null && mounted) {
             setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
           }
         }),

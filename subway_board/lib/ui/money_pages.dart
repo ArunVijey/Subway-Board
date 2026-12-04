@@ -325,14 +325,14 @@ class _AmountSheetState extends State<_AmountSheet> {
             widget.acctLabel,
             FormChip(_acctLabel(m, _acct), () async {
               final x = await _pickAcct(context, widget.acctLabel, _acct);
-              if (x != null) setState(() => _acct = x);
+              if (x != null && mounted) setState(() => _acct = x);
             }),
           ),
         _fr(
           'When',
           FormChip(dueLabel(dstr(_at), nowMs()), () async {
             final d = await pickDate(context, dt);
-            if (d != null) {
+            if (d != null && mounted) {
               setState(() => _at = DateTime(d.year, d.month, d.day, dt.hour, dt.minute).millisecondsSinceEpoch);
             }
           }),

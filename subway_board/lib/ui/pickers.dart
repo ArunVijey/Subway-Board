@@ -605,7 +605,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   Pressable(
                     onTap: () async {
                       final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(dms(until)));
-                      if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
+                      if (d != null && mounted) setState(() => until = dstr(d.millisecondsSinceEpoch));
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

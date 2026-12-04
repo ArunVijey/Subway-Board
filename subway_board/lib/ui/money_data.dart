@@ -262,7 +262,7 @@ class _CsvSheetState extends State<_CsvSheet> {
                   (-1, 'None'),
                   for (var i = 0; i < header.length; i++) (i, col(i)),
                 ], map[e.key]);
-                if (x != null) setState(() => map[e.key] = x);
+                if (x != null && mounted) setState(() => map[e.key] = x);
               }),
             ),
         _fr(
@@ -271,7 +271,7 @@ class _CsvSheetState extends State<_CsvSheet> {
             final x = await pickOption<String>(context, 'Date format', [
               for (final f in kDateFormats) (f, f == 'auto' ? 'Detect automatically' : f),
             ], _fmt);
-            if (x != null) setState(() => _fmt = x);
+            if (x != null && mounted) setState(() => _fmt = x);
           }),
         ),
         _label(pal, 'OPTIONS'),
@@ -305,7 +305,7 @@ class _CsvSheetState extends State<_CsvSheet> {
         'Import into',
         FormChip(_acctLabel(m, _acct), () async {
           final x = await _pickAcct(context, 'Import into', _acct);
-          if (x != null) setState(() => _acct = x);
+          if (x != null && mounted) setState(() => _acct = x);
         }),
         hint: 'Rows that name one of your accounts go there instead',
       ),

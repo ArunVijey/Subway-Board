@@ -226,7 +226,7 @@ class _TxnListPageState extends State<TxnListPage> {
               ('year', 'This year'),
               ('all', 'All time'),
             ], _period);
-            if (x != null) setState(() => _period = x);
+            if (x != null && mounted) setState(() => _period = x);
           }),
         _FilterChip(
           const {'all': 'ALL TYPES', 'spend': 'SPENDING', 'income': 'INCOME', 'moves': 'TRANSFERS & MOVES'}[_type]!,
@@ -238,7 +238,7 @@ class _TxnListPageState extends State<TxnListPage> {
               ('income', 'Income'),
               ('moves', 'Transfers, goals & loans'),
             ], _type);
-            if (x != null) setState(() => _type = x);
+            if (x != null && mounted) setState(() => _type = x);
           },
           onClear: _type == 'all' ? null : () => setState(() => _type = 'all'),
         ),
@@ -246,7 +246,7 @@ class _TxnListPageState extends State<TxnListPage> {
           final x = await pickOption<String>(context, 'Category', [
             for (final c in m.cats) (c.id, '${c.glyph}  ${c.name}${c.income ? '  (income)' : ''}'),
           ], _cat ?? '');
-          if (x != null) setState(() => _cat = x);
+          if (x != null && mounted) setState(() => _cat = x);
         }, onClear: _cat == null ? null : () => setState(() => _cat = null)),
         if (m.accounts.isNotEmpty)
           _FilterChip(
@@ -256,14 +256,14 @@ class _TxnListPageState extends State<TxnListPage> {
               final x = await pickOption<String>(context, 'Account', [
                 for (final a in m.accounts) (a.id, '${kAcctEmoji[a.type]}  ${a.name}'),
               ], _acct ?? '');
-              if (x != null) setState(() => _acct = x);
+              if (x != null && mounted) setState(() => _acct = x);
             },
             onClear: _acct == null ? null : () => setState(() => _acct = null),
           ),
         if (tags.isNotEmpty)
           _FilterChip(_tag == null ? 'TAG' : '#${_tag!.toUpperCase()}', _tag != null, () async {
             final x = await pickOption<String>(context, 'Tag', [for (final g in tags) (g, '#$g')], _tag ?? '');
-            if (x != null) setState(() => _tag = x);
+            if (x != null && mounted) setState(() => _tag = x);
           }, onClear: _tag == null ? null : () => setState(() => _tag = null)),
         _FilterChip('TO REVIEW', _review, () => setState(() => _review = !_review)),
       ],

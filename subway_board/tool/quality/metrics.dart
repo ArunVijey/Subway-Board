@@ -5,6 +5,8 @@
 // Run it through metrics.ps1, which also runs the tests with coverage. Direct:
 //   cd tool/quality; dart run metrics.dart --root ../.. [--lcov ../../coverage/lcov.info]
 //     [--tests ../../coverage/tests.json] [--out results.json] [--compare old.json] [--list]
+//   dart run metrics.dart --root ../.. --gate   (check.sh: fails on a function over 80 lines
+//     or a lib file over 1,000)
 //
 // Every number comes from the parsed source (package:analyzer), so comments
 // and strings never count.
@@ -23,6 +25,12 @@ const longLines = 100;
 
 /// The target for step 5: no function longer than this.
 const targetLines = 80;
+
+/// The longest a lib file may be (check.sh's gate).
+const maxFileLines = 1000;
+
+/// Long on purpose: the demo data and the icon path parser are tables, not logic.
+const gateExceptions = {'seedDemoMoney', 'parseSvgPath'};
 
 /// The state class whose watchers are counted.
 const stateClass = 'AppState';
@@ -377,6 +385,23 @@ void main(List<String> args) {
       'selects': [for (final s in selects) s.toJson()],
     },
   };
+
+  // check.sh: no function over [targetLines] (but the two known data tables)
+  // and no lib file over [maxFileLines].
+  if (args.contains('--gate')) {
+    final bad = [
+      for (final f in overTarget)
+        if (!gateExceptions.contains(f.name)) '${f.file}:${f.line} ${f.name} is ${f.lines} lines (max $targetLines)',
+      for (final f in libFiles)
+        if (lineCount(f) > maxFileLines) '${rel(root, f.path)} is ${lineCount(f)} lines (max $maxFileLines)',
+    ];
+    for (final b in bad) {
+      stderr.writeln(b);
+    }
+    stdout.writeln(bad.isEmpty ? 'size gate: ok' : 'size gate: ${bad.length} over');
+    exitCode = bad.isEmpty ? 0 : 1;
+    return;
+  }
 
   final out = opt('--out');
   if (out != null) {

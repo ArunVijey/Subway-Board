@@ -220,7 +220,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             t.time == null ? 'Any time' : minLabel(t.time!, use24h: app.use24h),
             () async {
               final x = await pickTime(context, TimeOfDay(hour: (t.time ?? 540) ~/ 60, minute: (t.time ?? 540) % 60));
-              if (x != null) setState(() => t.time = x.hour * 60 + x.minute);
+              if (x != null && mounted) setState(() => t.time = x.hour * 60 + x.minute);
             },
             lead: SvgIcon('clock', size: 16, color: pal.label),
             onClear: t.time == null ? null : () => setState(() => t.time = null),
@@ -304,7 +304,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                 timed: timed,
                 dayTime: minLabel(t.remindTime ?? app.taskPrefs.taskRemindTime ?? kTaskDayBase, use24h: app.use24h),
               );
-              if (x != null) setState(() => t.remind = x);
+              if (x != null && mounted) setState(() => t.remind = x);
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -339,7 +339,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             final x = await pickOption<String>(context, 'Line', [
               for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
             ], t.cat);
-            if (x != null) setState(() => t.cat = x);
+            if (x != null && mounted) setState(() => t.cat = x);
           },
           child: LineValue(line),
         ),
@@ -387,7 +387,7 @@ class _TaskSheetState extends State<_TaskSheet> {
           'Category',
           FormChip('${billCat.glyph}  ${billCat.name}', () async {
             final x = await pickMoneyCat(context, income: false, current: billCat.id, recent: _mem.recentCats);
-            if (x != null) setState(() => t.mcat = x);
+            if (x != null && mounted) setState(() => t.mcat = x);
           }, fill: hexColor(billCat.color)),
         ),
         if (m.accounts.isNotEmpty)
@@ -397,7 +397,7 @@ class _TaskSheetState extends State<_TaskSheet> {
               t.acct.isEmpty ? 'Default · ${acctText(m, m.newAcct, none: 'none')}' : acctText(m, t.acct),
               () async {
                 final x = await pickAccount(context, m, t.acct, title: 'Pay from', noneLabel: 'The default account');
-                if (x != null) setState(() => t.acct = x);
+                if (x != null && mounted) setState(() => t.acct = x);
               },
             ),
           ),

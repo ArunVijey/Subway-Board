@@ -638,7 +638,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
       context,
       DateTime.fromMillisecondsSinceEpoch(cur == null || cur.isEmpty ? sod(nowMs()) : dms(cur)),
     );
-    if (d != null) {
+    if (d != null && mounted) {
       setState(() {
         _due = dstr(d.millisecondsSinceEpoch);
         _ignore.remove(QKind.date);
@@ -650,7 +650,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
   Future<void> _pickTime(Quick q) async {
     final cur = _timeOf(q) ?? (DateTime.now().hour + 1) * 60;
     final x = await pickTime(context, TimeOfDay(hour: (cur ~/ 60) % 24, minute: cur % 60));
-    if (x != null) {
+    if (x != null && mounted) {
       setState(() {
         _time = x.hour * 60 + x.minute;
         _ignore.remove(QKind.time);
@@ -662,7 +662,7 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     final x = await pickOption<String>(context, 'Line', [
       for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
     ], _lineOf(q));
-    if (x != null) setState(() => _line = x);
+    if (x != null && mounted) setState(() => _line = x);
   }
 
   Future<void> _pickCat(Quick q) async {

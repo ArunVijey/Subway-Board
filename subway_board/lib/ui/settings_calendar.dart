@@ -286,7 +286,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
           value: modes.firstWhere((m) => m.$1 == mode).$2,
           onTap: () async {
             final x = await pickOption<String>(context, 'Sync method', modes, mode);
-            if (x != null) setState(() => mode = x);
+            if (x != null && mounted) setState(() => mode = x);
           },
         ),
         if (mode == 'ical')

@@ -105,14 +105,14 @@ class _PlanSheetState extends State<_PlanSheet> {
           'Runs',
           FormChip(_periods.firstWhere((x) => x.$1 == p.period).$2, () async {
             final x = await pickOption<String>(context, 'Runs', _periods, p.period);
-            if (x != null) setState(() => p.period = x);
+            if (x != null && mounted) setState(() => p.period = x);
           }),
         ),
         _fr(
           p.period == 'custom' ? 'Starts' : 'From',
           FormChip(date(p.start), () async {
             final d = await pickDate(context, DateTime.fromMillisecondsSinceEpoch(p.start));
-            if (d != null) setState(() => p.start = d.millisecondsSinceEpoch);
+            if (d != null && mounted) setState(() => p.start = d.millisecondsSinceEpoch);
           }),
         ),
         if (p.period == 'custom')
@@ -123,7 +123,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                 context,
                 DateTime.fromMillisecondsSinceEpoch(p.end == 0 ? addDays(p.start, 6) : p.end),
               );
-              if (d != null) setState(() => p.end = d.millisecondsSinceEpoch);
+              if (d != null && mounted) setState(() => p.end = d.millisecondsSinceEpoch);
             }, onClear: p.end == 0 ? null : () => setState(() => p.end = 0)),
           ),
         ..._whatCounts(),

@@ -246,7 +246,7 @@ class _EventFormState extends State<EventForm> {
             ? null
             : () async {
                 final x = await pickOption<String>(context, 'Save to', opts, calId);
-                if (x != null) setState(() => calId = x);
+                if (x != null && mounted) setState(() => calId = x);
               },
       ),
     );
@@ -377,7 +377,7 @@ class _EventFormState extends State<EventForm> {
                   ? null
                   : () async {
                       final d = await pickDate(context, date);
-                      if (d != null) setState(() => date = DateTime(d.year, d.month, d.day));
+                      if (d != null && mounted) setState(() => date = DateTime(d.year, d.month, d.day));
                     },
             ),
             if (!allDay)
@@ -387,7 +387,7 @@ class _EventFormState extends State<EventForm> {
                     ? null
                     : () async {
                         final t = await pickTime(context, time);
-                        if (t != null) setState(() => time = t);
+                        if (t != null && mounted) setState(() => time = t);
                       },
               ),
           ],
@@ -469,7 +469,7 @@ class _EventFormState extends State<EventForm> {
           final x = await pickOption<String>(context, 'Line', [
             for (final l in app.s.lines) (l.id, '${l.label} · ${l.name}'),
           ], cat);
-          if (x != null) {
+          if (x != null && mounted) {
             setState(() {
               cat = x;
               lineTouched = true;
@@ -528,7 +528,7 @@ class _EventFormState extends State<EventForm> {
                         kRepeatLabels.entries.map((e) => (e.key, e.value)).toList(),
                         repeat,
                       );
-                      if (x != null) setState(() => repeat = x);
+                      if (x != null && mounted) setState(() => repeat = x);
                     },
             ),
           ),
@@ -546,7 +546,7 @@ class _EventFormState extends State<EventForm> {
                               context,
                               until.isEmpty ? date : DateTime.fromMillisecondsSinceEpoch(dms(until)),
                             );
-                            if (d != null) setState(() => until = dstr(d.millisecondsSinceEpoch));
+                            if (d != null && mounted) setState(() => until = dstr(d.millisecondsSinceEpoch));
                           },
                   ),
                   if (until.isNotEmpty && !ro)
@@ -566,7 +566,7 @@ class _EventFormState extends State<EventForm> {
               (-999, 'Default (${remDefault.toLowerCase()})'),
               ...kRemind.entries.map((e) => (e.key, e.value)),
             ], remind ?? -999);
-            if (x != null) setState(() => remind = x == -999 ? null : x);
+            if (x != null && mounted) setState(() => remind = x == -999 ? null : x);
           }),
         ),
       ],
