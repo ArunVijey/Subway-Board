@@ -57,7 +57,7 @@ on the home screen for 10 minutes, then `measure.py battery`:
 - **Partial wake locks: none.** The app never kept the CPU awake.
 - CPU: 184 ms in total over 10 min 32 s, all of it from the launch before.
 - Alarms: one, the widget's minute tick (`widget.TICK`), which is a
-  non-waking alarm: **0 wakeups**. It fires only while the screen is on.
+  non-waking alarm: it waits until the phone is awake anyway, so **0 wakeups**.
 - Scheduled jobs: none.
 
 A full day can only be measured on the phone (see below). From the code, the
