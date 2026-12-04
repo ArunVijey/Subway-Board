@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart' show PredictiveBackEvent;
 
 import 'haptics.dart';
 import 'theme.dart';
@@ -502,4 +503,72 @@ class Segmented<T> extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Android's predictive back on a page with its own transition: as the back
+/// gesture moves, the page's transition runs backwards under the finger (the
+/// page below shows through), and letting go finishes or cancels it. Flutter
+/// does this only for its Material page transition; the app's pages slide
+/// and fade their own way, so each wraps its contents in this. A back
+/// button press (not a gesture) is left to the Navigator, as before.
+class BackScrub extends StatefulWidget {
+  final Widget child;
+  const BackScrub({super.key, required this.child});
+
+  @override
+  State<BackScrub> createState() => _BackScrubState();
+}
+
+class _BackScrubState extends State<BackScrub> with WidgetsBindingObserver {
+  TransitionRoute<Object?>? _route;
+  bool _active = false;
+
+  TransitionRoute<Object?>? get _current {
+    final r = ModalRoute.of(context);
+    return r != null && r.isCurrent && r.popGestureEnabled ? r : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    final r = backEvent.isButtonEvent ? null : _current;
+    if (r == null) return false;
+    _route = r;
+    _active = true;
+    r.handleStartBackGesture(progress: 1 - backEvent.progress);
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
+    if (_active) _route?.handleUpdateBackGestureProgress(progress: 1 - backEvent.progress);
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    if (_active) _route?.handleCancelBackGesture();
+    _active = false;
+    _route = null;
+  }
+
+  @override
+  void handleCommitBackGesture() {
+    if (_active) _route?.handleCommitBackGesture();
+    _active = false;
+    _route = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

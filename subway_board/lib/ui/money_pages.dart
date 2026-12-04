@@ -47,9 +47,11 @@ void _page(BuildContext context, Widget child) {
     PageRouteBuilder<void>(
       transitionDuration: Motion.smoothDur,
       reverseTransitionDuration: const Duration(milliseconds: 320),
-      pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
-        value: app,
-        child: PalScope(pal: pal, child: withToasts(child)),
+      pageBuilder: (_, _, _) => BackScrub(
+        child: ChangeNotifierProvider.value(
+          value: app,
+          child: PalScope(pal: pal, child: withToasts(child)),
+        ),
       ),
       transitionsBuilder: (_, anim, _, child) => SlideTransition(
         position: Tween(

@@ -7,6 +7,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
 import 'haptics.dart';
+import 'motion.dart';
 import 'settings.dart';
 import 'theme.dart';
 import 'toast.dart';
@@ -19,29 +20,31 @@ void openLinesPage(BuildContext context) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 520),
-      pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
-        value: app,
-        child: PalScope(
-          pal: pal,
-          child: Builder(
-            builder: (context) {
-              final pad = MediaQuery.paddingOf(context);
-              final p = Pal.of(context);
-              return withToasts(
-                Scaffold(
-                  backgroundColor: p.bg,
-                  body: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom),
-                        child: const LinesView(asPage: true),
+      pageBuilder: (_, _, _) => BackScrub(
+        child: ChangeNotifierProvider.value(
+          value: app,
+          child: PalScope(
+            pal: pal,
+            child: Builder(
+              builder: (context) {
+                final pad = MediaQuery.paddingOf(context);
+                final p = Pal.of(context);
+                return withToasts(
+                  Scaffold(
+                    backgroundColor: p.bg,
+                    body: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(18, 10 + pad.top, 18, pad.bottom),
+                          child: const LinesView(asPage: true),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

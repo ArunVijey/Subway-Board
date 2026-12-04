@@ -127,7 +127,9 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
     transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
     reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 340),
     pageBuilder: (ctx, _, _) {
-      final wrapped = ChangeNotifierProvider.value(value: app, child: withToasts(page));
+      final wrapped = BackScrub(
+        child: ChangeNotifierProvider.value(value: app, child: withToasts(page)),
+      );
       if (hasOuterPal) return wrapped;
       final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
       return PalScope(pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx), child: wrapped);

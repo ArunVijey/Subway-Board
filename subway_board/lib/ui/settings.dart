@@ -31,11 +31,13 @@ void openSettings(BuildContext context) {
       transitionDuration: reduce ? Motion.reduced : Motion.smoothDur,
       reverseTransitionDuration: reduce ? Motion.reduced : const Duration(milliseconds: 320),
       pageBuilder: (ctx, _, _) {
-        if (hasOuterPal) return withToasts(const SettingsPage());
+        if (hasOuterPal) return BackScrub(child: withToasts(const SettingsPage()));
         final theme = ctx.select<AppState, String>((a) => a.s.settings.theme);
-        return PalScope(
-          pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx),
-          child: withToasts(const SettingsPage()),
+        return BackScrub(
+          child: PalScope(
+            pal: palFor(theme, ctx).light == pal.light ? pal : palFor(theme, ctx),
+            child: withToasts(const SettingsPage()),
+          ),
         );
       },
       // Slides up like an iOS sheet on a no-bounce spring; leaves on an ease-in.

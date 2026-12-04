@@ -13,6 +13,7 @@ import '../core/util.dart';
 import 'money.dart';
 import 'money_pages.dart';
 import 'money_sections.dart';
+import 'motion.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'toast.dart';
@@ -25,9 +26,11 @@ void openSearch(BuildContext context) {
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 380),
       reverseTransitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (_, _, _) => ChangeNotifierProvider.value(
-        value: app,
-        child: PalScope(pal: pal, child: withToasts(const SearchPage())),
+      pageBuilder: (_, _, _) => BackScrub(
+        child: ChangeNotifierProvider.value(
+          value: app,
+          child: PalScope(pal: pal, child: withToasts(const SearchPage())),
+        ),
       ),
       transitionsBuilder: (_, anim, _, child) => FadeTransition(
         opacity: anim,
