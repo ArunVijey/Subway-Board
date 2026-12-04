@@ -276,7 +276,8 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
       hintStyle: Typo.lead(color: pal.placeholder),
       border: InputBorder.none,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      // 48 dp tall: Android's smallest tap target.
+      contentPadding: const EdgeInsets.symmetric(vertical: 9),
     ),
   );
 

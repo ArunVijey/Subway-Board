@@ -128,7 +128,7 @@ class SectionsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          PillSwitch(value: s.on, onChanged: (v) => app.setSection(s.id, v)),
+          PillSwitch(value: s.on, onChanged: (v) => app.setSection(s.id, v), label: kMoneySections[s.id]),
         ],
       ),
     ),

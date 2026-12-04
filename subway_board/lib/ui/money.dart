@@ -476,20 +476,24 @@ class TodayNetFold extends StatelessWidget {
           tick();
           context.read<AppState>().toggleTodayNet();
         },
-        // A bigger tap target than the arrow, without moving the label.
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(compact ? 8 : 0, 8, 8, 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!compact) ...[Text('NET WORTH', style: small), const SizedBox(width: 8)],
-              AnimatedRotation(
-                turns: open ? .5 : 0,
-                duration: Motion.snappyDur,
-                curve: Motion.snappy,
-                child: SvgIcon('chev', size: 14, color: pal.sub),
-              ),
-            ],
+        // A bigger tap target than the arrow (48 dp, Android's minimum),
+        // without moving the label.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(compact ? 8 : 0, 8, 8, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!compact) ...[Text('NET WORTH', style: small), const SizedBox(width: 8)],
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: Motion.snappyDur,
+                  curve: Motion.snappy,
+                  child: SvgIcon('chev', size: 14, color: pal.sub),
+                ),
+              ],
+            ),
           ),
         ),
       ),

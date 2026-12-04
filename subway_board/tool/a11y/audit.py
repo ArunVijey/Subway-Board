@@ -38,7 +38,9 @@ def tree() -> ET.Element:
 
 
 def label(n: ET.Element) -> str:
-    return " / ".join(x for x in (n.get("content-desc", ""), n.get("text", "")) if x).replace("\n", " / ")
+    # TalkBack reads a field's hint too.
+    parts = (n.get("content-desc", ""), n.get("text", ""), n.get("hint", ""))
+    return " / ".join(x for x in parts if x).replace("\n", " / ")
 
 
 def labelled_inside(n: ET.Element) -> bool:
@@ -51,7 +53,9 @@ def main() -> None:
     min_px = MIN_DP * density - 2  # rounding
     problems = 0
     print(f"== {name}")
-    for n in tree().iter("node"):
+    root = tree()
+    sw, sh = map(int, re.findall(r"\d+", root.find("node").get("bounds"))[2:])
+    for n in root.iter("node"):
         if n.get("package") != PKG:
             continue
         # Flutter's nodes don't report clickable to uiautomator on newer
@@ -69,11 +73,15 @@ def main() -> None:
         flags = []
         if not labelled_inside(n):
             flags.append("UNLABELLED")
-        if control and (w < min_px or h < min_px):
+        # Cut off by the screen's edge (a chip scrolled half out of view) is
+        # not small.
+        # A sliver under 16 dp is a chip scrolled almost out of its row.
+        clipped = x1 <= 0 or x2 >= sw or y1 <= 0 or y2 >= sh or min(w, h) < 16 * density
+        if control and (w < min_px or h < min_px) and not clipped:
             flags.append(f"SMALL {w / density:.0f}x{h / density:.0f}dp")
         problems += bool(flags)
         what = label(n) or "(" + ", ".join(label(c) for c in n.iter("node") if label(c))[:60] + ")"
-        print(f"  {'!! ' + ' '.join(flags) + '  ' if flags else '   '}{what[:110]}  [{','.join(acts)}]")
+        print(f"  {'!! ' + ' '.join(flags) + '  ' if flags else '   '}{what[:110]}  [{','.join(acts)}] @{x1},{y1}")
     print(f"  -> {problems} problem(s)")
 
 

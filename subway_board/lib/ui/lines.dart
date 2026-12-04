@@ -431,7 +431,8 @@ class SheetField extends StatelessWidget {
         isDense: true,
         filled: true,
         fillColor: pal.field,
-        contentPadding: const EdgeInsets.all(12),
+        // 12.5 + a 23 dp line + 12.5: 48 dp, Android's smallest tap target.
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12.5),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
       ),
     );

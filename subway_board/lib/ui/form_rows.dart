@@ -44,6 +44,13 @@ class FormRow extends StatelessWidget {
         ? null
         : Text(hint!, style: Typo.caption(height: 1.4, color: link ? pal.accentInk : pal.label));
     final row = _row(title, hintBelow ? null : hintText);
+    // A switch is read with its row ("Leave out of budgets, switch, off")
+    // and flipped by a double tap anywhere on it; alone it has no name.
+    if (control is PillSwitch && !link) return MergeSemantics(child: _box(pal, link, hintBelow, hintText, row));
+    return _box(pal, link, hintBelow, hintText, row);
+  }
+
+  Widget _box(Pal pal, bool link, bool hintBelow, Widget? hintText, Widget row) {
     return Container(
       // A link's 48 dp box takes the place of the bottom padding.
       padding: EdgeInsets.only(top: 12, bottom: link ? 0 : 12),

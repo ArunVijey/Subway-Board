@@ -560,14 +560,24 @@ class _TxnSheetState extends State<_TxnSheet> with KeepsDraft<_TxnSheet> {
               onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
               child: Pressable(
                 onTap: () => setState(() => t.type = t.type == 'refund' ? 'spend' : 'refund'),
-                child: AnimatedContainer(
-                  duration: Motion.tint,
-                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
-                  decoration: BoxDecoration(
-                    color: t.type == 'refund' ? pal.green : pal.field,
-                    borderRadius: BorderRadius.circular(16),
+                // 48 dp to tap; the chip itself stays its size.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: kMinTap),
+                  child: Align(
+                    widthFactor: 1,
+                    child: AnimatedContainer(
+                      duration: Motion.tint,
+                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
+                      decoration: BoxDecoration(
+                        color: t.type == 'refund' ? pal.green : pal.field,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        'REFUND',
+                        style: Typo.label(color: t.type == 'refund' ? onColor(pal.green) : pal.label),
+                      ),
+                    ),
                   ),
-                  child: Text('REFUND', style: Typo.label(color: t.type == 'refund' ? onColor(pal.green) : pal.label)),
                 ),
               ),
             ),

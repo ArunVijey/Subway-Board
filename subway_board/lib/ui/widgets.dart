@@ -53,7 +53,10 @@ class LineBadge extends StatelessWidget {
 class PillSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
-  const PillSwitch({super.key, required this.value, this.onChanged});
+
+  /// What TalkBack calls it, when no row around it says (a FormRow does).
+  final String? label;
+  const PillSwitch({super.key, required this.value, this.onChanged, this.label});
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -64,6 +67,7 @@ class PillSwitch extends StatelessWidget {
     return Semantics(
       toggled: on,
       enabled: onChanged != null,
+      label: label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: tapped(onChanged == null ? null : () => onChanged!(!value)),

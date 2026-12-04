@@ -43,6 +43,17 @@ trip budgets, a net-worth graph, and a searchable log. Hide the amounts behind d
 **Home-screen widget.** Day or week, with departures, tasks and money. Tick things off and add new ones right from the
 home screen, even when the app is closed.
 
+**End of the day.** Once the last departure has gone, the board flips letter by letter to **ALL DEPARTED**, like a
+split-flap sign. Pages follow Android's back gesture under your finger, and a half-typed entry comes back as it was if
+Android closes the app while you're away.
+
+<p>
+  <img src="subway_board/docs/screenshots/all-departed-dark.png" width="24%" alt="The board in dark mode after the last departure: ALL DEPARTED in split-flap tiles, see you tomorrow">
+  <img src="subway_board/docs/screenshots/all-departed-light.png" width="24%" alt="The same end-of-day board in light mode">
+  <img src="subway_board/docs/screenshots/back-gesture.png" width="24%" alt="Mid back-swipe: the Look and feel page slides away with the finger, Settings showing beneath">
+  <img src="subway_board/docs/screenshots/settings-dark.png" width="24%" alt="Settings in dark mode: Calendar, Tasks and Money, then Look and feel, Notifications, Backup, Tips, Stability and updates">
+</p>
+
 **Yours to keep.** Light and dark themes with your own accent colour, an optional app lock, daily backups (to a folder you
 pick, Google Drive included), import from `.ics` files, iCal links, CSV, or a Budget app backup, and export tasks, events and transactions to JSON
 for any dates.
