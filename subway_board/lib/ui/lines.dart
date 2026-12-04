@@ -48,11 +48,8 @@ void openLinesPage(BuildContext context) {
           ),
         ),
       ),
-      transitionsBuilder: (_, anim, _, child) => SlideTransition(
-        position: Tween(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: anim, curve: kEase, reverseCurve: Curves.easeInCubic)),
+      transitionsBuilder: (ctx, anim, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(pageCurve(ctx, anim, curve: kEase)),
         child: child,
       ),
     ),

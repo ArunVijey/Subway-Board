@@ -505,6 +505,20 @@ class Segmented<T> extends StatelessWidget {
   );
 }
 
+/// A page transition's curve, except while a back gesture drags it: then the
+/// page follows the finger one to one (a curve would hold it still and then
+/// rush), as Flutter's own back-swipe pages do.
+Animation<double> pageCurve(
+  BuildContext context,
+  Animation<double> anim, {
+  Curve? curve,
+  Curve reverse = Curves.easeInCubic,
+}) {
+  final route = ModalRoute.of(context);
+  if (route is PageRoute && route.popGestureInProgress) return anim;
+  return CurvedAnimation(parent: anim, curve: curve ?? Motion.smooth, reverseCurve: reverse);
+}
+
 /// Android's predictive back on a page with its own transition: as the back
 /// gesture moves, the page's transition runs backwards under the finger (the
 /// page below shows through), and letting go finishes or cancels it. Flutter

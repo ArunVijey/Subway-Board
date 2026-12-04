@@ -32,13 +32,13 @@ void openSearch(BuildContext context) {
           child: PalScope(pal: pal, child: withToasts(const SearchPage())),
         ),
       ),
-      transitionsBuilder: (_, anim, _, child) => FadeTransition(
+      transitionsBuilder: (ctx, anim, _, child) => FadeTransition(
         opacity: anim,
         child: SlideTransition(
           position: Tween(
             begin: const Offset(0, .03),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: kEase)),
+          ).animate(pageCurve(ctx, anim, curve: kEase, reverse: kEase)),
           child: child,
         ),
       ),

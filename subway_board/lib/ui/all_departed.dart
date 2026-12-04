@@ -131,7 +131,11 @@ class _AllDepartedState extends State<AllDeparted> with SingleTickerProviderStat
       child: Container(
         width: 26,
         height: 40,
-        decoration: BoxDecoration(color: pal.row, borderRadius: BorderRadius.circular(5)),
+        decoration: BoxDecoration(
+          color: pal.rowNext,
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: pal.panelRule),
+        ),
         child: Stack(
           alignment: Alignment.center,
           children: [

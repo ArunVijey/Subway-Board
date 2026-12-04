@@ -44,10 +44,7 @@ void openSettings(BuildContext context) {
       transitionsBuilder: (ctx, anim, _, child) {
         if (MediaQuery.disableAnimationsOf(ctx)) return FadeTransition(opacity: anim, child: child);
         return SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 1),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
+          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(pageCurve(ctx, anim)),
           child: child,
         );
       },

@@ -72,8 +72,12 @@ void main() {
 
   /// The page is up; a drag halfway shows home under it, letting go cancels
   /// (page stays), and a second drag that's let go commits (page gone).
-  Future<void> scrub(WidgetTester tester, Finder page) async {
+  /// [slide]: the way the page slides in (null: it fades). Halfway through the
+  /// gesture it has moved half the screen: it follows the finger one to one,
+  /// not along its ease-out curve.
+  Future<void> scrub(WidgetTester tester, Finder page, {Offset? slide = const Offset(1, 0)}) async {
     expect(page, findsWidgets);
+    final rest = tester.getTopLeft(page.first);
     expect(find.text('HOME'), findsNothing, reason: 'the page covers home');
 
     await _start(tester);
@@ -82,6 +86,11 @@ void main() {
     expect(find.text('HOME'), findsOneWidget, reason: 'home shows through mid-gesture');
     final route = ModalRoute.of(tester.element(page.first))!;
     expect(route.animation!.value, closeTo(.5, .01), reason: 'the transition follows the finger');
+    if (slide != null) {
+      final moved = tester.getTopLeft(page.first) - rest;
+      expect(moved.dx, closeTo(slide.dx * 412 / 2, 4), reason: 'halfway across');
+      expect(moved.dy, closeTo(slide.dy * 915 / 2, 4), reason: 'halfway down');
+    }
 
     await _gesture(tester, 'cancelBackGesture');
     await tester.pumpAndSettle();
@@ -99,7 +108,7 @@ void main() {
 
   testWidgets('Settings', (tester) async {
     await host(tester, openSettings);
-    await scrub(tester, find.byType(SettingsPage));
+    await scrub(tester, find.byType(SettingsPage), slide: const Offset(0, 1));
     await done(tester);
   });
 
@@ -111,7 +120,7 @@ void main() {
 
   testWidgets('Search', (tester) async {
     await host(tester, openSearch);
-    await scrub(tester, find.byType(SearchPage));
+    await scrub(tester, find.byType(SearchPage), slide: null);
     await done(tester);
   });
 
@@ -123,7 +132,7 @@ void main() {
 
   testWidgets('a Money page', (tester) async {
     await host(tester, openSectionsPage);
-    await scrub(tester, find.byType(SectionsPage));
+    await scrub(tester, find.byType(SectionsPage), slide: const Offset(0, 1));
     await done(tester);
   });
 

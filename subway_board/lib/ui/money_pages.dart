@@ -53,11 +53,8 @@ void _page(BuildContext context, Widget child) {
           child: PalScope(pal: pal, child: withToasts(child)),
         ),
       ),
-      transitionsBuilder: (_, anim, _, child) => SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
+      transitionsBuilder: (ctx, anim, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(pageCurve(ctx, anim)),
         child: child,
       ),
     ),

@@ -139,18 +139,16 @@ Route<T> settingsRoute<T>(BuildContext context, Widget page, {String? heroId}) {
         return FadeTransition(opacity: anim, child: child);
       }
       if (heroId != null) {
-        final fade = CurvedAnimation(
-          parent: anim,
+        final fade = pageCurve(
+          ctx,
+          anim,
           curve: const Interval(0.25, 0.75, curve: Curves.easeOut),
-          reverseCurve: const Interval(0.25, 0.75, curve: Curves.easeIn),
+          reverse: const Interval(0.25, 0.75, curve: Curves.easeIn),
         );
         return FadeTransition(opacity: fade, child: child);
       }
       return SlideTransition(
-        position: Tween(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: anim, curve: Motion.smooth, reverseCurve: Curves.easeInCubic)),
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(pageCurve(ctx, anim)),
         child: child,
       );
     },
