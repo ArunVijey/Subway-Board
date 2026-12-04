@@ -13,6 +13,7 @@ import '../core/model.dart';
 import '../core/money.dart' show monthKey;
 import '../core/tasks.dart';
 import '../core/util.dart';
+import 'all_departed.dart';
 import 'first_hint.dart';
 import 'haptics.dart';
 import 'motion.dart';
@@ -258,25 +259,33 @@ List<Widget> _daySlivers(
   ];
 
   if (list.isEmpty) {
+    // Today had departures and the last one has gone: the end-of-day board.
+    final departed = isToday && !showAllDay ? all.where((e) => !e.allDay).length : 0;
     final items = <Widget>[
       ?doneGroup,
       for (final (i, w) in going.indexed) Entrance(intro: intro, index: i, child: w),
-      Entrance(
-        intro: intro,
-        index: 0,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: tasks.isEmpty ? 60 : 34, horizontal: 24),
-          child: Text(
-            showAllDay
-                ? 'NO ALL-DAY EVENTS'
-                : isToday
-                ? 'NO MORE DEPARTURES TODAY'
-                : 'NO SCHEDULED DEPARTURES',
-            textAlign: TextAlign.center,
-            style: Typo.label(color: pal.sub),
+      if (departed > 0)
+        Padding(
+          padding: EdgeInsets.only(bottom: tasks.isEmpty ? 24 : 0),
+          child: AllDeparted(count: departed),
+        )
+      else
+        Entrance(
+          intro: intro,
+          index: 0,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: tasks.isEmpty ? 60 : 34, horizontal: 24),
+            child: Text(
+              showAllDay
+                  ? 'NO ALL-DAY EVENTS'
+                  : isToday
+                  ? 'NO MORE DEPARTURES TODAY'
+                  : 'NO SCHEDULED DEPARTURES',
+              textAlign: TextAlign.center,
+              style: Typo.label(color: pal.sub),
+            ),
           ),
         ),
-      ),
       for (var i = 0; i < todo.length; i++) Entrance(intro: intro, index: i + 1, child: todo[i]),
     ];
     return [SliverList.builder(itemCount: items.length, itemBuilder: (_, i) => items[i])];
