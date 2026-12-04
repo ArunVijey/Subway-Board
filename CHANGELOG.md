@@ -3,6 +3,31 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.14.0 (2026-12-04)
+
+The back gesture you can feel, nothing lost when Android closes the app, an end-of-day board, and a full accessibility pass.
+
+### New
+
+- **Predictive back:** on Android 14 and later, swiping back from the edge slides Settings, its pages, Search, Lines and the Money pages away under your finger, with the screen beneath showing through. Let go early and the page stays.
+- **Nothing lost when Android closes the app:** if Android shuts the app while it's in the background, the event, task, money entry or quick add you were typing comes back as it was the next time you open it (within a day). Closing the form yourself forgets it.
+- **ALL DEPARTED:** once today's last departure has gone, the board flips letter by letter to ALL DEPARTED, like a split-flap sign, with "See you tomorrow" and the day's count under it. Once a day; with reduced motion it's simply there.
+
+### Fixed
+
+- After typing with the keyboard up, leaving the app and coming back could leave the tab bar and + hidden behind an empty band at the bottom of the screen until the app was closed. Fixed.
+
+### Accessibility
+
+- Every control is at least 48 × 48 dp: the quick-add line, every text field in the sheets, the Refund chip's tap area and the net-worth fold arrow were smaller.
+- Switches in the money, task and event forms are read with their row ("Leave out of budgets, switch, off") and flip with a double tap anywhere on it; the Money sections' switches say the section's name.
+
+### Under the hood
+
+- Tests for whole stories (typing a bill, paying it, undoing), the Money actions behind Settings, accessibility guidelines on every main sheet, and screenshot tests of the chips, rows and quick add in light and dark.
+- `CHANGELOG.md` with every release; CI also runs the size gate and builds an APK to download.
+- `tool/a11y/audit.py` and `docs/A11Y-CHECKLIST.md` for TalkBack and Switch Access.
+
 ## 2.13.0 (2026-12-04)
 
 See how the app is holding up: crashes, freezes and (if you want) which suggestions you actually use. All of it stays on your phone.

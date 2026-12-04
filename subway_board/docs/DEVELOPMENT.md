@@ -19,7 +19,8 @@ bash tool/check.sh
 ```
 
 It fails on any formatting change (`dart format -l 120`), any analyzer finding (infos included, with strict casts,
-inference and raw types), any failing Dart test, or any failing Kotlin unit test. GitHub Actions runs the same checks on
+inference and raw types), a function over 80 lines or a file over 1,000 (two known exceptions), any failing Dart test,
+or any failing Kotlin unit test. GitHub Actions runs the same checks on
 every push (`.github/workflows/check.yml`).
 
 ### Tests
@@ -43,6 +44,12 @@ Things worth knowing:
 - `test/real_budget_test.dart` and the Cashew CSV test only run when `BUDGET_FILE` / `CASHEW_FILE` point at real exports.
 - The Kotlin tests (widget data, the widget's action queue, the updater's checksum) run with
   `cd android && ./gradlew :app:testDebugUnitTest`.
+- `test/goldens_test.dart` compares the chips, board rows, task rows and quick add, light and dark, with pictures in
+  `test/goldens/`. They run on Windows only (text is drawn slightly differently on CI's Linux). After a change that's
+  meant to move pixels, run `flutter test --update-goldens test/goldens_test.dart`, look at the new pictures, and commit
+  them with the change.
+- Accessibility: `test/a11y_guidelines_test.dart` checks tap targets and names; `tool/a11y/audit.py` reads the screen
+  on the emulator the way TalkBack does. The full list is in [`A11Y-CHECKLIST.md`](A11Y-CHECKLIST.md).
 
 ## Running it
 
@@ -58,7 +65,8 @@ the x86_64 emulator use `--target-platform android-x64` (and `--profile` for a b
 
 ## Releasing
 
-1. Bump `version:` in `pubspec.yaml` and `kAppVersion` in `lib/ui/settings_about.dart`.
+1. Bump `version:` in `pubspec.yaml` and `kAppVersion` in `lib/ui/settings_about.dart`, and add the release to
+   `CHANGELOG.md` (the same text as the release notes, without the install steps).
 2. Pass the gate (`bash tool/check.sh`).
 3. Build the signed, obfuscated APK and keep the symbols:
 

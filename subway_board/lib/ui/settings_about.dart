@@ -11,7 +11,7 @@ import '../services/updates.dart';
 import 'settings_rows.dart';
 import 'widgets.dart';
 
-const kAppVersion = '2.13.0';
+const kAppVersion = '2.14.0';
 
 /// Check for updates: asks GitHub for the latest release and, when it's
 /// newer, offers to download and install it. Progress shows in the row.

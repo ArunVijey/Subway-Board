@@ -213,9 +213,15 @@ logged again. The app, the widget worker and quick add each keep their own.
 
 ## Checks
 
-- `tool/check.sh`: format, analyze, the Dart tests through
+- `tool/check.sh`: format, analyze, the size gate (no function over 80
+  lines, no file over 1,000), the Dart tests through
   `tool/test_guarded.ps1` (never plain `flutter test` on the home PC), and
-  the Kotlin unit tests. GitHub Actions runs the same on every push.
+  the Kotlin unit tests. GitHub Actions runs the same on every push, and
+  builds a debug APK to download.
+- `test/goldens_test.dart`: pictures of the chips, rows and quick add, light
+  and dark, on Windows only (see DEVELOPMENT.md).
+- `test/a11y_guidelines_test.dart` and `tool/a11y/audit.py`: tap targets and
+  names for TalkBack and Switch Access (`docs/A11Y-CHECKLIST.md`).
 - `tool/quality/metrics.ps1`: size, long functions, catch sites, `dynamic`,
   casts, watchers, tests and coverage, compared with an earlier result.
 - `tool/perf/`: frame and save timings from a profile build.
@@ -238,3 +244,30 @@ frame; the widget's quick add and worker never do, so nothing there counts.
 - Writes go one at a time (`_chain`); counts are written 3 s after they
   change and when the app is hidden.
 - Nothing here is ever sent anywhere.
+
+## Back gesture, kept drafts and the end of the day (2.14)
+
+- **Predictive back.** Android 14+ shows the screen beneath while you swipe
+  back (`android:enableOnBackInvokedCallback`). The app's own page routes
+  (Settings and its pages, Search, Lines, Money pages) have custom
+  transitions, which Flutter's gesture doesn't drive by itself: `BackScrub`
+  (`ui/motion.dart`) listens for the gesture and runs the route's transition
+  backwards under the finger. While it's held, `pageCurve` drops the
+  transition's curve so the page moves one to one with the finger. A back
+  button press (no swipe) just goes back.
+- **Kept drafts.** Android can close the app while it's in the background,
+  and the Flutter engine goes with it. Each form (event form, task sheet,
+  money entry, quick add) mixes in `KeepsDraft` (`services/resume.dart`):
+  when the app is hidden it writes what's typed to `resume.json`; closing the
+  form deletes it. On the next launch the shell reopens that form with the
+  draft (`reopenLeftForm`), once, if it's under a day old and the item it
+  was editing still exists. A brought-back quick add opens with the keyboard
+  down.
+- **Keyboard insets.** `MainActivity.onWindowFocusChanged` asks for the
+  window insets again when the app comes back: Android hides the keyboard
+  while the app is away, and Flutter would otherwise keep its height (the
+  tab bar stayed hidden behind an empty band).
+- **ALL DEPARTED** (`ui/all_departed.dart`). When today had departures and
+  all of them are over, the board's empty state flips letter by letter like
+  a split-flap sign, once a day (a second visit shows it settled), and not
+  at all with reduced motion. TalkBack reads it as one line.
