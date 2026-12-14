@@ -7,7 +7,7 @@ environment:
   sdk: ^3.9.0
 
 dependencies:
-  analyzer: ^10.1.0
+  analyzer: ^14.7.0
 
 dev_dependencies:
   lints: ^6.1.0

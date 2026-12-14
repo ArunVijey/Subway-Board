@@ -152,7 +152,7 @@ class Collector extends RecursiveAstVisitor<void> {
     }
     if (name == 'of' && node.target?.toSource() == 'Provider' && _isState(node.typeArguments)) {
       final listenFalse = node.argumentList.arguments.any(
-        (a) => a is NamedExpression && a.name.label.name == 'listen' && a.expression.toSource() == 'false',
+        (a) => a is NamedArgument && a.name.lexeme == 'listen' && a.argumentExpression.toSource() == 'false',
       );
       if (!listenFalse) watches.add(Site(file, _line(node.offset), _owner(node)));
     }
