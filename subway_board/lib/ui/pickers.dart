@@ -1,7 +1,7 @@
 // Pickers shared by quick add and the full editors: money categories (a strip
 // and a searchable grid, after Cashew's), accounts, task reminders, custom
 // repeats, priority flags and one-tap due days.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

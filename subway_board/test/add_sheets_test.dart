@@ -2,8 +2,8 @@
 // grid, the task editor from a draft, and the repeat sheet.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/money.dart';

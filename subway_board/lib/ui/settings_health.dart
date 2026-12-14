@@ -2,7 +2,7 @@
 // last 30 days, the error log, and (when switched on) how often each
 // suggestion chip is tapped and how often quick add's reading is changed.
 // All of it stays on the phone.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

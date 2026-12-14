@@ -1,6 +1,6 @@
 // First launch: what the app is, a live preview of the board, and the choice
 // between Google two-way sync and staying on this phone.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

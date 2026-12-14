@@ -9,9 +9,9 @@
 // so the pictures from this PC wouldn't match there.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';

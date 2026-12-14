@@ -4,9 +4,9 @@
 // - Backup restore preserves current device lock setting (does not turn lock on)
 // - Channel mocking: cannot enable when canLock is false; turning on requires auth
 // - LockGate + LockScreen dark look, Unlock re-prompt, light/dark, 1.5x text scale
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';

@@ -1,6 +1,6 @@
 // Settings → Tips: every gesture and quick-add trick on one page, the home
 // screen widget, and "Show the hints again" for the first-use hints.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

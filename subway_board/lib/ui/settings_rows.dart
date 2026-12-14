@@ -1,5 +1,5 @@
 // Shared settings UI primitives: grouped cards, row types, notifications banner, and page frame.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

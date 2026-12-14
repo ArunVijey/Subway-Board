@@ -1,5 +1,5 @@
 // Money settings sub-page: currency, budget, categories, accounts, sections, alerts, and import/export.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

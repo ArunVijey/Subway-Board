@@ -1,7 +1,7 @@
 // Privacy settings group (App lock) shown on the Money settings page.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

@@ -3,9 +3,9 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
+import 'package:material_ui/material_ui.dart';
 
 import 'haptics.dart';
 import 'theme.dart';

@@ -1,8 +1,8 @@
 // Whole stories, the way they're used, from typing the line in quick add to
 // what the board, the task list and Money show after (2.10 audit #31). The
 // linked task + event + bill story is in linked_add_test.dart.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/logic.dart';

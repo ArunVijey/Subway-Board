@@ -1,5 +1,5 @@
 // Tasks settings sub-page: sort order, completed tasks cleanup, and reminder/auto-clear/Today preferences.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

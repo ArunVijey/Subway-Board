@@ -1,5 +1,5 @@
 // Extra Money settings group: default spend account, budget cycle start day, and hide amounts by default.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

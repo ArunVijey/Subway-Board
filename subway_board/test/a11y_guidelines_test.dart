@@ -2,8 +2,8 @@
 // sheet and page with Flutter's own guidelines: each tappable thing is at
 // least 48 x 48 dp and has a name to read out. (The hands-on run with
 // TalkBack on the emulator is in docs/2.14/A11Y-CHECKLIST.md.)
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/quick.dart';

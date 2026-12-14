@@ -1,6 +1,6 @@
 // First-use hints: one quiet line where a hidden gesture applies, until the
 // gesture is used or the hint is closed. Settings → Tips lists them all.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

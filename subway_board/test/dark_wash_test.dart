@@ -2,8 +2,8 @@
 // capped so the grey header text keeps 4.5 : 1, with a setting to turn it off.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/services/alerts.dart';

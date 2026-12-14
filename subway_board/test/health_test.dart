@@ -1,8 +1,8 @@
 // 2.13 #19 and #20: the crash log and the usage counts, kept on the phone.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/core/health.dart';
 import 'package:subwayboard/services/health_store.dart';
 import 'package:subwayboard/ui/settings_health.dart' show healthShort;

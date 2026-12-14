@@ -1,6 +1,6 @@
 // Settings → Look & feel: light or dark, the accent, colour in dark mode and
 // vibration (one hub row, so the hub fits on one screen).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

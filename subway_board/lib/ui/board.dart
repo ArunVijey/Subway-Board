@@ -1,9 +1,8 @@
 // Board tab: the departure list for the selected day, or a 7-day agenda.
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
-
 import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 

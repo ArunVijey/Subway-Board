@@ -1,7 +1,7 @@
 // 2.14 #26: once today's last departure has gone, the board flips to
 // "ALL DEPARTED · see you tomorrow". Once a day; reduced motion: no flip.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';

@@ -1,7 +1,7 @@
 // One search across everything: events (next or latest date), tasks, money
 // entries, and accounts, goals, loans and trip budgets by name. Opened from
 // the magnifier in the top bar.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

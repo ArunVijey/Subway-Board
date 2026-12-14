@@ -1,5 +1,5 @@
 // Extra Calendar preferences: week start, week view, clock format, default event length, and default line.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

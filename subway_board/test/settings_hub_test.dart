@@ -1,7 +1,7 @@
 // 2.11 #13: the Settings hub fits on one phone screen without scrolling,
 // and 2.11 #11: Tips is two taps away (Settings → Tips).
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/error_log.dart';

@@ -5,7 +5,7 @@
 // switch only fades. A hidden page is gated: it doesn't rebuild for app
 // updates (the minute tick, edits) and its animations pause. If anything
 // changed while it was hidden, it rebuilds once when shown again.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

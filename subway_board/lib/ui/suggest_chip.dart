@@ -1,7 +1,7 @@
 // A one-tap suggestion chip: "Log as spend · Food", "Make it a bill · Monthly",
 // "Still going? · +30 min", "Tomorrow". It shows only when it clearly fits,
 // one tap does the whole thing, and nothing changes until it's tapped.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/health_store.dart';
 import 'motion.dart';

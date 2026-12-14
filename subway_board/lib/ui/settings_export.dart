@@ -1,6 +1,6 @@
 // Settings → Backup & export → Export: tasks, calendar events and
 // transactions (any of the three) in a date range, saved as a JSON file.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

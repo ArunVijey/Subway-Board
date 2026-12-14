@@ -1,7 +1,7 @@
 // Colors and type, taken from the web app's CSS. Dark is the current web
 // look; light uses warm paper surfaces with the cream board and beige "next" row.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/accent.dart';
 

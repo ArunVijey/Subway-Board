@@ -2,8 +2,8 @@
 // trip/event budgets and the saved layout.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/budget_import.dart';
 import 'package:subwayboard/core/ledger.dart';

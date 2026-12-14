@@ -1,7 +1,7 @@
 // Shown instead of the app when the saved data couldn't be read at launch:
 // says so, and offers a backup or a fresh start. Nothing is written until the
 // user picks one (AppState.held).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

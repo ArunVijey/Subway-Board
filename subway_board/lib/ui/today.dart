@@ -4,7 +4,7 @@
 // the same way. Shares the selected day with the board.
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 

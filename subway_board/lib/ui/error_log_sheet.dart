@@ -1,7 +1,7 @@
 // Settings → About → Error log: what went wrong since the app opened, newest
 // first, to copy into a bug report. Kept in memory only (see core/error_log.dart).
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

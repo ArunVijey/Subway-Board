@@ -1,7 +1,7 @@
 // 2.11 #9: a category tile's hold (edit) reaches TalkBack too.
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/ui/pickers.dart';
 import 'package:subwayboard/ui/theme.dart';

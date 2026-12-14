@@ -1,5 +1,5 @@
 // App frame: top bar, the current tab, bottom tabs and the toast.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';

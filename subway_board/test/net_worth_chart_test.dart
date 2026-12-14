@@ -1,7 +1,7 @@
 // 2.11 #9: the net worth chart reads a day on a tap (not only a drag or a
 // long-press), and TalkBack steps through the days.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/ui/money_charts.dart';

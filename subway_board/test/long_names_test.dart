@@ -2,9 +2,9 @@
 // small phone (360 dp, normal text size) in both themes. Nothing may overflow,
 // and where something has to give, it's the name that's cut, never an amount
 // or a time.
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/model.dart';

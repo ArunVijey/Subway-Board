@@ -1,6 +1,6 @@
 // The rows the editor sheets are made of (task, event, transaction, category):
 // a label with its control on the right, and the tappable value chip.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/model.dart';
 import 'haptics.dart';

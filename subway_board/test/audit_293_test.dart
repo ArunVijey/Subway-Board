@@ -1,7 +1,7 @@
 // 2.9.3 audit fixes: TalkBack reads a task's title once, the Week view keeps
 // empty days to their heading, and switching tabs leaves the entrance alone.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/store.dart';
 import 'package:subwayboard/core/money.dart';

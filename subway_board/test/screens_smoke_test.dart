@@ -3,9 +3,9 @@
 // These screens had no test at all in 2.9.0 (step 0's coverage report).
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:subwayboard/app/demo.dart';
 import 'package:subwayboard/app/store.dart';

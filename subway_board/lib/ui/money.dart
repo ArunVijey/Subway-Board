@@ -1,7 +1,7 @@
 // Money tab: the month at the top (what's left, per day), then the sections
 // in the order set under Settings → Money tab. Plus the transaction editor and
 // the budget / category sheets.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
 

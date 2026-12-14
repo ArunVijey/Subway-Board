@@ -1,7 +1,7 @@
 // The foot of Settings: Check for updates (with the version), which finds,
 // downloads and installs a newer release. Nothing here runs unless tapped.
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
