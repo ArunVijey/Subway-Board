@@ -16,7 +16,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-ADB = r"C:\Users\labbh\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+ADB = r"C:\Users\User\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 DEVICE = "emulator-5554"
 PKG = "com.arunvijey.subwayboard.preview"
 MIN_DP = 48
