@@ -267,7 +267,14 @@ ThemeData pickerTheme(Pal pal) {
   final scheme = pal.light
       ? ColorScheme.light(primary: pal.onBg, onPrimary: pal.accent, surface: pal.panel, onSurface: pal.ink)
       : ColorScheme.dark(primary: pal.accent, onPrimary: pal.onAccent, surface: pal.panel, onSurface: pal.ink);
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter', textTheme: Typo.material());
+  final base = ThemeData(
+    // The time picker paints the chosen AM / PM with the tertiary container, teal
+    // unless it's set: match the chosen hour instead.
+    colorScheme: scheme.copyWith(tertiaryContainer: scheme.primary, onTertiaryContainer: scheme.onPrimary),
+    useMaterial3: true,
+    fontFamily: 'Inter',
+    textTheme: Typo.material(),
+  );
   // The pickers speak the board's type too, not Material's own scale.
   return base.copyWith(
     datePickerTheme: DatePickerThemeData(
