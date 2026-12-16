@@ -101,7 +101,7 @@ void main() {
     testWidgets('dark, off: plain black, as in 2.10.0', (tester) async {
       final ro = await paintWash(tester, Pal.dark.withAccent(Accent.subway, darkWash: false));
       expect(gradient(ro), isFalse);
-      expect(ro, paints..rect(color: Pal.dark.bg));
+      expect(ro, paints..rect(color: const Color(0xFF000000)));
     });
 
     testWidgets('light: always its wash, whatever the dark setting', (tester) async {

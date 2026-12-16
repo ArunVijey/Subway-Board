@@ -106,7 +106,8 @@ class QuickAddApp extends StatelessWidget {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
     final accent = context.select<AppState, Accent>((a) => a.accent);
     final wash = context.select<AppState, bool>((a) => a.darkWash);
-    final pal = palFor(theme, context).withAccent(accent, darkWash: wash);
+    final strength = context.select<AppState, AccentStrength>((a) => a.accentStrength);
+    final pal = palFor(theme, context).withAccent(accent, darkWash: wash, strength: strength);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: appTheme(pal),
@@ -150,20 +151,59 @@ class _QuickHostState extends State<_QuickHost> {
 SystemUiOverlayStyle overlayStyleFor(Pal pal) => SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
-  systemNavigationBarColor: pal.bg,
+  systemNavigationBarColor: pal.navBar,
   systemNavigationBarIconBrightness: pal.light ? Brightness.dark : Brightness.light,
 );
 
 ThemeData appTheme(Pal pal) {
-  final scheme = pal.light
-      ? ColorScheme.light(primary: pal.onBg, onPrimary: pal.onFg, surface: pal.panel, onSurface: pal.ink)
-      : ColorScheme.dark(primary: pal.accent, surface: pal.panel, onSurface: pal.ink);
+  // Seeded from the accent, so whatever Material draws by itself (dialogs,
+  // menus, progress, scrollbars, the text field's own bits) carries it too,
+  // then pinned to the board's own colours. On the light paper the bright
+  // accent is a fill, not an ink: primary is its dark ink there (white reads
+  // on it), and the bright accent is the container with black on it.
+  final brightness = pal.light ? Brightness.light : Brightness.dark;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: pal.accent,
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      ).copyWith(
+        primary: pal.light ? pal.accentInk : pal.accent,
+        onPrimary: pal.light ? Colors.white : pal.onAccent,
+        primaryContainer: pal.accent,
+        onPrimaryContainer: pal.onAccent,
+        secondaryContainer: pal.accentSoft,
+        onSecondaryContainer: pal.ink,
+        tertiaryContainer: pal.accent,
+        onTertiaryContainer: pal.onAccent,
+        surface: pal.panel,
+        onSurface: pal.ink,
+        onSurfaceVariant: pal.label,
+        surfaceTint: pal.accent,
+        surfaceContainerLowest: pal.bg,
+        surfaceContainerLow: pal.board,
+        surfaceContainer: pal.panel,
+        surfaceContainerHigh: pal.field,
+        surfaceContainerHighest: pal.btn,
+        outline: pal.btnCircleBorder,
+        outlineVariant: pal.panelRule,
+        error: pal.red,
+      );
   return ThemeData(
-    brightness: pal.light ? Brightness.light : Brightness.dark,
+    brightness: brightness,
     scaffoldBackgroundColor: pal.bg,
+    canvasColor: pal.panel,
     fontFamily: 'Inter',
     colorScheme: scheme,
     textTheme: Typo.material(),
+    dividerTheme: DividerThemeData(color: pal.rule, space: 1, thickness: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: pal.accent, linearTrackColor: pal.track),
+    appBarTheme: AppBarTheme(
+      backgroundColor: pal.bg,
+      foregroundColor: pal.text,
+      surfaceTintColor: pal.accent,
+      elevation: 0,
+    ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: pal.accentInk,
       selectionColor: pal.accent.withValues(alpha: .35),
@@ -187,7 +227,8 @@ class SubwayApp extends StatelessWidget {
     final theme = context.select<AppState, String>((a) => a.s.settings.theme);
     final accent = context.select<AppState, Accent>((a) => a.accent);
     final wash = context.select<AppState, bool>((a) => a.darkWash);
-    final pal = palFor(theme, context).withAccent(accent, darkWash: wash);
+    final strength = context.select<AppState, AccentStrength>((a) => a.accentStrength);
+    final pal = palFor(theme, context).withAccent(accent, darkWash: wash, strength: strength);
     return MaterialApp(
       title: 'Subway Board',
       debugShowCheckedModeBanner: false,

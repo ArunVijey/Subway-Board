@@ -1,6 +1,8 @@
 // Colors and type, taken from the web app's CSS. Dark is the current web
 // look; light uses warm paper surfaces with the cream board and beige "next" row.
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/accent.dart';
@@ -19,16 +21,50 @@ const kTabIdle = Color(0xFF91919B);
 const kRed = Color(0xFFF87171);
 const kGreen = Color(0xFF157438);
 
+/// How much of the accent goes into each neutral, as (dark, light). The
+/// surfaces, rules and controls all take a little of the accent, so a picked
+/// colour shows on every page and not only on the live row. Text greys are
+/// pulled towards the accent (dark) or its ink (light), which keeps them AA on
+/// the tinted surfaces (test/theme_contrast_test.dart checks every swatch).
+///
+/// Accent strength (Settings → Look & feel) scales these in three groups:
+/// Backgrounds (bg, board, rowNext, the bottom bar, the header wash), Cards &
+/// surfaces (panel, panelRule, rule, field, track, tabBarBorder) and Buttons &
+/// highlights (btn*, switchOff, segThumb, accentSoft and the text greys).
+abstract final class _Tint {
+  static const bg = (.03, .05);
+  static const board = (.05, .07);
+  static const rowNext = (.13, .20);
+  static const rule = (.16, .24);
+  static const panel = (.07, .08);
+  static const panelRule = (.22, .28);
+  static const field = (.09, .15);
+  static const track = (.10, .15);
+  static const btn = (.15, .20);
+  static const btnCircle = (.09, .12);
+  static const btnCircleBorder = (.38, .42);
+  static const switchOff = (.24, .32);
+  static const segThumb = (.22, 0.0);
+  static const tabBarBorder = (.40, .45);
+  static const label = (.40, .45);
+  static const placeholder = (.30, .25);
+  static const tabIdle = (.25, .35);
+}
+
 class Pal {
   final bool light;
-  // scaffold / chrome / board
-  final Color bg, board, row, rowNext, rule, text, sub, progTrack;
+  // scaffold / chrome / board (the neutrals as drawn, before the accent tint)
+  final Color _bg, _board, _row, _rowNext, _rule;
+  final Color text, sub, progTrack;
   final Color? _nextNum;
   final Accent _accent;
 
   /// Dark mode's header wash is on (Settings → General → "Colour in dark
   /// mode"); off: plain black, as before 2.10.1. Light mode always has its wash.
   final bool darkWash;
+
+  /// How strongly each group of neutrals takes the accent (1 = as designed).
+  final AccentStrength strength;
 
   /// The accent (the Subway yellow unless another is picked): fills, marks
   /// and the live row. Black reads on it.
@@ -50,8 +86,120 @@ class Pal {
   Color get onAccent => Colors.black;
 
   // form / settings / sheets / controls
-  final Color panel, ink, panelRule, field, track, chipOffText, label, rowLabel, placeholder, btn;
-  final Color btnCircle, btnCircleBorder, onBg, onFg, segThumbNeutral, switchOff, tabIdle, tabBarBorder;
+  final Color _panel, ink, _panelRule, _field, _track, chipOffText, _label, rowLabel, _placeholder, _btn;
+  final Color _btnCircle, _btnCircleBorder, onBg, onFg, _segThumbNeutral, _switchOff, _tabIdle, _tabBarBorder;
+
+  /// [c] with [t] (dark, light) of the accent mixed in. A surface takes the
+  /// accent's hue but not its lightness: it never gets darker on light or
+  /// lighter on dark, so every ink keeps its contrast on it.
+  /// [k] is the group's Accent strength (1 = as designed). On dark the slack
+  /// shrinks with a weaker setting but never grows past the usual, so a
+  /// stronger one adds hue, not lightness, and the inks keep their contrast.
+  Color _tint(Color c, (double, double) t, double k) =>
+      _mix(c, accent, _amount(t, k), up: light, slack: light ? 0 : .005 * math.min(k, 1));
+
+  /// [c] (a text grey) pulled towards the accent on dark, its ink on light;
+  /// never lighter on light or darker on dark, so it reads as well as before.
+  Color _tintInk(Color c, (double, double) t) =>
+      _mix(c, light ? _accent.ink : accent, _amount(t, strength.highlights), up: !light);
+
+  /// This theme's share of [t], scaled by [k] (never more than all of it).
+  double _amount((double, double) t, double k) => ((light ? t.$2 : t.$1) * k).clamp(0.0, 1.0);
+
+  /// [c] lerped [t] of the way to [to], then its lightness moved back (up or
+  /// down) until it is at least as far from the other end as [c] was.
+  /// On dark a surface may go [slack] lighter in luminance (pure black can't
+  /// take a hue otherwise); the dark inks keep 4.5 : 1 on it.
+  static Color _mix(Color c, Color to, double t, {required bool up, double slack = 0}) {
+    if (t == 0) return c;
+    return _mixes.putIfAbsent((c.toARGB32(), to.toARGB32(), t, up, slack), () {
+      final want = c.computeLuminance() + slack;
+      var h = HSLColor.fromColor(Color.lerp(c, to, t)!);
+      bool ok(Color x) => up ? x.computeLuminance() >= want : x.computeLuminance() <= want;
+      for (var i = 0; i < 500 && !ok(h.toColor()); i++) {
+        h = h.withLightness((h.lightness + (up ? .002 : -.002)).clamp(0.0, 1.0));
+      }
+      return h.toColor();
+    });
+  }
+
+  static final _mixes = <(int, int, double, bool, double), Color>{};
+
+  /// The screen behind everything. Dark stays pure black with the wash off.
+  Color get bg => light || darkWash ? _tint(_bg, _Tint.bg, strength.backgrounds) : _bg;
+  Color get board => _tint(_board, _Tint.board, strength.backgrounds);
+  Color get row => _tint(_row, _Tint.board, strength.backgrounds);
+  Color get rowNext => _tint(_rowNext, _Tint.rowNext, strength.backgrounds);
+  Color get rule => _tint(_rule, _Tint.rule, strength.surfaces);
+  Color get panel => _tint(_panel, _Tint.panel, strength.surfaces);
+  Color get panelRule => _tint(_panelRule, _Tint.panelRule, strength.surfaces);
+  Color get field => _tint(_field, _Tint.field, strength.surfaces);
+  Color get track => _tint(_track, _Tint.track, strength.surfaces);
+  Color get btn => _tint(_btn, _Tint.btn, strength.highlights);
+  Color get btnCircle => _tint(_btnCircle, _Tint.btnCircle, strength.highlights);
+  Color get btnCircleBorder => _tint(_btnCircleBorder, _Tint.btnCircleBorder, strength.highlights);
+  Color get segThumbNeutral => _tint(_segThumbNeutral, _Tint.segThumb, strength.highlights);
+  Color get switchOff => _tint(_switchOff, _Tint.switchOff, strength.highlights);
+  Color get tabBarBorder => _tint(_tabBarBorder, _Tint.tabBarBorder, strength.surfaces);
+
+  /// Section heads and field labels: carry the accent's hue.
+  Color get label => _tintInk(_label, _Tint.label);
+  Color get placeholder => _tintInk(_placeholder, _Tint.placeholder);
+  Color get tabIdle => _tintInk(_tabIdle, _Tint.tabIdle);
+
+  /// The bottom bar: a step towards the accent from the screen behind it.
+  /// Dark with "Colour in dark mode" off: pure black, like [bg].
+  Color get navBar => !light && !darkWash
+      ? _bg
+      : _mix(
+          bg,
+          accent,
+          _amount((.10, .16), strength.backgrounds),
+          up: light,
+          slack: light ? 0 : .006 * math.min(strength.backgrounds, 1),
+        );
+
+  /// A soft accent fill (selected pills, the active tab's indicator, chips
+  /// that are on but not filled). Text on it is [ink] / [accentInk].
+  /// Accent strength → Highlights moves it between half and one and a half
+  /// times its usual alpha (never gone: it marks what's selected), held back
+  /// above the usual so [ink] keeps 4.5 : 1 and [accentInk] 3 : 1 on it.
+  Color get accentSoft {
+    final base = light ? .32 : .20;
+    final want = base * (.5 + .5 * strength.highlights);
+    Color soft(double a) => Color.alphaBlend(accent.withValues(alpha: a), panel);
+    if (want <= base) return soft(want);
+    return _softs.putIfAbsent((accent.toARGB32(), panel.toARGB32(), light, want), () {
+      bool ok(Color c) => contrastRatio(ink, c) >= 4.5 && contrastRatio(accentInk, c) >= 3;
+      var a = want;
+      while (a > base && !ok(soft(a))) {
+        a = math.max(base, a - .01);
+      }
+      return soft(a);
+    });
+  }
+
+  static final _softs = <(int, int, bool, double), Color>{};
+
+  /// How much accent the header wash (HeadWash) starts with at the top of
+  /// the screen: light .46 into the paper; dark capped so the grey header
+  /// text keeps 4.5 : 1, and none with "Colour in dark mode" off. Scaled by
+  /// Accent strength → Backgrounds; a stronger setting is held at the same
+  /// 4.5 : 1 for [sub] but never below the usual amount.
+  double get headWashPeak {
+    final k = strength.backgrounds;
+    if (!light) {
+      if (!darkWash) return 0.0;
+      final usual = darkWashPeak(accent, bg: bg, text: sub);
+      return k <= 1
+          ? darkWashPeak(accent, bg: bg, text: sub, peak: .30 * k)
+          : math.max(usual, darkWashPeak(accent, bg: bg, text: sub, peak: .30 * k));
+    }
+    const base = .46;
+    if (k <= 1) return base * k;
+    return math.max(base, darkWashPeak(accent, bg: bg, text: sub, peak: base * k));
+  }
+
   // status & semantic accents
   final Color red, redBtn, green, gainGreen, lossRed, amber, blue, prioBlue;
   final Color infoBg, infoFg, toastBg, toastFg, toastActionBg, scrim, shadow;
@@ -59,33 +207,33 @@ class Pal {
 
   const Pal._({
     required this.light,
-    required this.bg,
-    required this.board,
-    required this.row,
-    required this.rowNext,
-    required this.rule,
+    required this._bg,
+    required this._board,
+    required this._row,
+    required this._rowNext,
+    required this._rule,
     required this.text,
     required this.sub,
     Color? nextNum,
     required this.progTrack,
-    required this.panel,
+    required this._panel,
     required this.ink,
-    required this.panelRule,
-    required this.field,
-    required this.track,
+    required this._panelRule,
+    required this._field,
+    required this._track,
     required this.chipOffText,
-    required this.label,
+    required this._label,
     required this.rowLabel,
-    required this.placeholder,
-    required this.btn,
-    required this.btnCircle,
-    required this.btnCircleBorder,
+    required this._placeholder,
+    required this._btn,
+    required this._btnCircle,
+    required this._btnCircleBorder,
     required this.onBg,
     required this.onFg,
-    required this.segThumbNeutral,
-    required this.switchOff,
-    required this.tabIdle,
-    required this.tabBarBorder,
+    required this._segThumbNeutral,
+    required this._switchOff,
+    required this._tabIdle,
+    required this._tabBarBorder,
     required this.red,
     required this.redBtn,
     required this.green,
@@ -106,47 +254,51 @@ class Pal {
     required this.liveProgFill,
     Accent accent = Accent.subway,
     this.darkWash = true,
-    // Named parameters can't be private formals, so both are assigned here.
+    this.strength = AccentStrength.normal,
+    // The neutrals (private formals) are kept as given; their getters add the
+    // accent tint. Accent and nextNum are assigned here.
     // ignore: prefer_initializing_formals
   }) : _nextNum = nextNum,
        // ignore: prefer_initializing_formals
        _accent = accent;
 
   /// The dark palette with this one's accent (the lock screen is always dark).
-  Pal get darkTwin => light ? Pal.dark.withAccent(_accent, darkWash: darkWash) : this;
+  Pal get darkTwin => light ? Pal.dark.withAccent(_accent, darkWash: darkWash, strength: strength) : this;
 
   /// This palette with the accent [a] and, when given, the dark wash on or off
-  /// (the same palette when nothing changes).
-  Pal withAccent(Accent a, {bool? darkWash}) => a == _accent && (darkWash ?? this.darkWash) == this.darkWash
+  /// and the accent strength (the same palette when nothing changes).
+  Pal withAccent(Accent a, {bool? darkWash, AccentStrength? strength}) =>
+      a == _accent && (darkWash ?? this.darkWash) == this.darkWash && (strength ?? this.strength) == this.strength
       ? this
       : Pal._(
           light: light,
-          bg: bg,
-          board: board,
-          row: row,
-          rowNext: rowNext,
-          rule: rule,
+          // The untinted neutrals: the new accent tints them afresh.
+          bg: _bg,
+          board: _board,
+          row: _row,
+          rowNext: _rowNext,
+          rule: _rule,
           text: text,
           sub: sub,
           progTrack: progTrack,
-          panel: panel,
+          panel: _panel,
           ink: ink,
-          panelRule: panelRule,
-          field: field,
-          track: track,
+          panelRule: _panelRule,
+          field: _field,
+          track: _track,
           chipOffText: chipOffText,
-          label: label,
+          label: _label,
           rowLabel: rowLabel,
-          placeholder: placeholder,
-          btn: btn,
-          btnCircle: btnCircle,
-          btnCircleBorder: btnCircleBorder,
+          placeholder: _placeholder,
+          btn: _btn,
+          btnCircle: _btnCircle,
+          btnCircleBorder: _btnCircleBorder,
           onBg: onBg,
           onFg: onFg,
-          segThumbNeutral: segThumbNeutral,
-          switchOff: switchOff,
-          tabIdle: tabIdle,
-          tabBarBorder: tabBarBorder,
+          segThumbNeutral: _segThumbNeutral,
+          switchOff: _switchOff,
+          tabIdle: _tabIdle,
+          tabBarBorder: _tabBarBorder,
           red: red,
           redBtn: redBtn,
           green: green,
@@ -168,14 +320,19 @@ class Pal {
           nextNum: _nextNum,
           accent: a,
           darkWash: darkWash ?? this.darkWash,
+          strength: strength ?? this.strength,
         );
 
   @override
   bool operator ==(Object other) =>
-      other is Pal && other.light == light && other._accent == _accent && other.darkWash == darkWash;
+      other is Pal &&
+      other.light == light &&
+      other._accent == _accent &&
+      other.darkWash == darkWash &&
+      other.strength == strength;
 
   @override
-  int get hashCode => Object.hash(light, _accent, darkWash);
+  int get hashCode => Object.hash(light, _accent, darkWash, strength);
 
   static const dark = Pal._(
     light: false,

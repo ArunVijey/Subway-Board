@@ -15,8 +15,9 @@ const kDefaultAccent = Color(0xFFF7C400);
 /// Lightest black text should need on the accent (contrast about 7:1).
 const _minLum = .30;
 
-/// Luminance of the cream (light) board, #F6F3EC.
-const _creamLum = 0.8975;
+/// Luminance of the darkest light surface text sits on (the next row,
+/// #EBE3CF; fields are #E9E4D8), so the ink reads on all of them.
+const _creamLum = 0.771;
 
 /// [c] lifted (lighter, same hue) until black text reads well on it.
 Color readableAccent(Color c) {
@@ -69,7 +70,7 @@ class Accent {
         .withLightness((h.lightness + .11).clamp(0.0, .93))
         .withSaturation((h.saturation + .05).clamp(0.0, 1.0))
         .toColor();
-    // Dark enough to read on the cream board (4.6:1 or better), whatever the hue.
+    // Dark enough to read on every light surface (4.6:1 or better), whatever the hue.
     var ink = h.withLightness(.30);
     while ((_creamLum + .05) / (ink.toColor().computeLuminance() + .05) < 4.6 && ink.lightness > .05) {
       ink = ink.withLightness(ink.lightness - .01);
@@ -101,9 +102,11 @@ double contrastRatio(Color a, Color b) {
 /// Dark mode's header wash: how much of the accent mixes into black at the
 /// top of the screen. 30 %, or less for an accent that would leave the grey
 /// header text (Pal.sub) under 4.5 : 1 on it (yellow and lime).
-double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color text = _kDim}) =>
-    _washPeaks.putIfAbsent((accent.toARGB32(), bg.toARGB32(), text.toARGB32()), () {
-      const peak = .30;
+/// [peak] is the most it may take (Pal scales it with Accent strength →
+/// Backgrounds); the same 4.5 : 1 cap holds whatever it is.
+double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color text = _kDim, double peak = .30}) =>
+    _washPeaks.putIfAbsent((accent.toARGB32(), bg.toARGB32(), text.toARGB32(), peak), () {
+      if (peak <= 0) return 0.0;
       if (contrastRatio(text, Color.lerp(bg, accent, peak)!) >= 4.5) return peak;
       var lo = 0.0, hi = peak;
       for (var i = 0; i < 20; i++) {
@@ -116,4 +119,60 @@ double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color tex
       }
       return lo;
     });
-final _washPeaks = <(int, int, int), double>{};
+final _washPeaks = <(int, int, int, double), double>{};
+
+/// How much of the accent the app's neutrals take, per group (Settings →
+/// Look & feel → Accent strength). Each is a multiplier on the built-in tint:
+/// 1 is the look as designed, 0 leaves that group neutral, 2 doubles it.
+/// Saved in settings `extra` under [key] only when moved off the default.
+@immutable
+class AccentStrength {
+  const AccentStrength({this.backgrounds = 1, this.surfaces = 1, this.highlights = 1});
+
+  /// The screen behind everything, the board and its rows, the bottom bar and
+  /// the header wash.
+  final double backgrounds;
+
+  /// Cards, sheets, fields, tracks and the rules between them.
+  final double surfaces;
+
+  /// Buttons, switches, the selected tab and pills, and the coloured labels.
+  final double highlights;
+
+  static const key = 'accentStrength';
+  static const normal = AccentStrength();
+  static const min = 0.0, max = 2.0;
+
+  bool get isNormal => backgrounds == 1 && surfaces == 1 && highlights == 1;
+
+  static double _read(Object? v) => v is num && v.isFinite ? v.toDouble().clamp(min, max) : 1.0;
+
+  /// The saved value (bad or missing parts fall back to 1).
+  factory AccentStrength.saved(Object? v) {
+    if (v is! Map) return normal;
+    final s = AccentStrength(
+      backgrounds: _read(v['bg']),
+      surfaces: _read(v['surfaces']),
+      highlights: _read(v['highlights']),
+    );
+    return s.isNormal ? normal : s;
+  }
+
+  Map<String, Object?> toJson() => {'bg': backgrounds, 'surfaces': surfaces, 'highlights': highlights};
+
+  AccentStrength copyWith({double? backgrounds, double? surfaces, double? highlights}) => AccentStrength(
+    backgrounds: (backgrounds ?? this.backgrounds).clamp(min, max),
+    surfaces: (surfaces ?? this.surfaces).clamp(min, max),
+    highlights: (highlights ?? this.highlights).clamp(min, max),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AccentStrength &&
+      other.backgrounds == backgrounds &&
+      other.surfaces == surfaces &&
+      other.highlights == highlights;
+
+  @override
+  int get hashCode => Object.hash(backgrounds, surfaces, highlights);
+}

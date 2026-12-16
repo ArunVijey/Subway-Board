@@ -63,7 +63,8 @@ void main() {
     expect(wash(), darkWashPeak(const Color(0xFFF7C400)));
     expect(wash(), lessThan(.30));
     expect(
-      contrastRatio(Pal.dark.sub, Color.lerp(Pal.dark.bg, const Color(0xFFF7C400), wash().toDouble())!),
+      // The widget's board is pure black (Pal.bg takes a little accent in the app).
+      contrastRatio(Pal.dark.sub, Color.lerp(const Color(0xFF000000), const Color(0xFFF7C400), wash().toDouble())!),
       greaterThanOrEqualTo(4.5),
     );
     app.setAccentColor(const Color(0xFF8B5CF6)); // violet: the full 30 %

@@ -1,16 +1,44 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:subwayboard/core/model.dart';
 import 'package:subwayboard/core/money.dart';
 import 'package:subwayboard/core/util.dart';
+import 'package:subwayboard/main.dart' show overlayStyleFor;
+import 'package:subwayboard/ui/accent.dart';
 import 'package:subwayboard/ui/board.dart';
 import 'package:subwayboard/ui/motion.dart';
 import 'package:subwayboard/ui/theme.dart';
 
+// Every surface and grey takes some of the accent (Pal's tint), so the pairs
+// are checked for every swatch and a sweep of hues, in both themes, with the
+// dark wash on and off, and at the Accent strength sliders' extremes (all
+// weakest, all strongest and mixed) as well as the usual middle.
+final _accents = [
+  Accent.subway,
+  for (final c in kAccentSwatches) Accent.of(c),
+  for (var h = 0; h < 360; h += 20) Accent.of(HSVColor.fromAHSV(1, h.toDouble(), 1, 1).toColor()),
+  for (var h = 0; h < 360; h += 40) Accent.of(HSVColor.fromAHSV(1, h.toDouble(), .4, .5).toColor()),
+];
+const _strengths = [
+  AccentStrength.normal,
+  AccentStrength(backgrounds: AccentStrength.min, surfaces: AccentStrength.min, highlights: AccentStrength.min),
+  AccentStrength(backgrounds: AccentStrength.max, surfaces: AccentStrength.max, highlights: AccentStrength.max),
+  AccentStrength(backgrounds: AccentStrength.min, surfaces: AccentStrength.max, highlights: AccentStrength.min),
+  AccentStrength(backgrounds: AccentStrength.max, surfaces: AccentStrength.min, highlights: AccentStrength.max),
+];
+final _pals = [
+  for (final a in _accents)
+    for (final p in [Pal.dark, Pal.lightPal])
+      for (final wash in [true, false])
+        for (final st in _strengths) p.withAccent(a, darkWash: wash, strength: st),
+];
+
 void main() {
   test('Pal dark and light key pairs meet WCAG AA contrast', () {
-    for (final pal in [Pal.dark, Pal.lightPal]) {
-      final tag = pal.light ? 'light' : 'dark';
+    for (final pal in _pals) {
+      final tag = '${pal.light ? 'light' : 'dark'} ${pal.accent} ${pal.strength.toJson()}';
 
       // Primary & secondary text on scaffold, board, panel, field, rowNext.
       expect(contrastRatio(pal.text, pal.bg), greaterThanOrEqualTo(4.5), reason: '$tag text/bg');
@@ -26,6 +54,30 @@ void main() {
       expect(contrastRatio(pal.tabIdle, pal.bg), greaterThanOrEqualTo(4.5), reason: '$tag tabIdle/bg');
       expect(contrastRatio(pal.onFg, pal.onBg), greaterThanOrEqualTo(4.5), reason: '$tag onFg/onBg');
       expect(contrastRatio(pal.chipOffText, pal.track), greaterThanOrEqualTo(4.5), reason: '$tag chipOffText/track');
+      // The bottom bar: idle tab names, and the active one on its accent pill.
+      expect(contrastRatio(pal.tabIdle, pal.navBar), greaterThanOrEqualTo(4.5), reason: '$tag tabIdle/navBar');
+      expect(contrastRatio(pal.accentInk, pal.navBar), greaterThanOrEqualTo(4.5), reason: '$tag accentInk/navBar');
+      expect(contrastRatio(pal.accentInk, pal.accentSoft), greaterThanOrEqualTo(3), reason: '$tag tab icon/pill');
+      expect(contrastRatio(pal.ink, pal.accentSoft), greaterThanOrEqualTo(4.5), reason: '$tag ink/accentSoft');
+      expect(contrastRatio(pal.label, pal.bg), greaterThanOrEqualTo(4.5), reason: '$tag label/bg');
+      // Section heads and field labels on the cards and fields they sit on.
+      expect(contrastRatio(pal.label, pal.field), greaterThanOrEqualTo(4.5), reason: '$tag label/field');
+      expect(contrastRatio(pal.tabIdle, pal.panel), greaterThanOrEqualTo(4.5), reason: '$tag tabIdle/panel');
+      // The header wash at its peak: the grey header text keeps 4.5 : 1 on
+      // dark always; on light a stronger setting never reads worse than the
+      // usual one (light's usual .46 is as designed, not capped).
+      Color top(Pal p) => Color.lerp(p.bg, p.accent, p.headWashPeak)!;
+      if (!pal.light) {
+        expect(contrastRatio(pal.sub, top(pal)), greaterThanOrEqualTo(4.5), reason: '$tag sub/header wash');
+      } else if (pal.strength.backgrounds > 1) {
+        final usual = Pal.lightPal.withAccent(Accent.of(pal.accent));
+        expect(
+          contrastRatio(pal.sub, top(pal)),
+          greaterThanOrEqualTo(math.min(4.5, contrastRatio(pal.sub, top(usual))) - .01),
+          reason: '$tag sub/header wash',
+        );
+      }
+      expect(contrastRatio(pal.text, top(pal)), greaterThanOrEqualTo(4.5), reason: '$tag text/header wash');
 
       // Status & semantic inks on board & bg.
       expect(contrastRatio(pal.red, pal.board), greaterThanOrEqualTo(4.5), reason: '$tag red/board');
@@ -40,6 +92,95 @@ void main() {
       expect(contrastRatio(Colors.white, kGreen), greaterThanOrEqualTo(4.5), reason: 'white/kGreen');
       expect(contrastRatio(Colors.white, pal.redBtn), greaterThanOrEqualTo(4.5), reason: 'white/redBtn');
     }
+  });
+
+  group('Accent strength', () {
+    const weakest = AccentStrength(backgrounds: 0, surfaces: 0, highlights: 0);
+    const strongest = AccentStrength(backgrounds: 2, surfaces: 2, highlights: 2);
+    List<Color> swatch(Pal p) => [
+      p.bg, p.board, p.row, p.rowNext, p.rule, p.panel, p.panelRule, p.field, p.track, p.btn, p.btnCircle, //
+      p.btnCircleBorder, p.segThumbNeutral, p.switchOff, p.tabBarBorder, p.label, p.placeholder, p.tabIdle,
+      p.navBar, p.accentSoft,
+    ];
+
+    test('the default is exactly the look without the setting', () {
+      for (final a in _accents) {
+        for (final p in [Pal.dark, Pal.lightPal]) {
+          for (final wash in [true, false]) {
+            final plain = p.withAccent(a, darkWash: wash);
+            final usual = p.withAccent(a, darkWash: wash, strength: AccentStrength.normal);
+            expect(usual, plain);
+            expect(swatch(usual), swatch(plain));
+            expect(usual.headWashPeak, plain.headWashPeak);
+          }
+        }
+      }
+      // Dark's header wash is the same as before the setting.
+      final dark = Pal.dark.withAccent(Accent.subway);
+      expect(dark.headWashPeak, darkWashPeak(dark.accent, bg: dark.bg, text: dark.sub));
+      expect(Pal.lightPal.headWashPeak, .46);
+    });
+
+    test('weakest is neutral, strongest takes more of the accent', () {
+      for (final p in [Pal.dark, Pal.lightPal]) {
+        final a = Accent.of(const Color(0xFF38BDF8)); // sky: far from the neutrals' warm grey
+        final usual = p.withAccent(a);
+        final weak = p.withAccent(a, strength: weakest);
+        final strong = p.withAccent(a, strength: strongest);
+        final neutral = p.withAccent(Accent.subway, strength: weakest);
+        // At the weakest end no surface or grey takes any accent at all.
+        expect(weak.bg, neutral.bg);
+        expect(weak.panel, neutral.panel);
+        expect(weak.label, neutral.label);
+        expect(weak.btn, neutral.btn);
+        expect(weak.navBar, weak.bg);
+        expect(weak.headWashPeak, 0);
+        // Hue distance from the accent: weaker < usual < stronger.
+        double hueOff(Color c) {
+          final d = (HSLColor.fromColor(c).hue - HSLColor.fromColor(a.base).hue).abs() % 360;
+          return HSLColor.fromColor(c).saturation * (1 - (d > 180 ? 360 - d : d) / 180);
+        }
+
+        for (final pick in <Color Function(Pal)>[(x) => x.board, (x) => x.panel, (x) => x.field, (x) => x.btn]) {
+          expect(hueOff(pick(strong)), greaterThan(hueOff(pick(usual))), reason: '${p.light}');
+          expect(hueOff(pick(usual)), greaterThan(hueOff(pick(weak))), reason: '${p.light}');
+        }
+        // The wash: more on light; on dark the 4.5 : 1 cap (measured on the
+        // stronger, more coloured black) can hold it a touch under the usual.
+        expect(strong.headWashPeak, greaterThanOrEqualTo(usual.headWashPeak * .9));
+        expect(strong.accentSoft, isNot(usual.accentSoft));
+      }
+    });
+
+    test('dark mode with "Colour in dark mode" off stays pure black at any strength', () {
+      for (final st in _strengths) {
+        for (final a in _accents) {
+          final p = Pal.dark.withAccent(a, darkWash: false, strength: st);
+          expect(p.bg, const Color(0xFF000000));
+          expect(p.headWashPeak, 0);
+          // The bottom tab bar and Android's nav bar too (audit finding).
+          expect(p.navBar, const Color(0xFF000000));
+          expect(overlayStyleFor(p).systemNavigationBarColor, const Color(0xFF000000));
+          // Light ignores the dark setting; dark with it on keeps its tint.
+          final light = Pal.lightPal.withAccent(a, strength: st);
+          expect(Pal.lightPal.withAccent(a, darkWash: false, strength: st).navBar, light.navBar);
+        }
+      }
+      // Setting on: the bar still takes the accent, as before.
+      final on = Pal.dark.withAccent(Accent.of(const Color(0xFF38BDF8)));
+      expect(on.navBar, isNot(const Color(0xFF000000)));
+    });
+
+    test('saved values are read safely', () {
+      expect(AccentStrength.saved(null), AccentStrength.normal);
+      expect(AccentStrength.saved('x'), AccentStrength.normal);
+      expect(
+        AccentStrength.saved(const {'bg': 9, 'surfaces': -3, 'highlights': 'no'}),
+        const AccentStrength(backgrounds: 2, surfaces: 0),
+      );
+      expect(AccentStrength.saved(const {'bg': .5}), const AccentStrength(backgrounds: .5));
+      expect(AccentStrength.saved(strongest.toJson()), strongest);
+    });
   });
 
   test('darkTextOn and onColor guarantee >= 4.5:1 for all line and money palette colors', () {
@@ -59,8 +200,8 @@ void main() {
   double on(Color fg, Color bg) => contrastRatio(Color.alphaBlend(fg, bg), bg);
 
   test('every text ink is AA on every surface (type scale)', () {
-    for (final pal in [Pal.dark, Pal.lightPal]) {
-      final tag = pal.light ? 'light' : 'dark';
+    for (final pal in _pals) {
+      final tag = '${pal.light ? 'light' : 'dark'} ${pal.accent} ${pal.strength.toJson()}';
       final inks = {
         'text': pal.text, 'sub': pal.sub, 'ink': pal.ink, 'label': pal.label, //
         'rowLabel': pal.rowLabel, 'placeholder': pal.placeholder, 'accentInk': pal.accentInk,

@@ -273,7 +273,7 @@ class _Tabs extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: pal.bg,
+        color: pal.navBar,
         border: Border(top: BorderSide(color: pal.tabBarBorder)),
       ),
       padding: EdgeInsets.fromLTRB(0, 8, 0, 8 + bottom),
@@ -370,15 +370,25 @@ class _TabButton extends StatelessWidget {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    AnimatedScale(
-                      duration: Motion.bouncyDur,
-                      curve: Motion.bouncy,
-                      scale: on ? 1.08 : 1,
-                      child: SvgIcon(icon, size: 26, color: color),
+                    // The active tab sits on a soft accent pill.
+                    AnimatedContainer(
+                      duration: Motion.snappyDur,
+                      curve: Motion.snappy,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: on ? pal.accentSoft : pal.accentSoft.withValues(alpha: 0),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: AnimatedScale(
+                        duration: Motion.bouncyDur,
+                        curve: Motion.bouncy,
+                        scale: on ? 1.08 : 1,
+                        child: SvgIcon(icon, size: 26, color: color),
+                      ),
                     ),
                     Positioned(
-                      right: -11,
-                      top: -5,
+                      right: 3,
+                      top: -2,
                       child: AnimatedScale(
                         duration: Motion.bouncyDur,
                         curve: Motion.bouncy,
@@ -391,7 +401,7 @@ class _TabButton extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: pal.accent,
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: pal.bg, width: 2),
+                            border: Border.all(color: pal.navBar, width: 2),
                           ),
                           child: Text(
                             badge > 99 ? '99+' : '$badge',

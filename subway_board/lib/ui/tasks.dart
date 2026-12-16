@@ -266,7 +266,8 @@ class GroupHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    final c = color ?? pal.sub;
+    // Section heads carry the accent's hue (Pal.label), like the form's.
+    final c = color ?? pal.label;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, first ? 16 : 26, 20, 8),
       child: LayoutBuilder(

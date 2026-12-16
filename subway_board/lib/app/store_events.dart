@@ -388,6 +388,24 @@ mixin _StoreEvents on _AppStateBase {
     notifyListeners();
   }
 
+  /// How much accent the backgrounds, surfaces and highlights take (Settings →
+  /// Look & feel → Accent strength). Kept in settings `extra`, so it travels
+  /// with backups and exports like the accent; saved only when off default.
+  AccentStrength get accentStrength => AccentStrength.saved(s.settings.extra[AccentStrength.key]);
+
+  /// Sets the accent strength; the screens follow at once. A slider calls
+  /// this with [persist] false while it is dragged (no write per frame) and
+  /// true when let go.
+  void setAccentStrength(AccentStrength v, {bool persist = true}) {
+    if (v.isNormal) {
+      s.settings.extra.remove(AccentStrength.key);
+    } else {
+      s.settings.extra[AccentStrength.key] = v.toJson();
+    }
+    if (persist) save();
+    notifyListeners();
+  }
+
   /// Dark mode's header wash (the accent fading into black at the top). On
   /// unless turned off; saved only when off, so older builds lose nothing.
   bool get darkWash => s.settings.extra['darkWash'] != false;

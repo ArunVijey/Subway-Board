@@ -76,8 +76,9 @@ class RenderHeadWash extends RenderProxyBox {
     final rect = offset & size;
     final paint = Paint();
     // How much accent at the top: light .46 into the paper; dark the same
-    // shape into black, capped so the grey header text keeps 4.5 : 1.
-    final peak = _pal.light ? .46 : (_pal.darkWash ? darkWashPeak(_accent, bg: _pal.bg, text: _pal.sub) : 0.0);
+    // shape into black, capped so the grey header text keeps 4.5 : 1 (both
+    // scaled by Accent strength → Backgrounds; see Pal.headWashPeak).
+    final peak = _pal.headWashPeak;
     if (peak == 0) {
       paint.color = _pal.bg;
     } else {
