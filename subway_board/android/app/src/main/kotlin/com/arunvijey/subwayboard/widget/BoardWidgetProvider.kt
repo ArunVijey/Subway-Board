@@ -203,7 +203,7 @@ class BoardWidgetProvider : AppWidgetProvider() {
             rv.setInt(android.R.id.background, "setBackgroundResource", if (pal.light) R.drawable.w_widget_bg_light else R.drawable.w_widget_bg)
             // Android 11 and older can't round the widget's content, so the wash
             // would show square corners there: those get the plain paper header.
-            val peak = if (pal.light) .46 else snap?.darkWash ?: 0.0
+            val peak = if (pal.light) snap?.lightWash ?: Snapshot.LIGHT_WASH else snap?.darkWash ?: 0.0
             val wash = peak > 0 && Build.VERSION.SDK_INT >= 31
             rv.setViewVisibility(R.id.head_bg, if (wash) View.VISIBLE else View.GONE)
             if (wash) rv.setImageViewBitmap(R.id.head_bg, Ink.headWash(YELLOW, pal.bg, peak, pal.light))

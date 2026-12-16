@@ -99,7 +99,21 @@ class WidgetDataTest {
         // Off, older snapshots and nonsense: pure black.
         assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":0}""").darkWash, 0.0)
         assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[]}""").darkWash, 0.0)
-        assertEquals(.5, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":9}""").darkWash, 0.0)
+        // Accent strength → Backgrounds can take it past 30 %; nonsense stops at all of it.
+        assertEquals(.6, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":0.6}""").darkWash, 1e-9)
+        assertEquals(1.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"darkWash":9}""").darkWash, 0.0)
+    }
+
+    @Test
+    fun takesTheLightWashFromTheSnapshot() {
+        // Accent strength → Backgrounds: the app sends the peak it works out.
+        assertEquals(.23, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"lightWash":0.23}""").lightWash, 1e-9)
+        assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"lightWash":0}""").lightWash, 0.0)
+        // Older snapshots (and the real sample) keep today's .46.
+        assertEquals(.46, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[]}""").lightWash, 0.0)
+        assertEquals(.46, Snapshot.parse(sample()).lightWash, 0.0)
+        assertEquals(1.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"lightWash":9}""").lightWash, 0.0)
+        assertEquals(0.0, Snapshot.parse("""{"from":0,"to":1,"lines":[],"events":[],"lightWash":-1}""").lightWash, 0.0)
     }
 
     @Test

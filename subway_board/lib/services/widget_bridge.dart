@@ -178,10 +178,13 @@ abstract final class WidgetBridge {
       'accentHi': accentHex(accent.hi),
       // The accent as text on the cream board (ALL DEPARTED's letters, light).
       'accentInk': accentHex(accent.ink),
-      // Dark mode's header wash, as the app draws it: how much accent at the
-      // top (capped so the grey header text keeps 4.5 : 1); 0 is pure black
-      // (Settings → Look & feel → Colour in dark mode off).
-      'darkWash': s.settings.extra['darkWash'] == false ? 0 : darkWashPeak(accent.base),
+      // The header wash, as the app draws it: how much accent at the top,
+      // scaled by Accent strength → Backgrounds. Dark: capped so the grey
+      // header text keeps 4.5 : 1; 0 is pure black (Settings → Look & feel →
+      // Colour in dark mode off). Light: .46 into the paper at the usual
+      // strength. Worked out on the widget's own untinted page colours.
+      'darkWash': s.settings.extra['darkWash'] == false ? 0 : _washPeak(accent, s, light: false),
+      'lightWash': _washPeak(accent, s, light: true),
       'from': from,
       'to': to,
       'lines': [
@@ -207,6 +210,17 @@ abstract final class WidgetBridge {
       'days': days,
     });
   }
+
+  /// The widget's header wash peak (see [headWashPeakFor]) on its page
+  /// (WidgetData.kt Pal.bg: black or the paper) under its grey header text
+  /// (Pal.sub), at the saved Accent strength → Backgrounds.
+  static double _washPeak(Accent accent, AppData s, {required bool light}) => headWashPeakFor(
+    light: light,
+    accent: accent.base,
+    bg: light ? const Color(0xFFFAF8F4) : const Color(0xFF000000),
+    text: light ? const Color(0xFF57534E) : const Color(0xFFA1A1AA),
+    k: AccentStrength.saved(s.settings.extra[AccentStrength.key]).backgrounds,
+  );
 
   /// The money from [from] up to [until]: each entry, and per day what was
   /// spent and what came in (moves between accounts left out).

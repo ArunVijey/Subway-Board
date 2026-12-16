@@ -120,12 +120,21 @@ class Snapshot(
      * "Colour in dark mode" off.
      */
     val darkWash: Double = 0.0,
+    /**
+     * Light mode's header wash: how much accent at the top (.46 at the usual
+     * Accent strength → Backgrounds; the app works it out). Older snapshots
+     * keep .46.
+     */
+    val lightWash: Double = LIGHT_WASH,
 ) {
     private val byId = lines.associateBy { it.id }
     fun line(id: String) = byId[id] ?: lines.firstOrNull() ?: WLine("A", "A", GRAY)
     fun covers(d0: Long, d1: Long) = d0 >= from && d1 <= to
 
     companion object {
+        /** Light mode's usual header wash peak (the app's Pal.headWashPeak). */
+        const val LIGHT_WASH = .46
+
         fun parse(raw: String): Snapshot {
             val o = JSONObject(raw)
             val ls = o.getJSONArray("lines")
@@ -139,7 +148,8 @@ class Snapshot(
             YELLOW_INK = o.optString("accentInk").takeIf { it.length == 7 }?.let(::parseColor) ?: 0xFF7D6200.toInt()
             return Snapshot(
                 theme = o.optString("theme", "system"),
-                darkWash = o.optDouble("darkWash", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, .5) ?: 0.0,
+                darkWash = o.optDouble("darkWash", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0,
+                lightWash = o.optDouble("lightWash", LIGHT_WASH).takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: LIGHT_WASH,
                 weekStart = o.optInt("weekStart", 1).let { if (it == 1 || it == 6 || it == 7) it else 1 },
                 rollingWeek = o.optBoolean("rollingWeek", false),
                 timeFormat = o.optString("timeFormat", "system"),

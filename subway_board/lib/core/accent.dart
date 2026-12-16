@@ -121,6 +121,29 @@ double darkWashPeak(Color accent, {Color bg = const Color(0xFF000000), Color tex
     });
 final _washPeaks = <(int, int, int, double), double>{};
 
+/// How much accent the header wash starts with at the top, for Accent
+/// strength → Backgrounds [k] (1 = as designed): light .46 into the paper,
+/// dark up to 30 % into black (capped so [text] keeps 4.5 : 1 on [bg]). A
+/// stronger setting is held at the same 4.5 : 1 but never below the usual
+/// amount. Pal.headWashPeak and the home-screen widget both use this.
+double headWashPeakFor({
+  required bool light,
+  required Color accent,
+  required Color bg,
+  required Color text,
+  double k = 1,
+}) {
+  if (!light) {
+    final usual = darkWashPeak(accent, bg: bg, text: text);
+    return k <= 1
+        ? darkWashPeak(accent, bg: bg, text: text, peak: .30 * k)
+        : math.max(usual, darkWashPeak(accent, bg: bg, text: text, peak: .30 * k));
+  }
+  const base = .46;
+  if (k <= 1) return base * k;
+  return math.max(base, darkWashPeak(accent, bg: bg, text: text, peak: base * k));
+}
+
 /// How much of the accent the app's neutrals take, per group (Settings →
 /// Look & feel → Accent strength). Each is a multiplier on the built-in tint:
 /// 1 is the look as designed, 0 leaves that group neutral, 2 doubles it.

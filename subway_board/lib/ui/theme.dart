@@ -186,19 +186,9 @@ class Pal {
   /// text keeps 4.5 : 1, and none with "Colour in dark mode" off. Scaled by
   /// Accent strength → Backgrounds; a stronger setting is held at the same
   /// 4.5 : 1 for [sub] but never below the usual amount.
-  double get headWashPeak {
-    final k = strength.backgrounds;
-    if (!light) {
-      if (!darkWash) return 0.0;
-      final usual = darkWashPeak(accent, bg: bg, text: sub);
-      return k <= 1
-          ? darkWashPeak(accent, bg: bg, text: sub, peak: .30 * k)
-          : math.max(usual, darkWashPeak(accent, bg: bg, text: sub, peak: .30 * k));
-    }
-    const base = .46;
-    if (k <= 1) return base * k;
-    return math.max(base, darkWashPeak(accent, bg: bg, text: sub, peak: base * k));
-  }
+  double get headWashPeak => !light && !darkWash
+      ? 0.0
+      : headWashPeakFor(light: light, accent: accent, bg: bg, text: sub, k: strength.backgrounds);
 
   // status & semantic accents
   final Color red, redBtn, green, gainGreen, lossRed, amber, blue, prioBlue;
