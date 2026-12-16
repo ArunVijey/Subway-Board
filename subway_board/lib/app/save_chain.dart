@@ -1,4 +1,59 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+int _tmpSeq = 0;
+final _tmpRand = Random();
+
+/// Writes [body] to [target] through a temporary file of this save's own, then
+/// renames it into place. A save that stalls with its write in flight can only
+/// ever land in its own file, and once [givenUp] it doesn't rename. The check
+/// and the rename are synchronous, so the timeout can't fire between them and
+/// a rename can't still be in flight when a newer save runs. True once renamed.
+Future<bool> writeSaveFile(
+  File target,
+  String body,
+  bool Function() givenUp, {
+  Future<void> Function(File tmp, String body)? write,
+}) async {
+  if (givenUp()) return false;
+  final tmp = File('${target.path}.$pid-${_tmpSeq++}-${_tmpRand.nextInt(1 << 32)}.tmp');
+  var renamed = false;
+  try {
+    await (write ?? (f, text) => f.writeAsString(text, flush: true))(tmp, body);
+    if (givenUp()) return false;
+    tmp.renameSync(target.path);
+    return renamed = true;
+  } finally {
+    if (!renamed) {
+      try {
+        if (tmp.existsSync()) tmp.deleteSync();
+      } on FileSystemException catch (_) {
+        // Left for sweepSaveTmp at a later launch.
+      }
+    }
+  }
+}
+
+/// Deletes temporary save files of [target] that a killed app left behind
+/// (the old shared name too). Only ones untouched for [minAge]: a newer one
+/// may belong to a save running now in another copy of the app.
+Future<void> sweepSaveTmp(File target, {Duration minAge = const Duration(minutes: 10)}) async {
+  final name = target.uri.pathSegments.last;
+  final ours = RegExp('^${RegExp.escape(name)}(\\.\\d+-\\d+-\\d+)?\\.tmp\$');
+  try {
+    await for (final f in target.parent.list(followLinks: false)) {
+      if (f is! File || !ours.hasMatch(f.uri.pathSegments.last)) continue;
+      try {
+        if (DateTime.now().difference(f.lastModifiedSync()) >= minAge) f.deleteSync();
+      } on FileSystemException catch (_) {
+        // Gone already, or in use: the next launch tries again.
+      }
+    }
+  } on FileSystemException catch (_) {
+    // The folder can't be listed: nothing to tidy.
+  }
+}
 
 /// How long one save may take before the next one runs anyway. A save is an
 /// encode (off the UI thread, itself cut off after [kEncodeTimeout] and redone

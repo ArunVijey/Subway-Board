@@ -35,12 +35,21 @@ mixin _StoreWidget on _AppStateBase {
 
   bool _draining = false, _drainAgain = false;
 
+  /// Widget actions already applied to the data in memory. One whose save
+  /// failed comes round again: it only needs saving, and applying it again
+  /// could bring back a spend deleted or undone since.
+  final _appliedAids = <String>{};
+
+  /// The same, in the saved data, for a restart between the save and the ack.
+  static const _kAppliedKey = 'widgetApplied';
+
   /// Applies whatever was done on the widget, saves, refreshes the widget and
-  /// only then lets the widget forget it (so nothing is lost if this copy of
-  /// the app is closed mid-way: the next one applies it again, harmlessly).
+  /// only then, if the save succeeded, lets the widget forget it (so nothing is
+  /// lost if this copy of the app is closed mid-way or can't save: the next
+  /// drain applies or saves it again, harmlessly).
   @override
   Future<void> drainWidget() async {
-    if (held) return; // left queued until the unreadable-data screen is answered
+    if (held || noWrite) return; // left queued until the unreadable-data screen is answered
     if (_draining) {
       _drainAgain = true;
       return;
@@ -54,10 +63,21 @@ mixin _StoreWidget on _AppStateBase {
           if (!_drainAgain) break;
           continue;
         }
-        applyWidgetActions(acts);
-        await flush();
+        final ids = [for (final a in acts) '${a['aid']}'];
+        final before = s.settings.extra[_kAppliedKey];
+        final done = {..._appliedAids, if (before is List) ...before};
+        // Saved with what they did, so a new copy of the app knows too. Set
+        // first: applying saves. Only this batch: older ones were acknowledged.
+        s.settings.extra[_kAppliedKey] = ids;
+        applyWidgetActions([
+          for (final a in acts)
+            if (!done.contains('${a['aid']}')) a,
+        ]);
+        _appliedAids.addAll(ids);
+        final saved = await _write();
         await WidgetBridge.pushNow(s);
-        await WidgetBridge.ackActions([for (final a in acts) '${a['aid']}']);
+        if (!saved) break; // still queued: the next drain tries the save again
+        await WidgetBridge.ackActions(ids);
       }
     } finally {
       _draining = false;

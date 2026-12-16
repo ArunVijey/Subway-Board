@@ -99,6 +99,26 @@ void main() {
       expect(f.projected, r(29000 + 500 * 15 + 3000));
     });
 
+    test('a spend dated after today counts once and doesn’t set the pace', () {
+      final m = Money(currency: '₹', budget: r(40000))
+        ..txns.addAll([spend('so far', at(12, 3), 2500), spend('trip', at(12, 28), 15000)]);
+      final f = forecast(m, const [], at(12, 5))!;
+      expect(f.spent, r(17500));
+      expect(f.perDay, r(500));
+      expect(f.projected, r(30500));
+      // Later today is not the future.
+      m.txns.add(spend('dinner', at(12, 5, 21), 500));
+      expect(forecast(m, const [], at(12, 5))!.perDay, r(600));
+    });
+
+    test('a bill payment dated after today is taken out of the pace once', () {
+      final m = december()..txns.add(spend('loan', at(12, 28), 2000, task: 'loan'));
+      final f = forecast(m, tasks, now)!;
+      expect(f.discretionary, r(8000));
+      expect(f.perDay, r(500));
+      expect(f.projected, r(15000 + 500 * 15 + 3000));
+    });
+
     test('a cycle starting on the 25th uses its own days and spending', () {
       final m = Money(currency: '₹', budget: r(5000))
         ..txns.addAll([spend('in', at(11, 30), 2200), spend('before', at(11, 20), 1000)]);

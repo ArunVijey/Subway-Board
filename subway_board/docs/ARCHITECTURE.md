@@ -89,8 +89,9 @@ The accent colour is on `Pal` (the palette), which `SubwayApp` builds from
    - checks whether today's backup is due.
 4. The write: `encodeInBackground()` hands a copy of the data to a
    long-lived isolate that turns it into JSON, off the UI thread. It's
-   written to `subway3.json.tmp` and renamed over the file, so the file is
-   never half-written. Writes are chained so they land in order.
+   written to a temporary file of its own (`subway3.json.<id>.tmp`) and renamed
+   over the file, so the file is never half-written. Writes are chained so
+   they land in order.
 5. If the write fails, the toast says why ("Could not save · No space left
    on device") with RETRY, and the error log keeps the details.
 6. The widget push: `WidgetBridge.snapshot()` builds a small JSON of about

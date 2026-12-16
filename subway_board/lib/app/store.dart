@@ -499,6 +499,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       autoClearCompleted();
       // Saves the repaired/migrated data shortly, off the launch path.
       _scheduleWrite();
+      unawaited(sweepSaveTmp(_file!));
     }
     _tz = FlutterTimezone.getLocalTimezone().then((t) => localTz = t.identifier, onError: (_) => localTz).then((_) {});
     _startClock();
@@ -587,10 +588,13 @@ abstract class _AppStateBase extends ChangeNotifier {
     return _saves.idle;
   }
 
-  Future<void> _write() {
+  /// Saves the data as it is now. True once it's on disk; false if this save
+  /// failed or was given up on. Never fails.
+  Future<bool> _write() {
     _writeTimer?.cancel();
     final f = _file;
-    if (f == null || held) return Future.value();
+    if (f == null || held) return Future.value(!held);
+    var saved = false;
     // The snapshot is taken now; the encoding runs off the UI thread. Named
     // on the timeline so profile builds show what the UI thread still pays.
     final text = Timeline.timeSync('save: hand-off', () => encodeInBackground(s))
@@ -598,21 +602,20 @@ abstract class _AppStateBase extends ChangeNotifier {
     // Writes are chained so they land in order; tmp + rename keeps the file
     // whole. Each save is the whole state, so one that fails or is given up
     // on loses nothing the next one doesn't write.
-    return _saves.add(
-      (givenUp) async {
-        final body = await text;
-        if (givenUp()) return; // too late: a newer save has the file now
-        final tmp = File('${f.path}.tmp');
-        await tmp.writeAsString(body, flush: true);
-        if (givenUp()) return;
-        await tmp.rename(f.path);
-      },
-      (e, st) {
-        errorLog.record('save', e, st);
-        // Still on screen and in memory: RETRY writes what's there now.
-        showToast('Could not save · ${saveFailReason(e)}', ToastAction('RETRY', () => unawaited(_write())));
-      },
-    );
+    return _saves
+        .add(
+          (givenUp) async {
+            final body = await text;
+            if (givenUp()) return; // too late: a newer save has the file now
+            saved = await writeSaveFile(f, body, givenUp);
+          },
+          (e, st) {
+            errorLog.record('save', e, st);
+            // Still on screen and in memory: RETRY writes what's there now.
+            showToast('Could not save · ${saveFailReason(e)}', ToastAction('RETRY', () => unawaited(_write())));
+          },
+        )
+        .then((_) => saved);
   }
 
   void save() {

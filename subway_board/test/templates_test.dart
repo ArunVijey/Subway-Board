@@ -150,6 +150,20 @@ void main() {
       expect(items[4].acct, 'sbi');
     });
 
+    test('a spend left out of budgets stays left out: saved, stored, backed up, applied', () {
+      app.s.money.txns.addAll([
+        Txn(id: 'out', title: 'Work trip', cat: 'food', at: now, amount: 5000, acct: 'sbi', excluded: true),
+        Txn(id: 'in', title: 'Protein', cat: 'food', at: now, amount: 12000, acct: 'sbi'),
+      ]);
+      app.addTemplate('Day', templateItemsOf(app.s, today));
+      app.s = normalize((jsonDecode(app.backupJson()) as Map)['state'] as Map<String, Object?>);
+      app.s.money.txns.clear();
+      app.applyTemplateItems('Day', app.templates.single.items, '2026-12-17');
+      expect({for (final x in app.s.money.txns) x.title: x.excluded}, {'Work trip': true, 'Protein': false});
+      // Stored before the flag existed: counts, as it always did.
+      expect(TplItem.fromJson({'kind': 'spend', 'title': 'Old', 'amount': 100})!.excluded, isFalse);
+    });
+
     test('a repeating event counts on a day it lands on', () {
       final start = at(2026, 12, 2, 7);
       app.s.events = [

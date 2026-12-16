@@ -29,7 +29,11 @@ abstract final class WidgetBridge {
   static const _ch = MethodChannel('subwayboard/widget');
   static Timer? _debounce;
   static String? _last;
-  static bool get _on => !kIsWeb && Platform.isAndroid;
+  static bool get _on => debugOn || (!kIsWeb && Platform.isAndroid);
+
+  /// Talks to the channel off Android too (tests mock it).
+  @visibleForTesting
+  static bool debugOn = false;
 
   /// The widget tap that started the app, if any. Asked for on its own so a
   /// launch can send the question early and do other work while it waits.

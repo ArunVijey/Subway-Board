@@ -2,6 +2,9 @@
 // whichever copy of the app gets them, and applying one twice changes nothing.
 // The snapshot carries each day's tasks and money for the widget to draw.
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subwayboard/app/store.dart';
@@ -11,6 +14,7 @@ import 'package:subwayboard/core/tasks.dart';
 import 'package:subwayboard/core/util.dart';
 import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
+import 'package:subwayboard/services/platform.dart';
 import 'package:subwayboard/services/widget_bridge.dart';
 
 void main() {
@@ -162,5 +166,115 @@ void main() {
     expect(snap.obj('days')?.obj('2026-11-21')?['in'], '+₹50,000');
     expect(snap.obj('days')?.obj('2026-11-20')?['spent'], '₹389');
     await settle(tester, app);
+  });
+
+  test('actions are acknowledged only once a save with them succeeded, and replay without doubling', () async {
+    final dir = Directory.systemTemp.createTempSync('subwayboard-widgetack-');
+    AppPlatform.useStartArgs(['docs=${dir.path}']);
+    var queue = <String>[];
+    final acked = <String>[];
+    const ch = MethodChannel('subwayboard/widget');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(ch, (call) async {
+      switch (call.method) {
+        case 'peekActions':
+          return List.of(queue);
+        case 'ackActions':
+          final ids = (call.arguments as List).cast<String>();
+          acked.addAll(ids);
+          queue.removeWhere((a) => ids.contains((jsonDecode(a) as Map)['aid']));
+      }
+      return null;
+    });
+    WidgetBridge.debugOn = true;
+    final app = AppState(Alerts(), GoogleAuth());
+    addTearDown(() {
+      WidgetBridge.debugOn = false;
+      messenger.setMockMethodCallHandler(ch, null);
+      app.dispose();
+      dir.deleteSync(recursive: true);
+    });
+    await app.load(headless: true);
+    final data = File('${dir.path}${Platform.pathSeparator}subway3.json');
+    // A folder where the data file goes: every save fails.
+    final block = Directory(data.path)..createSync();
+
+    String add(String id) => jsonEncode({
+      'aid': id,
+      'type': 'txn',
+      'txn': Txn(id: id, title: id, cat: app.s.money.fallbackCat, at: t0, amount: 4000).toJson(),
+    });
+    queue = [add('metro'), add('tea')];
+    await app.drainWidget();
+    expect(app.s.money.txns.map((t) => t.id), ['metro', 'tea']);
+    expect(acked, isEmpty, reason: 'nothing is on disk yet');
+
+    // Still failing: applied once, still queued.
+    await app.drainWidget();
+    expect(app.s.money.txns, hasLength(2));
+    expect(acked, isEmpty);
+
+    // Deleted while waiting: the replay must not bring it back.
+    app.s.money.txns.removeWhere((t) => t.id == 'tea');
+    block.deleteSync();
+    await app.drainWidget();
+    expect(acked, ['metro', 'tea']);
+    expect(app.s.money.txns.map((t) => t.id), ['metro']);
+    expect(data.readAsStringSync(), contains('metro'));
+
+    // A new copy of the app given the same action again (killed before the ack).
+    final again = AppState(Alerts(), GoogleAuth());
+    addTearDown(again.dispose);
+    await again.load(headless: true);
+    queue = [add('metro')];
+    await again.drainWidget();
+    expect(again.s.money.txns.where((t) => t.id == 'metro'), hasLength(1));
+  });
+
+  test('a tick saved but not acknowledged is not applied again by a new copy of the app', () async {
+    final dir = Directory.systemTemp.createTempSync('subwayboard-widgetreplay-');
+    AppPlatform.useStartArgs(['docs=${dir.path}']);
+    // An overdue weekly bill: ticking it rolls it on to today, so the task
+    // alone can't tell that this tick was already applied.
+    final tick = jsonEncode({'aid': 'w1', 'type': 'tick', 'task': 'wifi', 'day': '2026-11-21', 'done': true});
+    const ch = MethodChannel('subwayboard/widget');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var ackLands = false;
+    var queue = [tick];
+    messenger.setMockMethodCallHandler(ch, (call) async {
+      switch (call.method) {
+        case 'peekActions':
+          return List.of(queue);
+        case 'ackActions':
+          if (!ackLands) throw PlatformException(code: 'killed');
+          queue = [];
+      }
+      return null;
+    });
+    WidgetBridge.debugOn = true;
+    final app = AppState(Alerts(), GoogleAuth());
+    final again = AppState(Alerts(), GoogleAuth());
+    addTearDown(() {
+      WidgetBridge.debugOn = false;
+      messenger.setMockMethodCallHandler(ch, null);
+      app.dispose();
+      again.dispose();
+      dir.deleteSync(recursive: true);
+    });
+    await app.load(headless: true);
+    app.s.tasks.add(
+      Task(id: 'wifi', title: 'Wifi', cat: app.s.lines.first.id, due: '2026-11-14', repeat: 'weekly', amount: 99900),
+    );
+    await app.drainWidget();
+    expect(app.taskById('wifi')!.due, '2026-11-21');
+    expect(app.s.money.txns, hasLength(1));
+
+    ackLands = true;
+    await again.load(headless: true);
+    expect(again.s.money.txns, hasLength(1), reason: 'the first copy saved it');
+    await again.drainWidget();
+    expect(again.s.money.txns, hasLength(1));
+    expect(again.taskById('wifi')!.due, '2026-11-21');
+    expect(queue, isEmpty);
   });
 }

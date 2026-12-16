@@ -46,6 +46,9 @@ class TplItem {
   /// An event that comes with a to-do linked to it (which carries [amount]).
   final bool todo;
 
+  /// A spend that's left out of budgets ([Txn.excluded]).
+  final bool excluded;
+
   const TplItem({
     required this.kind,
     required this.title,
@@ -58,6 +61,7 @@ class TplItem {
     this.mcat = '',
     this.acct = '',
     this.todo = false,
+    this.excluded = false,
   });
 
   bool get allDay => kind == TplKind.event && time == null;
@@ -74,6 +78,7 @@ class TplItem {
     if (mcat.isNotEmpty) 'mcat': mcat,
     if (acct.isNotEmpty) 'acct': acct,
     if (todo) 'todo': true,
+    if (excluded) 'excluded': true,
   };
 
   /// Null when [raw] isn't a usable item.
@@ -105,6 +110,7 @@ class TplItem {
       mcat: text('mcat'),
       acct: text('acct'),
       todo: kind == TplKind.event && raw['todo'] == true,
+      excluded: kind == TplKind.spend && raw['excluded'] == true,
     );
   }
 }
@@ -289,7 +295,14 @@ List<TplItem> templateItemsOf(AppData s, String day) {
   for (final x in s.money.txns) {
     if (x.type != 'spend' || x.task != null || x.amount <= 0 || dstr(x.at) != day) continue;
     out.add(
-      TplItem(kind: TplKind.spend, title: clip(x.title, _kMaxTitle), amount: x.amount, mcat: x.cat, acct: x.acct),
+      TplItem(
+        kind: TplKind.spend,
+        title: clip(x.title, _kMaxTitle),
+        amount: x.amount,
+        mcat: x.cat,
+        acct: x.acct,
+        excluded: x.excluded,
+      ),
     );
   }
   return out.where((i) => i.kind == TplKind.spend || i.title.trim().isNotEmpty).toList();

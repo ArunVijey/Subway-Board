@@ -5,6 +5,7 @@
 // part of the day-to-day pace.
 import 'dart:math' as math;
 
+import 'ledger.dart';
 import 'money.dart';
 
 /// Full days of the cycle that must have gone by before a forecast is shown.
@@ -17,7 +18,7 @@ const kForecastMinDays = 3;
 ///
 /// Formula (amounts in minor units, days counted in whole local days):
 ///
-///     discretionary = spent − billsPaid
+///     discretionary = spent − billsPaid − future
 ///     perDay        = discretionary ÷ daysGone         (daysGone includes today)
 ///     projected     = spent + perDay × daysAfter + billsAhead
 ///     diff          = projected − budget               (> 0: over, < 0: under)
@@ -29,12 +30,15 @@ const kForecastMinDays = 3;
 ///   `spent` but aren't day-to-day spending, so they don't set the pace).
 /// - `billsAhead` is [MonthStats.upcoming]: unpaid bills due by the cycle's
 ///   end, overdue ones included (only each repeating bill's next due date).
+/// - `future` is day-to-day spending dated after today: it's in `spent` (so
+///   counted once in `projected`) but hasn't happened yet, so it doesn't set the pace.
 /// - `daysAfter` is the days left after today ([MonthStats.daysLeft] − 1).
 class SpendForecast {
-  final int spent, billsPaid, billsAhead, budget, daysGone, daysAfter;
+  final int spent, billsPaid, future, billsAhead, budget, daysGone, daysAfter;
   const SpendForecast({
     required this.spent,
     required this.billsPaid,
+    this.future = 0,
     required this.billsAhead,
     required this.budget,
     required this.daysGone,
@@ -42,7 +46,7 @@ class SpendForecast {
   });
 
   /// Day-to-day spending so far (bills paid taken out; never below zero).
-  int get discretionary => math.max(0, spent - billsPaid);
+  int get discretionary => math.max(0, spent - billsPaid - future);
 
   /// The day-to-day pace so far, per day.
   int get perDay => daysGone <= 0 ? 0 : (discretionary / daysGone).round();
@@ -67,13 +71,20 @@ SpendForecast? spendForecast(Money m, MonthStats st, int month0, int now, {int s
   final daysGone = days - st.daysLeft + 1;
   if (daysGone <= kForecastMinDays) return null;
   final (from, to) = cycleRange(month0, startDay: startDay);
-  var billsPaid = 0;
+  final tomorrow = asOfDayEnd(now);
+  var billsPaid = 0, future = 0;
   for (final t in m.txns) {
-    if (t.task != null && t.at >= from && t.at < to) billsPaid += spendOf(t, m);
+    if (t.at < from || t.at >= to) continue;
+    if (t.task != null) {
+      billsPaid += spendOf(t, m); // whenever it's dated: taken out of the pace once
+    } else if (t.at >= tomorrow) {
+      future += spendOf(t, m);
+    }
   }
   return SpendForecast(
     spent: st.spent,
     billsPaid: billsPaid,
+    future: future,
     billsAhead: st.upcoming,
     budget: st.budget,
     daysGone: daysGone,

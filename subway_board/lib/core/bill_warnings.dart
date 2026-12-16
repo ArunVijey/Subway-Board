@@ -83,12 +83,13 @@ String lowBalanceLine(LowBalance w, String cur, {required bool hidden}) {
   return 'Low balance · ${w.acct.name} ${fmtMoney(w.balance, cur)} · ${fmtMoney(w.short, cur)} short';
 }
 
-/// The notification for [w]. [private] (App lock on): no bill, account or
+/// The notification for [w], worded as of [at], the moment it shows (which
+/// can be a day after it's scheduled). [private] (App lock on): no bill, account or
 /// amount at all. [hideAmounts]: the bill and account, amounts masked.
-SummaryText lowBalanceText(LowBalance w, int now, String cur, {bool private = false, bool hideAmounts = false}) {
+SummaryText lowBalanceText(LowBalance w, int at, String cur, {bool private = false, bool hideAmounts = false}) {
   if (private) return const SummaryText('Low balance before a bill', 'A bill due soon may not be covered.');
-  final day = dueLabel(w.bill.due, now);
-  final when = w.bill.overdue(now) ? 'Overdue' : 'Due ${day == 'Today' || day == 'Tomorrow' ? day.toLowerCase() : day}';
+  final day = dueLabel(w.bill.due, at);
+  final when = w.bill.overdue(at) ? 'Overdue' : 'Due ${day == 'Today' || day == 'Tomorrow' ? day.toLowerCase() : day}';
   final title = 'Low balance for ${w.bill.title.trim().isEmpty ? 'a bill' : w.bill.title.trim()}';
   if (hideAmounts) return SummaryText(title, '$when · ${w.acct.name} may not cover it (${maskedAmount(cur)})');
   final other = w.ahead > 0 ? ', ${fmtMoney(w.ahead, cur)} of it for earlier bills' : '';
@@ -130,11 +131,11 @@ List<LowBalanceAlert> lowBalanceAlerts(
   Map<String, int> sent, {
   required int now,
   required int billTime,
-  required SummaryText Function(LowBalance w) text,
+  required SummaryText Function(LowBalance w, int at) text,
 }) => [
   for (final w in warnings)
     if (sent[w.key] == null || sent[w.key]! > now)
-      LowBalanceAlert(w.key, sent[w.key] ?? lowBalanceAt(w, now, billTime), text(w)),
+      if (sent[w.key] ?? lowBalanceAt(w, now, billTime) case final at) LowBalanceAlert(w.key, at, text(w, at)),
 ];
 
 /// The record to keep after scheduling [scheduled]: occurrences already shown

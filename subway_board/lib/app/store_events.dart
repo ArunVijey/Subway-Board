@@ -549,7 +549,13 @@ mixin _StoreEvents on _AppStateBase {
       moneyPrefs.lowBalSent,
       now: now,
       billTime: s.settings.billTime,
-      text: (w) => lowBalanceText(w, now, cur, private: lock.enabled, hideAmounts: moneyPrefs.hideAmountsByDefault),
+      text: (w, at) => lowBalanceText(
+        w,
+        at,
+        cur,
+        private: lock.enabled,
+        hideAmounts: moneyPrefs.hideAmountsByDefault || s.settings.hideNet,
+      ),
     );
     for (final a in found) {
       final bill = lowBalances().values.firstWhere((w) => w.key == a.key).bill;

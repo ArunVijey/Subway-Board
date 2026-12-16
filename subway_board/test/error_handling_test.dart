@@ -74,8 +74,8 @@ void main() {
       final app = AppState(Alerts(), GoogleAuth());
       await app.load(headless: true); // headless: each save writes at once
       final data = File('${dir.path}${Platform.pathSeparator}subway3.json');
-      // A folder where the temporary file goes: the write fails.
-      final block = Directory('${data.path}.tmp')..createSync(recursive: true);
+      // A folder where the data file goes: the save's rename fails.
+      final block = Directory(data.path)..createSync(recursive: true);
 
       app.s.lines.first.name = 'Renamed';
       app.save();

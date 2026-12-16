@@ -117,6 +117,7 @@ mixin _StoreTemplates on _AppStateBase, _StoreMoney {
       at: day == dstr(now) ? now : dms(day) + 13 * kHour,
       amount: i.amount,
       acct: acct,
+      excluded: i.excluded,
     );
   }
 }

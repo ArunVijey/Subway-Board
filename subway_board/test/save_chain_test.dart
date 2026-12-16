@@ -103,6 +103,99 @@ void main() {
     });
   });
 
+  group('save files', () {
+    late Directory dir;
+    late File data;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('subwayboard-savefiles-');
+      data = File('${dir.path}${Platform.pathSeparator}subway3.json');
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('a stalled save’s late write cannot land in a newer save’s file', () async {
+      final chain = SaveChain(timeout: const Duration(milliseconds: 100));
+      final stall = Completer<void>(), landed = Completer<void>(), finished = Completer<bool>();
+      late String oldTmp, newTmp;
+      unawaited(
+        chain.add((givenUp) async {
+          final done = writeSaveFile(
+            data,
+            'old',
+            givenUp,
+            write: (tmp, body) async {
+              oldTmp = tmp.path;
+              await stall.future;
+              tmp.writeAsStringSync(body);
+              landed.complete();
+            },
+          );
+          finished.complete(done);
+          await done;
+        }, (_, _) {}),
+      );
+      var saved = false;
+      await chain.add((givenUp) async {
+        saved = await writeSaveFile(
+          data,
+          'new',
+          givenUp,
+          write: (tmp, body) async {
+            newTmp = tmp.path;
+            tmp.writeAsStringSync(body);
+            // The older save's write lands now, between this write and its rename.
+            stall.complete();
+            await landed.future;
+          },
+        );
+      }, (e, _) => fail('$e'));
+      expect(saved, isTrue);
+      expect(newTmp, isNot(oldTmp));
+      expect(await finished.future, isFalse, reason: 'given up on: no rename');
+      expect(data.readAsStringSync(), 'new');
+      expect(dir.listSync(), hasLength(1), reason: 'neither save left its temporary file');
+    });
+
+    test('a save given up on before its rename leaves newer data alone', () async {
+      data.writeAsStringSync('newer');
+      var late_ = false;
+      final ok = await writeSaveFile(
+        data,
+        'older',
+        () => late_,
+        write: (tmp, body) async {
+          tmp.writeAsStringSync(body);
+          late_ = true;
+        },
+      );
+      expect(ok, isFalse);
+      expect(data.readAsStringSync(), 'newer');
+      expect(dir.listSync(), hasLength(1));
+    });
+
+    test('leftover temporary files are swept, fresh and unrelated ones are not', () async {
+      File make(String name, {required bool old}) {
+        final f = File('${dir.path}${Platform.pathSeparator}$name')..writeAsStringSync('x');
+        if (old) f.setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 1)));
+        return f;
+      }
+
+      final gone = [make('subway3.json.tmp', old: true), make('subway3.json.123-4-567.tmp', old: true)];
+      final kept = [
+        make('subway3.json', old: true),
+        make('subway3.json.123-5-567.tmp', old: false),
+        make('subway3.json.corrupt-1', old: true),
+        make('health.json.tmp', old: true),
+      ];
+      await sweepSaveTmp(data);
+      for (final f in gone) {
+        expect(f.existsSync(), isFalse, reason: f.path);
+      }
+      for (final f in kept) {
+        expect(f.existsSync(), isTrue, reason: f.path);
+      }
+    });
+  });
+
   test('the reason shown for a timeout or an encode error', () {
     expect(saveFailReason(const SaveTimeout()), 'it took too long');
     expect(saveFailReason(JsonUnsupportedObjectError(Object())), 'the data could not be written');

@@ -170,12 +170,22 @@ void main() {
     });
 
     test('once per occurrence: shown ones stay out, waiting ones keep their moment', () {
-      SummaryText text(LowBalance x) => const SummaryText('t', 'b');
+      SummaryText text(LowBalance x, int _) => const SummaryText('t', 'b');
       expect(lowBalanceAlerts([w], {}, now: now, billTime: 540, text: text).single.at, at(17, 9));
       expect(lowBalanceAlerts([w], {w.key: now - 1}, now: now, billTime: 540, text: text), isEmpty);
       expect(lowBalanceAlerts([w], {w.key: at(18, 7)}, now: now, billTime: 540, text: text).single.at, at(18, 7));
       final next = Task(id: 'wifi', title: 'Wifi', cat: 'A', due: '2027-01-19', amount: 1);
       expect(lowBalKey(next), isNot(w.key), reason: 'the next month’s occurrence is a new one');
+    });
+
+    test('worded as of when it shows, not when it’s scheduled', () {
+      // Scheduled Monday 10 PM to show Tuesday 9:00, for a bill due Tuesday.
+      final monday = at(14, 22);
+      final due = low([bill('wifi', 15, 11000)], when: monday)['wifi']!;
+      SummaryText text(LowBalance x, int fire) => lowBalanceText(x, fire, '₹');
+      final a = lowBalanceAlerts([due], {}, now: monday, billTime: 540, text: text).single;
+      expect(a.at, at(15, 9));
+      expect(a.text.body, startsWith('Due today · '));
     });
 
     test('the record: shown ones kept a week past due (or while still low), waiting ones replaced', () {
@@ -308,7 +318,7 @@ void main() {
       await settle(tester);
       expect(lows(f).single.at, at(17, 9));
       expect(f.last.where((a) => a.title == 'Bill due today: Wifi'), isEmpty);
-      expect(lows(f).single.body, startsWith('Due tomorrow · ₹11,000 from HDFC'));
+      expect(lows(f).single.body, startsWith('Due today · ₹11,000 from HDFC'));
 
       app.moneyPrefs.setHideAmountsByDefault(true);
       await settle(tester);
@@ -319,6 +329,25 @@ void main() {
       await settle(tester);
       expect(lows(f).single.title, 'Low balance before a bill');
       expect(lows(f).single.body, isNot(contains('HDFC')));
+      await done(tester, app);
+    });
+
+    testWidgets('net worth hidden with the eye: amounts masked, and back when shown', (tester) async {
+      final f = _FakeAlerts();
+      final app = start(f, [bill('wifi', 19, 11000)]);
+      app.moneyPrefs.setLowBalNotify(true);
+      await settle(tester);
+      expect(lows(f).single.body, contains('11,000'));
+
+      app.toggleHideNet();
+      await settle(tester);
+      expect(lows(f).single.body, contains(maskedAmount('₹')));
+      expect(lows(f).single.body, isNot(contains('11,000')));
+      expect(lows(f).single.body, isNot(contains('10,000')));
+
+      app.toggleHideNet();
+      await settle(tester);
+      expect(lows(f).single.body, contains('11,000'));
       await done(tester, app);
     });
 
