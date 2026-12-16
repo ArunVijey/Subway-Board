@@ -3,6 +3,14 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.15.1 (2026-12-16)
+
+The home-screen widget follows your accent strength.
+
+### Fixed
+
+- **Accent strength on the widget:** **Settings → Look & feel → Accent strength → Backgrounds** now also sets how much of your accent colour fades into the top of the home-screen widget, in light and dark mode. Android 12 and newer. The other two sliders have no matching part on the widget.
+
 ## 2.15.0 (2026-12-16)
 
 More of your accent colour, and you choose how much.
