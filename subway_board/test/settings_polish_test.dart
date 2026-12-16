@@ -147,7 +147,8 @@ void main() {
   testWidgets(
     'Sticky sync bar slides up when dirty, slides down when clean, shows spinner -> checkmark, and fades under reduce motion',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(412, 1200));
+      // Tall enough that the sync group sits on screen under the Alerts rows.
+      await tester.binding.setSurfaceSize(const Size(412, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final app = _FakeSyncApp();

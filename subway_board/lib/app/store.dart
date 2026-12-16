@@ -22,6 +22,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
+import '../core/summary.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
 import '../services/alerts.dart';
@@ -263,6 +264,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// Calendar, task and money preferences (saved with the data).
   late final calendarPrefs = CalendarPrefs(data: () => s, changed: _prefsChanged);
   late final taskPrefs = TaskPrefs(data: () => s, changed: _prefsChanged);
+  late final summaryPrefs = SummaryPrefs(data: () => s, changed: _prefsChanged);
   late final moneyPrefs = MoneyPrefs(
     data: () => s,
     changed: _prefsChanged,
@@ -777,6 +779,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       if (sel == _lastToday) sel = t;
       _lastToday = t;
       showDone = false; // a new day starts with the finished departures folded away
+      _scheduleAlerts(); // a new day of daily summaries (and what's overdue)
     }
     clockRev++;
     _checkAlerts();

@@ -17,6 +17,7 @@ import 'motion.dart';
 import 'settings_announce.dart';
 import 'settings_calendar_extra.dart';
 import 'settings_rows.dart';
+import 'settings_summary.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -246,7 +247,8 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     );
   }
 
-  /// The default reminder for new events, the chime, and platform announcements.
+  /// The default reminder for new events, the chime, platform announcements
+  /// and the morning summary.
   Widget _alertsGroup(Settings st) => SettingsGroup(
     title: 'Alerts',
     children: [
@@ -271,6 +273,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
         value: st.sound,
         onChanged: app.setSound,
       ),
+      ...morningSummaryRows(context, app),
       ...announceRows(context, app),
     ],
   );

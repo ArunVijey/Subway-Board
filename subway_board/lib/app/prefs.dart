@@ -5,6 +5,7 @@
 import '../core/announce.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
+import '../core/summary.dart';
 
 /// Calendar: week start and view, clock format, new-event defaults.
 class CalendarPrefs {
@@ -176,6 +177,54 @@ class TaskPrefs {
       _x.remove('showDoneOnToday');
     } else {
       _x['showDoneOnToday'] = false;
+    }
+    _changed();
+  }
+}
+
+/// Daily summary: the morning timetable and the evening wrap-up, each off
+/// unless turned on, each at its own time. Off and the default times save
+/// nothing, so the keys only exist once someone changes them.
+class SummaryPrefs {
+  SummaryPrefs({required this._data, required this._changed});
+  final AppData Function() _data;
+  final void Function() _changed;
+
+  Map<String, Object?> get _x => _data().settings.extra;
+
+  bool get morning => _x[kSummaryMorningKey] == true;
+  bool get evening => _x[kSummaryEveningKey] == true;
+
+  /// Minutes after midnight (default 7:00 AM and 9:00 PM).
+  int get morningAt => _time(kSummaryMorningAtKey, kSummaryMorningDefault);
+  int get eveningAt => _time(kSummaryEveningAtKey, kSummaryEveningDefault);
+
+  void setMorning(bool on) => _flag(kSummaryMorningKey, on);
+  void setEvening(bool on) => _flag(kSummaryEveningKey, on);
+  void setMorningAt(int minutes) => _setTime(kSummaryMorningAtKey, minutes, kSummaryMorningDefault);
+  void setEveningAt(int minutes) => _setTime(kSummaryEveningAtKey, minutes, kSummaryEveningDefault);
+
+  int _time(String key, int fallback) {
+    final v = _x[key];
+    final m = v is num ? v.round() : null;
+    return m != null && m >= 0 && m < 1440 ? m : fallback;
+  }
+
+  void _flag(String key, bool on) {
+    if (on) {
+      _x[key] = true;
+    } else {
+      _x.remove(key);
+    }
+    _changed();
+  }
+
+  void _setTime(String key, int minutes, int fallback) {
+    final m = minutes.clamp(0, 1439);
+    if (m == fallback) {
+      _x.remove(key);
+    } else {
+      _x[key] = m;
     }
     _changed();
   }

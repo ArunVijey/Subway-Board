@@ -525,9 +525,35 @@ mixin _StoreEvents on _AppStateBase {
       final now = nowMs();
       final list = [..._eventAlerts(now), ..._taskAlerts(now), ..._billAlerts(now), ..._logAlerts(now)];
       _addAnnouncements(list, now);
-      list.sort((a, b) => a.at.compareTo(b.at));
-      await alerts.schedule(list.take(kMaxScheduledAlerts).toList(), sound: s.settings.sound);
+      _addSummaries(list, now);
+      await alerts.schedule(fitAlerts(list, kMaxScheduledAlerts), sound: s.settings.sound);
     });
+  }
+
+  /// The daily summaries for the next week, when turned on. Worked out now
+  /// (a notification can't run code when it fires) and again on every save,
+  /// each new day and each return to the app. An evening one at the same
+  /// moment as the evening log reminder takes its place (it says whether
+  /// anything was logged).
+  void _addSummaries(List<Alert> list, int now) {
+    final p = summaryPrefs;
+    if (!p.morning && !p.evening) return;
+    final found = dailySummaries(
+      s,
+      now: now,
+      morningAt: p.morning ? p.morningAt : null,
+      eveningAt: p.evening ? p.eveningAt : null,
+      style: SummaryStyle(
+        private: lock.enabled,
+        hideAmounts: moneyPrefs.hideAmountsByDefault,
+        use24h: use24h,
+        startDay: moneyPrefs.budgetStartDay,
+      ),
+    );
+    for (final d in found) {
+      if (d.evening) list.removeWhere((x) => x.kind == 'money' && x.at == d.at && x.title == _kLogTitle);
+      list.add(Alert(d.at, d.text.title, d.text.body, kind: 'summary'));
+    }
   }
 
   /// The next week's events: "now boarding" at the reminder, "now departing" at the start.
@@ -628,6 +654,8 @@ mixin _StoreEvents on _AppStateBase {
     return list;
   }
 
+  static const _kLogTitle = 'Anything to log today?';
+
   /// Evening nudge to log the day's spending (skipped today if something's already logged).
   List<Alert> _logAlerts(int now) {
     final st = s.settings;
@@ -640,7 +668,7 @@ mixin _StoreEvents on _AppStateBase {
       if (i == 0 && s.money.txns.any((t) => t.isSpend && t.at >= day && t.at < addDays(day, 1) && t.src.isEmpty)) {
         continue;
       }
-      list.add(Alert(at, 'Anything to log today?', 'Take ten seconds to add today’s spending.', kind: 'money'));
+      list.add(Alert(at, _kLogTitle, 'Take ten seconds to add today’s spending.', kind: 'money'));
     }
     return list;
   }

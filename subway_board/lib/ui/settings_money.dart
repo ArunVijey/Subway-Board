@@ -14,6 +14,7 @@ import 'money_pages.dart';
 import 'settings_lock_extra.dart';
 import 'settings_money_extra.dart';
 import 'settings_rows.dart';
+import 'settings_summary.dart';
 import 'widgets.dart';
 
 void openMoneySettings(BuildContext context) {
@@ -140,7 +141,8 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
     );
   }
 
-  /// Bills due, the evening log reminder and budget alerts (off while notifications are).
+  /// Bills due, the evening log reminder, the evening summary and budget alerts
+  /// (off while notifications are).
   Widget _alertsGroup(Settings st, {required bool notifyOn}) => SettingsGroup(
     title: 'Alerts',
     children: [
@@ -183,6 +185,7 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
                 }
               : null,
         ),
+      ...eveningSummaryRows(context, app),
       SettingsSwitchRow(
         label: 'Budget alerts',
         subtitle: 'At 80% and 100% of limit',

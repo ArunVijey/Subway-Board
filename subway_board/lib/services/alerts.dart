@@ -17,13 +17,36 @@ class Alert {
   final String title, body;
   final bool boarding; // true = "Now boarding" (before), false = "Now departing"
 
-  /// 'board' (event and task reminders), 'announce' (platform announcements)
-  /// or 'money' (bills due, the evening log nudge).
+  /// 'board' (event and task reminders), 'announce' (platform announcements),
+  /// 'summary' (the daily summaries) or 'money' (bills due, the evening log nudge).
   final String kind;
 
   /// Accent for the notification (the event's line colour, 0xAARRGGBB).
   final int? color;
   const Alert(this.at, this.title, this.body, {this.boarding = false, this.kind = 'board', this.color});
+}
+
+/// How many daily summaries keep a place whatever else is due first.
+const kPinnedSummaries = 2;
+
+/// [alerts] in time order, at most [max] of them: the soonest, except that
+/// the next [kPinnedSummaries] daily summaries (the next morning and evening
+/// ones, when both are on) always get a place, in place of the latest others.
+/// Without that, a busy week's reminders could push tomorrow's summary out.
+List<Alert> fitAlerts(List<Alert> alerts, int max) {
+  final sorted = [...alerts]..sort((a, b) => a.at.compareTo(b.at));
+  if (sorted.length <= max) return sorted;
+  final out = sorted.take(max).toList();
+  final pinned = sorted.where((a) => a.kind == 'summary').take(kPinnedSummaries).toList();
+  for (final p in pinned) {
+    if (out.contains(p)) continue;
+    final i = out.lastIndexWhere((a) => !pinned.contains(a));
+    if (i < 0) break;
+    out
+      ..removeAt(i)
+      ..add(p);
+  }
+  return out..sort((a, b) => a.at.compareTo(b.at));
 }
 
 class Alerts {
@@ -79,11 +102,13 @@ class Alerts {
     'silent': ('Silent alerts', 'Reminders without the chime', null),
     'announce': ('Platform announcements', 'A notice shortly before each event', 'chime_boarding'),
     'money': ('Money', 'Bills due, the evening log reminder and budget alerts', null),
+    'summary': ('Daily summary', 'The morning timetable and the evening wrap-up', null),
   };
 
   NotificationDetails _details(Alert a, {required bool sound}) {
     final ch = switch (a.kind) {
       'money' => 'money',
+      'summary' => 'summary',
       _ when !sound => 'silent',
       'announce' => 'announce',
       _ => a.boarding ? 'boarding' : 'departing',
@@ -97,9 +122,11 @@ class Alerts {
         importance: Importance.high,
         priority: Priority.high,
         category: AndroidNotificationCategory.reminder,
-        playSound: raw != null || ch == 'money',
+        playSound: raw != null || ch == 'money' || ch == 'summary',
         sound: raw == null ? null : RawResourceAndroidNotificationSound(raw),
         color: a.color == null ? null : Color(a.color!),
+        // A summary's body is several lines: shown in full when expanded.
+        styleInformation: ch == 'summary' ? BigTextStyleInformation(a.body) : null,
       ),
       iOS: DarwinNotificationDetails(
         presentSound: sound,
