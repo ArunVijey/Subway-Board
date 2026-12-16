@@ -30,6 +30,7 @@ import 'motion.dart';
 import 'pickers.dart';
 import 'suggest_chip.dart';
 import 'tasks.dart';
+import 'templates.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -162,7 +163,17 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
       ],
     ),
     const SizedBox(height: 12),
-    _field(pal, kind),
+    // Templates sit at the end of the line until something is typed (not in
+    // the widget's window, which only relays single adds).
+    Row(
+      children: [
+        Expanded(child: _field(pal, kind)),
+        if (_text.text.isEmpty && _logged == 0 && widget.bill == null && app.relay == null) ...[
+          const SizedBox(width: 8),
+          TemplatesChip(onTap: _openTemplates),
+        ],
+      ],
+    ),
     if (_modeDateNote case final note?) _ModeDateNote(note),
     const SizedBox(height: 6),
 
@@ -198,6 +209,12 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
         child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
       ),
   ];
+
+  void _openTemplates() {
+    final host = Navigator.of(context).context; // outlives this sheet
+    Navigator.pop(context);
+    if (host.mounted) openTemplates(host);
+  }
 
   /// Placeholder in the empty field.
   String _hint(String kind) => switch (mode) {

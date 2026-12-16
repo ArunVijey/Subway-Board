@@ -26,6 +26,7 @@ import '../core/quick.dart';
 import '../core/recurring.dart';
 import '../core/summary.dart';
 import '../core/tasks.dart';
+import '../core/templates.dart';
 import '../core/util.dart';
 import '../services/alerts.dart';
 import '../services/backup.dart';
@@ -46,6 +47,7 @@ part 'store_events.dart';
 part 'store_money.dart';
 part 'store_data.dart';
 part 'store_tasks.dart';
+part 'store_templates.dart';
 part 'store_widget.dart';
 
 /// Edits within this long of each other are saved together, as one write.
@@ -838,7 +840,8 @@ abstract class _AppStateBase extends ChangeNotifier {
 }
 
 /// Application state composed of cohesive domain mixins.
-class AppState extends _AppStateBase with _StoreWidget, _StoreData, _StoreEvents, _StoreTasks, _StoreMoney {
+class AppState extends _AppStateBase
+    with _StoreWidget, _StoreData, _StoreEvents, _StoreTasks, _StoreMoney, _StoreTemplates {
   AppState(super.alerts, super.google);
 
   /// What the main screens show besides the data itself. A screen that
