@@ -50,6 +50,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Caches ~/.gradle/caches and ~/.gradle/wrapper (dependencies, plugins
+          # incl. Flutter's flutter_tools/gradle build, the wrapper distribution),
+          # so Maven Central is hit far less (it once answered HTTP 429). The key
+          # hashes the committed Gradle files plus this workflow, which pins the
+          # Flutter version; gradlew and local.properties that Flutter generates
+          # are not in it. Saved by any run on a key miss; main's cache is
+          # readable by tag and branch runs.
+          cache: gradle
+          cache-dependency-path: |
+            subway_board/android/**/*.gradle*
+            subway_board/android/**/gradle-wrapper.properties
+            .github/workflows/check.yml
       # Gradle's own auto-install of the NDK once pulled a corrupt zip and failed
       # "Kotlin tests". Install it up front, with retries. The version must match
       # android/app/build.gradle.kts (ndkVersion = flutter.ndkVersion), which is
