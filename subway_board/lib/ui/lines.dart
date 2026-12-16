@@ -7,6 +7,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/util.dart';
 import 'haptics.dart';
+import 'line_stats.dart';
 import 'motion.dart';
 import 'settings.dart';
 import 'theme.dart';
@@ -82,6 +83,7 @@ class LinesView extends StatelessWidget {
           child: ReorderableListView.builder(
             padding: const EdgeInsets.only(bottom: 24),
             buildDefaultDragHandles: false,
+            header: const LineStatsLink(),
             itemCount: app.s.lines.length,
             onReorderStart: (_) => buzz(),
             onReorderItem: app.moveLine,
