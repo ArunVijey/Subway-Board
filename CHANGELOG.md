@@ -3,6 +3,26 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.16.0 (2026-12-16)
+
+Announcements before your events, a daily summary, hours per line, a spending forecast and quick add templates.
+
+### New
+
+- **Platform announcements:** a notification before each event starts ("GYM · departs in 10 min"). Off until you turn it on in **Settings → Calendar → Alerts**, where you pick how early and which lines.
+- **Daily summary:** a morning timetable of your departures, to-dos and bills, and an evening "End of line" with the day's spending and what's left. Each is off until you turn it on, in **Calendar → Alerts** and **Money → Alerts**.
+- **Line stats:** open **Lines → Line stats** for the hours on each line this week, this month, last month or over 3 months, and how that compares with before.
+- **Spending forecast:** under Spending pace, "At this pace you'll finish ... over" or "under", from the fourth day of your budget month. Tap it to see the working.
+- **Low-balance bills:** a bill due soon that its account can't cover is marked. There's an optional notification too, in **Money → Alerts**.
+- **Looks recurring:** Money spots spends that repeat, like a subscription, and offers to make them bills. **Not a bill** dismisses one.
+- **Quick add templates:** save a day ("Gym day") or type one out, then add all of it to any date at once. One UNDO takes it back.
+
+### Fixed
+
+- Quick add's button was cut off above the keyboard. It now stays in view.
+- One failed save could stop every later save until the app was restarted.
+- Something done on the home-screen widget is kept there until the app has actually saved it.
+
 ## 2.15.1 (2026-12-16)
 
 The home-screen widget follows your accent strength.
