@@ -95,6 +95,12 @@ void main() {
 
   Future<BuildContext> host(WidgetTester tester, AppState app) async {
     await tester.binding.setSurfaceSize(const Size(412, 1800));
+    // The view too, so the sheet's height cap is this tall: a capped sheet
+    // scrolls its controls (the button stays pinned), which moves TASK.
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(412, 1800);
+    addTearDown(tester.view.reset);
     late BuildContext ctx;
     await tester.pumpWidget(
       ChangeNotifierProvider.value(

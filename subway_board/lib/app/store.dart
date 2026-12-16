@@ -32,6 +32,7 @@ import 'app_lock.dart';
 import 'calendar_sync.dart';
 import 'demo.dart';
 import 'prefs.dart';
+import 'save_chain.dart';
 
 export 'app_lock.dart';
 export 'calendar_sync.dart';
@@ -72,6 +73,13 @@ abstract final class _SaveWorker {
     );
   }
 
+  /// [dead] stopped answering: the next save starts a new worker.
+  static void forget(SendPort dead) {
+    if (port != dead) return;
+    port = null;
+    _starting = false;
+  }
+
   static void _run(SendPort out) {
     final inbox = ReceivePort();
     out.send(inbox.sendPort);
@@ -92,22 +100,39 @@ abstract final class _SaveWorker {
 @visibleForTesting
 bool get saveWorkerReady => _SaveWorker.port != null;
 
+/// Puts [p] where the save worker's port goes, and returns the one that was
+/// there (for tests: a port nobody answers acts as a worker that has died).
+@visibleForTesting
+SendPort? swapSaveWorkerPort(SendPort? p) {
+  final old = _SaveWorker.port;
+  _SaveWorker.port = p;
+  return old;
+}
+
 /// The whole state as saved, encoded on a background isolate: the UI thread
 /// only copies [d] across (a snapshot, so later edits don't leak in). Falls
-/// back to encoding here if no isolate can be used.
-Future<String> encodeInBackground(AppData d) async {
+/// back to encoding here if no isolate can be used. A worker that gives no
+/// answer within [wait] is taken for dead: the save goes on without it.
+Future<String> encodeInBackground(AppData d, {Duration wait = kEncodeTimeout}) async {
   final port = _SaveWorker.port;
   if (port != null) {
     final reply = ReceivePort();
+    var dead = false;
     try {
       port.send((d, reply.sendPort)); // the copy is made here, now
-      if (await reply.first case final String text) return text;
+      if (await reply.first.timeout(wait) case final String text) return text;
+    } on TimeoutException catch (e, st) {
+      // Forgotten (the next save starts a new one), and this one is encoded
+      // below, from the state as it is now: newer, never older.
+      errorLog.record('save worker (no answer)', e, st);
+      _SaveWorker.forget(port);
+      dead = true;
     } on Object catch (e, st) {
       errorLog.record('save worker', e, st);
     } finally {
       reply.close();
     }
-    return jsonEncode(d.toJson());
+    if (!dead) return jsonEncode(d.toJson()); // here, so an encode error says why
   }
   _SaveWorker.start();
   try {
@@ -130,7 +155,9 @@ Future<String> backupInBackground(AppData d) async {
 }
 
 /// Why a save failed, in the system's words ("No space left on device").
-String saveFailReason(FileSystemException e) {
+String saveFailReason(Object e) {
+  if (e is SaveTimeout) return 'it took too long';
+  if (e is! FileSystemException) return 'the data could not be written';
   final os = e.osError?.message.trim() ?? '';
   if (os.isNotEmpty) return os;
   return e.message.trim().isNotEmpty ? e.message.trim() : 'the file could not be written';
@@ -530,7 +557,8 @@ abstract class _AppStateBase extends ChangeNotifier {
     await sync.start();
   }
 
-  Future<void> _pending = Future.value();
+  /// Saves land in order; a failed or stuck one is reported and skipped past.
+  final _saves = SaveChain();
   Timer? _writeTimer;
 
   /// Saves soon: a burst of changes (a drag, several ticks, a sync merge)
@@ -547,7 +575,7 @@ abstract class _AppStateBase extends ChangeNotifier {
       _writeTimer!.cancel();
       return _write();
     }
-    return _pending;
+    return _saves.idle;
   }
 
   Future<void> _write() {
@@ -556,19 +584,26 @@ abstract class _AppStateBase extends ChangeNotifier {
     if (f == null || held) return Future.value();
     // The snapshot is taken now; the encoding runs off the UI thread. Named
     // on the timeline so profile builds show what the UI thread still pays.
-    final text = Timeline.timeSync('save: hand-off', () => encodeInBackground(s));
-    // Writes are chained so they land in order; tmp + rename keeps the file whole.
-    return _pending = _pending.then((_) async {
-      try {
+    final text = Timeline.timeSync('save: hand-off', () => encodeInBackground(s))
+      ..ignore(); // a failed encode is reported by the save below, not as uncaught
+    // Writes are chained so they land in order; tmp + rename keeps the file
+    // whole. Each save is the whole state, so one that fails or is given up
+    // on loses nothing the next one doesn't write.
+    return _saves.add(
+      (givenUp) async {
+        final body = await text;
+        if (givenUp()) return; // too late: a newer save has the file now
         final tmp = File('${f.path}.tmp');
-        await tmp.writeAsString(await text, flush: true);
+        await tmp.writeAsString(body, flush: true);
+        if (givenUp()) return;
         await tmp.rename(f.path);
-      } on FileSystemException catch (e, st) {
+      },
+      (e, st) {
         errorLog.record('save', e, st);
         // Still on screen and in memory: RETRY writes what's there now.
         showToast('Could not save · ${saveFailReason(e)}', ToastAction('RETRY', () => unawaited(_write())));
-      }
-    });
+      },
+    );
   }
 
   void save() {

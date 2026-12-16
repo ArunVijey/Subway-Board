@@ -17,6 +17,7 @@ import 'package:subwayboard/services/alerts.dart';
 import 'package:subwayboard/services/google_auth.dart';
 import 'package:subwayboard/ui/quick_add.dart';
 import 'package:subwayboard/ui/theme.dart';
+import 'package:subwayboard/ui/widgets.dart' show SheetBtn;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -139,6 +140,63 @@ void main() {
       for (final e in tops.entries) {
         expect(e.value, closeTo(tops['task']!, .5), reason: '${e.key}: $tops');
       }
+      await done(tester, app);
+    });
+  }
+
+  // 2.14.2 audit #1: with the keyboard up and a typed range, the column grew past
+  // the sheet's height and the button scrolled half out of view. It's pinned now.
+  for (final scale in [1.0, 1.3, 1.5]) {
+    testWidgets('the button shows in full above the keyboard (font ×$scale)', (tester) async {
+      final app = seedApp();
+      // A 412 × 915 dp phone with a 330 dp keyboard up.
+      tester.view
+        ..devicePixelRatio = 3
+        ..physicalSize = const Size(412 * 3, 915 * 3)
+        ..viewInsets = const FakeViewPadding(bottom: 330 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: app,
+          child: MaterialApp(
+            home: PalScope(
+              pal: Pal.lightPal,
+              child: Scaffold(
+                resizeToAvoidBottomInset: false,
+                body: Builder(
+                  builder: (c) {
+                    ctx = c;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      unawaited(openQuickAdd(ctx, mode: QMode.event));
+      await tester.pumpAndSettle();
+
+      void expectButtonInFull(String when) {
+        final btn = find.ancestor(of: find.textContaining('ADD TO BOARD'), matching: find.byType(SheetBtn));
+        expect(btn, findsOneWidget, reason: when);
+        final r = tester.getRect(btn);
+        // Above the keyboard's top edge...
+        expect(r.bottom, lessThanOrEqualTo(915.0 - 330 + .5), reason: '$when: $r');
+        // ...and not cut by a scroll view it sits in.
+        final views = find.ancestor(of: btn, matching: find.byType(Scrollable));
+        for (var i = 0; i < views.evaluate().length; i++) {
+          final v = tester.getRect(views.at(i));
+          expect(r.top >= v.top - .5 && r.bottom <= v.bottom + .5, isTrue, reason: '$when: button $r, view $v');
+        }
+      }
+
+      expectButtonInFull('empty');
+      await type(tester, 'Deep work 10am-12pm');
+      expectButtonInFull('typed range');
       await done(tester, app);
     });
   }

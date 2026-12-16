@@ -1,8 +1,9 @@
 // Bottom sheets and dialogs: showSheet, sheet heading and buttons, ask, pickOption, and the themed date and time pickers.
 part of 'widgets.dart';
 
-/// Opens a bottom sheet with the web app's look.
-Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
+/// Opens a bottom sheet with the web app's look. [scrolls] false: the contents
+/// get the sheet's bounded height and scroll themselves (to pin a button below).
+Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder, {bool scrolls = true}) {
   final pal = Pal.of(context);
   final reduce = MediaQuery.disableAnimationsOf(context);
   // The status bar's height from the window itself: the page's MediaQuery
@@ -44,7 +45,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
             ),
             padding: EdgeInsets.fromLTRB(18, 20, 18, 20 + MediaQuery.paddingOf(ctx).bottom),
-            child: SingleChildScrollView(child: content ??= builder(ctx)),
+            child: scrolls ? SingleChildScrollView(child: content ??= builder(ctx)) : content ??= builder(ctx),
           ),
         ),
       ),

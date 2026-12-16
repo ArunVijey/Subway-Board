@@ -62,6 +62,7 @@ Future<void> openQuickAdd(BuildContext context, {QMode? mode, bool resumed = fal
       value: app,
       child: _QuickSheet(mode ?? app.quickDefault, host: context, resumed: resumed),
     ),
+    scrolls: false, // the button stays pinned under the scrolling part
   );
 }
 
@@ -95,62 +96,18 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
     final q = _q;
     final kind = _kindOf(q);
     final suggestions = _suggestionsFor(q, kind);
+    // Everything but the button scrolls; the button is pinned under it, so it
+    // always shows in full above the keyboard (2.14.2 audit #1: the controls'
+    // matched height plus a typed range pushed it half out of the sheet).
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Segmented<QMode>(
-                  options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
-                  value: mode,
-                  onChanged: _setMode,
-                  tone: SegmentedTone.accent,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _CloseButton(onTap: () => Navigator.pop(context)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _field(pal, kind),
-        if (_modeDateNote case final note?) _ModeDateNote(note),
-        const SizedBox(height: 6),
-
-        // The controls: every mode is as tall as the tallest one gets while
-        // typing (a spend with past titles and its amount chip, a task or an
-        // event with its ALSO and bill rows), so neither switching modes nor
-        // typing moves the sheet's top edge. Only steps and notes add height.
-        _MatchHeight(
-          ghosts: _measure
-              ? [_moneyBody(q, ghost: true), _planBody(q, ghost: QMode.task), _planBody(q, ghost: QMode.event)]
-              : const [],
-          // The examples sit at its foot, above the button, in room the
-          // typed rows take over once there's text.
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              KeyedSubtree(
-                key: ValueKey(mode),
-                child: mode == QMode.spend ? _moneyBody(q, suggestions: suggestions) : _planBody(q),
-              ),
-              if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
-            ],
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(pal, q, kind, suggestions)),
           ),
         ),
-
-        if (mode != QMode.spend && _steps.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 10), child: _stepsEditor(q)),
-        if (_showNote)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
-          ),
         // "Log and add another" sits beside the button, not under it, so the
         // keyboard never covers it.
         if (mode == QMode.spend && app.relay == null && (q.amount != null || _logged > 0))
@@ -168,6 +125,63 @@ class _QuickSheetState extends State<_QuickSheet> with _QuickSheetLogic, KeepsDr
       ],
     );
   }
+
+  /// The mode switch, the field and the controls: the part that scrolls.
+  List<Widget> _body(Pal pal, Quick q, String kind, List<String> suggestions) => [
+    Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Segmented<QMode>(
+              options: const [(QMode.task, 'TASK'), (QMode.event, 'EVENT'), (QMode.spend, 'MONEY')],
+              value: mode,
+              onChanged: _setMode,
+              tone: SegmentedTone.accent,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _CloseButton(onTap: () => Navigator.pop(context)),
+      ],
+    ),
+    const SizedBox(height: 12),
+    _field(pal, kind),
+    if (_modeDateNote case final note?) _ModeDateNote(note),
+    const SizedBox(height: 6),
+
+    // The controls: every mode is as tall as the tallest one gets while
+    // typing (a spend with past titles and its amount chip, a task or an
+    // event with its ALSO and bill rows), so neither switching modes nor
+    // typing moves the sheet's top edge. Only steps and notes add height.
+    _MatchHeight(
+      ghosts: _measure
+          ? [_moneyBody(q, ghost: true), _planBody(q, ghost: QMode.task), _planBody(q, ghost: QMode.event)]
+          : const [],
+      // The examples sit at its foot, above the button, in room the
+      // typed rows take over once there's text.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KeyedSubtree(
+            key: ValueKey(mode),
+            child: mode == QMode.spend ? _moneyBody(q, suggestions: suggestions) : _planBody(q),
+          ),
+          if (_text.text.isEmpty && _logged == 0) _ExampleHint(_example(kind)),
+        ],
+      ),
+    ),
+
+    if (mode != QMode.spend && _steps.isNotEmpty)
+      Padding(padding: const EdgeInsets.only(top: 10), child: _stepsEditor(q)),
+    if (_showNote)
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: SheetField(controller: _note, hint: mode == QMode.task ? 'Details' : 'Note', maxLines: 3),
+      ),
+  ];
 
   /// Placeholder in the empty field.
   String _hint(String kind) => switch (mode) {
