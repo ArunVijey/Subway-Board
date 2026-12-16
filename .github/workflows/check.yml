@@ -24,7 +24,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.7
+          flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
       - name: Format
@@ -50,6 +50,34 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Gradle's own auto-install of the NDK once pulled a corrupt zip and failed
+      # "Kotlin tests". Install it up front, with retries. The version must match
+      # android/app/build.gradle.kts (ndkVersion = flutter.ndkVersion), which is
+      # 28.2.13676358 in Flutter 3.50.3 (FlutterExtension.kt); update both together.
+      - name: Install Android NDK
+        timeout-minutes: 6
+        env:
+          NDK_VERSION: 28.2.13676358
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ndk_dir="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ -f "$ndk_dir/source.properties" ]; then
+            echo "NDK $NDK_VERSION already installed."
+            exit 0
+          fi
+          (yes || true) | "$sdkmanager" --licenses > /dev/null || true
+          for try in 1 2 3; do
+            if "$sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null \
+              && [ -f "$ndk_dir/source.properties" ]; then
+              echo "NDK $NDK_VERSION installed (try $try)."
+              exit 0
+            fi
+            echo "NDK install try $try failed; cleaning up."
+            rm -rf "$ndk_dir"
+            sleep 5
+          done
+          echo "::error::Could not install NDK $NDK_VERSION after 3 tries."
+          exit 1
       - name: Kotlin tests
         timeout-minutes: 15
         run: |
