@@ -191,6 +191,22 @@ mixin _StoreMoney on _AppStateBase {
     return _balCache ??= balances(s.money, until: asOfDayEnd(now));
   }
 
+  /// Bills due within the warning window that their account can't cover, by
+  /// task id (see [lowBalanceBills]); kept until the data, the day or the setting changes.
+  @override
+  Map<String, LowBalance> lowBalances() {
+    final now = nowMs();
+    final day = dstr(now), days = moneyPrefs.lowBalDays, acct = effectiveSpendAcct;
+    final c = _lowBalCache;
+    if (c != null && c.rev == _moneyRev && c.day == day && c.days == days && c.acct == acct) return c.found;
+    final found = lowBalanceBills(s.money, s.tasks, now: now, days: days, fallbackAcct: acct);
+    _lowBalCache = (rev: _moneyRev, day: day, days: days, acct: acct, found: found);
+    return found;
+  }
+
+  /// The warning to show on bill [t]'s row, when the setting is on.
+  LowBalance? lowBalanceFor(Task t) => moneyPrefs.lowBalWarn && !t.done ? lowBalances()[t.id] : null;
+
   void saveAccount(Account a) {
     final sn = snap();
     final m = s.money;

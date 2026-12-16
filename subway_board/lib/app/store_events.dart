@@ -519,6 +519,7 @@ mixin _StoreEvents on _AppStateBase {
     _alertsDebounce?.cancel();
     _alertsDebounce = Timer(_kAlertsDelay, () async {
       if (!s.settings.notify || !await alerts.enabled()) {
+        _keepLowBalSent(nowMs(), const []);
         await alerts.cancelAll();
         return;
       }
@@ -526,8 +527,46 @@ mixin _StoreEvents on _AppStateBase {
       final list = [..._eventAlerts(now), ..._taskAlerts(now), ..._billAlerts(now), ..._logAlerts(now)];
       _addAnnouncements(list, now);
       _addSummaries(list, now);
-      await alerts.schedule(fitAlerts(list, kMaxScheduledAlerts), sound: s.settings.sound);
+      final low = _addLowBalance(list, now);
+      final fitted = fitAlerts(list, kMaxScheduledAlerts);
+      _keepLowBalSent(now, [
+        for (final a in low)
+          if (fitted.any((x) => x.kind == kLowBalKind && x.at == a.at && x.title == a.text.title)) a,
+      ]);
+      await alerts.schedule(fitted, sound: s.settings.sound);
     });
+  }
+
+  /// Low-balance warnings, once per bill occurrence, when turned on: at the
+  /// bill reminder time on or before the due day (or in a minute when that
+  /// has passed). One at the same moment as that bill's "Bill due" heads-up
+  /// takes its place, and says when it's due. Follows App lock and Hide amounts.
+  List<LowBalanceAlert> _addLowBalance(List<Alert> list, int now) {
+    if (!moneyPrefs.lowBalNotify) return const [];
+    final cur = s.money.currency;
+    final found = lowBalanceAlerts(
+      lowBalances().values,
+      moneyPrefs.lowBalSent,
+      now: now,
+      billTime: s.settings.billTime,
+      text: (w) => lowBalanceText(w, now, cur, private: lock.enabled, hideAmounts: moneyPrefs.hideAmountsByDefault),
+    );
+    for (final a in found) {
+      final bill = lowBalances().values.firstWhere((w) => w.key == a.key).bill;
+      list
+        ..removeWhere((x) => x.kind == 'money' && x.at == a.at && x.title.endsWith(': ${bill.title}'))
+        ..add(Alert(a.at, a.text.title, a.text.body, kind: kLowBalKind));
+    }
+    return found;
+  }
+
+  /// Saves which low-balance notifications are shown or waiting ([scheduled]
+  /// made it past the cap; the rest try again next time).
+  void _keepLowBalSent(int now, List<LowBalanceAlert> scheduled) {
+    final live = {for (final w in lowBalances().values) w.key};
+    if (moneyPrefs.putLowBalSent(lowBalanceLedger(moneyPrefs.lowBalSent, scheduled, now, live: live))) {
+      _scheduleWrite();
+    }
   }
 
   /// The daily summaries for the next week, when turned on. Worked out now

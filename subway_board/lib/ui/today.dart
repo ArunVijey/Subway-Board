@@ -13,6 +13,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
+import '../core/tasks.dart';
 import '../core/util.dart';
 import 'board.dart';
 import 'first_hint.dart';
@@ -310,7 +311,23 @@ class _TodayViewState extends State<TodayView> with SingleTickerProviderStateMix
     final riding = {for (final e in evs) ?e.task};
     return out
       ..addAll(_todos(app, day, riding))
+      ..addAll(_lowBills(app, day))
       ..addAll(_money(context, app, d0));
+  }
+
+  /// Bills due in the next few days that their account can't cover (on today
+  /// only, while the warning is on). Ones due today are under TO DO already.
+  List<Widget> _lowBills(AppState app, String day) {
+    if (day != todayStr() || !app.moneyPrefs.lowBalWarn) return const [];
+    final bills = [
+      for (final w in app.lowBalances().values)
+        if (w.bill.due.compareTo(day) > 0) w.bill,
+    ]..sort(compareTasks);
+    if (bills.isEmpty) return const [];
+    return [
+      GroupHead('LOW BALANCE', count: bills.length),
+      for (final t in bills) TaskRow(key: ValueKey('today-low-${t.id}|${t.due}'), task: t),
+    ];
   }
 
   /// To-dos: due (or overdue, today), then the ones ticked off this day. One

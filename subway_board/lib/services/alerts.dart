@@ -18,7 +18,8 @@ class Alert {
   final bool boarding; // true = "Now boarding" (before), false = "Now departing"
 
   /// 'board' (event and task reminders), 'announce' (platform announcements),
-  /// 'summary' (the daily summaries) or 'money' (bills due, the evening log nudge).
+  /// 'summary' (the daily summaries), 'money' (bills due, the evening log
+  /// nudge) or [kLowBalKind] (a bill its account may not cover).
   final String kind;
 
   /// Accent for the notification (the event's line colour, 0xAARRGGBB).
@@ -26,18 +27,28 @@ class Alert {
   const Alert(this.at, this.title, this.body, {this.boarding = false, this.kind = 'board', this.color});
 }
 
+/// A low-balance bill warning (shown once per bill occurrence).
+const kLowBalKind = 'lowbal';
+
 /// How many daily summaries keep a place whatever else is due first.
 const kPinnedSummaries = 2;
 
+/// How many low-balance warnings keep a place too (after the summaries').
+const kPinnedLowBalance = 3;
+
 /// [alerts] in time order, at most [max] of them: the soonest, except that
 /// the next [kPinnedSummaries] daily summaries (the next morning and evening
-/// ones, when both are on) always get a place, in place of the latest others.
-/// Without that, a busy week's reminders could push tomorrow's summary out.
+/// ones, when both are on) and the next [kPinnedLowBalance] low-balance
+/// warnings always get a place, in place of the latest others. Without that,
+/// a busy week's reminders could push tomorrow's summary out.
 List<Alert> fitAlerts(List<Alert> alerts, int max) {
   final sorted = [...alerts]..sort((a, b) => a.at.compareTo(b.at));
   if (sorted.length <= max) return sorted;
   final out = sorted.take(max).toList();
-  final pinned = sorted.where((a) => a.kind == 'summary').take(kPinnedSummaries).toList();
+  final pinned = [
+    ...sorted.where((a) => a.kind == 'summary').take(kPinnedSummaries),
+    ...sorted.where((a) => a.kind == kLowBalKind).take(kPinnedLowBalance),
+  ];
   for (final p in pinned) {
     if (out.contains(p)) continue;
     final i = out.lastIndexWhere((a) => !pinned.contains(a));
@@ -107,7 +118,7 @@ class Alerts {
 
   NotificationDetails _details(Alert a, {required bool sound}) {
     final ch = switch (a.kind) {
-      'money' => 'money',
+      'money' || kLowBalKind => 'money',
       'summary' => 'summary',
       _ when !sound => 'silent',
       'announce' => 'announce',

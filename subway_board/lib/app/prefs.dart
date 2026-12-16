@@ -3,6 +3,7 @@
 // them back through `changed`, which saves the data and tells the screens
 // (preferences change what the data screens show, so they go through AppState).
 import '../core/announce.dart';
+import '../core/bill_warnings.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/summary.dart';
@@ -300,5 +301,71 @@ class MoneyPrefs {
     }
     _onHideAmounts(v);
     _changed();
+  }
+
+  /// Low-balance bill warnings on the bill's row (default on: it only shows
+  /// when a bill really can't be covered, and says nothing otherwise).
+  bool get lowBalWarn => _x[kLowBalWarnKey] != false;
+
+  void setLowBalWarn(bool on) {
+    if (on) {
+      _x.remove(kLowBalWarnKey);
+    } else {
+      _x[kLowBalWarnKey] = false;
+    }
+    _changed();
+  }
+
+  /// Days ahead a bill is checked (one of [kLowBalDays], default 3).
+  int get lowBalDays {
+    final v = _x[kLowBalDaysKey];
+    final d = v is num ? v.round() : null;
+    return kLowBalDays.contains(d) ? d! : kLowBalDaysDefault;
+  }
+
+  void setLowBalDays(int days) {
+    if (!kLowBalDays.contains(days) || days == kLowBalDaysDefault) {
+      _x.remove(kLowBalDaysKey);
+    } else {
+      _x[kLowBalDaysKey] = days;
+    }
+    _changed();
+  }
+
+  /// One notification per low bill occurrence. Off unless turned on: it's a
+  /// new kind of notification (existing users aren't sent one they never
+  /// asked for), and balances are only as right as what's been logged, so a
+  /// false alarm is likelier than with a due date.
+  bool get lowBalNotify => _x[kLowBalNotifyKey] == true;
+
+  void setLowBalNotify(bool on) {
+    if (on) {
+      _x[kLowBalNotifyKey] = true;
+    } else {
+      _x.remove(kLowBalNotifyKey);
+    }
+    _changed();
+  }
+
+  /// Bill occurrences already notified (see [kLowBalSentKey]).
+  Map<String, int> get lowBalSent => switch (_x[kLowBalSentKey]) {
+    final Map<Object?, Object?> m => {
+      for (final MapEntry(:key, :value) in m.entries)
+        if ((key, value) case (final String k, final num v)) k: v.round(),
+    },
+    _ => <String, int>{},
+  };
+
+  /// Saves the record without telling the screens (nothing on them changes).
+  /// Returns whether it changed.
+  bool putLowBalSent(Map<String, int> sent) {
+    final old = lowBalSent;
+    if (old.length == sent.length && sent.entries.every((e) => old[e.key] == e.value)) return false;
+    if (sent.isEmpty) {
+      _x.remove(kLowBalSentKey);
+    } else {
+      _x[kLowBalSentKey] = Map.of(sent);
+    }
+    return true;
   }
 }

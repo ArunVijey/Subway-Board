@@ -146,7 +146,13 @@ class _TaskRowState extends State<TaskRow> {
           if (t.prio > 0 && !t.done)
             Padding(padding: const EdgeInsets.only(right: 4), child: PrioFlag(t.prio, size: 17)),
           Expanded(
-            child: _texts(pal, meta, done: done, reschedule: widget.swipe && overdue && !done),
+            child: _texts(
+              pal,
+              meta,
+              done: done,
+              reschedule: widget.swipe && overdue && !done,
+              low: done ? null : app.lowBalanceFor(t),
+            ),
           ),
           if (t.isBill) ...[
             const SizedBox(width: 10),
@@ -177,35 +183,38 @@ class _TaskRowState extends State<TaskRow> {
   }
 
   /// The title (struck through once done) and the line under it; an
-  /// overdue task in a full list adds its one-tap reschedule chips.
-  Widget _texts(Pal pal, List<InlineSpan> meta, {required bool done, bool reschedule = false}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AnimatedDefaultTextStyle(
-          duration: Motion.swap,
-          style: Typo.rowTitle(height: 1.12, color: done ? pal.sub : pal.text).copyWith(
-            decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
-            decorationColor: pal.sub,
-            decorationThickness: 2,
-          ),
-          child: Text(widget.task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        ),
-        if (meta.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text.rich(
-              TextSpan(children: meta),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Typo.meta(color: pal.sub).strong,
+  /// overdue task in a full list adds its one-tap reschedule chips, and a
+  /// bill its account can't cover says so ([low]).
+  Widget _texts(Pal pal, List<InlineSpan> meta, {required bool done, bool reschedule = false, LowBalance? low}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedDefaultTextStyle(
+              duration: Motion.swap,
+              style: Typo.rowTitle(height: 1.12, color: done ? pal.sub : pal.text).copyWith(
+                decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+                decorationColor: pal.sub,
+                decorationThickness: 2,
+              ),
+              child: Text(widget.task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
-          ),
-        if (reschedule) Padding(padding: const EdgeInsets.only(top: 6), child: _rescheduleChips()),
-      ],
-    ),
-  );
+            if (meta.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text.rich(
+                  TextSpan(children: meta),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Typo.meta(color: pal.sub).strong,
+                ),
+              ),
+            if (low != null) Padding(padding: const EdgeInsets.only(top: 4), child: LowBalanceNote(low)),
+            if (reschedule) Padding(padding: const EdgeInsets.only(top: 6), child: _rescheduleChips()),
+          ],
+        ),
+      );
 
   /// Overdue: "Tomorrow" and a later day ("This weekend" most days; see
   /// [laterChoice]), one tap each (UNDO in the toast).

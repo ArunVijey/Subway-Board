@@ -187,6 +187,14 @@ class _MoneySettingsPageState extends State<MoneySettingsPage> {
         ),
       ...eveningSummaryRows(context, app),
       SettingsSwitchRow(
+        label: 'Low balance before a bill',
+        subtitle: !app.moneyPrefs.lowBalNotify
+            ? 'Once per bill, when its account can’t cover it'
+            : 'Once per bill${app.lock.enabled ? ' · no details while App lock is on' : ''}',
+        value: app.moneyPrefs.lowBalNotify,
+        onChanged: notifyOn ? app.moneyPrefs.setLowBalNotify : null,
+      ),
+      SettingsSwitchRow(
         label: 'Budget alerts',
         subtitle: 'At 80% and 100% of limit',
         value: st.budgetAlerts,

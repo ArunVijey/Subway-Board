@@ -1,8 +1,10 @@
-// Extra Money settings group: default spend account, budget cycle start day, and hide amounts by default.
+// Extra Money settings group: default spend account, budget cycle start day, hide amounts by
+// default, and the low-balance bill warning with how far ahead it looks.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/bill_warnings.dart';
 import '../core/money.dart';
 import '../core/util.dart';
 import 'pickers.dart';
@@ -18,6 +20,8 @@ String _ordinal(int n) {
     _ => '${n}th',
   };
 }
+
+String _days(int d) => d == 1 ? '1 day' : '$d days';
 
 class MoneyExtraSettings extends StatelessWidget {
   const MoneyExtraSettings({super.key});
@@ -75,6 +79,23 @@ class MoneyExtraSettings extends StatelessWidget {
           value: app.moneyPrefs.hideAmountsByDefault,
           onChanged: app.moneyPrefs.setHideAmountsByDefault,
         ),
+        SettingsSwitchRow(
+          label: 'Low-balance bill warning',
+          subtitle: 'On a bill its account can’t cover · cards and loans aren’t checked',
+          value: app.moneyPrefs.lowBalWarn,
+          onChanged: app.moneyPrefs.setLowBalWarn,
+        ),
+        if (app.moneyPrefs.lowBalWarn || app.moneyPrefs.lowBalNotify)
+          SettingsValueRow(
+            label: 'Check bills due within',
+            value: _days(app.moneyPrefs.lowBalDays),
+            onTap: () async {
+              final x = await pickOption<int>(context, 'Check bills due within', [
+                for (final d in kLowBalDays) (d, _days(d)),
+              ], app.moneyPrefs.lowBalDays);
+              if (x != null) app.moneyPrefs.setLowBalDays(x);
+            },
+          ),
       ],
     );
   }

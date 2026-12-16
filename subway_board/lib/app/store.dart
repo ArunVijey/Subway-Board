@@ -13,6 +13,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../core/accent.dart';
 import '../core/announce.dart';
+import '../core/bill_warnings.dart';
 import '../core/budget_import.dart';
 import '../core/error_log.dart';
 import '../core/ics.dart';
@@ -320,6 +321,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   final Map<int, MonthStats> _statsCache = {};
   (int month, NetWorthSummary summary)? _nwCache;
   Map<String, int>? _balCache;
+  ({int rev, String day, int days, String acct, Map<String, LowBalance> found})? _lowBalCache;
 
   (Object?, Accent)? _accentCache;
 
@@ -824,6 +826,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   String _txnMsg(Txn t);
   MonthStats stats([int? month]);
   Map<String, int> balancesNow();
+  Map<String, LowBalance> lowBalances();
   NetWorthSummary netWorthSummaryFor([int? month]);
   void saveTxn(Txn t);
   void applyDefaultTaskReminder(Task t);

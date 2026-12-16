@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app/store.dart';
+import '../core/forecast.dart';
 import '../core/ledger.dart';
 import '../core/money.dart';
 import '../core/tasks.dart';
@@ -14,6 +15,7 @@ import '../core/util.dart';
 import 'haptics.dart';
 import 'money.dart';
 import 'money_charts.dart';
+import 'money_forecast.dart';
 import 'money_pages.dart';
 import 'motion.dart';
 import 'tasks.dart';
@@ -430,18 +432,22 @@ List<Widget> _pace(BuildContext context, MoneyCtx c, bool first) {
     ),
     _pad(chart),
     _pad(
-      Row(
+      // A Wrap, so large text puts EVEN PACE on a second line instead of overflowing.
+      Wrap(
+        spacing: 16,
+        runSpacing: 6,
         children: [
           // The same colour as this month's line: amber when it's over pace.
           _Key(color: chart.ink(pal), label: monthShort(c.month).toUpperCase()),
-          const SizedBox(width: 16),
           _Key(color: pal.sub.withValues(alpha: .5), label: monthShort(addMonths(c.month, -1)).toUpperCase()),
-          if (c.st.budget > 0) ...[const SizedBox(width: 16), _Key(color: pal.sub, label: 'EVEN PACE', dashed: true)],
+          if (c.st.budget > 0) _Key(color: pal.sub, label: 'EVEN PACE', dashed: true),
         ],
       ),
       top: 0,
       bottom: 6,
     ),
+    if (spendForecast(c.m, c.st, c.month, c.now, startDay: c.startDay) case final f?)
+      ForecastLine(f, c.m.currency, key: ValueKey('forecast-${c.month}')),
   ];
 }
 
