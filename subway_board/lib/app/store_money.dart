@@ -204,6 +204,35 @@ mixin _StoreMoney on _AppStateBase {
     return found;
   }
 
+  /// Every spend that looks recurring and isn't a bill yet (see
+  /// [detectRecurring]); kept until the data or the day changes, so the Money
+  /// tab never works it out per frame.
+  List<Recurring> recurringSpends() {
+    final day = todayStr();
+    final c = _recurCache;
+    if (c != null && c.$1 == _moneyRev && c.$2 == day) return c.$3;
+    final found = detectRecurring(s.money, s.tasks, now: nowMs());
+    _recurCache = (_moneyRev, day, found);
+    return found;
+  }
+
+  /// What LOOKS RECURRING shows: none while it's turned off, and none dismissed.
+  List<Recurring> recurringSuggestions() {
+    if (!moneyPrefs.recurOn) return const [];
+    final no = moneyPrefs.recurNo;
+    return [
+      for (final r in recurringSpends())
+        if (!recurDismissed(r, no)) r,
+    ];
+  }
+
+  /// "Not a bill": [r] stops being suggested until its pattern changes.
+  /// With an UNDO toast.
+  void dismissRecurring(Recurring r) {
+    moneyPrefs.dismissRecur(r, nowMs());
+    showToast('Won’t suggest it again', ToastAction('UNDO', () => moneyPrefs.undismissRecur(r.key)));
+  }
+
   /// The warning to show on bill [t]'s row, when the setting is on.
   LowBalance? lowBalanceFor(Task t) => moneyPrefs.lowBalWarn && !t.done ? lowBalances()[t.id] : null;
 

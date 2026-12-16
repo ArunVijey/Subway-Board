@@ -23,6 +23,7 @@ import '../core/logic.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/quick.dart';
+import '../core/recurring.dart';
 import '../core/summary.dart';
 import '../core/tasks.dart';
 import '../core/util.dart';
@@ -322,6 +323,7 @@ abstract class _AppStateBase extends ChangeNotifier {
   (int month, NetWorthSummary summary)? _nwCache;
   Map<String, int>? _balCache;
   ({int rev, String day, int days, String acct, Map<String, LowBalance> found})? _lowBalCache;
+  (int rev, String day, List<Recurring> found)? _recurCache;
 
   (Object?, Accent)? _accentCache;
 

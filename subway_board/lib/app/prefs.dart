@@ -6,6 +6,7 @@ import '../core/announce.dart';
 import '../core/bill_warnings.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
+import '../core/recurring.dart';
 import '../core/summary.dart';
 
 /// Calendar: week start and view, clock format, new-event defaults.
@@ -355,6 +356,42 @@ class MoneyPrefs {
     },
     _ => <String, int>{},
   };
+
+  /// "Looks recurring" suggestions on the Money tab (default on: they only
+  /// show for a clear beat, and each can be dismissed).
+  bool get recurOn => _x[kRecurOffKey] != true;
+
+  void setRecurOn(bool on) {
+    if (on) {
+      _x.remove(kRecurOffKey);
+    } else {
+      _x[kRecurOffKey] = true;
+    }
+    _changed();
+  }
+
+  /// Patterns dismissed with "Not a bill" (see [recurDismissed]).
+  Map<String, RecurNo> get recurNo => recurNoFrom(_x[kRecurNoKey]);
+
+  /// "Not a bill": [r] is remembered (the record pruned, see [recurDismiss]).
+  void dismissRecur(Recurring r, int now) {
+    _putRecurNo(recurDismiss(recurNo, r, now));
+  }
+
+  /// UNDO for "Not a bill": [key] is suggested again.
+  void undismissRecur(String key) => _putRecurNo(recurNo..remove(key));
+
+  /// Every dismissed pattern is suggested again.
+  void clearRecurNo() => _putRecurNo({});
+
+  void _putRecurNo(Map<String, RecurNo> no) {
+    if (no.isEmpty) {
+      _x.remove(kRecurNoKey);
+    } else {
+      _x[kRecurNoKey] = {for (final e in no.entries) e.key: e.value.toJson()};
+    }
+    _changed();
+  }
 
   /// Saves the record without telling the screens (nothing on them changes).
   /// Returns whether it changed.

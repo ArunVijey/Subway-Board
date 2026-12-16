@@ -1,5 +1,5 @@
 // Extra Money settings group: default spend account, budget cycle start day, hide amounts by
-// default, and the low-balance bill warning with how far ahead it looks.
+// default, recurring spend suggestions, and the low-balance bill warning with how far ahead it looks.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -79,6 +79,7 @@ class MoneyExtraSettings extends StatelessWidget {
           value: app.moneyPrefs.hideAmountsByDefault,
           onChanged: app.moneyPrefs.setHideAmountsByDefault,
         ),
+        ..._recurRows(app),
         SettingsSwitchRow(
           label: 'Low-balance bill warning',
           subtitle: 'On a bill its account can’t cover · cards and loans aren’t checked',
@@ -100,3 +101,20 @@ class MoneyExtraSettings extends StatelessWidget {
     );
   }
 }
+
+/// The recurring-spend suggestions switch, and a way to bring back the ones dismissed.
+List<Widget> _recurRows(AppState app) => [
+  SettingsSwitchRow(
+    label: 'Spot recurring spends',
+    subtitle: 'Offer to make regular spends bills, on the Money tab',
+    value: app.moneyPrefs.recurOn,
+    onChanged: app.moneyPrefs.setRecurOn,
+  ),
+  if (app.moneyPrefs.recurOn && app.moneyPrefs.recurNo.isNotEmpty)
+    SettingsValueRow(
+      label: 'Dismissed as not a bill',
+      subtitle: 'Tap to suggest them again',
+      value: '${app.moneyPrefs.recurNo.length}',
+      onTap: app.moneyPrefs.clearRecurNo,
+    ),
+];

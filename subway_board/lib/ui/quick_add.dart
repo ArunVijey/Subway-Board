@@ -51,16 +51,29 @@ Future<void> resumeQuickAdd(BuildContext context, QMode mode, String text, Strin
   return openQuickAdd(context, mode: mode, resumed: true);
 }
 
+/// A bill to open the sheet on (Money's LOOKS RECURRING → "Make it a bill"):
+/// the line (title and amount), its money category and pay-from account, the
+/// first due day and the repeat, as if picked by hand. '' leaves one to the
+/// sheet, as usual.
+typedef QuickBill = ({String text, String mcat, String acct, String due, String repeat});
+
 /// [resumed]: brought back after Android closed the app. It opens with the
 /// keyboard down: asking for it while the app is still starting leaves
 /// Flutter thinking it's up after it goes (and the tab bar hidden).
-Future<void> openQuickAdd(BuildContext context, {QMode? mode, bool resumed = false}) {
+/// [bill]: opens in TASK with that bill filled in, ready to add (a kept draft
+/// stays kept for next time).
+Future<void> openQuickAdd(BuildContext context, {QMode? mode, bool resumed = false, QuickBill? bill}) {
   final app = context.read<AppState>();
   return showSheet<void>(
     context,
     (_) => ChangeNotifierProvider.value(
       value: app,
-      child: _QuickSheet(mode ?? app.quickDefault, host: context, resumed: resumed),
+      child: _QuickSheet(
+        bill != null ? QMode.task : (mode ?? app.quickDefault),
+        host: context,
+        resumed: resumed,
+        bill: bill,
+      ),
     ),
     scrolls: false, // the button stays pinned under the scrolling part
   );
@@ -75,7 +88,10 @@ class _QuickSheet extends StatefulWidget {
 
   /// Brought back after Android closed the app: no keyboard until tapped.
   final bool resumed;
-  const _QuickSheet(this.mode, {required this.host, this.resumed = false});
+
+  /// Opened on this bill (see [openQuickAdd]).
+  final QuickBill? bill;
+  const _QuickSheet(this.mode, {required this.host, this.resumed = false, this.bill});
   @override
   State<_QuickSheet> createState() => _QuickSheetState();
 }

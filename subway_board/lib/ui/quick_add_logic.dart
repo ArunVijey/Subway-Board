@@ -61,14 +61,16 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _measure = true);
     });
-    if (_draft.isNotEmpty) {
+    if (widget.bill case final b?) {
+      _openOn(b);
+    } else if (_draft.isNotEmpty) {
       _text.value = TextEditingValue(
         text: _draft,
         selection: TextSelection.collapsed(offset: _draft.length),
       );
       _lastText = _draft;
     }
-    if (_draftNote.isNotEmpty) {
+    if (widget.bill == null && _draftNote.isNotEmpty) {
       _note.text = _draftNote;
       _showNote = true;
     }
@@ -92,14 +94,22 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
     }
   }
 
+  /// Starts on [b]: its line, and the rest as if picked by hand.
+  void _openOn(QuickBill b) {
+    _text.value = TextEditingValue(
+      text: b.text,
+      selection: TextSelection.collapsed(offset: b.text.length),
+    );
+    _lastText = b.text;
+    if (b.mcat.isNotEmpty) _mcat = b.mcat;
+    if (b.acct.isNotEmpty) _acct = b.acct;
+    if (b.due.isNotEmpty) _due = b.due;
+    if (b.repeat.isNotEmpty) _rep = (repeat: b.repeat, fromDone: false, until: '', left: null);
+  }
+
   @override
   void dispose() {
-    _draft = _used
-        ? ''
-        : _text.text.trim().isEmpty
-        ? ''
-        : _text.text;
-    _draftNote = _used || _draft.isEmpty ? '' : _note.text;
+    _keepDraft();
     _text.dispose();
     _focus.dispose();
     _note.dispose();
@@ -108,6 +118,18 @@ mixin _QuickSheetLogic on State<_QuickSheet> {
       f.dispose();
     }
     super.dispose();
+  }
+
+  /// What's left typed becomes the draft for next time. A sheet opened on a
+  /// bill leaves the draft kept before it alone.
+  void _keepDraft() {
+    if (widget.bill != null) return;
+    _draft = _used
+        ? ''
+        : _text.text.trim().isEmpty
+        ? ''
+        : _text.text;
+    _draftNote = _used || _draft.isEmpty ? '' : _note.text;
   }
 
   /// Whether the controls are measured against the spend form yet (see initState).

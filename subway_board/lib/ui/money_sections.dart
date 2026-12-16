@@ -17,6 +17,7 @@ import 'money.dart';
 import 'money_charts.dart';
 import 'money_forecast.dart';
 import 'money_pages.dart';
+import 'money_recurring.dart';
 import 'motion.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -298,18 +299,21 @@ class _SeeAll extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Upcoming bills
 
+/// Upcoming bills, then spends that look like bills but aren't yet (LOOKS RECURRING).
 List<Widget> _bills(BuildContext context, MoneyCtx c, bool first) {
   if (!c.current) return const [];
   final bills = upcomingBills(c.app.s.tasks, c.now);
-  if (bills.isEmpty) return const [];
   return [
-    GroupHead(
-      'UPCOMING BILLS',
-      count: bills.length,
-      first: first,
-      trailing: HeadSum(c.cash(bills.fold(0, (a, t) => a + t.amount))),
-    ),
-    for (final t in bills) TaskRow(key: ValueKey('bill-${t.id}|${t.due}'), task: t),
+    if (bills.isNotEmpty) ...[
+      GroupHead(
+        'UPCOMING BILLS',
+        count: bills.length,
+        first: first,
+        trailing: HeadSum(c.cash(bills.fold(0, (a, t) => a + t.amount))),
+      ),
+      for (final t in bills) TaskRow(key: ValueKey('bill-${t.id}|${t.due}'), task: t),
+    ],
+    ...recurringRows(c.app, first: first && bills.isEmpty),
   ];
 }
 
