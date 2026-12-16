@@ -2,6 +2,7 @@
 // area. Each reads its keys with defaults and bad values handled, and writes
 // them back through `changed`, which saves the data and tells the screens
 // (preferences change what the data screens show, so they go through AppState).
+import '../core/announce.dart';
 import '../core/logic.dart';
 import '../core/model.dart';
 
@@ -59,6 +60,60 @@ class CalendarPrefs {
   void setDefaultEventLine(String id) {
     if (!_s.lines.any((l) => l.id == id)) return;
     _x['defaultEventLine'] = id;
+    _changed();
+  }
+
+  /// Platform announcements: a notice [announceLead] minutes before each
+  /// event. Off unless turned on (events already have their own reminders,
+  /// so existing users aren't sent a second notice they never asked for).
+  bool get announce => _x[kAnnounceKey] == true;
+
+  void setAnnounce(bool on) {
+    if (on) {
+      _x[kAnnounceKey] = true;
+    } else {
+      _x.remove(kAnnounceKey);
+    }
+    _changed();
+  }
+
+  /// Minutes before the start (one of [kAnnounceLeads], default 10).
+  int get announceLead {
+    final v = _x[kAnnounceLeadKey];
+    final m = v is num ? v.round() : null;
+    return kAnnounceLeads.contains(m) ? m! : kAnnounceLeadDefault;
+  }
+
+  void setAnnounceLead(int minutes) {
+    if (!kAnnounceLeads.contains(minutes) || minutes == kAnnounceLeadDefault) {
+      _x.remove(kAnnounceLeadKey);
+    } else {
+      _x[kAnnounceLeadKey] = minutes;
+    }
+    _changed();
+  }
+
+  /// Line ids with announcements muted.
+  Set<String> get announceMuted => switch (_x[kAnnounceMuteKey]) {
+    final List<Object?> l => {
+      for (final v in l)
+        if (v is String) v,
+    },
+    _ => <String>{},
+  };
+
+  void setAnnounceMuted(String lineId, bool muted) {
+    final m = announceMuted;
+    if (muted) {
+      m.add(lineId);
+    } else {
+      m.remove(lineId);
+    }
+    if (m.isEmpty) {
+      _x.remove(kAnnounceMuteKey);
+    } else {
+      _x[kAnnounceMuteKey] = m.toList()..sort();
+    }
     _changed();
   }
 }

@@ -1,5 +1,7 @@
 // Reminder notifications (scheduled ahead, so they fire with the app closed)
 // and the in-app chime.
+import 'dart:ui' show Color;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -15,9 +17,13 @@ class Alert {
   final String title, body;
   final bool boarding; // true = "Now boarding" (before), false = "Now departing"
 
-  /// 'board' (event and task reminders) or 'money' (bills due, the evening log nudge).
+  /// 'board' (event and task reminders), 'announce' (platform announcements)
+  /// or 'money' (bills due, the evening log nudge).
   final String kind;
-  const Alert(this.at, this.title, this.body, {this.boarding = false, this.kind = 'board'});
+
+  /// Accent for the notification (the event's line colour, 0xAARRGGBB).
+  final int? color;
+  const Alert(this.at, this.title, this.body, {this.boarding = false, this.kind = 'board', this.color});
 }
 
 class Alerts {
@@ -71,11 +77,17 @@ class Alerts {
     'boarding': ('Boarding alerts', 'Before a departure', 'chime_boarding'),
     'departing': ('Departure alerts', 'When an event starts', 'chime_departing'),
     'silent': ('Silent alerts', 'Reminders without the chime', null),
+    'announce': ('Platform announcements', 'A notice shortly before each event', 'chime_boarding'),
     'money': ('Money', 'Bills due, the evening log reminder and budget alerts', null),
   };
 
   NotificationDetails _details(Alert a, {required bool sound}) {
-    final ch = a.kind == 'money' ? 'money' : (!sound ? 'silent' : (a.boarding ? 'boarding' : 'departing'));
+    final ch = switch (a.kind) {
+      'money' => 'money',
+      _ when !sound => 'silent',
+      'announce' => 'announce',
+      _ => a.boarding ? 'boarding' : 'departing',
+    };
     final (name, desc, raw) = _channels[ch]!;
     return NotificationDetails(
       android: AndroidNotificationDetails(
@@ -87,10 +99,11 @@ class Alerts {
         category: AndroidNotificationCategory.reminder,
         playSound: raw != null || ch == 'money',
         sound: raw == null ? null : RawResourceAndroidNotificationSound(raw),
+        color: a.color == null ? null : Color(a.color!),
       ),
       iOS: DarwinNotificationDetails(
         presentSound: sound,
-        sound: sound ? (a.boarding ? 'chime_boarding.wav' : 'chime_departing.wav') : null,
+        sound: sound ? (a.boarding || a.kind == 'announce' ? 'chime_boarding.wav' : 'chime_departing.wav') : null,
       ),
     );
   }
@@ -108,7 +121,7 @@ class Alerts {
       final sig = [
         sound,
         exact,
-        for (final a in alerts) '${a.at}|${a.kind}|${a.boarding}|${a.title}|${a.body}',
+        for (final a in alerts) '${a.at}|${a.kind}|${a.boarding}|${a.color}|${a.title}|${a.body}',
       ].join('\n');
       if (sig == _scheduled) return;
       _scheduled = null;

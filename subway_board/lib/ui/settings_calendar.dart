@@ -14,6 +14,7 @@ import 'files.dart';
 import 'haptics.dart';
 import 'lines.dart';
 import 'motion.dart';
+import 'settings_announce.dart';
 import 'settings_calendar_extra.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
@@ -245,7 +246,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
     );
   }
 
-  /// The default reminder for new events, and the chime.
+  /// The default reminder for new events, the chime, and platform announcements.
   Widget _alertsGroup(Settings st) => SettingsGroup(
     title: 'Alerts',
     children: [
@@ -270,6 +271,7 @@ class _CalendarSettingsPageState extends State<CalendarSettingsPage> {
         value: st.sound,
         onChanged: app.setSound,
       ),
+      ...announceRows(context, app),
     ],
   );
 

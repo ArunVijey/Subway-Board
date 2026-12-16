@@ -524,6 +524,7 @@ mixin _StoreEvents on _AppStateBase {
       }
       final now = nowMs();
       final list = [..._eventAlerts(now), ..._taskAlerts(now), ..._billAlerts(now), ..._logAlerts(now)];
+      _addAnnouncements(list, now);
       list.sort((a, b) => a.at.compareTo(b.at));
       await alerts.schedule(list.take(kMaxScheduledAlerts).toList(), sound: s.settings.sound);
     });
@@ -537,7 +538,7 @@ mixin _StoreEvents on _AppStateBase {
           if (r > 0 && ev.start - r * kMin > now)
             Alert(
               ev.start - r * kMin,
-              'Now boarding: ${ev.title}',
+              _boardingTitle(ev),
               'Departs ${fmtT(ev.start, use24h: use24h)}${ev.loc.isNotEmpty ? ' · ${ev.loc}' : ''}',
               boarding: true,
             ),
@@ -549,6 +550,31 @@ mixin _StoreEvents on _AppStateBase {
             ),
         ],
   ];
+
+  /// Platform announcements for the next week's events, when turned on. One
+  /// at the same moment as an event's own "Now boarding" reminder takes its
+  /// place (one notice, not two; and it follows App lock's privacy).
+  void _addAnnouncements(List<Alert> list, int now) {
+    if (!calendarPrefs.announce) return;
+    final occs = occurrences(s, now, now + 7 * kDay);
+    final found = announcements(
+      occs,
+      now: now,
+      lead: calendarPrefs.announceLead,
+      muted: calendarPrefs.announceMuted,
+      private: lock.enabled,
+      use24h: use24h,
+      lineOf: lineOf,
+    );
+    final byOcc = {for (final ev in occs) ev.id: ev};
+    for (final a in found) {
+      final ev = byOcc[a.occ]!;
+      list.removeWhere((x) => x.kind == 'board' && x.boarding && x.at == a.at && x.title == _boardingTitle(ev));
+      list.add(Alert(a.at, a.title, a.body, kind: 'announce', color: a.color));
+    }
+  }
+
+  String _boardingTitle(Event ev) => 'Now boarding: ${ev.title}';
 
   /// Open tasks' reminders in the next week.
   List<Alert> _taskAlerts(int now) {

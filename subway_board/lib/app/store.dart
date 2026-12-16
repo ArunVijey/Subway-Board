@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../core/accent.dart';
+import '../core/announce.dart';
 import '../core/budget_import.dart';
 import '../core/error_log.dart';
 import '../core/ics.dart';
