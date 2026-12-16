@@ -3,6 +3,19 @@
 Every release of Subway Board, newest first. Each one is on the
 [releases page](https://github.com/ArunVijey/Subway-Board/releases) with its APK and SHA-256.
 
+## 2.15.0 (2026-12-16)
+
+More of your accent colour, and you choose how much.
+
+### New
+
+- **Accent on every page:** backgrounds, cards, fields, buttons, switches and the bottom bar take on your accent colour, in light and dark mode. With **Colour in dark mode** off, the background and the bottom bars stay pure black.
+- **Accent strength:** three sliders in **Settings → Look & feel** set how much of the colour you get, from weak to strong: Backgrounds, Cards & surfaces, and Buttons & highlights. **Reset to default** puts them back.
+
+### Fixed
+
+- The time picker's AM/PM switch follows the theme instead of showing teal.
+
 ## 2.14.2 (2026-12-04)
 
 The end of the day reaches the home-screen widget.
